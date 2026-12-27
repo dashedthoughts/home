@@ -96,6 +96,7 @@ export function kitMaterial() {
           vec3 light = mix(uAmb, vec3(dot(uAmb, vec3(.333))), .4) * (1.1 + .5 * n.y) * (.45 + .55 * up) + mix(uGlowC, vec3(dot(uGlowC, vec3(.33))), .45) * .14 * exp(-max(vWp.y, 0.) / 7.) + vec3(.012, .012, .016);
           light += e;
           light += vec3(1., .72, .5) * uDay * (.4 + .5 * max(0., n.x * .25 + n.z * .7 + n.y * .5));
+          light += sunFall(vWp, n, sunSeen(vWp, n));                 // SUN
           vec3 col = alb * light * dirt + alb * vec3(1., .95, .85) * headlight(vWp, n) * 3.;
           col += vE * vE * uNeon * .1 * spow(1. - abs(dot(n, V)), 4.);  // damp walls catch the colour at a low angle
           return col;

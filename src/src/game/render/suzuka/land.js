@@ -60,6 +60,7 @@ export function landMaterial(holes = []) {
         vec3 n = normalize(vN); if (n.y < 0.) n = -n;
         float pool = mix(.3 + .95 * masts(vG.y, sign(vG.w) * (1. + max(d, 0.) * .05)), .5, smoothstep(12., 25., d)); // the pools of the masts, melting together towards the hill
         vec3 light = uAmb * .8 + vec3(.96, .98, 1.) * abs(vG.w) * pool * (.55 + .45 * n.y) * (1. - uDay * .5) + vec3(1., .6, .4) * uDay * .7 + vec3(1., .95, .85) * headlight(vWp, n) * 3.;
+        light += sunFall(vWp, n, sunSeen(vWp, n));                   // SUN
         gl_FragColor = vec4(fogged(alb * light, vWp), 1.);
       }`,
   });
@@ -114,6 +115,7 @@ export function* buildTrees({ addBatch, land, r, free, sea, count, avoid }) {
         if (body < .02 && trunk < .5) discard;
         vec3 alb = mix(vec3(.02, .04, .018), vec3(.05, .08, .026), fine) * (.7 + .6 * fract(vV.x * 17.)) * (trunk > .5 && body < .02 ? .5 : lit);
         vec3 c = alb * (uAmb * 1.1 + vec3(.95, .98, 1.) * vV.z * 2.2 * smoothstep(1.15, .1, u.y) + vec3(1., .6, .4) * uDay);
+        c += alb * sunFall(vWp, vec3(0., 1., 0.), sunSeen(vWp, vec3(0., 1., 0.))); // SUN
         gl_FragColor = vec4(fogged(c, vWp), 1.);
       }`,
   });

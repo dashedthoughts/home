@@ -147,6 +147,7 @@ function crowdMaterial(level) {
           col = alb * L + sheen(s, n, V, gloss) * sh * vO;
           float rim = spow(1. - max(0., dot(n, V)), 3.); col += (s.cA * max(0., dot(-V, s.dA)) + s.cB * max(0., dot(-V, s.dB))) * rim * vO * (.12 + alb * .8) * uStreet; // lit from behind, edges burn
           col += vec3(1., .95, .85) * alb * headlight(vP, n) * 3.;
+          col += alb * sunFall(vP, n, sunSeen(vP, n));               // SUN
           if (vPh.w > 0.) { vec3 q = vPh.xyz - vP; float r2 = dot(q, q); col += vec3(.5, .72, 1.) * (alb + .01) * (max(0., dot(n, normalize(q))) * .75 + .25) * .085 / (r2 + .035) * vPh.w; } // the screen lights the face over it
           col *= mix(.45, 1., smoothstep(0., .5, vL.y));
         }

@@ -33,13 +33,19 @@ function sizeHook(renderer, scene, camera, geometry, material) { renderer.getCur
 
 const HAZE = /* glsl */ `
 uniform float uHaze, uRes; uniform vec3 uFlood, uFloodD;
-vec3 hazeC(vec3 v, float d){ return mix(uFog, uFogTop, clamp(v.y / max(d, 1.) * 3.2 + .1, 0., 1.)); }
-vec3 hazed(vec3 col, vec3 wp){ vec3 v = wp - cameraPosition; float d = length(v), k = uFogD * uHaze * d; return mix(col, hazeC(v, d), 1. - exp(-k*k - k*.35)) + airGlow(wp) * uHaze; }
+vec3 hazeC(vec3 v, float d){ vec3 c = mix(uFog, uFogTop, clamp(v.y / max(d, 1.) * 3.2 + .1, 0., 1.));
+  c = airTint(c, v / max(d, .01), d);                                 // AIR
+  return c; }
+vec3 hazed(vec3 col, vec3 wp){ vec3 v = wp - cameraPosition; float d = length(v), k = uFogD * uHaze * d;
+  k *= airThick(wp, v, d);                                            // AIR
+  return mix(col, hazeC(v, d), 1. - exp(-k*k - k*.35)) + airGlow(wp) * uHaze; }
 // steel and concrete at night: sky, the part's own floodlight, a little from the street, the player's lamps
 vec3 lit(vec3 alb, vec3 n, vec3 wp, float flood){
   float f = .32 + .46 * max(0., dot(n, uFloodD)) + .27 * abs(n.x) + .1 * n.z;
   vec3 l = uAmb * (.75 + .45 * n.y + .18 * n.x) + uFlood * flood * f + vec3(1., .72, .5) * uDay * (.5 + .4 * n.y) + vec3(1., .95, .85) * headlight(wp, n) * 2.6;
-  l += airAt(wp) * .9 + sunOn(n, normalize(cameraPosition - wp)) * 2.;
+  float seen = sunSeen(wp, n);                                        // SUN
+  l += airAt(wp) * .9 + sunOn(n, normalize(cameraPosition - wp)) * 2. * seen;
+  l += sunFall(wp, n, seen);                                          // SUN
   return alb * l;
 }`;
 const BASE = ({ haze = 1, flood = [0, 0, 0], floodDir = [0, -1, 0], uniforms = {}, key, ...o }) => new THREE.ShaderMaterial({ ...o, uniforms: { ...U, uRes, uHaze: { value: haze }, uFlood: { value: new THREE.Color(...flood) }, uFloodD: { value: new THREE.Vector3(...floodDir).normalize() }, ...uniforms } });

@@ -2,6 +2,11 @@
 // The city is lit without real-time lights: street lamps repeat at a known spacing, so any surface that knows its
 // place on the road (s, x) can work out how much lamplight falls on it, and the wet road can work out its reflection.
 import * as THREE from 'three';
+import { isPhone } from '../config.js';
+import { SUN, SUN_U } from './sun.js';
+import { AIR, AIR_U } from './air.js';
+import { RELIEF, RELIEF_U } from './relief.js';
+import { COAT_U } from './coat.js';
 
 export const U = {
   uTime: { value: 0 },
@@ -27,6 +32,7 @@ export const U = {
   uSunD: { value: new THREE.Vector3(0, 0.15, -1) },   // where the low sun stands, and its light: black except in the Outrun sky
   uSunC: { value: new THREE.Color(0, 0, 0) },
   tAir: { value: null }, uAirBox: { value: new THREE.Vector4(1e7, 1e7, 1, 1) }, uAir: { value: 0 },   // coloured light hanging in the haze, see Air below
+  ...SUN_U, ...AIR_U, ...RELIEF_U, ...COAT_U, // the effects of the ladder, each with a file of its own. uFx*: how much of it is there, 0..1. engine.js sets them once a picture (ladder.js)
 };
 /**
  * THE AIR. Every bright sign, lamp or landmark leaves its colour in the haze round it and on the walls and the road near it. While a map
@@ -60,7 +66,11 @@ export class Air {
 export const setAir = (a) => { U.tAir.value = a?.tex || null; U.uAirBox.value.set(...(a?.box || [1e7, 1e7, 1, 1])); };
 export const LAMP_H = 8.4, TUBE_H = 5.3;
 
-export const COMMON = /* glsl */ `
+/** a phone's card gets the short form of every shader: whatever stands behind #ifndef LEAN is not even in it */
+export const LEAN = isPhone();
+/** in front of COMMON in a vertex shader (rain.js), where gl_FragCoord and dFdx do not exist */
+export const VERTEX = '\n#define VERTEX\n';
+export const COMMON = /* glsl */ `${LEAN ? '\n#define LEAN' : ''}
 uniform vec3 uFog, uFogTop, uAmb, uGlowC, uHeadP, uHeadD;
 uniform float uTime, uFogD, uHeadI, uHigh, uWet, uDay, uAir, uRain; uniform sampler2D tAir; uniform vec4 uAirBox; uniform vec3 uSunD, uSunC;
 float spow(float a, float b){ return pow(max(a, 1e-6), b); }
@@ -95,11 +105,14 @@ vec3 sunOn(vec3 n, vec3 V){ float e = 1. - abs(dot(n, V)); return uSunC * (.55 *
 // rings where drops land in standing water: which way the surface tips (xy) and how sharply (z)
 vec3 rings(vec2 p){ vec3 o = vec3(0.); for (int i = 0; i < 3; i++) { float fi = float(i); vec2 q = p * (1.15 + .5 * fi) + fi * 7.3, c = floor(q); float s = h21(c + fi * 13.), t = uTime * (1.05 + .5 * s) + s * 9., k = floor(t), f = t - k;
   vec2 d = fract(q) - .5 - (vec2(h21(c + k * 1.7), h21(c + k * 2.9 + 4.)) - .5) * .5; float r = length(d), e = r - f * .46; float w = sin(clamp(e * 62., -6.283, 3.1416)) * smoothstep(.11, .0, abs(e)) * (1. - f) * smoothstep(.0, .06, f); o += vec3(d / max(r, .02) * w, abs(w)); } return o; }
+${SUN}${AIR}
 vec3 fogged(vec3 col, vec3 wp){
   vec3 v = wp - cameraPosition; float d = length(v), k = uFogD * d;
+  k *= airThick(wp, v, d);                                          // AIR
   float f = 1. - exp(-k*k - k*.35);
   vec3 fc = mix(uFog, uFogTop, clamp(v.y / max(d, 1.) * 3.2 + .1, 0., 1.));
   fc += uSunC * .34 * spow(max(0., dot(v / max(d, 1.), uSunD)), 5.);
+  fc = airTint(fc, v / max(d, .01), d);                             // AIR
   return mix(col, fc, f) + airGlow(wp);
 }
 // the player's headlights on any surface: two lamps on dipped beam. uHeadP is between them, uHeadD level with the car. A flat cut-off at lamp
@@ -163,6 +176,7 @@ export function roadMaterial() {
       void main(){ vD = aD; vP = aP; vW = aW; vL = aL; vT = aT; vNn = normal; vWp = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
+      ${RELIEF}
       ${MASTS}
       uniform sampler2D tMirror; uniform float uMirror, uFlood, uRace, uRush; uniform mat4 uMirrorM;
       varying vec2 vP; varying vec4 vW; varying vec4 vL; varying vec3 vT; varying vec3 vWp; varying vec3 vNn; varying vec2 vD;
@@ -172,7 +186,7 @@ export function roadMaterial() {
         float x = vP.x, s = vP.y, wl = vW.x, wr = vW.y, wb = vW.z, G = vW.w;
         float alley = max(vL.y, 0.), flood = uFlood * step(-.5, vL.y), tubeG = vL.y < -.5 ? 10. : 9.; // alley -1 = a link road between two maps: its own lamps wherever it is
         float aa = max(fwidth(x), .004), as = max(fwidth(s), .004);
-        vec3 V = normalize(cameraPosition - vWp), N = normalize(vNn);
+        vec3 V = normalize(cameraPosition - vWp), N = normalize(vNn), Ng = N; // Ng: the road without its stones, what a shadow is asked with
         float dist = length(cameraPosition - vWp);
         // asphalt: fine grain up close, long polished wheel tracks, patches, joints
         float grain = mix(agg(vP, aa), .5 + (vn(vP * vec2(34., .9)) - .5) * .6 * (1. - smoothstep(.3, .9, aa * 34.)) + (vn(vP * vec2(83., 1.6) + 5.) - .5) * .5 * (1. - smoothstep(.3, .9, aa * 83.)), uRush); // at speed the stones run into lines, as they do for an eye or a film
@@ -214,10 +228,13 @@ export function roadMaterial() {
 
         // lamplight: the four nearest heads
         float e = 0., spec = 0., low = max(uRain, smoothstep(.3, .55, uWet) * .6 * (1. - flood)) * (1. - uMirror); vec3 shops = vec3(0.); // low: rain where there is no mirror to spare. The lamps and the shopfronts are laid on the road by hand
-        vec3 R = reflect(-V, N); alb *= 1. - .3 * low;
+        alb *= 1. - .3 * low;
         float wet = clamp(uWet * (1. - vL.x * .7), 0., 1.);
         float pud = smoothstep(.62 - .34 * wet, .8, blot * .62 + blot2 * .5) * wet;   // puddles
         float rough = mix(.5, .1, max(pud, wet * .45)) * (1. - .5 * paint) + .28 * paint;
+        float cav = 1.;                                              // how open the surface is here: less in a crack
+        N = roadRelief(vP, N, max(aa, as), max(pud, wet * .45), rough, cav); // RELIEF
+        vec3 R = reflect(-V, N);
         if (pass > .5) e = -G - 1.;
         else if (vL.x < .5) {
           float lh = mix(${LAMP_H.toFixed(1)}, 4.6, alley);
@@ -256,6 +273,9 @@ export function roadMaterial() {
         vec3 near = airAt(vWp); near = max(vec3(0.), mix(vec3(dot(near, vec3(.33))), near, 1.5));
         light += vec3(1., .96, .88) * beam * 6.2 + near * (.7 + .5 * town + 2.6 * open) + beacons(vWp, N) * 8.;
         if (pass > .5) light += moonOn(vWp, N) * 3.4;
+        float seen = sunSeen(vWp, Ng);                               // SUN
+        light += sunFall(vWp, N, seen);                              // SUN
+        light *= cav;                                                // RELIEF
         vec3 col = alb * light;
 
         // reflections: a real mirror of the city, pulled long and broken up by the surface
@@ -283,6 +303,7 @@ export function roadMaterial() {
           vec2 az = normalize(R.xz + 1e-5), sn = normalize(uSunD.xz); float off = az.x * sn.y - az.y * sn.x, up = R.y - uSunD.y;
           float g = step(0., dot(az, sn)) * exp(-sq(off / mix(.055, .035, pud))) * exp(-sq(up / (up > 0. ? mix(.1, .05, pud) : .09)));
           g *= smoothstep(.35, .8, vn(vP * vec2(3.1, .55)) * .6 + vn(vP * vec2(7., 2.3) + 4.) * .4 + .3 * pud) * mix(.4, smoothstep(.45, .95, refl.r), uMirror);
+          g *= seen;                                                 // SUN
           col += uSunC * g * 1.1 * (.4 + wet) * (1. - vL.x) * (1. - .6 * paint); }
         gl_FragColor = vec4(fogged(col, vWp), 1.);
       }`,
@@ -300,15 +321,20 @@ export function structMaterial({ side = THREE.FrontSide, haze = 1, moving = fals
       void main(){ vC = aC; ${moving ? 'vec4 w = modelMatrix * vec4(position, 1.); vNn = mat3(modelMatrix) * normal; vWp = w.xyz;' : 'vNn = normal; vWp = position;'} gl_Position = projectionMatrix * viewMatrix * vec4(vWp, 1.); }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
+      ${RELIEF}
       varying vec4 vC; varying vec3 vWp; varying vec3 vNn;
       void main(){
         vec3 n = normalize(vNn);
+        float seen = sunSeen(vWp, gl_FrontFacing ? n : -n), cav = 1.;  // SUN
+        n = wallRelief(vWp, n, length(fwidth(vWp)) * .7, vC.a < -.5 ? 1. : 0., cav); // RELIEF
         float g = .9 + .2 * vn(vWp.xz * .7 + vWp.y * 1.3);
         if (vC.a < -.5) { // glazed tiles: grout, a sheen from the tubes, a grimy skirting
           vec2 t = vec2(dot(vWp.xz, normalize(vec2(-n.z, n.x) + 1e-4)), vWp.y * 1.02) / vec2(.62, .31); vec2 f = abs(fract(t) - .5), fw = fwidth(t); float a = smoothstep(.6, .15, max(fw.x, fw.y));
           g = mix(1., 1. - .45 * smoothstep(.44, .49, max(f.x, f.y)), a) * (.9 + .16 * h21(floor(t)) * a);
           vec3 V = normalize(cameraPosition - vWp); g *= .62 + 1.1 * spow(1. - abs(dot(V, n)), 3.); }
-        vec3 col = vC.a > .02 ? vC.rgb * (1. + vC.a * 5.) : vC.rgb * g * (1. + uDay * vec3(1.3, .8, .6)) + vC.rgb * (vec3(1., .95, .85) * headlight(vWp, n) * 4. + airOn(vWp, n) * 1.7 + sunOn(gl_FrontFacing ? n : -n, normalize(cameraPosition - vWp)) * 2.2) + (vC.rgb + .012) * beacons(vWp, n) * 5.5;
+        vec3 col = vC.a > .02 ? vC.rgb * (1. + vC.a * 5.) : vC.rgb * g * (1. + uDay * vec3(1.3, .8, .6)) + vC.rgb * (vec3(1., .95, .85) * headlight(vWp, n) * 4. + airOn(vWp, n) * 1.7 + sunOn(gl_FrontFacing ? n : -n, normalize(cameraPosition - vWp)) * 2.2 * seen) + (vC.rgb + .012) * beacons(vWp, n) * 5.5;
+        if (vC.a <= .02) col += vC.rgb * g * sunFall(vWp, gl_FrontFacing ? n : -n, seen); // SUN
+        if (vC.a <= .02) col *= cav;                                 // RELIEF
         gl_FragColor = vec4(${haze < 1 ? `mix(col, fogged(col, vWp), ${haze.toFixed(2)})` : 'fogged(col, vWp)'}, 1.);
       }`,
   });
@@ -379,8 +405,10 @@ export function facadeMaterial({ haze = 1, flip = false } = {}) {
           col += mix(uWin[0], uWin[3], h11(seed * 3.)) * crown * .85;
         }
         col += (wall + .02) * beacons(vWp, n) * 5.;
+        float seen = sunSeen(vWp, n);                                // SUN
+        col += wall * sunFall(vWp, n, seen);                         // SUN
         col += wall * uDay * vec3(5., 3., 2.6) * (.4 + .6 * max(0., n.x * .25 + n.z * .7 + n.y * .5));
-        col += wall * (airOn(vWp, n) * 2.2 + vec3(1., .95, .85) * headlight(vWp, n) * 4.) + (wall * 6. + .05) * sunOn(n, V) + uSunC * .5 * spow(max(0., dot(reflect(-V, n), uSunD)), 24.);
+        col += wall * (airOn(vWp, n) * 2.2 + vec3(1., .95, .85) * headlight(vWp, n) * 4.) + (wall * 6. + .05) * sunOn(n, V) * seen + uSunC * .5 * seen * spow(max(0., dot(reflect(-V, n), uSunD)), 24.);
         gl_FragColor = vec4(${haze < 1 ? `mix(col, fogged(col, vWp), ${haze.toFixed(2)})` : 'fogged(col, vWp)'}, 1.);
       }`,
   });
@@ -464,6 +492,7 @@ export function stageMaterial() {
         float bay = ln(mod(vP.x + 2.4, 4.8) - 2.4, .06) * step(abs(vP.y + 1.), 5.2) * step(6., abs(vP.x)); float ring = 0.;
         float paint = bay * (.6 + .4 * vn(vP * 4.)); alb = mix(alb, vec3(.5, .49, .46), paint);
         vec3 light = uAmb * .9 + vec3(1., .82, .62) * (2.1 * exp(-r * r / 34.) + .12) * (1. - uDay * .5) + vec3(1., .6, .4) * uDay * .5;
+        light += sunFall(vWp, vec3(0., 1., 0.), sunSeen(vWp, vec3(0., 1., 0.))); // SUN
         vec3 col = alb * light; float pud = smoothstep(.42, .62, blot);
         float fres = .04 + .96 * spow(1. - max(0., V.y), 5.); vec3 refl = mix(uFogTop, uFog, .5) * .7;
         if (uMirror > .5) {
@@ -502,6 +531,8 @@ export function yardMaterial(gravel = null) { // gravel: the raked yard of a shr
             vec3 flag = vec3(.13, .143, .155) * (.74 + .4 * id) * (.8 + .4 * vn(p * 2.3 + id * 40.)) * mix(1., .78 + .44 * h21(floor(p * 150.)), smoothstep(.012, .004, a)) * (1. - .4 * smoothstep(-.035, 0., e)) * (1. - .25 * smoothstep(.55, .8, vn(p * 5. + id * 9.)));
             alb = mix(alb * (1. - .55 * smoothstep(.07, 0., e)), flag, on); } }
         vec3 light = uAmb * 1.1 + airAt(vWp) * 5.5 + vec3(1., .9, .76) * 1.7 * exp(-r * r / 40.) + vec3(1., .95, .84) * headlight(vWp, vec3(0., 1., 0.)) * 4.;
+        float seen = sunSeen(vWp, vec3(0., 1., 0.));                 // SUN
+        light += sunFall(vWp, vec3(0., 1., 0.), seen);               // SUN
         vec3 col = alb * light; float pud = smoothstep(.5 - .2 * uWet, .68, blot) * uWet * 1.4, fres = .035 + .965 * spow(1. - max(0., V.y), 5.);
         vec3 refl = mix(uFogTop, uFog, .5) * .7;
         if (uMirror > .5) {
@@ -511,7 +542,7 @@ export function yardMaterial(gravel = null) { // gravel: the raked yard of a shr
           refl = a / ws;
         }
         col += refl * (min(fres, mix(.3, .85, min(pud, 1.))) * .9 + .05) * mix(.5, 1.05, min(pud, 1.)) * (1. - .93 * uGravel); // damp asphalt keeps its own colour: only the puddles are mirrors
-        col += uSunC * spow(max(0., dot(reflect(-V, vec3(0., 1., 0.)), uSunD)), 30.) * .5;
+        col += uSunC * spow(max(0., dot(reflect(-V, vec3(0., 1., 0.)), uSunD)), 30.) * .5 * seen;
         gl_FragColor = vec4(fogged(col, vWp), 1.);
       }`,
   });
@@ -660,6 +691,7 @@ export function groundMaterial(mask, box, sea = false) {
         c = mix(c, vec3(.02, .021, .026) * (.75 + .5 * vn(p * .35)), mk.g);
         c += (1. - mk.g) * street * (vec3(.03, .028, .03) + vec3(1., .66, .38) * lamps * .2);
         c += uAmb * .06 + vec3(1., .95, .85) * headlight(vWp, vec3(0., 1., 0.)) * .1;
+        c += c * sunFall(vWp, vec3(0., 1., 0.), sunSeen(vWp, vec3(0., 1., 0.))); // SUN
         gl_FragColor = vec4(fogged(c, vWp), 1.);
       }`,
   });

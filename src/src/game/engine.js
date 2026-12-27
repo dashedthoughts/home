@@ -11,6 +11,9 @@ import { ask, leave, slices, waited } from './render/shop.js';
 import { seats } from './render/seats.js';
 import { createPlace } from './render/place.js';
 import { createPost } from './render/post.js';
+import { createLadder, LADDER } from './render/ladder.js';
+import { SMEARS } from './render/screen.js';
+import { U } from './render/lib.js';
 import { createWarm, sendEarly } from './render/warm.js';
 import { createPalette } from './render/palette.js';
 import { raced, planOf } from './track/routes.js';
@@ -120,14 +123,15 @@ export function createRedline(canvas, opts = {}) {
   if (opts.view !== 'showroom') world.all(); // no menu to make the other cars behind: all of them now, before the shaders are counted
 
   // ---- resolution: device ratio capped by a pixel budget, then nudged to hold the frame rate
-  let effective = resolveQuality(cfg.quality); const self = () => lite || cfg.quality === 'auto', first = () => (!self() || isPhone() ? 1 : card === 'strong' ? Math.sqrt(lite ? SHARP_HERO : SHARP) : card === 'small' ? 0.9 : 1), limits = () => ({ top: self() ? Math.sqrt(isPhone() ? 1.6 : lite ? SHARP_HERO : SHARP) : 1, scale: first(), budget: lite ? 10 : 13, strong: card === 'strong', canLow: self() && (lite ? hero !== HERO_LIGHT : effective !== 'low') }); // the home page is a backdrop: it leaves the card time for the page itself
-  let hero = HERO; const G = createGovernor(limits()), second = createSecondLook(), fell = () => !lite && self() && effective === 'low' && resolveQuality(cfg.quality) !== 'low';
+  let effective = resolveQuality(cfg.quality); const self = () => lite || cfg.quality === 'auto', first = () => (!self() || isPhone() ? 1 : card === 'strong' ? Math.sqrt(lite ? SHARP_HERO : SHARP) : card === 'small' ? 0.9 : 1), limits = () => ({ top: self() ? Math.sqrt(isPhone() ? 1.6 : lite ? SHARP_HERO : SHARP) : 1, scale: first(), budget: lite ? 10 : 13, keep: !lite && cfg.quality === 'high', strong: card === 'strong', canLow: self() && (lite ? hero !== HERO_LIGHT : effective !== 'low') }); // the home page is a backdrop: it leaves the card time for the page itself
+  let hero = HERO; const ladder = createLadder({ strong: card === 'strong', phone: isPhone(), lite, quality: effective }), G = createGovernor({ ...limits(), ladder }), second = createSecondLook(), fell = () => !lite && self() && effective === 'low' && resolveQuality(cfg.quality) !== 'low';
   /** AUTO had gone down to LOW and the card has had time to spare ever since: up again */
-  const climb = () => { if (!fell() || !second.take()) return; effective = resolveQuality(cfg.quality); G.reset(limits()); rebuild(); };
+  const climb = () => { if (!fell() || !second.take()) return; effective = resolveQuality(cfg.quality); G.reset(limits()); ladder.reset({ quality: effective, now: true }); rebuild(); };
   const q = () => (lite ? hero : QUALITY[effective]);
   const page = { w: 1, h: 1 }, measure = () => { page.w = Math.max(1, canvas.clientWidth); page.h = Math.max(1, canvas.clientHeight); }; measure(); // asked only when it changes: the browser lays the whole page out to answer
   const plain = () => Math.sqrt(q().pixels / (page.w * page.h)), pixelRatio = () => Math.max(0.45, Math.min(window.devicePixelRatio || 1, plain() * G.scale));
-  const makePost = () => { dockOf(renderer).like(q().samples); return createPost(renderer, world.scene, world.camera, { samples: q().samples, bloom: q().bloom, cabin: () => world.cabin }); };
+  const makePost = () => { dockOf(renderer).like(q().samples); return createPost(renderer, world.scene, world.camera, { samples: q().samples, bloom: q().bloom, cabin: () => world.cabin, rungs: ladder.top > 0, movers: world.movers }); };
+  const passes = () => [...post.materials(), ...(ladder.top ? world.sun.materials() : [])]; // what hangs on no object, for warm.js
   renderer.setPixelRatio(pixelRatio());
   world.applyQuality(q());
   let post = makePost();
@@ -140,7 +144,7 @@ export function createRedline(canvas, opts = {}) {
   const warm = createWarm(renderer, world.scene, world.camera); let stocked = false, turns = 0, picked = false, drag = 0, stands = false, looked = false, handed = 0, sown = 0, opened = 0, held = 0, extras = [], shelf = false, hurried = 0, ahead = 0, grown = 0, spent = 8; // grown: when the last of the city stood. spent: milliseconds of the last picture. hurried: when Drive was pressed. ahead: how far along the first stretch of the drive somebody has looked, see peek. stocked: every shader there is has been built. held: a map has changed under the car, and the picture waits for it
   /** before the first picture: its shaders side by side, its drawings and its houses piece by piece. Says false when nobody wants it any more */
   async function prepare({ alive = () => true, turn = breathe, onStep: tell = () => {} } = {}) {
-    move(0); move(0); /* the second time the city knows where the lens is */ warm.pieces(lite ? 1048576 : 1.6e7); /* nothing moves behind the still picture, so the pieces may be big. On the home page other things move */ aim(); warm.first([...post.materials(), world.wipe]); const all = Math.max(1, warm.counts().waiting), t0 = performance.now(); let there = false, stop = 15000, sent = 0; // sent: a card that is busy with shaders takes its time to answer, but it can be handed more meanwhile
+    move(0); move(0); /* the second time the city knows where the lens is */ warm.pieces(lite ? 1048576 : 1.6e7); /* nothing moves behind the still picture, so the pieces may be big. On the home page other things move */ aim(); warm.first([...passes(), world.wipe]); const all = Math.max(1, warm.counts().waiting), t0 = performance.now(); let there = false, stop = 15000, sent = 0; // sent: a card that is busy with shaders takes its time to answer, but it can be handed more meanwhile
     for (;;) { // a card that never answers still gets its picture, without whatever is missing
       if (!alive()) return false; const done = warm.settle(), t = performance.now() - t0; if (done && stop === 15000) { mark('shaders'); stop = t + 2500; } if ((done && there) || t > stop) break; tell(0.8 * (1 - warm.counts().waiting / all));
       if (there) await pause(8); else if (fence.passed() || performance.now() - sent > 40) { there = lite ? warm.ship(2.4e7, 30, true) : warm.drawings(80); fence.set(); sent = performance.now(); await turn(); } else await pause(4);
@@ -177,7 +181,7 @@ export function createRedline(canvas, opts = {}) {
     if (!world.place.made) { streets(rush, left); if (!world.place.made) return; grown = performance.now(); mark('grown'); } // the streets, while somebody chooses a car
     if (menu && ahead < AHEAD.length) { peek(); if (!rush) return; }
     const all = warm.more(false, rush ? 8 : 3), long = rush ? Math.max(ms, Math.min(120, raw * 600)) : ms; // a slow machine draws less and hands over more
-    if (all && !extras.length && !stocked) { stocked = true; onEvent({ type: 'stocked' }); }
+    if (all && !extras.length && !stocked) { stocked = true; post.prime(); onEvent({ type: 'stocked' }); }
     if (!(turns++ % 8)) aim(); if (!fence.passed() && !(rush && performance.now() - handed > 40)) return; handed = performance.now(); /* a card that is busy with a picture can be handed more meanwhile, when somebody is waiting for it */ warm.pieces(rush ? 1048576 : menu ? undefined : 131072); const across = warm.ship(bytes, long, false, looked); looked = false; /* what the picture itself has handed over counts, once */ if (across && stocked) { if (stocked !== 'all') { stocked = 'all'; opts.palette?.let(); } } else if (!across) fence.set();
   }
   /** the garage, before the drive */
@@ -216,7 +220,7 @@ export function createRedline(canvas, opts = {}) {
     if (ready && N.here) { const c = coming, at = sim.cross(); if (at) { coming = null; pace.clear(); c.into(at.from, at.to); cfg.map = mapId; learnt = 0; whereIs(sim.S, HERE); /* the numbers jump, the car does not: nobody was set down, so the picture need not wait */ work.swap = performance.now() - t; } }
     work.worst = Math.max(work.worst, performance.now() - t);
   }
-  function rebuild() { const old = post; renderer.setPixelRatio(pixelRatio()); world.applyQuality(q()); post = makePost(); resize(); for (const k in old.lens) if (k !== 'tDiffuse' && k !== 'tBloom') post.lens[k].value = old.lens[k].value; warm.keep(post.materials()); old.dispose(); } // the new passes first: they take over the shaders of the old ones
+  function rebuild() { const old = post; renderer.setPixelRatio(pixelRatio()); world.applyQuality(q()); post = makePost(); resize(); for (const k of ['uSpeed', 'uBoost', 'uFade', 'uExp', 'uFlash', 'uLens', 'uT']) post.lens[k].value = old.lens[k].value; warm.keep(passes()); old.dispose(); if (stocked) post.prime(); } // the new passes first: they take over the shaders of the old ones
 
   // ---- what happens on the road: sound and sparks first, then the page hears about it
   function handle(e) {
@@ -308,23 +312,31 @@ export function createRedline(canvas, opts = {}) {
   // ---- loop
   let raf = 0, running = false, paused = false, stood = 0, last = 0, tick = 0, frameAvg = 16, drew = 0, raw = 0.016; const HERE = { x: 0, z: 0 };
   let lensCam = ''; audio?.radio.set(cfg.track);
-  const fx = { full: cfg.effects !== 'reduced', view: opts.view || 'chase', cam: !lite && CAMS.includes(cfg.cam) ? cfg.cam : 'chase', orbit: null, frame: opts.frame?.() || null, photo: null }; // opts.frame: the lens of the very first picture, so that it lies on the still before it
+  const fx = { full: cfg.effects !== 'reduced', view: opts.view || 'chase', cam: !lite && CAMS.includes(cfg.cam) ? cfg.cam : 'chase', orbit: null, frame: opts.frame?.() || null, photo: null, pin: null }; // opts.frame: the lens of the very first picture, so that it lies on the still before it
 
   /** the scene as it is between two steps of the game (pace.js) */
-  function move(dt) { pace.show(sim.S); try { world.update(sim, dt, fx); } finally { pace.back(sim.S); } }
+  let since = 0, pinned = null; // since: seconds of the drive since the last picture, for the shutter
+  function move(dt) { since += dt; pace.show(sim.S); try { world.update(sim, dt, fx); } finally { pace.back(sim.S); } }
   function draw(dt) {
     if (shut) return; if (dark) { dark.draw(); return; }
     renderer.info.reset(); fx.full = cfg.effects !== 'reduced';
     move(dt); looked = true; if (running) warm.look(3, sim.mode === 'play' && raw < 0.04 ? 6e5 : 2.4e6); else warm.look(Infinity); if (!running && warm.counts().waiting) { clearTimeout(again); again = setTimeout(() => { if (!gone && !running) draw(0); }, 60); } // a still picture is taken again when the rest is there
-    settlePlaces(world.scene); clock.begin();
+    settlePlaces(world.scene); clock.begin(); rungs(dt);
     const S = sim.S, L = post.lens, sp = Math.min(1.45, Math.abs(S.speed) / 76), live = fx.view !== 'showroom' && !world.outro();
     const burn = !!(live && fx.full && S.B.boosting && !lite); if (burn && !lit && fired > 1) fired = 0; lit = burn; fired += dt; const punch = burn ? Math.max(0, 1 - fired / 0.7) : 0; // the moment the nitrous lights: the edges of the picture rush, and settle
-    L.uSpeed.value = fx.full && live && !lite ? Math.max(0, sp - 0.35) * 1.3 + (sp > 0.4 ? 0.7 * punch + 0.35 * (S.deep || 0) : 0) : 0; /* only where the edges are being drawn that way already: it costs nothing more */
-    L.uBoost.value += ((live && fx.full && S.B.boosting ? 1 + punch : 0) - L.uBoost.value) * Math.min(1, dt * (punch ? 16 : 7));
+    L.uSpeed.value = fx.full && live && !lite ? Math.max(0, sp - 0.35) * 1.3 + (sp > 0.4 ? 0.7 * punch + 0.35 * (S.deep || 0) : 0) * (1 - SMEARS * smear) : 0; /* only where the edges are being drawn that way already: it costs nothing more */
+    L.uBoost.value += ((live && fx.full && S.B.boosting ? (1 + punch) * (1 - 0.6 * SMEARS * smear) : 0) - L.uBoost.value) * Math.min(1, dt * (punch ? 16 : 7));
     L.uT.value = (L.uT.value + dt) % 900; L.uLens.value += ((cfg.weather === 'rain' && !lite && !S.tunnel && !(S.house && S.house.floor > 0.9) && !world.outro() && fx.view !== 'showroom' ? (world.seated() ? (S.car.bike ? 1.5 : 0) : 0.8) : 0) - L.uLens.value) * Math.min(1, lensCam === fx.cam && dt ? dt * 1.5 : 1); lensCam = fx.cam;
     L.uExp.value = 1.15 + (cfg.weather === 'rain' ? -0.06 : 0);
-    post.seat.enabled = world.seated(); world.renderMirror(); world.renderRear();
-    post.render(dt || 0.016); clock.end();
+    post.seat.enabled = world.seated(); world.renderSun(ladder.on('shadow')); world.renderMirror(); world.renderRear();
+    if (smear) world.stir(); post.render({ on: ladder.on, dt: since, cut: world.cuts(), smear: smear ? 1 : 0 }); since = 0; clock.end();
+  }
+  /** how much of each effect there is in this picture. smear: how much of the motion blur, none where nothing drives, or where somebody has asked for less movement */
+  let smear = 0;
+  function rungs(dt) {
+    if (fx.pin !== pinned) ladder.pin((pinned = fx.pin)); ladder.step(running && !paused ? dt : 1);
+    U.uFxFog.value = ladder.on('fog'); U.uFxCoat.value = ladder.on('coat'); U.uFxRelief.value = ladder.on('relief'); U.uFxSun.value = ladder.on('shadow');
+    smear = fx.full && fx.view !== 'showroom' && !world.outro() && !opening && !lite && since > 0 ? ladder.on('blur') : 0;
   }
   let lit = false, fired = 9, burning = false;
   let again = 0, dark = null; // dark: the photo mode, while it is open (render/photo.js). It draws then, and nobody else
@@ -377,7 +389,21 @@ export function createRedline(canvas, opts = {}) {
   let gaveUp = false, slowFor = 0;
   function govern(now, raw) {
     if (lite && !gaveUp) { slowFor = raw > 0.09 ? slowFor + raw : 0; if (slowFor > 8) { gaveUp = true; onEvent({ type: 'cannot' }); } } // the still picture serves this machine better
-    const ms = clock.read(); if (fell()) second.hear(ms, raw, G.scale); const r = G.frame(now, lite ? (now - drew) / 2 : now - drew, ms, (window.devicePixelRatio || 1) / plain()); if (!r || (ms === null && !stocked)) return; if (r.low) { if (lite) hero = HERO_LIGHT; else effective = 'low'; rebuild(); if (!lite) onEvent({ type: 'quality-auto', to: 'low' }); } else resize();
+    const ms = clock.read(); if (scales) { if (ms !== null) scales(ms); return; } if (ladder.pinned) return; /* held by hand, for a picture: nothing is learned from it */ G.menu = fx.view === 'showroom'; if (fell()) second.hear(ms, raw, G.scale); const r = G.frame(now, lite ? (now - drew) / 2 : now - drew, ms, (window.devicePixelRatio || 1) / plain()); if (!r || (ms === null && !stocked)) return; if (r.rung != null) return; /* an effect more or less: the size stays */ if (r.low) { if (lite) hero = HERO_LIGHT; else { effective = 'low'; ladder.reset({ quality: 'low', now: true }); } rebuild(); if (!lite) onEvent({ type: 'quality-auto', to: 'low' }); } else resize();
+  }
+
+  /** What each rung costs this card at this size: { base, fog, coat ... , all }, milliseconds, each beside the picture without it. Only while the pictures run. null where the browser does not lend the card's clock */
+  let scales = null;
+  async function costs(pictures = 24) {
+    if (!running || paused || scales || !ladder.top) return null; const was = fx.pin, out = {}, heard = []; scales = (ms) => heard.push(ms); let last = 0;
+    try {
+      for (let n = 0; n <= LADDER.length; n++) {
+        fx.pin = n; const t0 = performance.now(); let skip = 6; heard.length = 0; // the first few still tell of the rung before
+        while (heard.length < pictures + skip) { await pause(16); if (gone || !running || paused || (performance.now() - t0 > 4000 && heard.length <= skip)) return null; if (performance.now() - t0 > 8000) break; }
+        const l = heard.slice(skip).sort((a, b) => a - b), mid = l[l.length >> 1]; if (n) out[LADDER[n - 1].id] = +(mid - last).toFixed(2); else out.base = +mid.toFixed(2); last = mid;
+      }
+      out.all = +last.toFixed(2); return out;
+    } finally { scales = null; fx.pin = was; }
   }
 
   // the shift light: climbs through the last of the revs and reaches 1 where a change is perfect
@@ -454,10 +480,10 @@ export function createRedline(canvas, opts = {}) {
       const was = dark; dark = null; was.close(); fx.photo = null; world.hold(false); for (let i = 0; i < 17; i++) padWas[i] = true; resize(); draw(1e-7); // a button still down is not a new press
     },
     /** what the photo mode works with */
-    get darkroom() { return { renderer, canvas, fx, sim, world, warm, bloom: post.bloom, cfg: () => cfg, still(dt) { move(dt); if (fx.photo && world.outro()) { const c = world.camera; fx.photo(c); c.clearViewOffset(); c.updateProjectionMatrix(); c.updateMatrixWorld(); } /* the closing shot has a lens of its own */ settlePlaces(world.scene); }, fetch, pixelRatio, samples: q().samples, bus: () => audio?.bus() }; },
+    get darkroom() { return { renderer, canvas, fx, sim, world, warm, bloom: post.bloom, sight: post.sight, small: post.small, on: ladder.on, cfg: () => cfg, still(dt) { move(dt); if (fx.photo && world.outro()) { const c = world.camera; fx.photo(c); c.clearViewOffset(); c.updateProjectionMatrix(); c.updateMatrixWorld(); } /* the closing shot has a lens of its own */ settlePlaces(world.scene); }, fetch, pixelRatio, samples: q().samples, bus: () => audio?.bus() }; },
     setView(v) { if (v === 'showroom') { climb(); audio?.quiet(); radio?.quiet(); } fx.view = v; world.snap(v !== 'showroom'); if (stillNow() && !running) still(); },
     setMode(m) {
-      sim.setMode(m); hurried = 0; if (m === 'play') climb(); if (m === 'play' && self() && card === 'strong') { const s = G.scale; G.reset({ scale: Math.max(s, 1) }); if (G.scale !== s) resize(); } /* what the card said while it dozed in the garage does not hold for the road */ if (m === 'play') { world.sharpen(Infinity); warm.standIn(true); if (stocked !== 'all') held = performance.now() + 8000; } // nobody drives off in the far form of his car, or into a street of which only the lamps are there: see frame()
+      sim.setMode(m); hurried = 0; if (m === 'play') climb(); if (m === 'play' && self() && card === 'strong') { const s = G.scale; G.reset({ scale: Math.max(s, 1) }); if (ladder.level < ladder.top) ladder.reset(); if (G.scale !== s) resize(); } /* what the card said while it dozed in the garage does not hold for the road */ if (m === 'play') { world.sharpen(Infinity); warm.standIn(true); if (stocked !== 'all') held = performance.now() + 8000; } // nobody drives off in the far form of his car, or into a street of which only the lamps are there: see frame()
       if (m === 'play' && audio) { audio.unlock(); audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (music()) audio.musicStart(); }
       if (m !== 'play') { audio?.quiet(); radio?.quiet(); audio?.feel(0.35, false, false); }
     },
@@ -470,7 +496,7 @@ export function createRedline(canvas, opts = {}) {
       const pq = cfg.quality, pm = mapOf(cfg.map); cfg = { ...cfg, ...next }; if (reduced) cfg.effects = 'reduced';
       learnt = 0; sim.configure(cfg); if (mapOf(cfg.map) !== pm) changeMap(laid); else world.applyConfig(dark ? dark.dress(cfg) : cfg); if (fx.view === 'showroom' && stocked !== 'all') { const at = `${cfg.map} ${startOf()}`; if (at !== aimed) { aimed = at; ahead = 0; } }
       if (audio) { audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (sim.mode === 'play') (music() ? audio.musicStart() : audio.musicStop()); }
-      if (pq !== cfg.quality) { effective = resolveQuality(cfg.quality); G.reset(limits()); rebuild(); }
+      if (pq !== cfg.quality) { effective = resolveQuality(cfg.quality); G.reset(limits()); ladder.reset({ quality: effective, now: true }); rebuild(); }
       if (stillNow() && !running) still(); else if (!running || paused) draw(0);
     },
     park() { sim.park(); },
@@ -492,6 +518,8 @@ export function createRedline(canvas, opts = {}) {
     uiSound(n) { audio?.unlock(); audio?.sfx(n); },
     state: () => sim.S, get sound() { return audio; }, get sim() { return sim; }, get scene() { return world.scene; }, get camera() { return world.camera; }, get world() { return world; }, fx,
     quality: () => effective,
+    /** how much of each effect stands now, 0..1. By hand, for pictures and tests: fx.pin = 'all', 'none', 'shadow+ao', a number of rungs, or null (render/ladder.js) */
+    effects: () => ladder.all(), ladder, costs,
     stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length, card, scale: +G.scale.toFixed(2), warm: warm.counts(), pixelRatio: +renderer.getPixelRatio().toFixed(2), size: [canvas.width, canvas.height] }),
     ways: () => ways, mapId: () => mapId, get lens() { return post.lens; }, get mode() { return sim.mode; },
     /** the sound goes at once, the rest may take its time. Once only: by then another engine may have the radio */

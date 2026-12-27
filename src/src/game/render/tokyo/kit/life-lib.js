@@ -163,6 +163,7 @@ export function propMaterial(map) {
         vec3 alb = vC.rgb * t.rgb; Str s = street(vP);
         float d = length(cameraPosition - vP), grime = 1. - .35 * vn(vP.xz * 2.3 + vP.y * 3.1) * smoothstep(40., 6., d);
         vec3 col = alb * grime * lit(s, n, vP.y, .15) + sheen(s, n, V, vG) * vG * 1.6 + alb * vec3(1., .95, .85) * headlight(vP, n) * 3.;
+        col += alb * sunFall(vP, n, sunSeen(vP, n));                 // SUN
         col += alb * vC.a;
         gl_FragColor = vec4(fogged(col, vP), 1.);
       }`,

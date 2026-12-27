@@ -2,15 +2,18 @@
 // (aL, worked out in lamps.js when it is built), so a slope is dark until a lamp, a headlamp or the moon finds it.
 import * as THREE from 'three';
 import { U, COMMON } from '../lib.js';
+import { RELIEF } from '../relief.js';
 import { lightAt } from './lamps.js';
 
 const make = (o) => new THREE.ShaderMaterial({ ...o, uniforms: { ...U, ...(o.uniforms || {}) } });
 const LIGHT = /* glsl */ `
   // moon and sky from above, lamps, the car, the police, the glow of signs in the haze. A little light comes round every corner of a headlamp beam
+  float gSeen = 1.; // does the sun reach this point: asked once, in main, because lit() is called twice
   vec3 lit(vec3 wp, vec3 n, vec3 lamp){
     float up = .5 + .5 * n.y;
     return uAmb * (.6 + 1.15 * up) + lamp * 2.1 * (1. - uDay * .6) + vec3(1., .62, .42) * uDay * (.3 + .5 * up)
-      + vec3(1., .95, .85) * headlight(wp, n) * 5. + airAt(wp) * 1.3 + beacons(wp, n) * 6. + moonOn(wp, n) * 1.5 + uSunC * .8 * max(0., dot(n, uSunD)); }
+      + vec3(1., .95, .85) * headlight(wp, n) * 5. + airAt(wp) * 1.3 + beacons(wp, n) * 6. + moonOn(wp, n) * 1.5 + uSunC * .8 * max(0., dot(n, uSunD)) * gSeen
+      + sunFall(wp, n, gSeen); }                                      // SUN
   // the night air between the trees: thin moonlit mist, more of it low between the trunks and in drifts, so that each row of trees stands in front of the next instead of one black mass
   vec3 depth(vec3 c, vec3 wp, float foot){ vec3 v = wp - cameraPosition; float d = length(v), drift = .65 + .7 * vn(wp.xz * .011 + uTime * .006);
     float k = (1. - exp(-max(0., d - 28.) / 210.)) * drift * (.5 + .5 * foot) * (1. - uDay) * (1. - min(1., uSunC.r)) * smoothstep(1500., 700., d);
@@ -23,8 +26,10 @@ export const landMaterial = () => make({
   fragmentShader: /* glsl */ `
     ${COMMON}
     ${LIGHT}
+    ${RELIEF}
     varying vec3 vL, vK, vWp, vNn;
     void main(){
+      gSeen = sunSeen(vWp, normalize(vNn));                            // SUN
       vec3 n = normalize(vNn), p = vWp; float d = length(p - cameraPosition), near = smoothstep(70., 12., d);
       vec2 side = abs(n.x) > abs(n.z) ? p.zy : p.xy;                                     // rock is drawn on the wall it is on
       float big = vn(p.xz * .06), a = vn(p.xz * .9 + p.y * .4), b = vn(side * vec2(.55, 1.5) + big * 5.), fine = near > 0. ? vn(side * vec2(3.1, 5.7) + 3.) : .5;
@@ -42,6 +47,8 @@ export const landMaterial = () => make({
       float wood = (1. - step(.5, vK.x)) * smoothstep(60., 210., d);                            // from here on the trees are one dark coat with a rough edge
       float top = vn(p.xz * .13) * .6 + vn(p.xz * .31 + 7.) * .4; alb = mix(alb, vec3(.018, .032, .022) * (.35 + 1.7 * top * top), wood);
       n = normalize(n + (vec3(fine, a, b) - .5) * vec3(.9, .5, .9) * (1. - wood) + vec3(top - .5, 0., .5 - top) * wood * 1.3);
+      float cav = 1.; n = rockRelief(p, n, d * .0016, cav);            // RELIEF
+      alb *= cav;                                                      // RELIEF
       vec3 c = alb * lit(p, n, vL); float wet = uWet * near * (1. - steep * .4);
       c += wet * .06 * lit(p, n, vL) * spow(1. - max(0., dot(n, normalize(cameraPosition - p))), 4.);
       gl_FragColor = vec4(fogged(depth(c, p, .55), p), 1.);
@@ -57,6 +64,7 @@ export const solidMaterial = () => make({
     ${LIGHT}
     varying vec4 vC; varying vec3 vL, vWp, vNn;
     void main(){
+      gSeen = sunSeen(vWp, normalize(vNn));                            // SUN
       vec3 n = normalize(vNn); float g = .74 + .4 * vn(vWp.xz * 1.7 + vWp.y * 2.3) + .14 * vn(vWp.xz * .3 + vWp.y);
       vec3 c = vC.a > .02 ? vC.rgb * (1. + vC.a * 5.) : vC.rgb * g * lit(vWp, n, vL);
       if (vC.a < -.5) c = vC.rgb * (.12 + lit(vWp, n, vL) + 9. * headlight(vWp, n)); // a reflector: gives your own light back
@@ -87,6 +95,7 @@ export const plantMaterial = () => make({
         alb = mix(vec3(.05, .055, .024), vec3(.17, .13, .07), vU.y * vS.y) * (.6 + .6 * f); }
       if (a < .012) discard;
       if (part > 1.5) { nn = normalize(cameraPosition - vWp); nn = normalize(vec3(nn.x, .35, nn.z)); } // a bush is round: its crossed cards take the light alike, or it looks like a box
+      gSeen = sunSeen(vWp, vec3(0., 1., 0.));                          // SUN
       vec3 c = alb * lit(vWp, normalize(vec3(nn.x, nn.y * .4 + .5, nn.z)), vL);
       if (part > .5 && part < 1.5) c += (alb + .008) * vec3(.5, .64, 1.) * 1.1 * smoothstep(.25, .8, f) * smoothstep(.02, .1, a) * smoothstep(.55, .0, fract(vU.y * 7.5 + vS.x * 3.)) * (.4 + .6 * vU.y) * (1. - uDay) * (1. - min(1., uSunC.r)); // the moon on the upper side of every branch
       gl_FragColor = vec4(fogged(part < 2.5 ? depth(c, vWp, 1. - vU.y) : c, vWp), 1.); }`,

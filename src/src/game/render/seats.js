@@ -1,6 +1,7 @@
 // What the world has to know of the seat when nobody sits in it. The cabins themselves (cockpit.js and cabins/) are a fifth of the game's code, and the
 // home page and CHILL never look out of a car: they are fetched by whoever drives, while the city is being laid.
 import * as THREE from 'three';
+import { SCREEN, EYE_U } from './screen.js';
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 
 let here = null, asked = null, since = -1e9;
@@ -20,7 +21,10 @@ const tmp = new THREE.Color();
 
 /** the step in the picture chain that lays the cabin over the world */
 export class CockpitPass extends Pass {
-  constructor(get) { super(); this.get = get; this.enabled = false; this.needsSwap = true; this.q = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = texture2D(t, vUv); }' })); }
+  constructor(get) { super(); this.get = get; this.enabled = false; this.needsSwap = true; this.q = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...EYE_U, t: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `#define WORLD t
+    uniform sampler2D t; varying vec2 vUv;
+    ${SCREEN}
+    void main(){ gl_FragColor = vec4(screen(vUv, texture2D(t, vUv).rgb), 1.); }` })); } // the world behind the cabin, with everything that is laid over it (screen.js): the cabin itself stays clean
   render(r, write, read) { const was = r.autoClear; r.autoClear = false; r.setRenderTarget(write); r.clear(); this.q.material.uniforms.t.value = read.texture; this.q.render(r); this.get()?.draw(write, read); r.autoClear = was; }
   dispose() { this.q.material.dispose(); this.q.dispose(); }
 }

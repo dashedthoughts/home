@@ -103,8 +103,8 @@ export function createWarm(renderer, scene, camera) {
     let o = null; for (const q of sore) { if (!late.has(q)) sore.delete(q); else if (q.geometry.userData.worn && q.visible) { o = q; break; } } if (!o) return;
     while (cur) piece(); const r = recs.get(o), m = r && late.has(o) && vessel(o, r); if (!m) return; cur = { o, r, now: true, g: dock.load(o, m, here) }; if (m === r.m) for (const k of r.k) k.put = true; while (cur) piece();
   }
-  /** materials that hang on no object: the passes of post.js */
-  const passes = (list) => list.map((m) => { const o = new THREE.Mesh(quad, m); o.userData.post = true; return kindOf(o, m); }), quad = new THREE.PlaneGeometry(2, 2);
+  /** materials that hang on no object: the passes of post.js, and what the shadows are drawn with (sun.js). [material, true]: worn by many copies at once, which is another shader */
+  const passes = (list) => list.map((e) => { const [m, many] = Array.isArray(e) ? e : [e], o = many ? new THREE.InstancedMesh(quad, m, 1) : new THREE.Mesh(quad, m); o.userData.post = true; return kindOf(o, m); }), quad = new THREE.PlaneGeometry(2, 2);
   const want = (list) => { const l = new Set(); for (const o of list) { if (!recs.has(o)) meet(o); for (const k of recs.get(o).k) l.add(k); } send([...l]); };
   return {
     /** the shaders of the first picture. extra = passes. What it sees is wished for */

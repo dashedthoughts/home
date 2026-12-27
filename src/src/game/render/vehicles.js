@@ -3,6 +3,7 @@
 // One shader paints everything: a vertex carries a slot number, a slot is a colour plus how it shines (or glows).
 import * as THREE from 'three';
 import { U, COMMON, LAMP_H, TUBE_H } from './lib.js';
+import { COAT } from './coat.js';
 import { MARQUES, WHEELS, tag } from './marques.js';
 import { ATLAS, drawWrap } from './liveries.js';
 import { helmet, forge } from './helmet.js';
@@ -161,7 +162,8 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
-      uniform vec3 uRp, uRc; uniform vec2 uRd; uniform vec4 uRs, uEnv, uSg[4]; uniform vec3 uSgC[4]; uniform float uLamp, uSt, uFuzz, uBend; float gBend = 0.;
+      ${COAT}
+      uniform vec3 uRp, uRc; uniform vec2 uRd; uniform vec4 uRs, uEnv, uSg[4]; uniform vec3 uSgC[4]; uniform float uLamp, uSt, uFuzz, uBend; float gBend = 0., gSeen = 1.; // gSeen: does the sun reach this point
       varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL, vT; varying float vK;${glass || instanced ? '' : FILM}${instanced ? '' : DAMAGE_DECL + DAMAGE_FRAG}
       float soft(float a, float w, float b){ return smoothstep(w + b, max(0., w - b), abs(a)); }
       // what a polished panel sees: the lamps overhead, the lit walls going by, the sky, the road
@@ -203,7 +205,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
             c += uRc * (soft(h.x + uRs.z - 1.5, .7, bl) * soft(a, .5, bl) + soft(h.x - uRs.z + 1.5, .7, bl) * soft(b, .5, bl)) * fade * 5.5; }
         }
         if (v.y < 0.) c = mix(c, vec3(.018, .019, .024) + uRc * uLamp * .035, smoothstep(0., -.1, v.y));
-        return c + vec3(1., .6, .4) * uDay * smoothstep(-.2, .5, r.y) * .4 + airAt(p + r * 14.) * .55 * smoothstep(-.3, .1, r.y) + uSunC * (spow(max(0., dot(r, uSunD)), 60.) * 2.4 + spow(max(0., dot(r, uSunD)), 6.) * .16); // the signs and the low sun, in the paint
+        return c + vec3(1., .6, .4) * uDay * smoothstep(-.2, .5, r.y) * .4 + airAt(p + r * 14.) * .55 * smoothstep(-.3, .1, r.y) + uSunC * gSeen * (spow(max(0., dot(r, uSunD)), 60.) * 2.4 + spow(max(0., dot(r, uSunD)), 6.) * .16); // the signs and the low sun, in the paint
       }
       // the signs going by: what falls on the paint, and what is seen in it. Colour of the sign, softer on a dull panel
       void signs(vec3 p, vec3 n, vec3 r, float rough, out vec3 fall, out vec3 seen){ fall = vec3(0.); seen = vec3(0.);
@@ -227,7 +229,10 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
           float f = spow(clamp(dot(n, V), .001, 1.), .6); vec3 c = vC * glow * (.55 + .6 * f) + vec3(1.) * max(0., glow - 2.) * .12 * f;
           gl_FragColor = vec4(fogged(c + vC * .05, vP), 1.); return; }
         ${instanced ? '' : glass ? DAMAGE_GLASS : DAMAGE_PAINT}
-        vec3 R = reflect(-V, n);
+        gSeen = sunSeen(vP, n);                                      // SUN
+        float lacquer = vK * smoothstep(.45, .2, mt.y); // 1 on polished paint, 0 on matt film and everything that is not bodywork
+        vec3 nc = coatSkin(n, vL, length(cameraPosition - vP) * .0016); // COAT
+        vec3 R = reflect(-V, nc);
         float nv = clamp(dot(n, V), 0., 1.), F = mt.x + (1. - mt.x) * spow(1. - nv, 5.) * (1. - mt.y * .8);
         vec3 tx = dFdx(n), ty = dFdy(n); float turn = min(.45, max(0., 2.2 * sqrt(dot(tx, tx) + dot(ty, ty)) - .06)), rough = min(1., mt.y + turn); // a panel that turns away within one pixel sees many lamps at once: it glows softly, it does not spark
         vec3 refl = city(R, vP, rough) / (1. + 5. * turn), fall, seen; signs(vP, n, R, rough, fall, seen); refl += seen * 3.4;
@@ -248,6 +253,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         vec3 base = alb * (amb + L) * (1. + fl * (.8 * spow(nv, 2.) - .25));
         base += alb * fl * city(normalize(mix(R, n, .55)), vP, .9) * .55 * still + alb * spark * fl * L * 1.6;
         base += alb * fall * 1.6 / (1. + .6 * max(fall.r, max(fall.g, fall.b))); base *= 1. - .55 * seat * smoothstep(.3, .9, n.y);
+        base += alb * sunFall(vP, n, gSeen);                         // SUN
         vec3 spec = refl * F * max(.12, 1. - mt.y * 1.1) * mix(vec3(1.), alb * 1.6 + .15, step(.4, mt.x)) * (1. + 1.4 * seat);
         float under = smoothstep(.02, .42, vP.y - uRp.y + .0);
         vec3 c = base * mix(.35, 1., under) + spec * mix(.4, 1., under) + alb * vec3(1., .95, .85) * headlight(vP, n) * 1.6 + (alb + .02) * beacons(vP, n) * 2.4;
@@ -255,6 +261,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         float open = uHigh * (1. - uDay) * (1. - min(1., uSunC.r)) * step(uEnv.z, .5) * step(uEnv.w, .5) * (1. - min(1., seat));
         c += open * (alb * .75 + .012) * vec3(.62, .74, 1.) * mix(.35, 1., under) * (.045 + .16 * max(0., dot(n, uSunD)) + .07 * up * up + .42 * (.2 + .8 * up) * spow(1. - nv, 3.5));
         c += (alb + .02) * vT * .055 * step(uEnv.w, .5) * (1. - uDay);
+        c = coat(c, base, refl, nc, V, F, rough, lacquer);           // COAT
         gl_FragColor = vec4(fogged(c, vP), 1.);`}
       }`,
   });

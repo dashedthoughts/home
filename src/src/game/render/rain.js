@@ -3,7 +3,7 @@
 // made or thrown away. A streak points along the drop's own speed minus yours, which is what makes it lean as you go
 // faster, and it is only as bright as the lamp, the headlight or the sign it happens to be falling past.
 import * as THREE from 'three';
-import { U, COMMON } from './lib.js';
+import { U, COMMON, VERTEX } from './lib.js';
 import { woven } from './woven.js';
 import { sample } from '../track/circuit.js';
 
@@ -33,7 +33,7 @@ export function createRain({ lite = false } = {}) {
   function streaks(n, size, wide, lo, hi, open, gain, soft) {
     const m = new THREE.Mesh(quad(rnd, n), new THREE.ShaderMaterial({ ...lit, uniforms: shared,
       vertexShader: /* glsl */ `
-        attribute vec4 aR; ${COMMON} ${LIGHT} uniform vec3 uCamV, uWind, uFwd; uniform float uPx, uCut; varying vec2 vQ; varying vec4 vC;
+        attribute vec4 aR; ${VERTEX}${COMMON} ${LIGHT} uniform vec3 uCamV, uWind, uFwd; uniform float uPx, uCut; varying vec2 vQ; varying vec4 vC;
         void main(){
           vec3 B = vec3(${size.map((v) => v.toFixed(1)).join(', ')}); float vf = 8.2 + 3.4 * aR.w; vec3 fall = vec3(uWind.x, -vf, uWind.z) * (.8 + .4 * aR.w);
           vec3 c = cameraPosition + uFwd * B.x * .34 - B * .5, w = c + mod(aR.xyz * B + fall * uTime - c, B), q = (w - c) / B; // wrapped round the lens
@@ -53,7 +53,7 @@ export function createRain({ lite = false } = {}) {
   // ---- where each drop lands: a ring flat on the road and a little crown of beads, on the real surface, bends and all
   const splash = new THREE.Mesh(quad(rnd, lite ? 90 : 420), new THREE.ShaderMaterial({ ...lit, uniforms: shared,
     vertexShader: /* glsl */ `
-      attribute vec4 aR; ${COMMON} ${LIGHT} uniform vec4 uF[${NF}], uG[${NF}]; uniform float uS; varying vec2 vQ; varying vec4 vC; varying float vT, vK;
+      attribute vec4 aR; ${VERTEX}${COMMON} ${LIGHT} uniform vec4 uF[${NF}], uG[${NF}]; uniform float uS; varying vec2 vQ; varying vec4 vC; varying float vT, vK;
       void main(){ float life = .26 + .16 * aR.w, u = uTime / life + aR.z * 17., k = floor(u); vT = fract(u); vK = h11(k * .37 + aR.x * 91.); float r2 = h11(k * .73 + aR.y * 57.), LEN = ${((NF - 1) * STEP).toFixed(1)};
         float al = mod((aR.x + vK) * LEN - uS, LEN); al *= 1.; float fi = min(al / ${STEP.toFixed(1)}, ${(NF - 1.01).toFixed(2)}); int i = int(fi); float f = fract(fi); vec4 a = mix(uF[i], uF[i + 1], f), g = mix(uG[i], uG[i + 1], f);
         float x = mix(-g.y, g.z, r2); vec3 p = a.xyz + vec3(cos(a.w) * x, -sin(g.x) * x + .012, sin(a.w) * x); vec3 v = p - cameraPosition; float D = length(v), s = .055 + .075 * aR.w; vec3 R = normalize(cross(v, vec3(0., 1., 0.)));
@@ -71,7 +71,7 @@ export function createRain({ lite = false } = {}) {
   const wet = woven(sg, ['aA', 'aB', 'aC'], N), sA = wet.data;
   const spray = new THREE.Mesh(sg, new THREE.ShaderMaterial({ ...lit, side: THREE.DoubleSide, uniforms: shared,
     vertexShader: /* glsl */ `
-      attribute vec4 aA, aB, aC; ${COMMON} ${LIGHT} varying vec2 vQ; varying vec3 vC; varying vec4 vD; // aA place and heading, aB speed 0..1, side offset, fin, strength, aC red, seed, pitch
+      attribute vec4 aA, aB, aC; ${VERTEX}${COMMON} ${LIGHT} varying vec2 vQ; varying vec3 vC; varying vec4 vD; // aA place and heading, aB speed 0..1, side offset, fin, strength, aC red, seed, pitch
       void main(){ float t = position.y + .5, u = position.x * 2., k = aB.x, x, y, z = .05 + t * (1.1 + 4.6 * k); float rise = (.16 + .95 * k) * (1. - pow(max(0., 1. - t), 1.7));
         if (aB.z < .5) { x = aB.y + u * (.12 + sqrt(t) * (.3 + .55 * k)) + sign(aB.y) * t * (.1 + .3 * k) + .07 * t * sin(t * 6. - uTime * 11. + aC.y * 3.); y = .04 + rise * (.72 - .5 * u * u * t); } else { x = aB.y + sin(t * 5. + uTime * 9. + aC.y) * .05 * t; y = .03 + (u * .5 + .5) * (rise * 1.35 + .1); }
         float c = cos(aA.w), s = sin(aA.w); vec3 p = aA.xyz + vec3(c * x - s * z, y - z * aC.z, s * x + c * z); vC = rainLight(p + vec3(0., .4, 0.), .6) * .5 + uAmb * .45 + vec3(1., .05, .06) * aC.x * exp(-t * 6.) * .4; vQ = vec2(u, t); vD = vec4(k, aB.w, aC.y, aB.z);
