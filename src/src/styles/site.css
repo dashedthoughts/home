@@ -556,6 +556,13 @@ html.is-fetching::after { content: ''; position: fixed; z-index: 90; top: 0; lef
 .chill__bg--tokyo-bike .game-poster { background-image: url('./media/night/tokyo-bike.webp'); background-position: center; }
 .game-canvas--live .game-poster { opacity: 0; transition: opacity 600ms 200ms; }
 .game-note { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); font: 400 var(--fs-hud) / 1.4 var(--f-mono); letter-spacing: var(--track-hud); color: var(--ink-muted); background: rgba(7,5,12,.7); padding: 6px 10px; text-align: center; }
+/* over whatever the page has laid on the picture: without it there is nothing else to do here */
+.game-note--up { z-index: 8; top: 64px; bottom: auto; width: min(460px, calc(100% - 32px)); box-sizing: border-box; color: #fff; background: rgba(7,5,12,.9); }
+.game-help { position: absolute; z-index: 8; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; box-sizing: border-box; padding: 22px 24px; background: #0a0810; border: 1px solid rgba(255,255,255,.18); color: #fff; pointer-events: auto; }
+.game-help b { display: block; font: 700 1.25rem / 1.2 var(--f-display); }
+.game-help p { margin: 10px 0 18px; line-height: 1.5; }
+.game-help .btn { padding: 12px 20px; border: 0; color: #0d0d0d; background: #fcee0a; cursor: pointer; }
+.game-canvas:is(.game-canvas--lost, .game-canvas--failed, .game-canvas--loading) ~ .rl-still.gone { opacity: 1; visibility: visible; } /* the still picture is back while there is no other */
 
 /* ---------- the AD mark ---------- */
 .logo { display: block; overflow: visible; }

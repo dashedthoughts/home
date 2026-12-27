@@ -137,7 +137,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   // ---- mirror for the wet road
   let mirror = null, soft = null, reach = 900; // soft: the mirror drawn long, as wet asphalt draws it: one pass up and down, so the road can read it smoothly
   const wipe = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, h: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-    fragmentShader: 'uniform sampler2D t; uniform float h; varying vec2 vUv; void main(){ vec3 a = vec3(0.); float s = 0.; for (int i = -6; i < 7; i++) { float f = float(i), w = exp(-f * f * .07); vec3 q = texture2D(t, vUv + vec2(0., f * h)).rgb; if (q.r + q.g + q.b >= 0.) a += min(q, vec3(6.)) * w; s += w; } gl_FragColor = vec4(a / s, 1.); }' })); const mCam = new THREE.PerspectiveCamera(); mCam.matrixAutoUpdate = true;
+    fragmentShader: 'uniform sampler2D t; uniform float h; varying vec2 vUv; void main(){ vec3 a = vec3(0.); float s = 0.; for (int i = -6; i < 7; i++) { float f = float(i), w = exp(-f * f * .07); vec3 q = textureLod(t, vUv + vec2(0., f * h), 0.).rgb; if (q.r + q.g + q.b >= 0.) a += min(q, vec3(6.)) * w; s += w; } gl_FragColor = vec4(a / s, 1.); }' })); const mCam = new THREE.PerspectiveCamera(); mCam.matrixAutoUpdate = true;
   const mp = new THREE.Vector3(), mn = new THREE.Vector3(0, 1, 0), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), plane = new THREE.Plane(), clip = new THREE.Vector4(), qv = new THREE.Vector4(), rot = new THREE.Matrix4();
   const bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
   let mk = 0;

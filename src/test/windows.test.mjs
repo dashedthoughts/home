@@ -17,7 +17,7 @@ export function bad(t, names) {
   const fns = new Set(); for (let more = true; more;) { more = false; for (const m of t.matchAll(/\b(?:float|vec[234]|void)\s+(\w+)\s*\([^;{)]*\)\s*\{/g)) { let i = m.index + m[0].length - 1, n = 0; const a = i; do { n += t[i] === '{' ? 1 : t[i] === '}' ? -1 : 0; i++; } while (n && i < t.length); if (!fns.has(m[1]) && m[1] !== 'main' && reads(t.slice(a, i), names, fns)) { fns.add(m[1]); more = true; } } }
   return loops(t).filter((b) => /\b(break|return|continue|discard)\b/.test(b) && reads(b, names, fns));
 }
-const reads = (b, names, fns) => names.some((n) => new RegExp(`texture\\w*\\(\\s*${n}\\b`).test(b)) || [...fns].some((f) => new RegExp(`\\b${f}\\s*\\(`).test(b));
+const reads = (b, names, fns) => names.some((n) => new RegExp(`(?:texture\\w*|\\$\\{LOOK\\})\\(\\s*${n}\\b`).test(b)) || [...fns].some((f) => new RegExp(`\\b${f}\\s*\\(`).test(b));
 let fail = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) fail++; };
 
 const old = 'uniform highp sampler2DShadow tSun; float m(vec3 q){ float s = 0.; for (int i = 0; i < 8; i++) { float f = float(i); if (f >= N) break; s += textureLod(tSun, q, 0.); } return s; }';

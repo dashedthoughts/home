@@ -45,7 +45,7 @@ export function floorMaterial(paint) {
         ${COMMON.includes('airAt') ? 'light += airAt(vWp) * 1.6;' : 'light += vec3(.2, .17, .2);'}
         light += sunFall(vWp, vec3(0., 1., 0.), sunSeen(vWp, vec3(0., 1., 0.))); // SUN
         vec3 col = alb * light * mix(1., .6, pud); float fr = .03 + .97 * spow(1. - max(V.y, 0.), 5.); vec3 refl = mix(uFogTop, uFog, .35) * .8 + uGlowC * .05;
-        if (uMirror > .5) { vec4 mp = uMirrorM * vec4(vWp, 1.); vec2 m = mp.xy / mp.w; float far = smoothstep(60., 4., d), b = ((vn(vWp.xz * vec2(7., 7.)) - .5) * mix(.016, .003, pud) + (h21(gl_FragCoord.xy + 7.) - .5) * mix(.014, .002, pud)) * far, str = mix(.13, .03, pud) * smoothstep(1., 22., d), j = h21(gl_FragCoord.xy) - .5; vec3 s = vec3(0.); float ws = 0.; for (int i = 0; i < 5; i++) { float t = (float(i) + j) / 4., w = 1. - .75 * abs(t - .4); vec3 q = texture2D(tMirror, m + vec2(b, (t - .4) * str * 2.)).rgb; if (q.r + q.g + q.b < 1e3) s += q * w; ws += w; } refl = s / ws; }
+        if (uMirror > .5) { vec4 mp = uMirrorM * vec4(vWp, 1.); vec2 m = mp.xy / mp.w; float far = smoothstep(60., 4., d), b = ((vn(vWp.xz * vec2(7., 7.)) - .5) * mix(.016, .003, pud) + (h21(gl_FragCoord.xy + 7.) - .5) * mix(.014, .002, pud)) * far, str = mix(.13, .03, pud) * smoothstep(1., 22., d), j = h21(gl_FragCoord.xy) - .5; vec3 s = vec3(0.); float ws = 0.; for (int i = 0; i < 5; i++) { float t = (float(i) + j) / 4., w = 1. - .75 * abs(t - .4); vec3 q = textureLod(tMirror, m + vec2(b, (t - .4) * str * 2.), 0.).rgb; if (q.r + q.g + q.b < 1e3) s += q * w; ws += w; } refl = s / ws; }
         col += refl * (fr * .8 + .06) * mix(.2, 1., pud) * mix(.4, 1.1, wet) * (1. - rough * .45);
         gl_FragColor = vec4(fogged(col, vWp), a);
       }` });

@@ -1,19 +1,28 @@
 // The songs: real records, played by YouTube's own player from the uploads of the artists and their labels. Nothing is copied or stored here, and
 // nothing is fetched from YouTube before somebody wants music. The owner wants a slit and no picture (23 Dec 2026). YouTube's rules ask for a player
 // in sight, 200 x 200 at the least: SongPanel.jsx is the one place to change if they ever mind.
-// Asked of YouTube one by one, 23 Dec 2026, on the live address: these play on other people's pages. Every Tame Impala upload we tried, and Nightcall,
-// refuse (error 150): their label allows them on YouTube only. So do Metro Boomin's Creepin', Too Many Nights and Around Me.
+// Asked of YouTube one by one, 23 and 27 Dec 2026, on the live address: these play on other people's pages. Most Tame Impala uploads, and Nightcall,
+// refuse (error 150): their label allows them on YouTube only. So do Metro Boomin's Creepin', Too Many Nights, Around Me, Trance and, by now, Self Love. The three with Tame Impala
+// below are a remix on the band's own channel and two songs made with friends whose labels do allow it.
+/** whom you can ask for. a = the artist's mark in the list below */
+export const ARTISTS = [{ id: 'metro', name: 'Metro Boomin' }, { id: 'fred', name: 'Fred again..' }, { id: 'kavinsky', name: 'Kavinsky' }, { id: 'tame', name: 'Tame Impala' }];
 export const SONGS = [
-  { v: 'BZlgYDu1PTs', name: 'Superhero', by: 'Metro Boomin, Future and Chris Brown' },
-  { v: 'qBWhc4qbsjo', name: 'Space Cadet', by: 'Metro Boomin and Gunna' },
-  { v: '-WOonkg_ZCo', name: 'Self Love', by: 'Metro Boomin and Coi Leray' },
-  { v: 'N8ZAx_OvKpM', name: 'Roadgame', by: 'Kavinsky' },
-  { v: '08C987fQEKU', name: 'Victory Lap', by: 'Fred again.. x Skepta x PlaqueBoyMax' },
-  { v: '1LaBS0oElZA', name: 'Odd Look', by: 'Kavinsky and The Weeknd' },
-  { v: 'l4UkYBr1NnA', name: 'Marea', by: 'Fred again.. and The Blessed Madonna' },
-  { v: '41_svUt5_e0', name: 'ProtoVision', by: 'Kavinsky' },
-  { v: 'qJ1GBL1TPLg', name: 'Danielle', by: 'Fred again..' },
+  { v: 'BZlgYDu1PTs', a: 'metro', name: 'Superhero', by: 'Metro Boomin, Future and Chris Brown' },
+  { v: '8fK1kA9Q-3Y', a: 'metro', name: 'Space Cadet', by: 'Metro Boomin and Gunna' },
+  { v: '48LvZVrlY9A', a: 'metro', name: '10 Freaky Girls', by: 'Metro Boomin and 21 Savage' },
+  { v: 'N8ZAx_OvKpM', a: 'kavinsky', name: 'Roadgame', by: 'Kavinsky' },
+  { v: '08C987fQEKU', a: 'fred', name: 'Victory Lap', by: 'Fred again.. x Skepta x PlaqueBoyMax' },
+  { v: '1LaBS0oElZA', a: 'kavinsky', name: 'Odd Look', by: 'Kavinsky and The Weeknd' },
+  { v: 'l4UkYBr1NnA', a: 'fred', name: 'Marea', by: 'Fred again.. and The Blessed Madonna' },
+  { v: '41_svUt5_e0', a: 'kavinsky', name: 'ProtoVision', by: 'Kavinsky' },
+  { v: 'qJ1GBL1TPLg', a: 'fred', name: 'Danielle', by: 'Fred again..' },
+  { v: 'tfr-h6BaYN8', a: 'tame', name: 'Let It Happen, Soulwax remix', by: 'Tame Impala' },
+  { v: 'E7FU_mqhFGk', a: 'tame', name: 'Neverender', by: 'Justice and Tame Impala' },
+  { v: 'qJa-VFwPpYA', a: 'tame', name: 'New Gold', by: 'Gorillaz, Tame Impala and Bootie Brown' },
 ];
+const of = Object.fromEntries(ARTISTS.map(({ id }) => [id, SONGS.filter((s) => s.a === id)]));
+/** the songs of one artist, or all of them when nobody has asked for one */
+export const songsOf = (artist) => (Object.hasOwn(of, artist || '') ? of[artist] : SONGS);
 
 let api = null;
 /** YouTube's player script, once. A promise that fails when it is blocked or does not answer */
@@ -28,13 +37,16 @@ const loadApi = () => (api ||= new Promise((ok, no) => {
  * its own tracks on. load = how to get the API (the test brings its own)
  */
 export function createSongs({ onGone = () => {}, onRefused = () => {}, load = loadApi, start = 0, wait = 15000 } = {}) {
-  let list = SONGS, i = Math.max(0, Math.min(SONGS.length - 1, start | 0)), state = 'idle', player = null, up = null, box = null, bad = 0, vol = 70, wanted = false, hush = false, dead = false, guard = 0, own = '', loaded = null, said = '', saidT = 0;
+  let list = SONGS, home0 = SONGS, i = Math.max(0, Math.min(SONGS.length - 1, start | 0)), state = 'idle', player = null, up = null, box = null, bad = 0, vol = 70, wanted = false, hush = false, dead = false, guard = 0, own = '', loaded = null, said = '', saidT = 0;
   const subs = new Set(), tell = () => subs.forEach((f) => f()), set = (s) => { if (s !== state) { state = s; tell(); } };
-  const custom = () => list !== SONGS, now = () => list[i] || list[0];
+  const custom = () => !!list[0].own, now = () => list[i] || list[0];
   const watch = (ms = wait) => { clearTimeout(guard); guard = setTimeout(() => { if (wanted && state === 'loading') skip(); }, ms); }; // a song that never starts is passed over
   const note = (t) => { said = t; clearTimeout(saidT); saidT = setTimeout(() => { said = ''; tell(); }, 5000); tell(); };
   function gone() {
-    if (custom()) { list = SONGS; i = 0; bad = 0; note('That one may not play here'); onRefused(); if (wanted && player) put(); return; } // a link that is not allowed on other pages: back to our list
+    if (custom()) { list = home0; i = 0; bad = 0; note('That one may not play here'); onRefused(); if (wanted && player) put(); return; } // a link that is not allowed on other pages: back to our list
+    if (list !== SONGS && player) { // none of one artist's songs plays here: the others are asked before we give up
+      const { a } = list[0]; note(`${ARTISTS.find((x) => x.id === a).name} may not play here`); list = home0 = SONGS; i = Math.max(0, SONGS.findIndex((x) => x.a !== a)); bad = 0; if (wanted) put(); return;
+    }
     wanted = false; clearTimeout(guard); try { player?.stopVideo?.(); } catch { /* it never got that far */ } bad = 0; set('idle'); onGone();
   }
   function skip() { if (dead || !wanted) return; bad++; if (bad >= Math.min(4, list.length)) { gone(); return; } i = (i + 1) % list.length; put(); }
@@ -61,8 +73,8 @@ export function createSongs({ onGone = () => {}, onRefused = () => {}, load = lo
     play() { wanted = true; hush = false; if (player && loaded !== now()) put(); else if (player) { set('loading'); watch(); player.playVideo(); } else { set('loading'); watch(); begin(); } },
     pause() { hush = state === 'loading'; wanted = false; clearTimeout(guard); player?.pauseVideo?.(); set(state === 'idle' ? 'idle' : 'paused'); },
     next(d = 1) { wanted = true; hush = false; const s = now(); if (s.list && player) { if (d > 0) player.nextVideo(); else player.previousVideo(); return; } i = (i + d + list.length) % list.length; bad = 0; if (player) put(); else { set('loading'); watch(); begin(); } tell(); },
-    /** a link of the visitor's own, { v, list }, or null for the songs above */
-    use(own_) { const L = own_ ? [{ ...own_, name: 'Your link', by: 'YouTube' }] : SONGS, same = own_ ? custom() && list[0].v === own_.v && list[0].list === own_.list : !custom(); if (same) return; list = L; i = 0; bad = 0; if (player && wanted) put(); tell(); },
+    /** a link of the visitor's own, { v, list }, or null for the songs above: all of them, or one artist's */
+    use(own_, artist) { home0 = songsOf(artist); const L = own_ ? [{ ...own_, own: true, name: 'Your link', by: 'YouTube' }] : home0, same = own_ ? custom() && list[0].v === own_.v && list[0].list === own_.list : list === L; if (same) return; list = L; i = 0; bad = 0; if (player && wanted) put(); tell(); },
     volume(v) { vol = Math.round(Math.max(0, Math.min(1, v)) * 100); player?.setVolume?.(vol); },
     note: () => said, state: () => state, index: () => i, wanted: () => wanted, song: () => ({ ...now(), ...(own ? { name: own } : {}) }),
     /** 0..1 through the song */

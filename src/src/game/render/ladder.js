@@ -13,8 +13,8 @@ const EASE = 0.5, N = LADDER.length, AT = Object.fromEntries(LADDER.map((r, i) =
 
 /** strong: a real graphics card. phone, lite (the home page), quality 'low': none of the rungs that take a pass of their own */
 export function createLadder({ strong = false, phone = false, lite = false, quality = 'balanced' } = {}) {
-  let top = 0, level = 0, pins = null; const now = new Float32Array(N), ms = LADDER.map((r) => r.ms);
-  const wants = (i) => (pins ? pins.has(LADDER[i].id) : i < level || (!top && !!LADDER[i].low));
+  let top = 0, level = 0, pins = null, held = null; const now = new Float32Array(N), ms = LADDER.map((r) => r.ms);
+  const wants = (i) => (pins ? pins.has(LADDER[i].id) : !held?.has(LADDER[i].id) && (i < level || (!top && !!LADDER[i].low)));
   const api = {
     get level() { return level; }, get top() { return top; }, get pinned() { return pins ? [...pins] : null; },
     /** how much of it is there, 0..1 */
@@ -27,6 +27,10 @@ export function createLadder({ strong = false, phone = false, lite = false, qual
     /** n rungs down. False when there is none left */
     down(n = 1) { if (!level) return false; level = Math.max(0, level - n); return true; },
     up() { if (level >= top) return false; level++; return true; },
+    /** a list of those whose shaders are not there yet: they stand at nought whatever the level says, and fade in when they are let go (null) */
+    hold(l) { held = l?.length ? new Set(l) : null; }, get held() { return held ? [...held] : null; },
+    /** ms of the card's time that those will take when they come */
+    get owed() { let c = 0; if (held) for (let i = 0; i < level; i++) if (held.has(LADDER[i].id)) c += ms[i]; return c; },
     /** what the next one up, or the one that would go first, is thought to cost: ms of the card's time */
     cost: (i) => ms[i] ?? 0, learn(i, v) { if (i >= 0 && i < N && v > 0) ms[i] = v; },
     /** measured on this card (prices.js): ms by name. Held within four times of the guess either way, for a card that dozed or was busy while it was asked must not turn the ladder's head */

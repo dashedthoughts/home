@@ -31,16 +31,24 @@ const Final = {
       vec2 c = vUv - vec2(.5, .55); float r = length(c * vec2(uAspect, 1.));
       float b = (uSpeed * smoothstep(.45, 1.15, r) * .045 + uBoost * smoothstep(.42, 1.1, r) * .034) * (1. - uFxBlur) * uRun; /* the true smear stands in for it. uRun: 0 = no motion blur of any kind is wanted */ // on nitrous the picture runs out past you: only a small round of it, the car and the road it goes to, stands still
       vec3 col = vec3(0.), glow = vec3(0.); int n = b < .0008 ? 1 : 5; float j = h(gl_FragCoord.xy) * .25;
-      for (int i = 0; i < 5; i++) { if (i >= n) break; vec2 q = n == 1 ? vUv : vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25); col += ok3(textureLod(tDiffuse, q, 0.).rgb); glow += ok3(textureLod(tBloom, q, 0.).rgb); } col /= float(n);
+      #ifdef CALM
+      n = 1; col = ok3(textureLod(tDiffuse, vUv, 0.).rgb); glow = ok3(textureLod(tBloom, vUv, 0.).rgb); // the garage, where nothing drives
+      #else
+      for (int i = 0; i < 5; i++) if (i < n) { vec2 q = n == 1 ? vUv : vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25); col += ok3(textureLod(tDiffuse, q, 0.).rgb); glow += ok3(textureLod(tBloom, q, 0.).rgb); } col /= float(n);
+      #endif
       if (uLaid > .5) col = screen(vUv, col);                       // everything that is laid over the world, once and outside the loop: on Windows a loop is written out in full, with all the loops inside it
       col += glow / float(n);
+      #ifndef CALM
       { float e = uStreak * uRun * smoothstep(.62, 1.25, r); if (e > .02) { // what burns at the rim, a lamp or a tube, is drawn out a little along the way it goes. Only what is brighter than white, so nothing else is touched
         vec3 g = vec3(0.); for (int i = 0; i < 6; i++) { vec3 a = ok3(textureLod(tDiffuse, vec2(.5, .55) + c * (1. - .075 * e * (float(i) + .5 + j) / 6.), 0.).rgb); g += min(max(a - 1.1, 0.), 5.) * (1. - float(i) / 7.); } col += g * .1 * e; } }
       if (uLens > .01) { vec3 w = lens(vUv); if (w.z > .01) { float bw = dot(w.xy, w.xy); vec2 bent = clamp(vUv - w.xy * vec2(.05, .085) * (.5 + bw), .002, .998); vec3 q = ok3(textureLod(tDiffuse, bent, 0.).rgb + textureLod(tBloom, bent, 0.).rgb); col = mix(col, min(q, vec3(8.)) * (1.12 - .5 * smoothstep(.5, 1.1, bw)) + .006, w.z * .8); } }
+      #endif
       col = min(ok3(col), vec3(12.));
+      #ifndef CALM
       if (uBoost > .01) { // and light tears along its edge, in thin strokes that all point to where you are going
         vec2 q = c * vec2(uAspect, 1.); float a = atan(q.y, q.x) * 28., k = floor(a), s = h(vec2(k, 3.)), t = uT * (1.6 + 1.2 * s) + s * 17., g = h(vec2(k, floor(t))), l = r - .34 - .5 * h(vec2(k, 9.)) - .5 * fract(t);
         float w = abs(fract(a) - .5) * 2.; col += (vec3(.35, .75, 1.) + col) * uBoost * step(.62, g) * smoothstep(.5, .05, w / (.35 + .9 * r)) * smoothstep(0., .22, l) * smoothstep(.42, .95, r) * .17; }
+      #endif
       col += vec3(.1, .5, 1.) * uBoost * smoothstep(.6, 1.2, r) * .07 + vec3(1.) * uFlash * .25;
       col *= uExp * (1. - .34 * smoothstep(.6, 1.35, r));
       col = aces(col); col = col * col / (col + .0032); // a toe: the last of the haze goes to black, everything a driver reads stays where it was
@@ -50,14 +58,14 @@ const Final = {
 };
 
 /** rungs: may any effect stand here (ladder.top)? Without them there is no depth to read, no small picture and no second look at anything. movers: who has a movement of his own (screen.js, from the world) */
-export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, cabin = () => null, rungs = false, movers = null } = {}) {
+export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, cabin = () => null, rungs = false, makes = false, movers = null } = {}) {
   const size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio(), W0 = Math.max(1, Math.floor(size.x * pr)), H0 = Math.max(1, Math.floor(size.y * pr));
   const make = () => new THREE.WebGLRenderTarget(W0, H0, { type: THREE.HalfFloatType, samples, resolveDepthBuffer: false }); // the depth is only settled to one sample a point when somebody reads it
   const world = make(), inside = make(); // the world, and the world with the cabin over it: that one is asked for behind the first pictures (prime)
   if (rungs) { world.depthTexture = new THREE.DepthTexture(W0, H0, THREE.UnsignedIntType); world.depthTexture.minFilter = world.depthTexture.magFilter = THREE.NearestFilter; }
   const quad = new FullScreenQuad(), draw = (material, target) => { const was = renderer.autoClear; renderer.autoClear = false; quad.material = material; renderer.setRenderTarget(target); quad.render(renderer); renderer.autoClear = was; };
   const u = EYE_U, E = { renderer, U, u, draw }, ao = rungs ? createAo(E) : null, rays = rungs ? createRays(E, COMMON + DEPTH) : null, blank = { ao: u.tAo.value, rays: u.tRays.value };
-  const cp = new CockpitPass(cabin); if (!rungs) cp.q.material.defines = { BARE: 1 };
+  const cp = new CockpitPass(cabin); if (!rungs) cp.q.material.defines = { BARE: 1 }; else if (makes) cp.q.material.userData.pass = {};
   const bp = new UnrealBloomPass(new THREE.Vector2(size.x * bloom, size.y * bloom), 0.32, 0, 1.0);
   bp.materialHighPassFilter.fragmentShader = bp.materialHighPassFilter.fragmentShader.replace(/vec4 texel = ([^;]+);/, 'vec4 texel = $1; texel = vec4(ok3(texel.rgb), 1.); texel.rgb *= min(1., 1.9 / max(texel.r, max(texel.g, max(texel.b, .01))));'); bp.materialHighPassFilter.fragmentShader = SOUND + bp.materialHighPassFilter.fragmentShader.replace('float v = luminance( texel.xyz );', 'float v = mix(luminance(texel.xyz), max(texel.r, max(texel.g, texel.b)), .38);'); // it draws a picture a quarter the size, and one look a point sees four of its sixteen pixels: a thin tube was there in one picture and gone in the next, and its glow blinked. Four looks see them all
   bp.materialHighPassFilter.fragmentShader = bp.materialHighPassFilter.fragmentShader.replace('void main() {', 'vec4 one(vec2 at) {').replace('texture2D( tDiffuse, vUv )', 'texture2D( tDiffuse, at )').replace('gl_FragColor = mix( outputColor, texel, alpha );', 'return mix( outputColor, texel, alpha );') + 'void main() { vec2 e = 1. / vec2(textureSize(tDiffuse, 0)); gl_FragColor = (one(vUv + e) + one(vUv - e) + one(vUv + vec2(e.x, -e.y)) + one(vUv + vec2(-e.x, e.y))) * .25; }';
@@ -65,9 +73,9 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
   bp.materialHighPassFilter.needsUpdate = true; // red and blue tubes glow as soon as white ones do
   bp.compositeMaterial.uniforms.bloomFactors.value = [1, 0.75, 0.42, 0.16, 0.05]; // light clings to what burns: the wide veil turned walls and sky to milk
   // three.js stops each blur where its bell is still at 0.6 of its height, which draws a square round every lamp. A narrower bell is gone by the edge
-  for (const m of bp.separableBlurMaterials) { const u = m.uniforms.gaussianCoefficients, n = u.value.length, s = n / 2.4; u.value = u.value.map((_, i) => Math.exp((-0.5 * i * i) / (s * s))); }
+  for (const m of bp.separableBlurMaterials) { m.fragmentShader = m.fragmentShader.replace(/texture2D\( colorTexture, ([^)]+) \)/g, 'textureLod(colorTexture, $1, 0.)'); /* a picture without small versions: the same, and Windows need not work out in a loop which of them it would be */ const u = m.uniforms.gaussianCoefficients, n = u.value.length, s = n / 2.4; u.value = u.value.map((_, i) => Math.exp((-0.5 * i * i) / (s * s))); }
   const lens = {}; for (const k in Final.uniforms) lens[k] = k in EYE_U && k !== 'uLaid' ? EYE_U[k] : { value: Final.uniforms[k].value };
-  const fin = new THREE.ShaderMaterial({ uniforms: lens, vertexShader: Final.vertexShader, fragmentShader: Final.fragmentShader, defines: rungs ? {} : { BARE: 1 }, depthTest: false, depthWrite: false });
+  const fin = new THREE.ShaderMaterial({ uniforms: lens, vertexShader: Final.vertexShader, fragmentShader: Final.fragmentShader, defines: rungs ? {} : { BARE: 1 }, depthTest: false, depthWrite: false }); if (makes) fin.userData.pass = rungs ? {} : { BARE: 1 }; // two makes (rich.js): the garage is opened with the short one
   // the glow is added in the last pass: laying it over the picture first cost a second full screen with every sample of it, and a second resolve
   const own = bp.fsQuad, paint = own.render.bind(own); own.render = (r) => { if (own.material !== bp.blendMaterial) paint(r); }; lens.tBloom.value = bp.renderTargetsHorizontal[0].texture;
   const last = { eye: new THREE.Matrix4(), turned: new THREE.Matrix4() }, from0 = new THREE.Vector3(), here0 = new THREE.Vector3(), step0 = new THREE.Matrix4(); /* where the lens stood in the last picture (screen.js, fill) */ let seen = camera, W = W0, H = H0, tick = 0, cuts = -1, first = true, wanted = 0, primed = false;
@@ -87,8 +95,8 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
   return {
     lens, bloom: bp, seat: cp, eye: u, sight, small, rungs, // small(W, H): the size of the picture the small ones belong to (photo.js has its own)
    
-    /** every material the passes draw with, so that their shaders can be asked for in time */
-    materials: () => [bp.materialHighPassFilter, ...bp.separableBlurMaterials, bp.compositeMaterial, fin, ...(ao ? ao.materials() : []), ...(rays ? rays.materials() : []), ...(cabin ? [cp.q.material] : [])],
+    /** every material the passes draw with, so that their shaders can be asked for in time: those of the first picture, the one that lays the seat over it, and those of the effects, which come behind (warm.js, lift) */
+    materials: () => [bp.materialHighPassFilter, ...bp.separableBlurMaterials, bp.compositeMaterial, fin], seats: () => (cabin ? [cp.q.material] : []), effects: () => [...(ao ? ao.materials() : []), ...(rays ? rays.materials() : [])],
     setSize(w, h) {
       const p = renderer.getPixelRatio(); W = Math.max(1, Math.floor(w * p)); H = Math.max(1, Math.floor(h * p)); world.setSize(W, H); inside.setSize(W, H); small(W, H); const k = bloom * p; bp.setSize(w * k, h * k); lens.uAspect.value = w / h; first = true;
       if ((primed && cabin()) || cp.enabled) renderer.initRenderTarget(inside);

@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { Component, Suspense, forwardRef, lazy, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import GameCanvas from '../components/GameCanvas.jsx';
 import { projects } from '../data/content.js';
@@ -20,14 +20,21 @@ import { goals, earned, paintOf } from './goals.js';
 import { LATE } from './duel.js';
 import LiveryRow, { nextWrap } from './Livery.jsx';
 import Dials, { why } from './Dials.jsx';
+import Wait from './Wait.jsx';
+import { MORE } from './lights.js';
 import Radio from './Radio.jsx';
 import SongPanel from './SongPanel.jsx';
 import { crowd, fingers } from './press.js';
 import { createBanner, PHONE } from './banner.js';
-import { createSongs } from './songs.js';
+import { createSongs, ARTISTS } from './songs.js';
 import { useTilt, Lean, TiltSwitch } from './Tilt.jsx';
 import Tune, { hasBench, hasGears } from './Tune.jsx';
 import { MiniMap, WorldMap, createDiary, roamNews, startOf, pickOf, district, fill } from './Roam.jsx';
+
+// the record that turns while the city loads: asked for beside the engine, so neither waits for the other. If it does not come, the garage stands there as it is
+const deckHere = typeof window === 'undefined' ? null : import('../components/Deck.jsx').catch(() => ({ default: function None({ onDone }) { useEffect(onDone, []); return null; } })), Deck = lazy(() => deckHere);
+/** the record is there to pass the time. If it ever breaks, it goes, and the game stays */
+class Spare extends Component { state = { broke: false }; static getDerivedStateFromError() { return { broke: true }; } componentDidCatch(e) { console.error(e); this.props.onDone(); } render() { return this.state.broke ? null : this.props.children; } }
 
 // photo mode costs nothing until you drive: its code comes once you are on the road, so it is there when you press. It is asked for again if it did not come
 let photoHere = null, photoAsked = null;
@@ -192,7 +199,7 @@ export default function Shell() {
   const [phase, setPhase] = useState('garage'); // garage | race | end
   const [paused, setPaused] = useState(false);
   const [more, setMore] = useState(false);
-  const [ready, setReady] = useState(false), [laying, setLaying] = useState(false), [stocked, setStocked] = useState(false), [want, setWant] = useState(false), bar = useRef(null); // want: Drive was pressed before the city stood
+  const [ready, setReady] = useState(false), [laying, setLaying] = useState(false), [stocked, setStocked] = useState(false), [want, setWant] = useState(false), [off, setOff] = useState(false), bar = useRef(null), lamps = useRef(null), deck = useRef(null), [wait, setWait] = useState(true); // off: there is no picture and none is coming, the canvas says why (GameCanvas.jsx). want: Drive was pressed before the city stood. lamps: the start lights to play with meanwhile (Wait.jsx). wait: the record of the first loading stands before everything (Deck.jsx); the lamps come after it, for whoever goes to the garage early
   const [toast, setToast] = useState(null);
   const [count, setCount] = useState(0), gauge = useRef(null), [intro, setIntro] = useState(null); // gauge: the needle beside the lights. intro: whose car the opening is looking at
   const [how, setHow] = useState(-1);
@@ -212,7 +219,7 @@ export default function Shell() {
   useEffect(() => { for (const row of document.querySelectorAll('.rl-panel .rl-cars, .rl-stop :is(.rl-cars, .rl-paints, .rl-wraps > div)')) { const b = row.querySelector('[aria-checked="true"]'); if (!b || row.scrollWidth <= row.clientWidth) continue; const r = row.getBoundingClientRect(), q = b.getBoundingClientRect(); row.scrollTo({ left: row.scrollLeft + q.left - r.left - (r.width - q.width) / 2, behavior: ready ? 'smooth' : 'auto' }); } }, [cfg.car, phase, panel]); // eslint-disable-line react-hooks/exhaustive-deps -- a phone has them in one row to swipe: the one you have is in view
   const diary = useMemo(createDiary, []);
   const game = useRef(null), hud = useRef(null), pad = useRef(null), toastT = useRef(0), shownT = useRef(0), live = useRef({}), rootRef = useRef(null), mainBtn = useRef(null), [keys] = useState(() => fingers(KEYS)), broke = useRef(false), [from0, setFrom0] = useState(''); // keys: which are down. broke: the graphics card was reset in the middle of a drive. from0: where the photo mode goes back to, '' = the road
-  live.current = { cfg, phase, paused, how, final, shown, unlocks, panel, yt, songs, duel, nab, intro: !!intro, from: live.current.from || '', shut: !ready || laying || want };
+  live.current = { cfg, phase, paused, how, final, shown, unlocks, panel, yt, songs, duel, nab, intro: !!intro, from: live.current.from || '', shut: !ready || laying || want, off };
   const eng = () => game.current?.engine;
   const input = useCallback(() => eng()?.input, []);
   const grip = useCallback(() => keys.grip(input()), [input, keys]);
@@ -338,9 +345,11 @@ export default function Shell() {
 
   // ---------------------------------------------------------------- where you sit, and what is on the radio
   useEffect(() => { const s = createSongs({ onRefused: () => update({ radio: 'songs' }), onGone: () => { setNoYT(performance.now()); if (live.current.phase === 'race') say('YouTube is not answering', 'Our own tracks play instead', '', 3200); } }), off = s.on(() => setSong((was) => { const name = s.song().name, state = s.state(); return was && was.name === name && was.state === state ? was : { name, state }; })); setSongs(s); return () => { off(); s.destroy(); setSongs(null); }; }, [say, update]);
-  useEffect(() => { songs?.use(cfg.radio === 'link' ? parseYT(cfg.radioLink || '') : null); }, [songs, cfg.radio, cfg.radioLink]);
+  useEffect(() => { songs?.use(cfg.radio === 'link' ? parseYT(cfg.radioLink || '') : null, cfg.artist); }, [songs, cfg.radio, cfg.radioLink, cfg.artist]);
   /** any YouTube link, a video or a playlist. Nothing at all = back to our list. False if it is not a link */
-  const tune = useCallback((url) => { const L = url ? parseYT(url) : null; if (url && !L) return false; update(url ? { music: true, radio: 'link', radioLink: url } : { music: true, radio: 'songs' }); songs.use(L); songs.play(); return true; }, [songs, update]);
+  const tune = useCallback((url) => { const L = url ? parseYT(url) : null; if (url && !L) return false; update(url ? { music: true, radio: 'link', radioLink: url } : { music: true, radio: 'songs' }); songs.use(L, live.current.cfg.artist); songs.play(); return true; }, [songs, update]);
+  /** a sleeve out of the crate: one artist's songs, our own beat ('house': the game then plays its own tracks) or a link */
+  const pickSong = useCallback((id, url) => { setNoYT(0); if (id === 'link') return tune(url || live.current.cfg.radioLink || '-'); if (id === 'house') { update({ music: true, radio: 'synth' }); return true; } update({ music: true, radio: 'songs', artist: id }); songs.use(null, id); if (songs.state() !== 'playing') songs.play(); return true; }, [songs, tune, update]);
   useEffect(() => { songs?.volume(cfg.volume); }, [songs, cfg.volume]);
   useEffect(() => { if (!songs) return; if (!yt || !cfg.music) { if (songs.wanted()) songs.pause(); } else if (live.current.phase === 'race' && !songs.wanted()) songs.play(); }, [songs, yt, cfg.music]);
   const nextCam = useCallback(() => { const c = eng()?.cycleCam(); if (!c) return; update({ cam: c }); say(VIEWS[c], '', '', 900); }, [say, update]);
@@ -354,7 +363,7 @@ export default function Shell() {
   const again = useRef(null), arrest = useRef(null), origin = useRef(null); // the place on the road where you stopped at a race's gate: free drive goes on from there
   const begin = useCallback((patch, atGate) => {
     tilt.take(); tilt.straight(); // first of all: an iPhone listens only while the tap is still going on
-    const g = eng(); if (!g) { if (patch && patch.mode) update(patch); setWant(true); return; } const c = { ...live.current.cfg, ...(patch && patch.mode ? patch : {}) }; if (patch && patch.mode) update(patch); if (patch && patch.mode && !atGate) origin.current = null;
+    const g = eng(); if (!g) { if (patch && patch.mode) update(patch); if (live.current.off) game.current?.wake(); /* it had stopped: Drive means try again */ setWant(true); return; } const c = { ...live.current.cfg, ...(patch && patch.mode ? patch : {}) }; if (patch && patch.mode) update(patch); if (patch && patch.mode && !atGate) origin.current = null;
     if (live.current.phase === 'garage' && (mapOf(c.map) !== mapOf(g.mapId()) || g.stocking(true))) { setWant(true); return; } // the road is still being laid, or a car on it is still being painted: it starts by itself in a moment
     setNoYT((t) => (t && performance.now() - t > 3e4 ? 0 : t)); setPanel(null); live.current.panel = null; setDuel(null); if (c.mode === 'roam') { c.marks = diary.open(); if (c.start && c.start.map !== mapOf(c.map)) c.start = null; }
     const fresh = live.current.phase === 'garage' || atGate; setIntro(null); live.current.intro = false; // the grid is shown once, not every time you try again
@@ -368,7 +377,7 @@ export default function Shell() {
     if (c.mode === 'trial') say(way && !way.loop ? way.name : 'Flying lap', gh ? 'The clock starts at the line. Your ghost is on it' : 'The clock starts at the line', '', 2200);
     document.activeElement?.blur?.(); if (rootRef.current) rootRef.current.scrollTop = 0; // a button below the edge of a low window had pulled the whole page up with it
   }, [say, touch, update, diary, songs, song, grip]);
-  useEffect(() => { if (!ready || !want || laying) return undefined; const go = () => { const g = eng(); if (!g || mapOf(live.current.cfg.map) !== mapOf(g.mapId()) || g.stocking(true)) return false; setWant(false); begin(); if (broke.current) { broke.current = false; again.current?.(); } return true; }; if (go()) return undefined; const t = setInterval(() => { if (go()) clearInterval(t); }, 25); return () => clearInterval(t); }, [ready, want, laying, stocked, begin]);
+  useEffect(() => { if (!ready || !want || laying) return undefined; const go = () => { const g = eng(); if (!g || mapOf(live.current.cfg.map) !== mapOf(g.mapId()) || g.stocking(true)) { lamps.current?.wait(); return false; } if (lamps.current && !lamps.current.over()) return false; /* a round of the lights goes to its end, four seconds at most */ setWant(false); begin(); if (broke.current) { broke.current = false; again.current?.(); } return true; }; if (go()) return undefined; const t = setInterval(() => { if (go()) clearInterval(t); }, 25); return () => clearInterval(t); }, [ready, want, laying, stocked, begin]);
   /** the car on the map of everything. In a tunnel between two maps: how far along it */
   const where = () => { const g = eng(), S = g.state(), w = S.pi ? g.ways()[S.pi - 1] : null; let link = null; if (w?.link) { const P = w.path.twin || w.path, bs = w.path.twin ? P.L - S.bs : S.bs, out = w.link.dir === 'out', a = bs - P.mouth; if (out ? a > 0 : a < 0) link = { road: w.link.road, u: out ? Math.min(0.5, a / (P.L - P.mouth) / 2) : 0.5 * Math.max(0, bs / P.mouth) }; if (link && !out) link.u = 0.5 - link.u; if (link) link.back = out === !!w.path.twin; } return { map: g.mapId(), pi: S.pi, s: S.pi ? S.bs : S.d, x: S.x, link }; };
   /** no to whoever is waiting, or the card about the last race put away */
@@ -450,6 +459,7 @@ export default function Shell() {
       <Seg label="View" value={cfg.cam || 'chase'} options={[['chase', 'CHASE'], ['cockpit', 'SEAT'], ['bonnet', 'BONNET'], ['far', 'FAR']]} onChange={(v) => { update({ cam: v }); eng()?.setCam(v); }} />
       <Seg label="Speed in" value={cfg.units || 'kmh'} options={[['kmh', 'KM/H'], ['mph', 'MPH']]} onChange={(v) => update({ units: v })} />
       <Seg label="Radio" value={cfg.music ? cfg.radio || 'synth' : 'off'} options={[['songs', 'SONGS'], ['synth', 'OUR OWN'], ['link', 'YOUR LINK'], ['off', 'OFF']]} onChange={(v) => { if (v === 'songs' || v === 'link') setNoYT(0); update(v === 'off' ? { music: false } : { music: true, radio: v }); }} />
+      {cfg.music && cfg.radio === 'songs' && <Seg label="Artist" value={cfg.artist || ''} options={[['', 'ALL'], ...ARTISTS.map((a) => [a.id, a.name.toUpperCase()])]} onChange={(v) => { if (v) pickSong(v); else { update({ artist: '' }); songs.use(null); } }} />}
       {cfg.music && cfg.radio === 'link' && <input type="text" className="rl-link" defaultValue={cfg.radioLink || ''} placeholder="Paste a YouTube link" aria-label="YouTube link" onChange={(e) => { if (parseYT(e.target.value.trim())) update({ radioLink: e.target.value.trim() }); }} />}
       <label className="rl-range"><span>Volume</span><input type="range" min="0" max="1" step="0.05" value={cfg.volume} onChange={(e) => update({ volume: +e.target.value })} /></label>
       <div className="rl-switches">
@@ -485,7 +495,7 @@ export default function Shell() {
 
   return (
     <main className={`rl rl--${phase} ${roam ? 'rl--roam' : ''} ${panel ? 'rl--panel' : ''} ${panel === 'photo' ? 'rl--photo' : ''} ${intro ? 'rl--intro' : ''} ${paused ? 'rl--paused' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 && !duel ? 'rl--grid' : ''} ${duel ? `rl--duel rl--duel-${duel.phase}` : phase === 'race' && way?.kind === 'duel' ? 'rl--duel rl--duel-race' : ''} ${cfg.effects === 'reduced' ? 'rl--calm' : ''} ${nab ? 'rl--nabbed' : ''}`} ref={rootRef} onPointerDown={skip}>
-      <GameCanvas ref={game} mode="attract" view="showroom" frame={() => lensFor(window.innerWidth, window.innerHeight)} config={engineCfg} autoPause={false} label="REDLINE, a night racing game" onReady={() => setReady(true)} onStep={(v) => bar.current?.style.setProperty('--p', v)} onTick={onTick} onEvent={onEvent} />
+      <GameCanvas ref={game} mode="attract" view="showroom" frame={() => lensFor(window.innerWidth, window.innerHeight)} config={engineCfg} autoPause={false} label="REDLINE, a night racing game" onReady={() => setReady(true)} onState={(s) => { const o = s === 'lost' || s === 'failed'; setOff(o); if (o) { setWant(false); broke.current = false; } }} onStep={(v) => { bar.current?.style.setProperty('--p', v); lamps.current?.step(v); deck.current?.step(v); }} onTick={onTick} onEvent={onEvent} />
 
       {phase === 'race' && <Hud ref={hud} touch={touch} metric={metric} map={mapOf(cfg.map)} race={way} duel={duel && duel.phase !== 'offer' ? duel.route : null} roam={roam} hold={hold} />}
       {phase === 'race' && roam && !paused && !panel && !final && duel?.phase === 'offer' && <Offer ref={ask} key={duel.id} duel={duel} touch={touch} hold={hold} onNo={refuse} />}
@@ -504,7 +514,9 @@ export default function Shell() {
       {phase === 'race' && how >= 0 && !paused && !duel && <div className="rl-how" key={how}><div className="rl-how__dots">{HOW.map((_, i) => <i key={i} className={i < how ? 'done' : i === how ? 'on' : ''} />)}</div>{touch ? <b>{(tilt.on && HOW[how].tilt) || HOW[how].touch}</b> : <><kbd>{HOW[how].keys}</kbd><b>{HOW[how].text}</b></>}</div>}
 
       <div className={`rl-still ${ready ? 'gone' : ''}`} style={stillFor(mapOf(cfg.map))} aria-hidden="true" />
-      {(!ready || laying || want) && <div className={`rl-load ${ready ? 'on' : ''}`} ref={bar} role="status" aria-label="Loading"><i /></div>}
+      {!off && (!ready || laying || want) && <div className={`rl-load ${ready ? 'on' : ''}`} ref={bar} role="status" aria-label="Loading"><i /></div>}
+      <Wait ref={lamps} on={phase === 'garage' && !off && (!ready || want)} here={phase === 'garage' && !off} hush={wait || !!panel || more || bench || coat} touch={touch} word={!ready ? '' : laying ? MORE.laying : MORE.paint} />
+      {wait && !off && songs && <Spare onDone={() => setWait(false)}><Suspense fallback={null}><Deck ref={deck} ready={ready} phone={touch} songs={songs} choice={cfg.radio === 'synth' ? 'house' : cfg.radio === 'link' && parseYT(cfg.radioLink || '') ? 'link' : cfg.artist || ARTISTS[0].id} link={cfg.radioLink || ''} music={!!cfg.music} sound={cfg.sound !== false} volume={cfg.volume} onPick={pickSong} onDone={() => setWait(false)} /></Suspense></Spare>}
       {phase === 'garage' && (
         <div className="rl-garage in">
           <header className="rl-top"><Link to="/arcade" aria-label="Back to arcade"><span className="rl-long">‹ Back to arcade</span><span className="rl-short">‹ Arcade</span></Link><Link to="/">Portfolio</Link></header>

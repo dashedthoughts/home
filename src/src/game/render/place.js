@@ -13,6 +13,7 @@ import { drain } from './grow.js';
 import { bundle, tie, lookAll } from './bundle.js';
 import { dockOf, matsOf, texturesOf } from './dock.js';
 import { patiently, waited } from './shop.js';
+import { makesOf } from './rich.js';
 
 const col = (h) => new THREE.Color(h), RED = col('#ff1420'), WARM = col('#fff0d8');
 
@@ -80,7 +81,7 @@ export function createPlace(id, lite, quality = 'high') {
   const rest = () => { waited(); made = patiently(step); P.idle = waited(); return made; }; // a step for whoever comes back later
   function* gpu(renderer, camera, stage) {
     const M = new Map(); P.root.traverse((o) => { for (const k of matsOf(o)) if (!M.has(k)) M.set(k, o); }); yield;
-    for (const o of M.values()) { const c = o.children; o.children = []; renderer.compile(o, camera, stage); o.children = c; yield `shader ${o.material.name || o.geometry.type}`; }
+    for (const [k, o] of M) { makesOf(renderer).dress(k); const c = o.children; o.children = []; renderer.compile(o, camera, stage); o.children = c; yield `shader ${o.material.name || o.geometry.type}`; }
   }
   Object.assign(P, {
     /** the last slice ended early: what comes next is still being made next door (shop.js) */ idle: false,
