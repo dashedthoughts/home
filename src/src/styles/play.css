@@ -243,6 +243,34 @@
 .rl-load.on i { transform: scaleX(.3); animation: rl-lay 1.1s ease-in-out infinite alternate; }
 @keyframes rl-lay { from { translate: 0 0; } to { translate: 70% 0; } }
 @media (prefers-reduced-motion: reduce) { .rl-load.on i { animation: none; transform: none; } .rl-still { transition: none; } }
+/* ---- the wait: the start lights, how far it is, and the controls (Wait.jsx). Beside the menu, over the car's place, and never over a button.
+   Lamps and line move by transform and opacity alone; the lamps go dark without any fade, because the moment they do is what is measured */
+.rl-wait { position: absolute; z-index: 2; box-sizing: border-box; top: calc(var(--g) + 58px); right: var(--g); width: min(620px, calc(100% - 2 * var(--g) - 430px - 34px)); padding: 20px 22px 18px; display: grid; gap: 14px; font-family: var(--f-display); background: rgba(8, 9, 14, .92); box-shadow: inset 0 3px 0 var(--signal); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%); cursor: pointer; touch-action: manipulation; animation: rl-hang 420ms cubic-bezier(.2, .9, .2, 1); transition: opacity 240ms; }
+.rl-wait.bye { opacity: 0; pointer-events: none; }
+@keyframes rl-hang { from { transform: translateY(-26px); opacity: 0; } }
+.rl-wait p, .rl-wait dl { margin: 0; }
+.rl-wait__game { display: grid; gap: 14px; }
+.rl-wait__lamps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.rl-wait__lamps i { position: relative; display: grid; place-items: center; height: var(--lamp, 104px); background: #14151b; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.rl-wait__lamps i::before, .rl-wait__lamps i::after { content: ''; grid-area: 1 / 1; height: 74%; aspect-ratio: 1; border-radius: 50%; }
+.rl-wait__lamps i::before { background: radial-gradient(circle at 50% 38%, #3a1a1d, #1d0d10 70%); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .08); }
+.rl-wait__lamps i::after { opacity: 0; background: radial-gradient(circle at 50% 42%, #ff8a72 0, #ff2a2f 34%, #ff003c 72%); box-shadow: 0 0 30px 8px rgba(255, 0, 60, .5); }
+.rl-wait__lamps i.on::after { opacity: 1; }
+.rl-wait__say { min-height: 3.1rem; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 16px; font-variant-numeric: tabular-nums; }
+.rl-wait__say b { font-size: 2.9rem; line-height: 1.05; letter-spacing: -.01em; white-space: nowrap; } .rl-wait__say span { font-size: 1.25rem; font-weight: 600; line-height: 1.2; color: #dcdad2; }
+.rl-wait__say.time b { color: var(--signal); } .rl-wait__say:is(.early, .quick, .late) b { color: #ff6a78; }
+.rl-wait__far { display: grid; gap: 8px; } .rl-wait__far span { font-size: 1.12rem; font-weight: 600; line-height: 1.15; }
+.rl-wait__far i { display: block; height: 5px; overflow: hidden; background: rgba(255, 255, 255, .16); --p: 0; } .rl-wait__far i::before { content: ''; display: block; height: 100%; background: var(--signal); transform: scaleX(var(--p)); transform-origin: 0 50%; transition: transform 300ms; }
+.rl-wait__far small { font: 400 .92rem / 1.3 var(--f-body); color: #dcdad2; opacity: 0; transition: opacity 400ms; } .rl-wait__far small.on { opacity: .9; }
+.rl-wait__keys { display: grid; grid-template-columns: 1.12fr 1fr; gap: 6px 10px; padding-top: 12px; border-top: 1px solid var(--hair); } .rl-wait__keys div { display: grid; grid-template-columns: 3.2em 1fr; font-size: .94rem; line-height: 1.25; color: #cfcbc2; } .rl-wait__keys dt { font-weight: 700; color: #f3f1ea; text-transform: capitalize; } .rl-wait__keys dd { margin: 0; }
+.rl-wait__tip { font-size: 1rem; font-weight: 600; line-height: 1.2; color: #cfcbc2; }
+@media (max-aspect-ratio: 9/10) { .rl-wait { --lamp: 62px; top: auto; bottom: var(--floor, 46%); left: var(--g); right: var(--g); width: auto; padding: 14px 14px 12px; gap: 9px; } .rl-wait__game { gap: 8px; } .rl-wait__lamps { gap: 6px; } .rl-wait__say { display: grid; min-height: 3.9rem; } .rl-wait__say b { font-size: 2.3rem; } .rl-wait__say span { font-size: 1.1rem; min-height: 1.2em; } .rl-wait__far { gap: 6px; } .rl-wait__far small { font-size: .84rem; } }
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl-wait { --lamp: 48px; top: calc(var(--g) + 52px); left: calc(var(--g) + min(390px, 52vw) + 14px); right: var(--g); width: auto; padding: 10px 12px 9px; gap: 5px; } .rl-wait__game { gap: 5px; } .rl-wait__lamps { gap: 5px; } .rl-wait__say { display: grid; min-height: 3.1rem; } .rl-wait__say b { font-size: 1.85rem; line-height: 1; } .rl-wait__say span { font-size: 1rem; min-height: 1.2em; } .rl-wait__far { gap: 4px; } .rl-wait__far span { font-size: 1rem; } .rl-wait__far small { font-size: .78rem; line-height: 1.15; } .rl-wait__tip { font-size: .95rem; } }
+@media (max-height: 345px) and (min-aspect-ratio: 9/10) { .rl-wait { --lamp: 40px; } .rl-wait__tip { display: none; } } /* a phone on its side with the browser's bar on top */
+@media (max-aspect-ratio: 9/10) and (max-height: 720px) { .rl-wait { --lamp: 48px; padding: 12px 14px 10px; gap: 7px; } .rl-wait__tip { display: none; } } /* upright, the same: the name of the game stays in sight */
+@media (max-aspect-ratio: 9/10) and (max-height: 600px) { .rl-wait { --lamp: 38px; } .rl-wait__say { min-height: 3.1rem; } .rl-wait__say b { font-size: 1.8rem; } .rl-wait__say span { font-size: 1rem; } .rl-wait__far small { display: none; } }
+@media (max-height: 700px) and (min-height: 521px) and (min-aspect-ratio: 9/10) { .rl-wait__keys { display: none; } } /* a low window: the map under it stays whole */
+@media (prefers-reduced-motion: reduce) { .rl-wait { animation: none; transition: none; } .rl-wait__far i::before, .rl-wait__far small { transition: none; } }
 .rl-garage { position: absolute; inset: 0; opacity: 0; transition: opacity 500ms; background: radial-gradient(46% 62% at 100% 100%, rgba(5, 6, 10, .62), rgba(5, 6, 10, .3) 55%, transparent), linear-gradient(90deg, rgba(5, 6, 10, .88), rgba(5, 6, 10, .76) 30%, transparent 50%); pointer-events: none; }
 .rl-garage.in { opacity: 1; }
 .rl-garage > * { pointer-events: auto; }
