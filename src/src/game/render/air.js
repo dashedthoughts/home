@@ -19,7 +19,7 @@ float gMist = 0.; // how much of the mist lies between the lens and here, 0..1: 
 float airEdge(float h){ return log(1. + exp(clamp((uAirK.x - h) / uAirK.y, -30., 30.))); } // the mist above a height, in units of its softness: full underneath, thinning upwards. The sum of 1 / (1 + e^h), so the way through it is exact and needs no steps
 float airThick(vec3 wp, vec3 v, float d){
   if (uFxFog <= 0.) return 1.;
-  float a = cameraPosition.y, b = wp.y, few = gThin; if (uPass > .5 && uPass < 1.5) { a = 2. * uAirY - a; few *= .5; }   // the lens of the wet road's mirror hangs under the road: what it sees went through the air above it. Half of it there, or wet asphalt turns to milk
+  float a = cameraPosition.y, b = wp.y, few = gThin; if (uPass > .5 && uPass < 1.5) { a = 2. * uAirY - a; few *= .3; }   // the lens of the wet road's mirror hangs under the road: what it sees went through the air above it. A third of it there, or wet asphalt turns to milk
   float e = (b - a) / uAirK.y; if (abs(e) < .02) { e = .02; b = a + e * uAirK.y; }
   float m = (airEdge(a) - airEdge(b)) / e;                          // the mean along the line of sight, 0..1
   float D = d + 1.2 * max(0., uAirY - 4. - b); D *= D; m *= D / (D + 12000.) * few;   // it clears towards the car: what is near you stays as sharp as it was. Not down in a valley or on the water beside the road, that is where it lies
@@ -51,7 +51,7 @@ export const LIES = { tokyo: { at: 0, over: 6, soft: 6 }, kite: { at: 0, over: 8
 // and at each hour. even: what is left of the haze there always was, higher up. more: how much thicker the mist is. light: its colour, and how strong
 export const HOURS = {
   tokyo: { even: 0.8, more: 5.5, light: '#606888', k: 0.19 }, midnight: { even: 0.8, more: 5.5, light: '#4a78b8', k: 0.28 }, dusk: { even: 0.8, more: 5, light: '#c07a78', k: 0.22 },
-  dawn: { even: 0.78, more: 7, light: '#f0a878', k: 0.5 }, outrun: { even: 0.8, more: 5.5, light: '#e0507a', k: 0.22 },
+  dawn: { even: 0.78, more: 7, light: '#f0a878', k: 0.36 }, outrun: { even: 0.8, more: 5.5, light: '#e0507a', k: 0.22 },
 };
 let open = 1, shot = -1;
 /** once a picture (world.js): where the mist lies now. y: the height of the road under the car, cut: counts up when the lens jumps, and then the mist is there at once */
@@ -96,7 +96,8 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy), top = textureSize(t, 0) - 1; vec4
   for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) { vec4 q = texelFetch(t, clamp(p + ivec2(x, y), ivec2(0), top), 0); float w = 1. / (.03 + abs(q.a - z) / z); a += q.rg * w; sum += w; }
   a /= sum;
   for (int i = 0; i < 16; i++) { float f = float(i), g = f * 2.39996; vec2 o = vec2(cos(g), sin(g)) * sqrt((f + .5) / 16.) * R; wide += texelFetch(t, clamp(p + ivec2(floor(o / 4.)) * 4 + ivec2(i & 3, i >> 2), ivec2(0), top), 0).r; } // one of each of the sixteen starts, so this is smooth too
-  gl_FragColor = vec4(uSunC * uFxRays * a.g * (2.6 * (a.r - wide / 16.) + .4 * (a.r - .85)), z); }`;
+  float beam = a.g * (2.4 * (a.r - wide / 16.) + .4 * (a.r - .85)) * (z > 1500. ? .6 : 1.); beam /= 1. + 1.6 * max(beam, 0.); // never so much that what stands behind it is gone, and less of it on the bare sky
+  gl_FragColor = vec4(uSunC * uFxRays * beam, z); }`;
 /** Made by post.js, and only where the ladder has rungs (never on LOW, a phone or the home page).
  *  E = { renderer, U, u, draw(material, target) }: u are the uniforms every pass over the finished picture shares (screen.js, EYE_U), draw paints one over a target. head: COMMON (lib.js) and DEPTH (screen.js), handed in because both of them read this file */
 export function createRays(E, head) {
