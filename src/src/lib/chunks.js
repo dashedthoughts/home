@@ -78,5 +78,9 @@ export function watchReleases() {
   let seen = Date.now(), old = false;
   document.addEventListener('visibilitychange', () => { if (document.hidden || old || Date.now() - seen < 9e5) return; seen = Date.now(); newer().then((n) => { old = !!n; }, () => {}); });
   navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data !== 'newer') return; old = true; if (performance.now() < 12000 && !navigator.userActivation?.hasBeenActive) refresh(); }); // the line was slow and this is the page of the last visit (sw.js)
-  window.addEventListener('hashchange', () => { if (old) refresh(); });
+  window.addEventListener('hashchange', () => {
+    if (old) { refresh(); return; }
+    if (!/^#\/play/.test(window.location.hash)) return; // into the biggest game: its engine is worth a look whether there is a newer one. Quickly, or not until the next change of page
+    const t = performance.now(); newer().then((n) => { if (!n) return; old = true; if (performance.now() - t < 1500) refresh(); }, () => {});
+  });
 }
