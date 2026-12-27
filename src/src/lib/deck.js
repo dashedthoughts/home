@@ -60,6 +60,12 @@ export function city(x, y, w, h, u, bars = []) {
   return { far: far.join(''), near: near.join(''), lit, warm };
 }
 
+/** a tone laid down in print dots on a slanted grid: size(x, y) is how much of it stands there, 0 to 1 */
+export function dots(x, y, w, h, s, size) {
+  let d = ''; for (let j = 0; j * s * 0.5 < h; j++) for (let i = 0; i * s < w; i++) { const X = x + (i + (j % 2 ? 0.75 : 0.25)) * s, Y = y + (j + 0.5) * s * 0.5, r = s * 0.36 * Math.sqrt(Math.max(0, Math.min(1, size(X, Y)))); if (r > 0.5) d += `M${(X - r).toFixed(1)} ${Y.toFixed(1)}a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(2 * r).toFixed(2)} 0a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(-2 * r).toFixed(2)} 0`; }
+  return d;
+}
+
 /** The vinyl, painted once: every groove a ring of its own shade, four gaps between the songs, and the light on it. It stands still: only label and tape turn */
 export function vinyl(c, R, dpr) {
   const n = Math.round(R * 2 * dpr), x = c.getContext('2d'), m = n / 2, rnd = dice(97); if (c.width !== n) { c.width = c.height = n; } x.clearRect(0, 0, n, n);

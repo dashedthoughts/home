@@ -2,28 +2,30 @@
 // nothing fetched. A song of YouTube's cannot be reached by a page: over that one only the scratch is ours, and the song is turned down for as long.
 import { TAU, glide } from './deck.js';
 
-export const BPM = 90, BARS = 4, RATE = 32000, LOOP = (BARS * 4 * 60) / BPM;
+export const BPM = 100, BARS = 8, /* three beats to one turn of the record */ RATE = 32000, LOOP = (BARS * 4 * 60) / BPM;
+
+const LEVEL = 0.56; // as loud as the game's own tracks, so nothing jumps when the garage takes over
 
 /** The three sounds, mono, at the rate asked for. It leans on nothing outside itself, because it is sent to a worker as text */
 export function renderDeck(rate) {
-  const bpm = 90, bars = 4, N = Math.round(((bars * 4 * 60) / bpm) * rate), beat = new Float32Array(N), step = 60 / bpm / 4, TWO = Math.PI * 2;
+  const bpm = 100, bars = 8, N = Math.round(((bars * 4 * 60) / bpm) * rate), beat = new Float32Array(N), step = 60 / bpm / 4, TWO = Math.PI * 2;
   let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, hz = (m) => 440 * 2 ** ((m - 69) / 12);
   const at = (bar, s) => (bar * 16 + s + (s % 2 ? 0.2 : 0)) * step; // the sixteenths in between come a little late: that is the sway of it
   const put = (t, len, f) => { const a = Math.round(t * rate), n = Math.round(len * rate); for (let i = 0; i < n; i++) beat[(a + i) % N] += f(i / rate, i); }; // what rings on over the end is there at the start
   // drums, a little worn
-  const kicks = [[0, 7, 10], [0, 3, 10], [0, 7, 10], [0, 6, 10, 13]], pump = new Float32Array(N);
+  const kicks = [[0, 7, 10], [0, 3, 10], [0, 7, 10], [0, 6, 10, 13], [0, 7, 10], [0, 3, 10, 15], [0, 7, 10], [0, 6, 9]], pump = new Float32Array(N);
   kicks.forEach((l, b) => l.forEach((s, i) => { let ph = 0; const v = i ? 0.72 : 0.92, t = at(b, s); put(t, 0.34, (x) => { ph += (TWO * (46 + 88 * Math.exp(-x * 34))) / rate; return v * Math.sin(ph) * Math.exp(-x * 9) * Math.min(1, x * 900); }); const a = Math.round(t * rate); for (let k = 0; k < rate * 0.3; k++) { const q = (a + k) % N; pump[q] = Math.max(pump[q], Math.exp((-k / rate) * 11)); } }));
   for (let b = 0; b < bars; b++) {
-    for (const [s, v] of [[4, 0.5], [12, 0.54], [15, 0.1]]) { let lp = 0, was = 0; put(at(b, s) + 0.012, 0.24, (x) => { const w = rnd() * 2 - 1; lp += (w - lp) * 0.34; const hp = lp - was; was += (lp - was) * 0.09; return v * (hp * 1.5 * Math.exp(-x * 17) + 0.42 * Math.sin(TWO * 182 * x) * Math.exp(-x * 24)); }); }
+    for (const [s, v] of [[4, 0.5], [12, 0.54], [15, 0.1], ...(b === 7 ? [[10, 0.12], [13, 0.2], [14, 0.3]] : [])]) { let lp = 0, was = 0; put(at(b, s) + 0.012, 0.24, (x) => { const w = rnd() * 2 - 1; lp += (w - lp) * 0.34; const hp = lp - was; was += (lp - was) * 0.09; return v * (hp * 1.5 * Math.exp(-x * 17) + 0.42 * Math.sin(TWO * 182 * x) * Math.exp(-x * 24)); }); }
     for (let s = 0; s < 16; s++) { const v = s % 4 === 2 ? 0.13 : s % 2 ? 0.035 + 0.03 * rnd() : 0.08; let was = 0; put(at(b, s), s % 16 === 14 ? 0.16 : 0.05, (x) => { const w = rnd() * 2 - 1, h = w - was; was = w; return v * h * Math.exp(-x * (s % 16 === 14 ? 20 : 70)); }); }
   }
   // soft keys: two sines, one bending the other, and a slow tremble
   const chords = [[51, 55, 58, 62], [56, 60, 63, 70], [55, 58, 62, 65], [53, 58, 60, 65]], keys = new Float32Array(N);
   const key = (t, m, len, v, bend) => { const f = hz(m) * (1 + (rnd() - 0.5) * 0.0022), a = Math.round(t * rate), n = Math.round(len * rate); for (let i = 0; i < n; i++) { const x = i / rate, e = Math.min(1, x * 130) * Math.exp(-x * 1.5) * Math.min(1, (len - x) * 9); keys[(a + i) % N] += v * e * (1 + 0.14 * Math.sin(TWO * 4.6 * x)) * Math.sin(TWO * f * x + bend * Math.exp(-x * 5) * Math.sin(TWO * f * 2 * x)); } };
-  chords.forEach((c, b) => { c.forEach((m, i) => { key(at(b, 0) + i * 0.013, m, 1.75, 0.115, 0.8); key(at(b, 11) + i * 0.007, m, 0.62, 0.075, 1.1); }); });
-  for (const [b, s, m, v] of [[0, 6, 74, 0.09], [0, 8, 70, 0.1], [0, 13, 67, 0.07], [1, 6, 72, 0.08], [2, 4, 74, 0.07], [2, 6, 77, 0.1], [2, 9, 74, 0.08], [3, 6, 72, 0.09], [3, 10, 70, 0.08]]) key(at(b, s), m, 0.9, v, 1.9);
+  for (let b = 0; b < bars; b++) { const c = chords[b % 4]; c.forEach((m, i) => { key(at(b, 0) + i * 0.013, m, 1.75, 0.115, 0.8); key(at(b, 11) + i * 0.007, m, 0.62, 0.075, 1.1); }); }
+  for (const [b, s, m, v] of [[0, 6, 74, 0.09], [0, 8, 70, 0.1], [0, 13, 67, 0.07], [1, 6, 72, 0.08], [2, 4, 74, 0.07], [2, 6, 77, 0.1], [2, 9, 74, 0.08], [3, 6, 72, 0.09], [3, 10, 70, 0.08], /* the answer, lower and with more air */ [4, 10, 67, 0.09], [4, 13, 70, 0.08], [5, 4, 68, 0.09], [5, 9, 72, 0.07], [6, 6, 70, 0.09], [6, 8, 65, 0.1], [6, 14, 67, 0.08], [7, 4, 77, 0.08], [7, 7, 74, 0.08]]) key(at(b, s), m, 0.9, v, 1.9);
   // the bass: round, and a shade behind the beat
-  [[[0, 36, 5], [7, 36, 2], [10, 43, 3], [14, 34, 2]], [[0, 32, 5], [7, 32, 2], [10, 39, 4]], [[0, 31, 4], [6, 31, 2], [10, 38, 3], [14, 33, 2]], [[0, 34, 5], [7, 34, 2], [10, 41, 2], [13, 35, 3]]].forEach((l, b) => l.forEach(([s, m, d]) => { const f = hz(m), len = d * step; put(at(b, s) + 0.008, len + 0.06, (x) => { const e = Math.min(1, x * 160) * Math.min(1, Math.max(0, (len + 0.06 - x) * 18)), p = TWO * f * x; return 0.44 * e * (Math.sin(p) + 0.3 * Math.sin(2 * p) * Math.exp(-x * 5) + 0.1 * Math.sin(3 * p) * Math.exp(-x * 9)); }); }));
+  [[[0, 36, 5], [7, 36, 2], [10, 43, 3], [14, 34, 2]], [[0, 32, 5], [7, 32, 2], [10, 39, 4]], [[0, 31, 4], [6, 31, 2], [10, 38, 3], [14, 33, 2]], [[0, 34, 5], [7, 34, 2], [10, 41, 2], [13, 35, 3]]].forEach((l, b) => [b, b + 4].forEach((q) => l.forEach(([s, m, d]) => { const f = hz(m), len = d * step; put(at(q, s) + 0.008, len + 0.06, (x) => { const e = Math.min(1, x * 160) * Math.min(1, Math.max(0, (len + 0.06 - x) * 18)), p = TWO * f * x; return 0.44 * e * (Math.sin(p) + 0.3 * Math.sin(2 * p) * Math.exp(-x * 5) + 0.1 * Math.sin(3 * p) * Math.exp(-x * 9)); }); })));
   let top = 0; for (let i = 0; i < N; i++) { beat[i] = Math.tanh((beat[i] + keys[i] * 1.5) * (1 - 0.3 * pump[i] * (keys[i] ? 1 : 0)) * 1.15); top = Math.max(top, Math.abs(beat[i])); }
   for (let i = 0; i < N; i++) beat[i] *= 0.86 / top;
   // dust in the groove: a breath of noise, and small clicks of every size
@@ -66,7 +68,7 @@ function groove(ac, data, out) {
       p0 = p; v0 = v; t0 = t; free = true; loud(1, t, 0.06);
     },
     /** the same sixteenth over and over, while the record runs on underneath */
-    stutter(on) { if (!src || sign < 0) return; const p = pos(); if (on) { const k = 60 / BPM / 4, a = Math.floor(p / k) * k; src.loopStart = a; src.loopEnd = Math.min(len, a + k); } else { drop(src); src = run(1, ac.currentTime, p, 1); } },
+    stutter(on) { if (!src || sign < 0) return; if (!free) { if (!on) src.loopStart = src.loopEnd = 0; /* under a hand: only let the whole of it run again */ return; } const p = pos(); if (on) { const k = 60 / BPM / 4, a = Math.floor(p / k) * k; src.loopStart = a; src.loopEnd = Math.min(len, a + k); } else { drop(src); src = run(1, ac.currentTime, p, 1); } },
     stop() { drop(src); drop(next); src = next = null; sign = 0; speed.disconnect(); },
   };
   return g;
@@ -77,7 +79,7 @@ function groove(ac, data, out) {
 export function createDeckSound({ open = () => { const AC = window.AudioContext || window.webkitAudioContext; return AC ? new AC() : null; }, render = apart } = {}) {
   let ac = null, made = null, n = null, beat = null, dust = null, scratch = null, dead = false, want = false, over = false, dusty = 0, end = 0, cfg = { sound: true, music: true, volume: 0.7 }, hid = false; const asks = {};
   const to = (p, v, k = 0.03) => { if (ac) { p.cancelScheduledValues(ac.currentTime); p.setTargetAtTime(v, ac.currentTime, k); } };
-  const level = () => { if (!n) return; to(n.beat.gain, want && cfg.music ? 0.9 : 0, want ? 0.03 : 0.018); to(n.dust.gain, cfg.sound ? dusty : 0, 0.08); to(n.all.gain, Math.max(0, Math.min(1, cfg.volume)), 0.03); };
+  const level = () => { if (!n) return; to(n.beat.gain, want && cfg.music ? LEVEL : 0, want ? 0.03 : 0.018); to(n.dust.gain, cfg.sound ? dusty : 0, 0.08); to(n.all.gain, Math.max(0, Math.min(1, cfg.volume)), 0.03); };
   const see = () => { if (!ac) return; if (document.hidden) { if (ac.state === 'running') { hid = true; ac.suspend(); } } else if (hid) { hid = false; ac.resume(); } };
   const fill = () => { if (dead || !made || !ac) return; if (!dust) { dust = groove(ac, made.dust, n.dust); dust.free(1); } if (want && cfg.music && !beat) { beat = groove(ac, made.beat, n.beat); beat.free(1); } level(); };
   const close = () => { clearTimeout(end); document.removeEventListener('visibilitychange', see); clearTimeout(asks.t); clearTimeout(asks.b); asks.end?.(); asks.end = null; for (const g of [beat, dust, scratch]) g?.stop(); beat = dust = scratch = null; if (ac) ac.close()?.catch?.(() => {}); ac = null; n = null; made = null; dead = true; };
@@ -85,7 +87,7 @@ export function createDeckSound({ open = () => { const AC = window.AudioContext 
     unlock() {
       if (dead) return; if (ac) { if (ac.state !== 'running' && !document.hidden) ac.resume()?.catch?.(() => {}); return; }
       ac = open(); if (!ac) return; ac.resume?.()?.catch?.(() => {}); const G = (v, out) => { const g = ac.createGain(); g.gain.value = v; g.connect(out); return g; }, F = (type, f, out) => { const q = ac.createBiquadFilter(); q.type = type; q.frequency.value = f; q.connect(out); return q; };
-      const lid = ac.createDynamicsCompressor(); lid.threshold.value = -10; lid.ratio.value = 6; lid.connect(ac.destination); const all = G(0, lid), low = F('lowshelf', 130, all), cut = F('lowpass', 19000, low); n = { all, low, cut, beat: G(0, cut), dust: G(0, all), scratch: G(0, all) };
+      const lid = ac.createDynamicsCompressor(); lid.threshold.value = -10; lid.ratio.value = 6; { const soft = ac.createWaveShaper(), c = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 4, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.6 ? a : 0.6 + 0.35 * Math.tanh((a - 0.6) / 0.35)); } soft.curve = c; soft.connect(ac.destination); lid.connect(G(0.25, soft)); } /* bends before it breaks, like the game's own (game/audio.js) */ const all = G(0, lid), low = F('lowshelf', 130, all), cut = F('lowpass', 19000, low); n = { all, low, cut, beat: G(0, cut), dust: G(0, all), scratch: G(0, all) };
       document.addEventListener('visibilitychange', see); level(); render(RATE, asks).then((m) => { made = m; fill(); });
     },
     set(c) { cfg = { ...cfg, ...c }; if (!cfg.music) { beat?.stop(); beat = null; } fill(); level(); },
@@ -97,7 +99,7 @@ export function createDeckSound({ open = () => { const AC = window.AudioContext 
     playing: () => want && !!beat && cfg.music, pos: () => (beat ? beat.pos() : 0),
     hand(v) { if (!ac || over) return; if (beat) { beat.hand(v); return; } if (!made || !cfg.sound) return; scratch ||= groove(ac, made.scratch, n.scratch); scratch.hand(v); to(n.scratch.gain, 0.62, 0.01); },
     free(v) { if (!ac) return; if (beat) beat.free(v); if (scratch) { to(n.scratch.gain, 0, 0.05); scratch.hand(Math.max(-2, Math.min(2, v)) * 0.4); } },
-    pad(k, on) { if (!n || !beat) return; if (k === 'filter') to(n.cut.frequency, on ? 420 : 19000, on ? 0.09 : 0.05); if (k === 'bass') to(n.low.gain, on ? 10 : 0, 0.03); if (k === 'stutter') beat.stutter(on); },
+    pad(k, on) { if (!n || !beat) return; if (k === 'filter') to(n.cut.frequency, on ? 420 : 19000, on ? 0.09 : 0.05); if (k === 'bass') to(n.low.gain, on ? 7 : 0, 0.03); if (k === 'stutter') beat.stutter(on); },
     /** the game takes over: everything runs out over so many seconds, and the audio of the deck is closed. done() afterwards */
     leave(s, done) { if (dead || over) return; over = true; if (!ac) { close(); done?.(); return; } const t = ac.currentTime, g = n.all.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + s); clearTimeout(end); end = setTimeout(() => { close(); done?.(); }, s * 1000 + 60); },
     /** the same at once: the game's own music has begun */
