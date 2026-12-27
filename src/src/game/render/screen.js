@@ -35,15 +35,70 @@ float metres(vec2 uv){ return uNearFar.x * uNearFar.y / (uNearFar.y - deep(uv) *
 vec3 eyeAt(vec2 uv){ vec4 p = uInvP * vec4(vec3(uv, deep(uv)) * 2. - 1., 1.); return p.xyz / p.w; }
 `;
 
+const AO_R = '1.1', AO_FAR = '70.'; // metres: how far a corner reaches, and where there is none any more
+
 export const SCREEN = /* glsl */ `
 ${DEPTH}
-uniform float uFxAo, uFxRays, uFxBlur, uLaid, uCut, uShut; uniform sampler2D tAo, tRays; uniform mat4 uBack;
-vec3 screen(vec2 uv, vec3 c){ return c; }
+uniform float uFxAo, uFxRays, uFxBlur, uLaid, uCut, uShut; uniform highp sampler2D tAo; uniform sampler2D tRays; uniform mat4 uBack;
+// The corners are half the size. Each point takes from the four round it only what lies as deep as itself: the edge of a car never gets the shade of the wall behind it
+float corners(vec2 uv){ float d = deep(uv); if (d >= 1.) return 1.; float z = uNearFar.x * uNearFar.y / (uNearFar.y - d * (uNearFar.y - uNearFar.x)); if (z > ${AO_FAR}) return 1.;
+  vec2 q = (uv * uDots.zw - .5) * .5, f = fract(q); ivec2 i = ivec2(floor(q)), m = textureSize(tAo, 0) - 1; float s = 0., n = 0.;
+  for (int k = 0; k < 4; k++) { ivec2 o = ivec2(k & 1, k >> 1); vec2 a = texelFetch(tAo, clamp(i + o, ivec2(0), m), 0).xy; float w = ((o.x == 1 ? f.x : 1. - f.x) * (o.y == 1 ? f.y : 1. - f.y) + .02) / (.004 + abs(a.y - z) / z); s += a.x * w; n += w; }
+  return s / n; }
+vec3 screen(vec2 uv, vec3 c){
+  if (uFxAo > 0.) { float hot = max(c.r, max(c.g, c.b)); if (hot < 1.) c *= mix(1., corners(uv), uFxAo * .92 * (1. - smoothstep(.35, 1., hot))); } // a tube, a lamp or a flame has no dark corners
+  return c; }
 `;
 
-/** THE CORNERS, a small picture. E: see createRays in air.js */
+/** THE CORNERS, a small picture. E: see createRays in air.js
+ *  Half the size. Every point looks along two lines on the screen, four steps each way, how high the things beside it stand over its own ground (its horizon), and how much of the open
+ *  sky that leaves. The lines are turned from point to point in a square of four by four, and the two sweeps after it are exactly four points wide: the turning cancels out to nothing,
+ *  so there is no grain, and it is the same in every picture, so nothing crawls. x = how open it is, y = how many metres ahead */
+const AO_VERT = 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }';
 export function createAo(E) {
-  return { get texture() { return null; }, materials: () => [], setSize(W, H) {}, render(on) {}, dispose() {} };
+  const { u, draw } = E, make = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, format: THREE.RGFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }), a = make(), b = make();
+  const pass = (uniforms, fragmentShader) => new THREE.ShaderMaterial({ uniforms, vertexShader: AO_VERT, fragmentShader, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
+  const look = pass({ tDepth: u.tDepth, uDots: u.uDots, uNearFar: u.uNearFar, uInvP: u.uInvP, uCamW: u.uCamW, uTick: u.uTick }, /* glsl */ `precision highp float; precision highp int;
+    ${DEPTH}
+    const float R = ${AO_R}, PI = 3.14159265;
+    vec3 at(ivec2 p){ p = clamp(p, ivec2(0), ivec2(uDots.zw) - 1); float d = texelFetch(tDepth, p, 0).x; vec4 q = uInvP * vec4((vec3((vec2(p) + .5) * uDots.xy, d)) * 2. - 1., 1.); return q.xyz / q.w; }
+    float bow(float x){ x = clamp(x, -1., 1.); float a = abs(x), r = (1.5707288 + a * (-.2121144 + a * (.074261 - a * .0187293))) * sqrt(1. - a); return x < 0. ? PI - r : r; } // acos, and never out of its range
+    float raw(ivec2 p){ return texelFetch(tDepth, clamp(p, ivec2(0), ivec2(uDots.zw) - 1), 0).x; } // on a flat wall this number runs in a straight line over the screen, metres do not
+    float off(ivec2 c, ivec2 o){ return abs(raw(c) - 2. * raw(c + o) + raw(c + o * 2)); }
+    void main(){
+      ivec2 c = ivec2(gl_FragCoord.xy) * 2; vec3 p = at(c); float z = -p.z; if (z > ${AO_FAR}) { gl_FragColor = vec4(1., min(z, 6e4), 0., 1.); return; }
+      // which way the ground faces: from the neighbours on the side where the slope goes on as it is. Not simply from the nearer one: paint on the road lies a little nearer in the depth than it is, and would bend it
+      vec3 l = p - at(c - ivec2(1, 0)), r = at(c + ivec2(1, 0)) - p, d = p - at(c - ivec2(0, 1)), t = at(c + ivec2(0, 1)) - p; ivec2 e = ivec2(uDots.zw) - 3;
+      bool lf = c.x > 1 && (c.x > e.x || off(c, ivec2(-1, 0)) < off(c, ivec2(1, 0))), dn = c.y > 1 && (c.y > e.y || off(c, ivec2(0, -1)) < off(c, ivec2(0, 1)));
+      vec3 n = cross(lf ? l : r, dn ? d : t); float nl = dot(n, n); n = nl > 0. ? n * inversesqrt(nl) : vec3(0., 0., 1.);
+      vec3 V = normalize(-p); float far = R / z * uDots.w * .5 / uInvP[1][1], reach = min(far, uDots.w * .17), rad = R * reach / far; // rad: up close the wide shade would need more steps than there are, so it is drawn in
+      ivec2 cell = ivec2(gl_FragCoord.xy) & 3; int k = ((cell.x + cell.y) & 3) * 4 + cell.x; float turn = (float(k) + .5) / 16., slip = fract(float((cell.y - cell.x) & 3) * .25 + .125 + float(cell.x) * .0625); float open = 0., low = .02 + z * .002;
+      if (reach > 1.5) {
+        for (int i = 0; i < 2; i++) {
+          float f = (float(i) + turn) * PI * .5; vec2 w = vec2(cos(f), sin(f)); vec3 dir = vec3(w, 0.), ort = dir - V * dot(dir, V), ax = normalize(cross(ort, V)), pn = n - ax * dot(n, ax); float pl = max(length(pn), 1e-4), cn = clamp(dot(pn, V) / pl, 0., 1.), na = (dot(ort, pn) < 0. ? -1. : 1.) * bow(cn);
+          float lo0 = cos(na + PI * .5), lo1 = cos(na - PI * .5), h0 = lo0, h1 = lo1;
+          for (int j = 0; j < 4; j++) { float s = (float(j) + slip) * .25; s = s * s * reach + 1.4; ivec2 o = ivec2(round(w * s));
+            vec3 q0 = at(c + o) - p, q1 = at(c - o) - p; float d0 = max(length(q0), 1e-4), d1 = max(length(q1), 1e-4);
+            // what stands far in front of this point is no wall beside it: it lets go before the end of the reach, and sooner towards the lens
+            float g0 = clamp(2.2 - 2.2 * length(vec3(q0.xy, q0.z * 1.7)) / rad, 0., 1.), g1 = clamp(2.2 - 2.2 * length(vec3(q1.xy, q1.z * 1.7)) / rad, 0., 1.);
+            g0 *= clamp((dot(q0, n) - low) * 16., 0., 1.); g1 *= clamp((dot(q1, n) - low) * 16., 0., 1.); // and what hardly stands up from the ground, a strip of paint or a patch in the road, is no wall at all
+            h0 = max(h0, mix(lo0, dot(q0, V) / d0, g0)); h1 = max(h1, mix(lo1, dot(q1, V) / d1, g1)); }
+          float a0 = -bow(h1), a1 = bow(h0), sn = sin(na); open += pl * (cn + 2. * a0 * sn - cos(2. * a0 - na) + cn + 2. * a1 * sn - cos(2. * a1 - na)) * .25;
+        }
+        open = clamp(open * .5, 0., 1.);
+      } else open = 1.;
+      gl_FragColor = vec4(mix(open, 1., smoothstep(${AO_FAR} * .45, ${AO_FAR}, z)), z, 0., 1.);
+    }`);
+  const sweep = pass({ t: { value: null }, uWay: { value: new THREE.Vector2(1, 0) } }, /* glsl */ `precision highp float; precision highp int; uniform highp sampler2D t; uniform vec2 uWay;
+    void main(){ ivec2 c = ivec2(gl_FragCoord.xy), m = textureSize(t, 0) - 1, w = ivec2(uWay); vec2 o = texelFetch(t, c, 0).xy; float s = o.x * 2., n = 2.;
+      for (int i = -2; i <= 2; i++) { if (i == 0) continue; vec2 q = texelFetch(t, clamp(c + w * i, ivec2(0), m), 0).xy; float k = (abs(i) == 2 ? 1. : 2.) * clamp(2. - abs(q.y - o.y) / (.03 * o.y + .02), 0., 1.); s += q.x * k; n += k; }
+      gl_FragColor = vec4(s / n, o.y, 0., 1.); }`);
+  return {
+    get texture() { return a.texture; }, materials: () => [look, sweep],
+    setSize(W, H) { const w = Math.max(1, Math.ceil(W / 2)), h = Math.max(1, Math.ceil(H / 2)); a.setSize(w, h); b.setSize(w, h); },
+    render() { draw(look, a); sweep.uniforms.t.value = a.texture; sweep.uniforms.uWay.value.set(1, 0); draw(sweep, b); sweep.uniforms.t.value = b.texture; sweep.uniforms.uWay.value.set(0, 1); draw(sweep, a); },
+    dispose() { a.dispose(); b.dispose(); look.dispose(); sweep.dispose(); },
+  };
 }
 
 /** does the smear stand in for the old streaks at the edge of the picture (uSpeed, uBoost in post.js)? 1 when it is written: engine.js then turns those down by as much of it as there is */
