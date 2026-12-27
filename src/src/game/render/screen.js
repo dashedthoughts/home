@@ -19,7 +19,7 @@ export const EYE_U = {
   uNearFar: { value: new THREE.Vector2(0.12, 4200) },
   uInvP: { value: new THREE.Matrix4() },               // from the screen (-1..1) to the eye's own space: metres right, up, minus ahead
   uCamW: { value: new THREE.Matrix4() },               // from there into the world
-  uBack: { value: new THREE.Matrix4() },               // from the eye's space now to where that point stood on the screen in the last picture, for whatever stands still
+  uBack: { value: new THREE.Matrix4() },               // from the eye's space now to where that point stood on the screen in the last picture, for whatever stands still. The turning of the lens is left out (smear)
   uCut: { value: 1 },                                  // 1 = the last picture was of something else: nothing may smear
   uShut: { value: 0 },                                 // how much of the way between two pictures the shutter was open
   uTick: { value: 0 },                                 // counts the pictures, 0..63: turns the noise
@@ -45,7 +45,28 @@ float corners(vec2 uv){ float d = deep(uv); if (d >= 1.) return 1.; float z = uN
   vec2 q = (uv * uDots.zw - .5) * .5, f = fract(q); ivec2 i = ivec2(floor(q)), m = textureSize(tAo, 0) - 1; float s = 0., n = 0.;
   for (int k = 0; k < 4; k++) { ivec2 o = ivec2(k & 1, k >> 1); vec2 a = texelFetch(tAo, clamp(i + o, ivec2(0), m), 0).xy; float w = ((o.x == 1 ? f.x : 1. - f.x) * (o.y == 1 ? f.y : 1. - f.y) + .02) / (.004 + abs(a.y - z) / z); s += a.x * w; n += w; }
   return s / n; }
+// THE SMEAR OF MOTION. What this point did while the shutter was open, and the picture gathered along it: twelve looks at most, in steps of two and a half points on a screen of 720 lines.
+// The world smears by the way the lens has gone, never by the way it has turned: what lies far ahead stays as sharp as it was, and a bend or a knock does not wipe the picture.
+// A car rides in a box of its own and has its own way. Nothing is ever gathered from one box into another, or from what stands in front: a car leaves no trail on the road and the road none on the car
+uniform float uMoverN; uniform mat4 uMoverIn[${MOVERS}], uMoverBack[${MOVERS}];
+int rider(vec3 p){ int n = int(uMoverN + .5); for (int i = 0; i < ${MOVERS}; i++) { if (i >= n) break; vec3 q = abs((uMoverIn[i] * vec4(p, 1.)).xyz); if (max(q.x, max(q.y, q.z)) < 1.) return i; } return -1; }
+float sane(float x){ uint u = floatBitsToUint(x) & 0x7fffffffu; return u > 0x7f800000u ? 0. : clamp(x, 0., 16.); } // see ok3 in post.js: one bad point must not become twelve
+vec3 lies(vec2 q, float z){ return vec3((q.x * 2. - 1.) * uInvP[0][0] + uInvP[3][0], (q.y * 2. - 1.) * uInvP[1][1] + uInvP[3][1], -1.) * z; } // eyeAt, when the metres are known
+vec3 smear(vec2 uv, vec3 c){
+  float d = deep(uv); if (d >= 1.) return c;
+  vec3 p = eyeAt(uv); int k = rider(p); vec4 b = (k < 0 ? uBack : uMoverBack[k]) * vec4(p, 1.); if (b.w < .1) return c;
+  vec2 v = (uv - (b.xy / b.w * .5 + .5)) * uShut * uDots.zw; float l = length(v), unit = uDots.w / 720., len = min(max(l - 1.5 * unit, 0.), 26. * unit) * uFxBlur; // up to a point and a bit nothing happens at all: it comes in from there without a step
+  if (len < .3) return c;
+  if (uMoverN > .5) for (int i = 0; i < 4; i++) { vec2 q = uv + vec2(i < 2 ? float(i * 2 - 1) : 0., i > 1 ? float(i * 2 - 5) : 0.) * uDots.xy; if (rider(lies(q, metres(q))) != k) return c; } // the outline itself: this point is half car and half road, and has the depth of only one of them. It stays, or the car would get teeth
+  v *= len / l; float n = 2. * clamp(ceil(len / (4.8 * unit)), 2., 6.), z = -p.z, near = z - .5 - .02 * z, w = 1.;
+  float w0 = 1. / (1. + max(c.r, max(c.g, c.b))); vec3 s = c * w0; w = w0; // a tube many times brighter than white would draw its every look as a step of its own: the brighter, the less it weighs, and the streak runs out evenly. So no noise is needed, and there is none
+  for (float i = 0.; i < 12.; i++) { if (i >= n) break;
+    vec2 q = uv + v * ((i + .5) / n - .5) * uDots.xy; if (q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) continue;
+    float zq = metres(q); if (zq < near) continue; if (uMoverN > .5 && rider(lies(q, zq)) != k) continue;
+    vec3 a = textureLod(WORLD, q, 0.).rgb; a = vec3(sane(a.r), sane(a.g), sane(a.b)); float wa = 1. / (1. + max(a.r, max(a.g, a.b))); s += a * wa; w += wa; }
+  return s / w; }
 vec3 screen(vec2 uv, vec3 c){
+  if (uFxBlur > 0. && uCut < .5) c = smear(uv, c);
   if (uFxAo > 0.) { float hot = max(c.r, max(c.g, c.b)); if (hot < 1.) c *= mix(1., corners(uv), uFxAo * .92 * (1. - smoothstep(.35, 1., hot))); } // a tube, a lamp or a flame has no dark corners
   return c; }
 `;
@@ -101,28 +122,32 @@ export function createAo(E) {
   };
 }
 
-/** does the smear stand in for the old streaks at the edge of the picture (uSpeed, uBoost in post.js)? 1 when it is written: engine.js then turns those down by as much of it as there is */
-export const SMEARS = 0;
-export const SHUTTER = 0.3 / 60; // seconds it stays open: three tenths of a picture at sixty
+export const SHUTTER = 0.25 / 60; // seconds it stays open: a quarter of a picture at sixty. The same at every rate, so 144 pictures a second do not look sharper or softer than 60
 
 /** Who moves, and where he was in the last picture. world.js tells it while it puts the cars in their places; a car is known by any object that is his alone */
 export function createMovers(most = 40) {
-  const all = Array.from({ length: most }, () => ({ key: null, now: new THREE.Matrix4(), was: new THREE.Matrix4(), W: 1, H: 1, L: 1, d: 0, on: false, old: false })), near = []; let n = 0;
-  const inv = new THREE.Matrix4(), box = new THREE.Matrix4(), nearer = (a, b) => a.d - b.d;
+  const all = Array.from({ length: most }, () => ({ key: null, now: new THREE.Matrix4(), was: new THREE.Matrix4(), mine: false, W: 1, H: 1, L: 1, d: 0, on: false, old: false })), near = []; let n = 0;
+  const inv = new THREE.Matrix4(), box = new THREE.Matrix4(), way = new THREE.Matrix4(), rel = new THREE.Matrix4(), c0 = new THREE.Vector3(), c1 = new THREE.Vector3(), c2 = new THREE.Vector3(), nearer = (a, b) => a.d - b.d;
   return {
     /** before the cars are put in their places */
     begin() { for (const e of all) e.on = false; },
-    /** key: his own object. m: where he stands (matrixWorld). W, L: half his width and length, H: his height */
-    add(key, m, W, H, L) {
+    /** key: his own object. m: where he stands (matrixWorld). W, L: half his width and length, H: his height. mine: the one you sit in, which is always sharp */
+    add(key, m, W, H, L, mine = false) {
       let e = null, free = null; for (const q of all) { if (q.key === key) { e = q; break; } if (!free && !q.on) free = q; } if (!e) { if (!free) return; e = free; e.key = key; e.old = false; }
-      e.now.copy(m); e.W = W; e.H = H; e.L = L; e.on = true;
+      e.now.copy(m); e.W = W; e.H = H; e.L = L; e.mine = mine; e.on = true;
     },
-    /** the nearest of them into the uniforms, first your own. lastPV: what the last picture was seen with */
-    fill(u, camera, lastPV) {
-      near.length = 0; const c = camera.matrixWorld.elements; for (const e of all) if (e.on) { const p = e.now.elements; e.d = Math.hypot(p[12] - c[12], p[13] - c[13], p[14] - c[14]); if (e.d < 160) near.push(e); } near.sort(nearer); n = Math.min(MOVERS, near.length); u.uMoverN.value = n;
+    /** the nearest of them into the uniforms. last: { eye, turned }: from the world into the eye of the last picture, once as it really was, once from its place but looking the way we look now. dt: seconds between the two
+     *  Only those near enough to smear, or to have the road beside them smear: the rest cost nothing */
+    fill(u, camera, last, dt) {
+      near.length = 0; const c = camera.matrixWorldInverse; for (const e of all) if (e.on) { c0.setFromMatrixPosition(e.now).applyMatrix4(c); e.d = c0.length(); if (e.d < 60 && c0.z < e.L + 1) near.push(e); } near.sort(nearer); n = Math.min(MOVERS, near.length); u.uMoverN.value = n;
       for (let i = 0; i < n; i++) {
         const e = near[i]; box.makeScale(e.W + 0.12, e.H / 2 + 0.04, e.L + 0.15); box.elements[13] = e.H / 2 + 0.08; box.premultiply(e.now); // the box, a hand wider than the car. Its floor is just over the road, which does not ride with it
-        u.uMoverIn.value[i].copy(box).invert().multiply(camera.matrixWorld); inv.copy(e.now).invert(); u.uMoverBack.value[i].copy(lastPV).multiply(e.old ? e.was : e.now).multiply(inv).multiply(camera.matrixWorld);
+        u.uMoverIn.value[i].copy(box).invert().multiply(camera.matrixWorld);
+        // How it moved beside us. In a bend it turns with you, after a knock the lens turns alone: whichever of the two ways of looking moves it less is the true one.
+        c0.setFromMatrixPosition(e.now).applyMatrix4(c); c1.setFromMatrixPosition(e.old ? e.was : e.now); c2.copy(c1).applyMatrix4(last.eye); c1.applyMatrix4(last.turned); const a = c0.distanceTo(c1), b = c0.distanceTo(c2), v = Math.min(a, b) / Math.max(dt, 1e-3);
+        const k = e.mine || !e.old ? 0 : Math.min(1, Math.max(0, (v - 6) / 10)); way.copy(camera.projectionMatrix); // and one that keeps up with you to within twenty kilometres an hour is sharp, to the point: that is the one you are looking at
+        if (k > 0) { rel.copy(camera.projectionMatrix).multiply(a < b ? last.turned : last.eye).multiply(e.was).multiply(inv.copy(e.now).invert()).multiply(camera.matrixWorld); for (let q = 0; q < 16; q++) way.elements[q] += (rel.elements[q] - way.elements[q]) * k; }
+        u.uMoverBack.value[i].copy(way);
       }
     },
     /** the picture is made: this is now the last one */

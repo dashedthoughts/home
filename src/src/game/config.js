@@ -291,6 +291,7 @@ export const DEFAULT_CONFIG = {
   auto: null,        // automatic throttle: null = on for touch, off for keys
   effects: 'full',   // 'full' | 'reduced' (no shake, no flashes, no blur)
   inked: false,      // true = smoke, flames and blows drawn with a brush (render/ink.js), for those who ask for it. A new name: the old one (drawn) was on for everybody and may lie saved
+  blur: true,        // motion blur (render/screen.js). false = every point of the road as sharp at speed as standing still
   quality: 'auto',
   sound: true,
   music: true,

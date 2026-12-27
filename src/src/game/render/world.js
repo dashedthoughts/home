@@ -580,7 +580,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     /** the sun's shadows, before the mirrors and the picture. on: 0..1, the rung */
     sun, renderSun(on) { sun.render(on, now); }, cuts: () => cuts,
     /** who has a movement of his own. Asked when everything stands where it will be drawn (engine.js, after settlePlaces) */
-    movers, stir() { if (!stirs) return; for (const v of [me, ...rivals]) if (v?.root.visible) movers.add(v.root, v.root.matrixWorld, v.W, v.bike ? 1.5 : 1.35, v.L / 2); police?.each((v) => movers.add(v.root, v.root.matrixWorld, v.W, 1.7, v.L / 2)); },
+    movers, stir() { if (!stirs) return; for (const v of [me, ...rivals]) if (v?.root.visible) movers.add(v.root, v.root.matrixWorld, v.W, v.bike ? 1.5 : 1.35, v.L / 2, v === me); police?.each((v) => movers.add(v.root, v.root.matrixWorld, v.W, 1.7, v.L / 2)); },
     /** photo mode: the lens, the sun and the seat are put away as they are, and come back as they were */
     hold(on) { if (on) kept = { cam: { ...cam }, seated, sunAz, sunUp }; else if (kept) { Object.assign(cam, kept.cam); ({ seated, sunAz, sunUp } = kept); kept = null; } }, player: () => me,
     snap(keep) { if (!keep) clean(); cam.first = true; skids.clear(); smoke.clear(); wipeBands(); ink?.clear(); police?.clear(); },

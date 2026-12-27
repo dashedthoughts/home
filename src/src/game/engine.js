@@ -12,7 +12,6 @@ import { seats } from './render/seats.js';
 import { createPlace } from './render/place.js';
 import { createPost } from './render/post.js';
 import { createLadder, LADDER } from './render/ladder.js';
-import { SMEARS } from './render/screen.js';
 import { U } from './render/lib.js';
 import { createWarm, sendEarly } from './render/warm.js';
 import { createPalette } from './render/palette.js';
@@ -324,19 +323,19 @@ export function createRedline(canvas, opts = {}) {
     settlePlaces(world.scene); clock.begin(); rungs(dt);
     const S = sim.S, L = post.lens, sp = Math.min(1.45, Math.abs(S.speed) / 76), live = fx.view !== 'showroom' && !world.outro();
     const burn = !!(live && fx.full && S.B.boosting && !lite); if (burn && !lit && fired > 1) fired = 0; lit = burn; fired += dt; const punch = burn ? Math.max(0, 1 - fired / 0.7) : 0; // the moment the nitrous lights: the edges of the picture rush, and settle
-    L.uSpeed.value = fx.full && live && !lite ? Math.max(0, sp - 0.35) * 1.3 + (sp > 0.4 ? 0.7 * punch + 0.35 * (S.deep || 0) : 0) * (1 - SMEARS * smear) : 0; /* only where the edges are being drawn that way already: it costs nothing more */
-    L.uBoost.value += ((live && fx.full && S.B.boosting ? (1 + punch) * (1 - 0.6 * SMEARS * smear) : 0) - L.uBoost.value) * Math.min(1, dt * (punch ? 16 : 7));
+    L.uSpeed.value = fx.full && live && !lite ? Math.max(0, sp - 0.35) * 1.3 + (sp > 0.4 ? 0.7 * punch + 0.35 * (S.deep || 0) : 0) : 0; /* only where the edges are being drawn that way already: it costs nothing more */
+    L.uBoost.value += ((live && fx.full && S.B.boosting ? 1 + punch : 0) - L.uBoost.value) * Math.min(1, dt * (punch ? 16 : 7));
     L.uT.value = (L.uT.value + dt) % 900; L.uLens.value += ((cfg.weather === 'rain' && !lite && !S.tunnel && !(S.house && S.house.floor > 0.9) && !world.outro() && fx.view !== 'showroom' ? (world.seated() ? (S.car.bike ? 1.5 : 0) : 0.8) : 0) - L.uLens.value) * Math.min(1, lensCam === fx.cam && dt ? dt * 1.5 : 1); lensCam = fx.cam;
     L.uExp.value = 1.15 + (cfg.weather === 'rain' ? -0.06 : 0);
     post.seat.enabled = world.seated(); world.renderSun(ladder.on('shadow')); world.renderMirror(); world.renderRear();
-    if (smear) world.stir(); post.render({ on: ladder.on, dt: since, cut: world.cuts(), smear: smear ? 1 : 0 }); since = 0; clock.end();
+    if (smear) world.stir(); post.render({ on: ladder.on, dt: since, cut: world.cuts(), smear: smear ? 1 : 0, open: 1 + 0.35 * L.uBoost.value }); /* nitrous: the shutter stays open longer */ since = 0; clock.end();
   }
   /** how much of each effect there is in this picture. smear: how much of the motion blur, none where nothing drives, or where somebody has asked for less movement */
   let smear = 0;
   function rungs(dt) {
     if (fx.pin !== pinned) ladder.pin((pinned = fx.pin)); ladder.step(running && !paused ? dt : 1);
     U.uFxFog.value = ladder.on('fog'); U.uFxCoat.value = ladder.on('coat'); U.uFxRelief.value = ladder.on('relief'); U.uFxSun.value = ladder.on('shadow');
-    smear = fx.full && fx.view !== 'showroom' && !world.outro() && !opening && !lite && since > 0 ? ladder.on('blur') : 0;
+    smear = fx.full && cfg.blur !== false && fx.view !== 'showroom' && !world.outro() && !opening && !lite && since > 0 ? ladder.on('blur') : 0;
   }
   let lit = false, fired = 9, burning = false;
   let again = 0, dark = null; // dark: the photo mode, while it is open (render/photo.js). It draws then, and nobody else

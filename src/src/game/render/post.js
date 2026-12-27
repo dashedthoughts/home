@@ -33,7 +33,7 @@ const Final = {
       return ok3(c + texture2D(tBloom, uv).rgb); }
     void main(){
       vec2 c = vUv - vec2(.5, .55); float r = length(c * vec2(uAspect, 1.));
-      float b = uSpeed * smoothstep(.45, 1.15, r) * .045 + uBoost * smoothstep(.42, 1.1, r) * .034; // on nitrous the picture runs out past you: only a small round of it, the car and the road it goes to, stands still
+      float b = (uSpeed * smoothstep(.45, 1.15, r) * .045 + uBoost * smoothstep(.42, 1.1, r) * .034) * (1. - uFxBlur); /* the true smear stands in for it */ // on nitrous the picture runs out past you: only a small round of it, the car and the road it goes to, stands still
       vec3 col;
       if (b < .0008) col = at(vUv);
       else { col = vec3(0.); float j = h(gl_FragCoord.xy) * .25; for (int i = 0; i < 5; i++) { vec2 q = vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25); col += at(q); } col /= 5.; }
@@ -71,18 +71,20 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
   const fin = new THREE.ShaderMaterial({ uniforms: lens, vertexShader: Final.vertexShader, fragmentShader: Final.fragmentShader, depthTest: false, depthWrite: false });
   // the glow is added in the last pass: laying it over the picture first cost a second full screen with every sample of it, and a second resolve
   const own = bp.fsQuad, paint = own.render.bind(own); own.render = (r) => { if (own.material !== bp.blendMaterial) paint(r); }; lens.tBloom.value = bp.renderTargetsHorizontal[0].texture;
-  const PV = new THREE.Matrix4(), lastPV = new THREE.Matrix4(); let W = W0, H = H0, tick = 0, cuts = -1, first = true, wanted = 0, primed = false;
-  /** what stands over a picture that has a depth of its own: the small pictures are drawn for it, and the shared uniforms tell of this lens. smear: 0..1. dt: seconds since the last one. For photo.js too */
-  function sight(target, cam, on, { dt = 0, cut = false, smear = 0 } = {}) {
+  const last = { eye: new THREE.Matrix4(), turned: new THREE.Matrix4() }, from0 = new THREE.Vector3(), here0 = new THREE.Vector3(), step0 = new THREE.Matrix4(); /* where the lens stood in the last picture (screen.js, fill) */ let seen = camera, W = W0, H = H0, tick = 0, cuts = -1, first = true, wanted = 0, primed = false;
+  /** what stands over a picture that has a depth of its own: the small pictures are drawn for it, and the shared uniforms tell of this lens. smear: 0..1. open: how much longer the shutter stays open (nitrous). feign: metres the lens is said to have come since, though everything stands (engine.js, costs). dt: seconds since the last one. For photo.js too */
+  function sight(target, cam, on, { dt = 0, cut = false, smear = 0, open = 1, feign = 0 } = {}) {
     u.uFxAo.value = ao ? on('ao') : 0; u.uFxRays.value = rays ? on('rays') : 0; u.uFxBlur.value = rungs && dt > 0 ? smear : 0; tick = (tick + 1) % 64; u.uTick.value = tick;
     u.tDepth.value = target.depthTexture; u.uDots.value.set(1 / target.width, 1 / target.height, target.width, target.height); u.uNearFar.value.set(cam.near, cam.far); u.uInvP.value.copy(cam.projectionMatrixInverse); u.uCamW.value.copy(cam.matrixWorld);
-    u.uCut.value = cut ? 1 : 0; u.uShut.value = dt > 0 ? Math.min(1, SHUTTER / dt) : 0; PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); if (cut) lastPV.copy(PV); u.uBack.value.copy(lastPV).multiply(cam.matrixWorld);
-    if (u.uFxBlur.value > 0) movers?.fill(u, cam, lastPV);
+    u.uCut.value = cut ? 1 : 0; u.uShut.value = dt > 0 ? Math.min(1, (SHUTTER * open) / dt) : 0; here0.setFromMatrixPosition(cam.matrixWorld); if (cut) { from0.copy(here0); last.eye.copy(cam.matrixWorldInverse); }
+    if (feign) { from0.setFromMatrixColumn(cam.matrixWorld, 2).multiplyScalar(feign).add(here0); u.uCut.value = 0; }
+    last.turned.copy(cam.matrixWorldInverse).multiply(step0.makeTranslation(here0.x - from0.x, here0.y - from0.y, here0.z - from0.z)); if (feign) last.eye.copy(last.turned); u.uBack.value.copy(cam.projectionMatrix).multiply(step0.copy(last.turned).multiply(cam.matrixWorld)); seen = cam;
+    if (u.uFxBlur.value > 0) movers?.fill(u, cam, last, dt);
     if (u.uFxAo.value > 0) ao.render(u.uFxAo.value); if (u.uFxRays.value > 0) rays.render(u.uFxRays.value); u.tAo.value = ao?.texture || blank.ao; u.tRays.value = rays?.texture || blank.rays;
   }
   const small = (w, h) => { ao?.setSize(w, h); rays?.setSize(w, h); };
   /** this picture is now the last one */
-  const turn = () => { lastPV.copy(PV); movers?.turn(); };
+  const turn = () => { from0.copy(here0); last.eye.copy(seen.matrixWorldInverse); movers?.turn(); };
   return {
     lens, bloom: bp, seat: cp, eye: u, sight, small, rungs, // small(W, H): the size of the picture the small ones belong to (photo.js has its own)
    
@@ -93,11 +95,11 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
       if ((primed && cabin()) || cp.enabled) renderer.initRenderTarget(inside);
     },
     /** on: (rung) => 0..1. dt: seconds of the drive since the last picture. cuts: counts up whenever the lens jumps (world.js). smear: 0 = nothing may smear now (garage, reduced motion, a menu) */
-    render({ on = () => 0, dt = 0, cut = 0, smear = 1 } = {}) {
+    render({ on = () => 0, dt = 0, cut = 0, smear = 1, open = 1, feign = 0 } = {}) {
       const was = renderer.autoClear; renderer.autoClear = false; const cold = first || cut !== cuts; first = false; cuts = cut;
       wanted = rungs ? on('ao') + on('rays') + on('blur') * smear : 0; world.resolveDepthBuffer = wanted > 0;
       renderer.setRenderTarget(world); renderer.clear(); renderer.render(scene, camera); let from = world;
-      sight(world, camera, wanted > 0 ? on : () => 0, { dt, cut: cold, smear: on('blur') * smear });
+      sight(world, camera, wanted > 0 ? on : () => 0, { dt, cut: cold, smear: on('blur') * smear, open, feign });
       if (cp.enabled) { cp.render(renderer, inside, world); from = inside; } lens.uLaid.value = wanted > 0 && !cp.enabled ? 1 : 0;
       bp.render(renderer, null, from, dt, false); lens.tDiffuse.value = from.texture; draw(fin, null); turn(); renderer.autoClear = was;
     },
