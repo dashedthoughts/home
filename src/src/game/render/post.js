@@ -15,10 +15,10 @@ import { createRays } from './air.js';
 const SOUND = 'float okf(float x){ uint u = floatBitsToUint(x) & 0x7fffffffu; return u > 0x7f800000u ? 0. : clamp(x, 0., 64.); } vec3 ok3(vec3 c){ return vec3(okf(c.r), okf(c.g), okf(c.b)); }\n';
 
 const Final = {
-  uniforms: { ...EYE_U, uLaid: { value: 1 }, tDiffuse: { value: null }, tBloom: { value: null }, uSpeed: { value: 0 }, uBoost: { value: 0 }, uFade: { value: 0 }, uExp: { value: 1 }, uAspect: { value: 1.7 }, uFlash: { value: 0 }, uLens: { value: 0 }, uT: { value: 0 } },
+  uniforms: { ...EYE_U, uLaid: { value: 1 }, tDiffuse: { value: null }, tBloom: { value: null }, uSpeed: { value: 0 }, uRun: { value: 1 }, uBoost: { value: 0 }, uFade: { value: 0 }, uExp: { value: 1 }, uAspect: { value: 1.7 }, uFlash: { value: 0 }, uLens: { value: 0 }, uT: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse, tBloom; uniform float uSpeed, uBoost, uFade, uExp, uAspect, uFlash, uLens, uT; varying vec2 vUv;
+    uniform sampler2D tDiffuse, tBloom; uniform float uSpeed, uRun, uBoost, uFade, uExp, uAspect, uFlash, uLens, uT; varying vec2 vUv;
     #define WORLD tDiffuse
     ${SCREEN}
     ${SOUND}float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -33,11 +33,10 @@ const Final = {
       return ok3(c + texture2D(tBloom, uv).rgb); }
     void main(){
       vec2 c = vUv - vec2(.5, .55); float r = length(c * vec2(uAspect, 1.));
-      float b = uSpeed * smoothstep(.45, 1.15, r) * .045 + uBoost * smoothstep(.42, 1.1, r) * .034; // on nitrous the picture runs out past you: only a small round of it, the car and the road it goes to, stands still
-      vec3 col;
-      if (b < .0008) col = at(vUv);
-      else { col = vec3(0.); float j = h(gl_FragCoord.xy) * .25; for (int i = 0; i < 5; i++) { vec2 q = vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25); col += at(q); } col /= 5.; }
-      if (uLens > .01) { vec3 w = lens(vUv); if (w.z > .01) { float bw = dot(w.xy, w.xy); vec2 bent = clamp(vUv - w.xy * vec2(.05, .085) * (.5 + bw), .002, .998); vec3 q = at(bent); col = mix(col, min(q, vec3(8.)) * (1.12 - .5 * smoothstep(.5, 1.1, bw)) + .006, w.z * .8); } }
+      float b = (uSpeed * smoothstep(.45, 1.15, r) * .045 + uBoost * smoothstep(.42, 1.1, r) * .034) * (1. - uFxBlur) * uRun; /* the true smear stands in for it. uRun: 0 = no motion blur of any kind is wanted */ // on nitrous the picture runs out past you: only a small round of it, the car and the road it goes to, stands still
+      vec3 col = vec3(0.); int n = b < .0008 ? 1 : 5; float j = h(gl_FragCoord.xy) * .25; // one place that asks for the world, not two: on Windows every call is written out in full, with all its loops
+      for (int i = 0; i < 5; i++) { if (i >= n) break; col += at(n == 1 ? vUv : vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25)); } col /= float(n);
+      if (uLens > .01) { vec3 w = lens(vUv); if (w.z > .01) { float bw = dot(w.xy, w.xy); vec2 bent = clamp(vUv - w.xy * vec2(.05, .085) * (.5 + bw), .002, .998); vec3 q = ok3(texture2D(tDiffuse, bent).rgb + texture2D(tBloom, bent).rgb); col = mix(col, min(q, vec3(8.)) * (1.12 - .5 * smoothstep(.5, 1.1, bw)) + .006, w.z * .8); } }
       col = min(ok3(col), vec3(12.));
       if (uBoost > .01) { // and light tears along its edge, in thin strokes that all point to where you are going
         vec2 q = c * vec2(uAspect, 1.); float a = atan(q.y, q.x) * 28., k = floor(a), s = h(vec2(k, 3.)), t = uT * (1.6 + 1.2 * s) + s * 17., g = h(vec2(k, floor(t))), l = r - .34 - .5 * h(vec2(k, 9.)) - .5 * fract(t);
@@ -58,7 +57,7 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
   if (rungs) { world.depthTexture = new THREE.DepthTexture(W0, H0, THREE.UnsignedIntType); world.depthTexture.minFilter = world.depthTexture.magFilter = THREE.NearestFilter; }
   const quad = new FullScreenQuad(), draw = (material, target) => { const was = renderer.autoClear; renderer.autoClear = false; quad.material = material; renderer.setRenderTarget(target); quad.render(renderer); renderer.autoClear = was; };
   const u = EYE_U, E = { renderer, U, u, draw }, ao = rungs ? createAo(E) : null, rays = rungs ? createRays(E, COMMON + DEPTH) : null, blank = { ao: u.tAo.value, rays: u.tRays.value };
-  const cp = new CockpitPass(cabin);
+  const cp = new CockpitPass(cabin); if (!rungs) cp.q.material.defines = { BARE: 1 };
   const bp = new UnrealBloomPass(new THREE.Vector2(size.x * bloom, size.y * bloom), 0.32, 0, 1.0);
   bp.materialHighPassFilter.fragmentShader = bp.materialHighPassFilter.fragmentShader.replace(/vec4 texel = ([^;]+);/, 'vec4 texel = $1; texel = vec4(ok3(texel.rgb), 1.); texel.rgb *= min(1., 1.9 / max(texel.r, max(texel.g, max(texel.b, .01))));'); bp.materialHighPassFilter.fragmentShader = SOUND + bp.materialHighPassFilter.fragmentShader.replace('float v = luminance( texel.xyz );', 'float v = mix(luminance(texel.xyz), max(texel.r, max(texel.g, texel.b)), .38);'); // it draws a picture a quarter the size, and one look a point sees four of its sixteen pixels: a thin tube was there in one picture and gone in the next, and its glow blinked. Four looks see them all
   bp.materialHighPassFilter.fragmentShader = bp.materialHighPassFilter.fragmentShader.replace('void main() {', 'vec4 one(vec2 at) {').replace('texture2D( tDiffuse, vUv )', 'texture2D( tDiffuse, at )').replace('gl_FragColor = mix( outputColor, texel, alpha );', 'return mix( outputColor, texel, alpha );') + 'void main() { vec2 e = 1. / vec2(textureSize(tDiffuse, 0)); gl_FragColor = (one(vUv + e) + one(vUv - e) + one(vUv + vec2(e.x, -e.y)) + one(vUv + vec2(-e.x, e.y))) * .25; }';
@@ -68,21 +67,23 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
   // three.js stops each blur where its bell is still at 0.6 of its height, which draws a square round every lamp. A narrower bell is gone by the edge
   for (const m of bp.separableBlurMaterials) { const u = m.uniforms.gaussianCoefficients, n = u.value.length, s = n / 2.4; u.value = u.value.map((_, i) => Math.exp((-0.5 * i * i) / (s * s))); }
   const lens = {}; for (const k in Final.uniforms) lens[k] = k in EYE_U && k !== 'uLaid' ? EYE_U[k] : { value: Final.uniforms[k].value };
-  const fin = new THREE.ShaderMaterial({ uniforms: lens, vertexShader: Final.vertexShader, fragmentShader: Final.fragmentShader, depthTest: false, depthWrite: false });
+  const fin = new THREE.ShaderMaterial({ uniforms: lens, vertexShader: Final.vertexShader, fragmentShader: Final.fragmentShader, defines: rungs ? {} : { BARE: 1 }, depthTest: false, depthWrite: false });
   // the glow is added in the last pass: laying it over the picture first cost a second full screen with every sample of it, and a second resolve
   const own = bp.fsQuad, paint = own.render.bind(own); own.render = (r) => { if (own.material !== bp.blendMaterial) paint(r); }; lens.tBloom.value = bp.renderTargetsHorizontal[0].texture;
-  const PV = new THREE.Matrix4(), lastPV = new THREE.Matrix4(); let W = W0, H = H0, tick = 0, cuts = -1, first = true, wanted = 0, primed = false;
-  /** what stands over a picture that has a depth of its own: the small pictures are drawn for it, and the shared uniforms tell of this lens. smear: 0..1. dt: seconds since the last one. For photo.js too */
-  function sight(target, cam, on, { dt = 0, cut = false, smear = 0 } = {}) {
+  const last = { eye: new THREE.Matrix4(), turned: new THREE.Matrix4() }, from0 = new THREE.Vector3(), here0 = new THREE.Vector3(), step0 = new THREE.Matrix4(); /* where the lens stood in the last picture (screen.js, fill) */ let seen = camera, W = W0, H = H0, tick = 0, cuts = -1, first = true, wanted = 0, primed = false;
+  /** what stands over a picture that has a depth of its own: the small pictures are drawn for it, and the shared uniforms tell of this lens. smear: 0..1. open: how much longer the shutter stays open (nitrous). feign: metres the lens is said to have come since, though everything stands (engine.js, costs). dt: seconds since the last one. For photo.js too */
+  function sight(target, cam, on, { dt = 0, cut = false, smear = 0, open = 1, feign = 0 } = {}) {
     u.uFxAo.value = ao ? on('ao') : 0; u.uFxRays.value = rays ? on('rays') : 0; u.uFxBlur.value = rungs && dt > 0 ? smear : 0; tick = (tick + 1) % 64; u.uTick.value = tick;
     u.tDepth.value = target.depthTexture; u.uDots.value.set(1 / target.width, 1 / target.height, target.width, target.height); u.uNearFar.value.set(cam.near, cam.far); u.uInvP.value.copy(cam.projectionMatrixInverse); u.uCamW.value.copy(cam.matrixWorld);
-    u.uCut.value = cut ? 1 : 0; u.uShut.value = dt > 0 ? Math.min(1, SHUTTER / dt) : 0; PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); if (cut) lastPV.copy(PV); u.uBack.value.copy(lastPV).multiply(cam.matrixWorld);
-    if (u.uFxBlur.value > 0) movers?.fill(u, cam, lastPV);
+    u.uCut.value = cut ? 1 : 0; u.uShut.value = dt > 0 ? Math.min(1, (SHUTTER * open) / dt) : 0; here0.setFromMatrixPosition(cam.matrixWorld); if (cut) { from0.copy(here0); last.eye.copy(cam.matrixWorldInverse); }
+    if (feign) { from0.setFromMatrixColumn(cam.matrixWorld, 2).multiplyScalar(feign).add(here0); u.uCut.value = 0; }
+    last.turned.copy(cam.matrixWorldInverse).multiply(step0.makeTranslation(here0.x - from0.x, here0.y - from0.y, here0.z - from0.z)); if (feign) last.eye.copy(last.turned); u.uBack.value.copy(cam.projectionMatrix).multiply(step0.copy(last.turned).multiply(cam.matrixWorld)); seen = cam;
+    if (u.uFxBlur.value > 0) movers?.fill(u, cam, last, dt);
     if (u.uFxAo.value > 0) ao.render(u.uFxAo.value); if (u.uFxRays.value > 0) rays.render(u.uFxRays.value); u.tAo.value = ao?.texture || blank.ao; u.tRays.value = rays?.texture || blank.rays;
   }
   const small = (w, h) => { ao?.setSize(w, h); rays?.setSize(w, h); };
   /** this picture is now the last one */
-  const turn = () => { lastPV.copy(PV); movers?.turn(); };
+  const turn = () => { from0.copy(here0); last.eye.copy(seen.matrixWorldInverse); movers?.turn(); };
   return {
     lens, bloom: bp, seat: cp, eye: u, sight, small, rungs, // small(W, H): the size of the picture the small ones belong to (photo.js has its own)
    
@@ -93,11 +94,11 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
       if ((primed && cabin()) || cp.enabled) renderer.initRenderTarget(inside);
     },
     /** on: (rung) => 0..1. dt: seconds of the drive since the last picture. cuts: counts up whenever the lens jumps (world.js). smear: 0 = nothing may smear now (garage, reduced motion, a menu) */
-    render({ on = () => 0, dt = 0, cut = 0, smear = 1 } = {}) {
+    render({ on = () => 0, dt = 0, cut = 0, smear = 1, open = 1, feign = 0 } = {}) {
       const was = renderer.autoClear; renderer.autoClear = false; const cold = first || cut !== cuts; first = false; cuts = cut;
       wanted = rungs ? on('ao') + on('rays') + on('blur') * smear : 0; world.resolveDepthBuffer = wanted > 0;
       renderer.setRenderTarget(world); renderer.clear(); renderer.render(scene, camera); let from = world;
-      sight(world, camera, wanted > 0 ? on : () => 0, { dt, cut: cold, smear: on('blur') * smear });
+      sight(world, camera, wanted > 0 ? on : () => 0, { dt, cut: cold, smear: on('blur') * smear, open, feign });
       if (cp.enabled) { cp.render(renderer, inside, world); from = inside; } lens.uLaid.value = wanted > 0 && !cp.enabled ? 1 : 0;
       bp.render(renderer, null, from, dt, false); lens.tDiffuse.value = from.texture; draw(fin, null); turn(); renderer.autoClear = was;
     },
