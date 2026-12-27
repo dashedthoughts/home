@@ -105,7 +105,7 @@
 
 /* ---- the pages grow with a big screen: words, space and cards together, all from this one number (they are in rem).
    A game has its own way, see wide.css.    16px up to 1536 x 820, so a phone and a 1440 screen never see it; 18.4 at 1920 x 1080, 22.4 at 2560 x 1440 ---- */
-:root:not(.is-gaming, :has(.rl, .cover)) { font-size: max(100%, min(100% + (min(100vw / 96, 100vh / 51.25) - 16px) * .6, 28px)); }
+:root:not(.is-gaming, :has(.rl, .dk-home, .cover)) { font-size: max(100%, min(100% + (min(100vw / 96, 100vh / 51.25) - 16px) * .6, 28px)); }
 
 @supports (width: calc(1px * tan(atan2(100vw, 1px)))) {
   :root { --ui: clamp(1, min(tan(atan2(100vw, 1536px)), tan(atan2(100vh, 820px))), 1.75); }

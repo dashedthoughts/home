@@ -131,7 +131,7 @@ export function createDJ({ songs, sound, ask, tell = () => {}, patience = 6000, 
       const on = [at, was]; clearTimeout(t); off ||= songs?.on(hear) || null; sound.unlock(); at = 'none'; was = '';
       if (!music) { sound.play(false); sound.dust(0.3); go('hush'); return true; }
       if (id === 'house' || !songs || !line()) { if (id === 'house') ask(id); sound.dust(0.12); sound.play(true); go('beat'); return true; }
-      const late = () => { t = setTimeout(() => { if (at === 'wait') { sound.dust(0.12); sound.play(true); go('fill'); } }, patience); };
+      const late = () => { t = setTimeout(() => { if (at === 'wait') { sound.dust(0.12); sound.play(true); go('fill'); } }, typeof patience === 'function' ? patience() : patience); };
       if (ask(id, link, v) === false) { [at, was] = on; if (at === 'wait') late(); return false; } /* no link at all: what was on stays on */ sound.play(false); sound.dust(0.5); go('wait'); late(); hear(); return true;
     },
     /** the deck is opened over a song that plays already, or has been stopped halfway: nothing changes, it is only looked after from now on */

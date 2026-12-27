@@ -1,0 +1,42 @@
+// The page in front of the game (pages/Play.jsx): the record (components/Deck.jsx) and the songs' player stand there from the first picture on, the game itself (Shell.jsx)
+// comes a second or three later. This is the one thing both of them hold: what the settings say, how far the game is, and who plays. The game takes the settings over when it comes.
+import { createSongs } from './songs.js';
+import { parseYT, opened } from './tunes.js';
+import { getRaceConfig, setRaceConfig } from '../lib/store.js';
+
+export const coarse = () => typeof window !== 'undefined' && (navigator.maxTouchPoints > 0) && !!window.matchMedia?.('(pointer: coarse)').matches;
+
+export function createFront({ make = createSongs, read = getRaceConfig, keep = setRaceConfig } = {}) {
+  // ready: the garage can be driven. off: there is no picture and none is coming. wait: the record still stands before everything. side: it is there to stay at, over the garage. here: the game has come
+  let at = { cfg: opened(read()), songs: null, ready: false, off: false, wait: true, side: false, here: false }, asked = '', step = 0; const subs = new Set();
+  const set = (p) => { if (Object.keys(p).every((k) => p[k] === at[k])) return; at = { ...at, ...p }; subs.forEach((f) => f()); };
+  const own = { update: (p) => { const cfg = { ...at.cfg, ...p }; keep(cfg); set({ cfg }); }, gone: () => {}, picked: () => {}, records: () => {} }; let game = own;
+  const front = {
+    get: () => at, set, on: (f) => { subs.add(f); return () => subs.delete(f); },
+    deck: { current: null }, gone: 0, // gone: when YouTube last did not answer
+    /** how far the loading is, 0 to 1 */ step(v) { step = v; front.deck.current?.step(v); }, far: () => step,
+    /** the player, there from the first moment, so that a tap long before the game is one the song may start from */
+    open() {
+      const songs = make({ onRefused: () => game.update({ radio: 'songs' }), onGone: () => { front.gone = performance.now(); game.gone(); } }); asked = ''; set({ songs }); front.use(at.cfg); songs.volume(at.cfg.volume);
+      return () => { songs.destroy(); set({ songs: null }); };
+    },
+    /** a word for the settings, whoever keeps them now */ update: (p) => game.update(p),
+    /** just playing records: the deck comes over the garage, or goes again. last: what was playing then, 'song', 'beat' or nothing */
+    records(on, last) { if (on === at.side || (on && !at.songs)) return; set({ side: on }); game.records(on, last); },
+    /** the game is here: { update, gone, picked, records }. It keeps the settings from now on and says so with set({ cfg }) */
+    join(g) { game = { ...own, ...g }; set({ here: true }); return () => { game = own; set({ here: false }); }; },
+    /** the list the settings ask for. The same again is nothing new: a list YouTube has refused is not put on twice */
+    use(c, v) { const k = [c.radio, c.radioLink, c.artist].join('|'); if (k === asked) return false; asked = k; return at.songs?.use(c.radio === 'link' ? parseYT(c.radioLink || '') : null, c.artist, v); },
+    /** any YouTube link, a video or a playlist. Nothing at all = back to our list. False if it is not a link */
+    tune(url) {
+      const L = url ? parseYT(url) : null; if (url && !L) return false; const p = url ? { music: true, radio: 'link', radioLink: url } : { music: true, radio: 'songs' };
+      asked = ''; front.use({ ...at.cfg, ...p }); game.update(p); at.songs?.play(); return true;
+    },
+    /** a sleeve out of the crate: one artist's songs (v = this one of them), our own beat ('house': the game then plays its own tracks) or a link */
+    pick(id, url, v) {
+      front.gone = 0; game.picked(); if (id === 'link') return front.tune(url || at.cfg.radioLink || '-'); if (id === 'house') { if (at.songs?.wanted()) at.songs.pause(); game.update({ music: true, radio: 'synth' }); return true; }
+      const p = { music: true, radio: 'songs', artist: id }; asked = ''; const on = front.use({ ...at.cfg, ...p }, v); game.update(p); if (v) { if (!on) at.songs?.at(v); } else if (at.songs && at.songs.state() !== 'playing') at.songs.play(); return true;
+    },
+  };
+  return front;
+}
