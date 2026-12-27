@@ -33,7 +33,9 @@ export function* buildFarCity({ add, phone }) {
     fragmentShader: `${COMMON} uniform vec2 uMid, uTurn; varying vec3 vWp; void main(){ vec2 q = vWp.xz - uMid; float d = length(q), n = vn(vWp.xz * .006) * .6 + vn(vWp.xz * .021) * .4; vec3 c = uFog * (.45 + .3 * n) + vec3(1., .5, .22) * (exp(-d / 420.) * .2 + exp(-d / 1100.) * .05) * (.5 + n) * clamp(1.7 - uFogD * 450., .15, 1.); vec2 w = vec2(dot(q, uTurn), dot(q, vec2(uTurn.y, -uTurn.x))); float sea = 1. - smoothstep(.94, 1.04, sq((w.x - ${BAY[0]}.) / ${BAY[2]}.) + sq((w.y + ${-BAY[1]}.) / ${BAY[3]}.) + .16 * sin(w.x / 95.) * cos(w.y / 60.));
       if (sea > 0.) { float up = smoothstep(-${-BAY[1] + BAY[3]}., -40., w.y), st = vn(vec2(w.x * .045, w.y * .006 + uTime * .03)), rip = .55 + .45 * vn(vec2(w.x * .09, w.y * .11 - uTime * .25)); // the lights of the far shore stand in the water as long broken streaks
         vec3 m = uFogTop * .3 + (vec3(1., .6, .3) * st * st * (.25 + .5 * up) + vec3(1., .22, .05) * exp(-sq((w.x - ${TOWER[0]}.) / 17.)) * .9 * (.3 + .7 * up)) * rip * (.12 + .6 * up) * clamp(1.7 - uFogD * 450., .15, 1.); c = mix(c, m, sea); }
-      float far = smoothstep(900., 3600., length(vWp - cameraPosition)); gl_FragColor = vec4(mix(c, uFog + vec3(.12, .06, .035) * exp(-d / 900.), far * .5), 1.); }` }));
+      float far = smoothstep(900., 3600., length(vWp - cameraPosition)); c = mix(c, uFog + vec3(.12, .06, .035) * exp(-d / 900.), far * .5);
+      c = mix(c, uFog + uAirC * .8, uFxFog * .5 * smoothstep(700., 2200., d)); // AIR: mist on the dark land round the city, none on its lights
+      gl_FragColor = vec4(c, 1.); }` }));
   plain.frustumCulled = false; plain.renderOrder = -4; add(plain, { mirror: false });
   const dome = new THREE.Mesh(new THREE.PlaneGeometry(6400, 900), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: U,
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); ${FAR_Z} }`,

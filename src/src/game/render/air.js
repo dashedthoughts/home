@@ -47,10 +47,10 @@ vec3 airSky(vec3 c, vec3 d){
 
 // how the mist lies in each place: over: its upper edge above the ground it lies on (metres). soft: metres. The mountain has it under the road, in the valley, the circuit on the grass, and it climbs with both;
 // the two towns are flat, so there it stays down on the streets and the water, and the high roads run over it
-const LIES = { tokyo: { at: 0, over: 7, soft: 6 }, kite: { at: 0, over: 8, soft: 6 }, suzuka: { over: 2.5, soft: 4 }, pass: { over: -13, soft: 9 } };
+export const LIES = { tokyo: { at: 0, over: 6, soft: 6 }, kite: { at: 0, over: 8, soft: 6 }, suzuka: { over: 2.5, soft: 4 }, pass: { over: -13, soft: 9 } };
 // and at each hour. even: what is left of the haze there always was, higher up. more: how much thicker the mist is. light: its colour, and how strong
-const HOURS = {
-  tokyo: { even: 0.8, more: 5.5, light: '#606888', k: 0.22 }, midnight: { even: 0.8, more: 5.5, light: '#4a78b8', k: 0.28 }, dusk: { even: 0.8, more: 5.5, light: '#c8685c', k: 0.26 },
+export const HOURS = {
+  tokyo: { even: 0.8, more: 5.5, light: '#606888', k: 0.19 }, midnight: { even: 0.8, more: 5.5, light: '#4a78b8', k: 0.28 }, dusk: { even: 0.8, more: 5.5, light: '#c8685c', k: 0.26 },
   dawn: { even: 0.78, more: 7, light: '#f0a878', k: 0.5 }, outrun: { even: 0.8, more: 5.5, light: '#e0507a', k: 0.22 },
 };
 let open = 1, shot = -1;
@@ -69,7 +69,8 @@ vec3 airRays(vec2 uv, vec3 c){
   if (uFxRays <= 0.) return c;
   vec2 n = vec2(textureSize(tRays, 0)), p = uv * n - .5, b = floor(p), f = p - b; float z = metres(uv), sum = 0.; vec3 a = vec3(0.);
   for (int i = 0; i < 4; i++) { vec2 o = vec2(i & 1, i >> 1); vec4 q = texelFetch(tRays, ivec2(clamp(b + o, vec2(0.), n - 1.)), 0); vec2 e = mix(1. - f, f, o); float w = (e.x * e.y + .003) / (.02 + abs(q.a - z) / z); a += q.rgb * w; sum += w; }
-  return max(c + a / sum, c * .55);
+  a /= sum; float less = min(0., dot(a, vec3(.33)));                // what is taken away is taken from all colours alike: grey stays grey
+  return c * max(.6, 1. + less * 2.4) + max(a, vec3(0.));
 }
 `;
 const PAINT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', STEPS = 16, REACH = 220;
