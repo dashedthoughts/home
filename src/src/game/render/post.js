@@ -7,7 +7,7 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { CockpitPass } from './seats.js';
 import { U, COMMON } from './lib.js';
-import { SCREEN, DEPTH, EYE_U, SHUTTER, createAo } from './screen.js';
+import { SCREEN, DEPTH, EYE_U, opened, createAo } from './screen.js';
 import { createRays } from './air.js';
 
 // One bad pixel (not a number) must never reach the blur: it takes the whole frame with it and the screen goes white. The usual test, !(x >= 0.),
@@ -15,10 +15,10 @@ import { createRays } from './air.js';
 const SOUND = 'float okf(float x){ uint u = floatBitsToUint(x) & 0x7fffffffu; return u > 0x7f800000u ? 0. : clamp(x, 0., 64.); } vec3 ok3(vec3 c){ return vec3(okf(c.r), okf(c.g), okf(c.b)); }\n';
 
 const Final = {
-  uniforms: { ...EYE_U, uLaid: { value: 1 }, tDiffuse: { value: null }, tBloom: { value: null }, uSpeed: { value: 0 }, uRun: { value: 1 }, uBoost: { value: 0 }, uFade: { value: 0 }, uExp: { value: 1 }, uAspect: { value: 1.7 }, uFlash: { value: 0 }, uLens: { value: 0 }, uT: { value: 0 } },
+  uniforms: { ...EYE_U, uLaid: { value: 1 }, tDiffuse: { value: null }, tBloom: { value: null }, uSpeed: { value: 0 }, uStreak: { value: 0 }, uRun: { value: 1 }, uBoost: { value: 0 }, uFade: { value: 0 }, uExp: { value: 1 }, uAspect: { value: 1.7 }, uFlash: { value: 0 }, uLens: { value: 0 }, uT: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse, tBloom; uniform float uSpeed, uRun, uBoost, uFade, uExp, uAspect, uFlash, uLens, uT; varying vec2 vUv;
+    uniform sampler2D tDiffuse, tBloom; uniform float uSpeed, uStreak, uRun, uBoost, uFade, uExp, uAspect, uFlash, uLens, uT; varying vec2 vUv;
     #define WORLD tDiffuse
     ${SCREEN}
     ${SOUND}float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -34,6 +34,8 @@ const Final = {
       for (int i = 0; i < 5; i++) { if (i >= n) break; vec2 q = n == 1 ? vUv : vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25); col += ok3(textureLod(tDiffuse, q, 0.).rgb); glow += ok3(textureLod(tBloom, q, 0.).rgb); } col /= float(n);
       if (uLaid > .5) col = screen(vUv, col);                       // everything that is laid over the world, once and outside the loop: on Windows a loop is written out in full, with all the loops inside it
       col += glow / float(n);
+      { float e = uStreak * uRun * smoothstep(.62, 1.25, r); if (e > .02) { // what burns at the rim, a lamp or a tube, is drawn out a little along the way it goes. Only what is brighter than white, so nothing else is touched
+        vec3 g = vec3(0.); for (int i = 0; i < 6; i++) { vec3 a = ok3(textureLod(tDiffuse, vec2(.5, .55) + c * (1. - .075 * e * (float(i) + .5 + j) / 6.), 0.).rgb); g += min(max(a - 1.1, 0.), 5.) * (1. - float(i) / 7.); } col += g * .1 * e; } }
       if (uLens > .01) { vec3 w = lens(vUv); if (w.z > .01) { float bw = dot(w.xy, w.xy); vec2 bent = clamp(vUv - w.xy * vec2(.05, .085) * (.5 + bw), .002, .998); vec3 q = ok3(textureLod(tDiffuse, bent, 0.).rgb + textureLod(tBloom, bent, 0.).rgb); col = mix(col, min(q, vec3(8.)) * (1.12 - .5 * smoothstep(.5, 1.1, bw)) + .006, w.z * .8); } }
       col = min(ok3(col), vec3(12.));
       if (uBoost > .01) { // and light tears along its edge, in thin strokes that all point to where you are going
@@ -73,7 +75,7 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
   function sight(target, cam, on, { dt = 0, cut = false, smear = 0, open = 1, feign = 0 } = {}) {
     u.uFxAo.value = ao ? on('ao') : 0; u.uFxRays.value = rays ? on('rays') : 0; u.uFxBlur.value = rungs && dt > 0 ? smear : 0; tick = (tick + 1) % 64; u.uTick.value = tick;
     u.tDepth.value = target.depthTexture; u.uDots.value.set(1 / target.width, 1 / target.height, target.width, target.height); u.uNearFar.value.set(cam.near, cam.far); u.uInvP.value.copy(cam.projectionMatrixInverse); u.uCamW.value.copy(cam.matrixWorld);
-    u.uCut.value = cut ? 1 : 0; u.uShut.value = dt > 0 ? Math.min(1, (SHUTTER * open) / dt) : 0; here0.setFromMatrixPosition(cam.matrixWorld); if (cut) { from0.copy(here0); last.eye.copy(cam.matrixWorldInverse); }
+    u.uCut.value = cut ? 1 : 0; u.uShut.value = opened(open, dt); here0.setFromMatrixPosition(cam.matrixWorld); if (cut) { from0.copy(here0); last.eye.copy(cam.matrixWorldInverse); }
     if (feign) { from0.setFromMatrixColumn(cam.matrixWorld, 2).multiplyScalar(feign).add(here0); u.uCut.value = 0; }
     last.turned.copy(cam.matrixWorldInverse).multiply(step0.makeTranslation(here0.x - from0.x, here0.y - from0.y, here0.z - from0.z)); if (feign) last.eye.copy(last.turned); u.uBack.value.copy(cam.projectionMatrix).multiply(step0.copy(last.turned).multiply(cam.matrixWorld)); seen = cam;
     if (u.uFxBlur.value > 0) movers?.fill(u, cam, last, dt);

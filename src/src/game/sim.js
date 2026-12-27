@@ -10,6 +10,7 @@ import { createDuel } from './duel.js';
 import { createRacers, rideOf } from './racers.js';
 import { createDen } from './safehouse.js';
 import { HOLD } from './track/build.js';
+import { onKerb } from './track/kerbs.js';
 import {
   main, paths, ways, corners, sample, wrap, mainS, inTunnel, districtAt, lineAt, LAP_LENGTH as L, speedProfile, profileSteps,
   FILE_SPOTS, BLOCKS, SECTORS, WALL, curvature, rise, DISTRICTS, ATTRACT, HOME, mapId, flipped, useMap, openLinks, isOpen, MAPS,
@@ -489,7 +490,7 @@ export function createSim(opts = {}) {
       S.offT -= dt; const n = S.offOf, c = Math.cos(B.phi), away = Math.atan2(Math.sin(B.phi) * n, Math.abs(c)) - AWAY - closing(-n); if (away > 0 && B.V > 8 && !inp.hand) { B.phi = wrapA(B.phi - Math.sign(c || 1) * n * away * Math.min(1, dt * 9)); if (B.r * n > 0) B.r *= 1 - Math.min(1, dt * 7); }
     }
     if (!dt) return; scrape(B, dt, inp.throttle > 0.3); stuckTo(dt); offWall(dt); trying(dt);
-    S.kerb = S.x > P.wr - 0.9 || S.x < -(P.wl - 0.9);
+    S.kerb = !S.pi && onKerb(lapS(), S.x, P);
     verge(dt);
   }
 
@@ -792,7 +793,7 @@ export function createSim(opts = {}) {
     // ---- the car
     env.grip = W.grip < 1 && !S.wet ? 1 : W.grip; env.brake = S.wet ? W.brake : 1;
     if (S.pi && !ways[S.pi - 1].link) { env.grip *= 1.5; if (clean()) fill(dt * 0.1); } // rough old tarmac off the main road: it bites, and it fills the tank
-    if (S.kerb) env.grip *= 0.96;
+    if (S.kerb) env.grip *= 0.98;
     if (S.off) env.grip *= 1 - (S.wide && inp.steer * S.x < 0 ? 0.24 : 0.35) * S.off * (S.again > 0 ? 0 : S.sand ? clamp((B.V - 12) / 25, 0.3, 1) : 1); // slow in the gravel, or just off a barrier, the tyres dig in and turn you back to the road
     env.k = P.k; env.x = S.x; env.cam = P.cam; env.slope = P.g; env.az = B.V * B.V * Math.cos(B.phi) ** 2 * rise(paths[S.pi], S.pi ? S.bs : lapS()); env.wet = S.wet; env.kerb = S.kerb; env.draft = S.draft; env.boost = S.boost; env.canBoost = racing; env.locked = !racing; env.manual = cfg.gears === 'manual' && racing;
     // Off is off: with no assist nothing here touches the wheel. On, it is a hand worth less than half the lock that follows the lane and catches slides.
@@ -1015,7 +1016,10 @@ export function createSim(opts = {}) {
   return {
     S, input, step, reset, ghostPose, profile, standings, police, den, cross, roam: wander, duel: head, minds,
     /** what every car on the road can do on this lap, worked out before anybody asks */
-    learn: (ms) => { const cars = [S.car, CARS[cfg.car] || CARS.wedge /* the racers drive in its class */, CARS.wedge, ...S.rivals.map((r) => r.spec).filter(Boolean), ...Object.values(UNITS)]; return learn((WEATHER[cfg.weather] || WEATHER.clear).rain ? [...cars, ...cars.slice(0, -Object.values(UNITS).length).map(damp)] : cars, ms); },
+    learn: (ms) => { const all = [S.car, CARS[cfg.car] || CARS.wedge /* the racers drive in its class */, CARS.wedge, ...S.rivals.map((r) => r.spec).filter(Boolean), ...Object.values(UNITS)], cars = (WEATHER[cfg.weather] || WEATHER.clear).rain ? [...all, ...all.slice(0, -Object.values(UNITS).length).map(damp)] : all;
+      if (!learn(cars, ms)) return false; if (!rules().roam) return true;
+      // and the other way round the same roads, which free drive changes to in the very picture in which you turn: the map counted from its far end, and what every car can do there, were worked out in that picture and it stood still
+      const back = flipped; useMap(mapId, !back); try { return learn(cars, ms); } finally { useMap(mapId, back); } },
     /** end a free run where you are */
     park() { if (S.count <= 0) end('park'); },
     setGhost(g) { ghost = g && g.length > 40 ? g : null; S.record = ghost ? ghost.length / 40 : 0; },

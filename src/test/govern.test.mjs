@@ -53,5 +53,7 @@ for (const hz of [240, 120, 60]) { const r = run({ card: (m) => 1 + m * 1.1, tol
   for (const by of [100, 3, 1, 0.3, 0]) { const know = Object.fromEntries(LADDER.map((r) => [r.id, r.ms * by])), r = climb({ card: (m) => 1 + m * 2.2, part: 3, know }); tell(`ladder, half as quick, told prices ${by} times the guess`, r); assert.ok(r.level < N && r.level > 0 && r.sharp > 0.98 && r.slow < 2.5 && r.log.length <= 6, 'a wrong price from the speed page does no harm');
     const s = climb({ card: (m, t) => (1 + m * 1.1) * (t > 5 && t < 12 ? 4 : 1), part: 0.8, secs: 120, know }); tell('   and back after 7 s without the card', s); assert.equal(s.level, N); }
   { const r = climb({ card: (m) => 6 + m * 3.6, part: 1.5, secs: 300 }); tell('ladder, on the edge for five minutes', r); assert.ok(r.log.length < 14, 'what had to go twice stays away longer'); }
+  // laps of a road with three places that cost half as much again. What fits on the straight and not there used to come on every quiet stretch and go in every heavy one: 26 changes in a quarter of an hour
+  for (const b of [1.6, 1.9, 2, 2.2]) { const r = climb({ card: (m, t) => (1 + m * b) * (1 + 0.5 * [[0, 14], [30, 45], [95, 110]].some(([x, y]) => (t + 20) % 200 > x && (t + 20) % 200 < y)), secs: 900 }); tell(`ladder, 15 minutes of laps, heavy in three places, ${b}`, r); assert.ok(r.log.length <= 6, 'it settles on what fits all the way round'); }
 }
 console.log('ok: the picture finds its size');

@@ -5,7 +5,9 @@ import { createMusic, TRACKS } from './music.js';
 import { VOICES, STEPS, LAPS, cycleHz, pulses, cracks } from './voices.js';
 import { MOTORS, motorFor } from './motor/specs.js';
 import { isPhone } from './config.js';
+import { wind, roar } from './render/lens.js';
 /* global __REDLINE_MOTOR__ */ // the engine's own file beside this one, named by the build (tools/workers.mjs)
+const BY = { lamp: [0.36, 1150, 520, 1.2, 5], car: [0.8, 760, 300, 3.4, 13], mouth: [0.5, 260, 120, 3, 18], joint: [0.42, 170, 90, 0.5, 2.5] }; // how loud at most, what it sounds like coming and going (Hz), and metres of it before and after
 const LOUD = 0.24, FEW = 2; // the model beside the music and everything else, and how many of the others are heard at once
 
 export function createAudio() {
@@ -68,6 +70,9 @@ export function createAudio() {
     E.pops = G(0, sfxBus); { const b = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate); b.getChannelData(0).set(cracks(ac.sampleRate)); const n = ac.createBufferSource(); n.buffer = b; n.loop = true; n.connect(E.pops); n.start(); E.popN = n; }
     E.tyre = G(0, sfxBus); E.tyreF = F('bandpass', 1050, 9, E.tyre); E.tyreF2 = F('bandpass', 1580, 9, E.tyre); { const n = loop(); n.connect(E.tyreF); n.connect(E.tyreF2); }
     E.wind = G(0, sfxBus); E.windF = F('lowpass', 500, 0.4, E.wind); loop(0.7).connect(E.windF);
+    E.roar = G(0, sfxBus); E.roarF = F('lowpass', 300, 0.5, E.roar); E.roarH = F('bandpass', 900, 0.6, G(0.35, E.roar)); { const n = loop(0.8); n.connect(E.roarF); n.connect(E.roarH); } // the tyres on the road: a low drone, and the hiss of the tread over it
+    const pan = () => { const p = ac.createStereoPanner?.(); if (p) p.connect(sfxBus); return p; }; { const p = pan(); E.hush = G(0, p || sfxBus); E.hushP = p; E.hushF = F('bandpass', 800, 0.5, E.hush); loop(0.9).connect(E.hushF); } // your own noise, back from the wall beside you
+    E.by = [0.7, 0.85, 1, 1.15].map((rate) => { const p = pan(), g = G(0, p || sfxBus), f = F('bandpass', 700, 0.7, g); loop(rate).connect(f); return { p, g, f, till: 0 }; }); // four for whatever goes by, one after another: nothing is made while you drive
     E.jet = G(0, sfxBus); { const n = loop(1.3); n.connect(F('bandpass', 2300, 0.8, E.jet)); n.connect(F('lowpass', 210, 0.7, G(1.6, E.jet))); }
     E.wall = G(0, sfxBus); E.wallF = F('bandpass', 2900, 1.6, E.wall); E.wallL = F('bandpass', 420, 2.2, E.wall); { const n = loop(0.9); n.connect(E.wallF); n.connect(E.wallL); }
   }
@@ -219,10 +224,18 @@ export function createAudio() {
       if (v.whine) { const [k, lv, by] = v.whine; set(E.whine.o.frequency, by === 'road' ? 40 + k * (d.V < 75 ? d.V : 75 + (d.V - 75) * 0.55) /* a gear train at 400 km/h would be a dog whistle: past 270 it climbs half as fast */ : hz * 2 * k, 0.03); set(E.whine.g.gain, 0.012 * lv * (0.25 + 0.75 * d.load) * Math.min(1, by === 'road' ? d.V / 25 : d.rpm * 1.4)); } else set(E.whine.g.gain, 0); }
       set(E.tyre.gain, Math.min(0.2, d.slide * 0.26)); if (d.slide) { const f = (820 + d.V * 5 + d.slide * 170) * (1 + 0.05 * Math.sin(t * 9.1) + 0.035 * Math.sin(t * 23.7)); set(E.tyreF.frequency, f, 0.03); set(E.tyreF2.frequency, f * 1.52, 0.03); } // rubber catches and lets go: the cry wanders, and its overtone goes with it
       const air = d.open || 0; // no roof: the wind is there from a brisk walk on, and it tears at the top of the screen
-      set(E.wind.gain, Math.min(0.3 + 0.1 * air, (d.V / 117) ** 2 * 0.27 + air * (d.V / 80) ** 1.35 * 0.17 * (1 + 0.16 * Math.sin(t * 5.3) * Math.sin(t * 1.9))), 0.1); set(E.windF.frequency, 300 + d.V * (16 + 11 * air), 0.1);
-      set(E.jet.gain, d.boost ? 0.085 : 0, 0.06); { const k = d.rub || 0, stone = d.mat === 'stone', car = d.mat === 'car'; set(E.wall.gain, k ? (0.05 + 0.15 * k) * (0.75 + 0.5 * Math.random()) : 0, 0.02); if (k) { set(E.wallF.frequency, (stone ? 1500 : car ? 2100 : 2700) + 1300 * k + 500 * Math.random(), 0.03); set(E.wallL.frequency, (stone ? 260 : 420) + 260 * k, 0.05); } } // a rub is never steady
+      if (!(E.beat = ((E.beat || 0) + 1) % 5)) { // air and road change slowly: every fifth picture is enough for them, and each glides to the next
+        set(E.wind.gain, Math.min(0.3 + 0.1 * air, wind(d.V) * (d.roof ? 1.25 : 1) + air * (d.V / 80) ** 1.35 * 0.17 * (1 + 0.16 * Math.sin(t * 5.3) * Math.sin(t * 1.9))), 0.1); set(E.windF.frequency, 300 + d.V * (16 + 11 * air), 0.1);
+        const wet = d.wet || 0, tone = d.tone || 1; set(E.roar.gain, Math.min(0.2, roar(d.V, d.loud ?? 1)) * (d.seat ? 1.15 : 1), 0.06); set(E.roarF.frequency, (150 + d.V * 3.4) * tone, 0.08); set(E.roarH.frequency, (620 + d.V * 9) * tone * (1 + 0.9 * wet), 0.08); set(E.hush.gain, 0.11 * (d.hush || 0), 0.05); set(E.hushF.frequency, 520 + d.V * 7, 0.08); if (E.hushP) set(E.hushP.pan, d.side || 0, 0.08); }
+      set(E.jet.gain, d.boost ? 0.125 : 0, 0.05); { const k = d.rub || 0, stone = d.mat === 'stone', car = d.mat === 'car'; set(E.wall.gain, k ? (0.05 + 0.15 * k) * (0.75 + 0.5 * Math.random()) : 0, 0.02); if (k) { set(E.wallF.frequency, (stone ? 1500 : car ? 2100 : 2700) + 1300 * k + 500 * Math.random(), 0.03); set(E.wallL.frequency, (stone ? 260 : 420) + 260 * k, 0.05); } } // a rub is never steady
     },
-    quiet() { if (!ac || !E) return; for (const g of [E.out, E.tyre, E.wind, E.jet, E.wall, E.pops, E.turbo.g, E.whine.g]) { g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0, ac.currentTime, 0.12); g.gain.last = 0; } E.was = 0; if (live?.on) { live.on = false; live.n.port.postMessage({ quiet: 0.1 }); } this.others([]); },
+    /** something has just gone by (passing.js). what: 'lamp', 'car', 'mouth' of a tunnel, 'joint' in the road. side -1..1, k = how loud, v = how fast, m/s: the faster, the shorter */
+    by(what, side, k, v) {
+      if (!ac || !E || !cfg.sound || k < 0.02) return; const t = ac.currentTime; let q = E.by[0]; for (const w of E.by) if (w.till < q.till) q = w; if (q.till > t && what === 'joint') return;
+      const [top, f0, f1, near, long] = BY[what], up = Math.max(0.012, Math.min(0.09, near / v)), down = Math.max(0.05, Math.min(0.4, long / v)), g = q.g.gain, f = q.f.frequency; q.till = t + up + down * 2; q.p?.pan.setTargetAtTime(side * 0.8, t, 0.004);
+      f.cancelScheduledValues(t); f.setTargetAtTime(f0 * (0.8 + v / 200), t, 0.004); f.setTargetAtTime(f1 * (0.8 + v / 200), t + up * 0.7, down * 0.4); g.cancelScheduledValues(t); g.setTargetAtTime(top * k, t, up * 0.5); g.setTargetAtTime(0, t + up, down * 0.45);
+    },
+    quiet() { if (!ac || !E) return; for (const g of [E.out, E.tyre, E.wind, E.roar, E.hush, E.jet, E.wall, E.pops, E.turbo.g, E.whine.g, ...E.by.map((q) => q.g)]) { g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0, ac.currentTime, 0.12); g.gain.last = 0; } E.was = 0; if (live?.on) { live.on = false; live.n.port.postMessage({ quiet: 0.1 }); } this.others([]); },
     /** a change of gear: { up, grade, was, now = revs before and after, cut, usual = seconds without drive, load }, and how fast time runs */
     shift(e, pace = 1, tick = false) { if (live?.on) { live.n.port.postMessage({ shift: { up: e.up, was: e.was, now: e.now, cut: e.cut, usual: e.usual, load: e.load, pace } }); if (tick && cfg.sound) tone('triangle', 1568, 1568, 0.07, 0.07, 0.02); } else if (way !== 'live' || E.run) this.sfx(e.up ? (tick ? 'perfect' : 'shift') : 'pop'); },
     /** whoever is driving near you, nearest first: { key, voice, rpm, load, V, dist, side, tail }. Two of them are heard, with the way through the air (motor/other.js) */
@@ -299,7 +312,7 @@ export function createAudio() {
           noise(0.34, 0.2, 6400, 2600, 'highpass');
           break;
         case 'stage': // the nitrous lights: a low swell under a rush of air
-          tone('sawtooth', 46, 122, 0.55, 0.15); tone('sine', 70, 38, 0.4, 0.34); noise(0.7, 0.2, 500, 4200, 'bandpass');
+          tone('sawtooth', 46, 122, 0.55, 0.15); tone('sine', 70, 38, 0.4, 0.34); noise(0.7, 0.2, 500, 4200, 'bandpass'); tone('sine', 96, 30, 0.3, 0.3); noise(0.16, 0.22, 260, 90, 'lowpass');
           break;
         case 'spent': // and the tank is dry
           noise(0.05, 0.16, 900, 300, 'lowpass'); noise(0.05, 0.11, 700, 240, 'lowpass', 0.09); noise(0.22, 0.06, 5200, 2400, 'highpass', 0.02);

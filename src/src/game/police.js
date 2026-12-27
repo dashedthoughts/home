@@ -8,6 +8,7 @@
 // Read by the HUD and the renderer (all on S): heat 0..5, heatBar 0..1 to the next, seen, cooldown 0..1, hiding, bust 0..1, bounty, bestChase,
 // cops[] (every car, with role, job, pi, bs, d, x, B), strips[] (spikes), closure (the road block ahead), heli, radio, flat, slow, takedowns.
 import * as TRACK from './track/circuit.js';
+import { onKerb } from './track/kerbs.js';
 import { stepBody, freshBody, gripAt, stopAt, gearTop, wheelFor, setTravel, nudge } from './physics.js';
 import { box, boxOf, boxBack, bodyBox, bodyBack, strike, wall, shaken, scrape, skid, jar, edgeSlope, way, FACE, GRAB } from './hits.js';
 import { paintFor } from './config.js';
@@ -234,7 +235,7 @@ export function createPolice(ctx) {
     if (u.job === 'parked' && Math.abs(B.V) < 0.05) { B.V = 0; return; }
     const wet = S.wetNow && !inTunnel(u.pi, place(u)), W8 = ctx.weather();
     if (u.daze > 0) u.daze -= dt;
-    env.grip = u.eg = (u.daze > 0 ? 0.5 : 1) * (wet ? W8.grip : 1) * (u.pi && !TRACK.ways[u.pi - 1].link ? 1.5 : 1) * (u.flat ? 0.6 : 1); env.brake = wet ? W8.brake : 1; env.k = P.k; env.x = u.x; env.cam = P.cam; env.slope = P.g; env.az = B.V * B.V * Math.cos(B.phi) ** 2 * TRACK.rise(p, place(u)); env.wet = wet; env.kerb = u.x > P.wr - 0.9 || u.x < -(P.wl - 0.9);
+    env.grip = u.eg = (u.daze > 0 ? 0.5 : 1) * (wet ? W8.grip : 1) * (u.pi && !TRACK.ways[u.pi - 1].link ? 1.5 : 1) * (u.flat ? 0.6 : 1); env.brake = wet ? W8.brake : 1; env.k = P.k; env.x = u.x; env.cam = P.cam; env.slope = P.g; env.az = B.V * B.V * Math.cos(B.phi) ** 2 * TRACK.rise(p, place(u)); env.wet = wet; env.kerb = !u.pi && onKerb(place(u), u.x, P);
     const g = -lead(u); env.draft = g > 100 && !u.leave ? TOW : 0; env.boost = u.boost; env.canBoost = u.boost > 0;
     drive(u, dt); env.grip = u.eg; ev.shift = 0;
     if (u.out) u.loose = true;

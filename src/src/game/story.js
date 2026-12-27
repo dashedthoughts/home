@@ -31,6 +31,8 @@ export const HOW = [
   { id: 'drift', keys: 'SPACE', touch: 'Turn and tap DRIFT', text: 'Turn and tap the handbrake to drift' },
   { id: 'boost', keys: 'SHIFT', touch: 'Tap NITRO', text: 'Drifting fills the nitrous. Use it' },
 ];
+/** said once to somebody who has driven for a while and never slid: no car does it by itself any more */
+export const SLIDE = { text: 'Want to slide? Ask for it', keys: 'Turn and tap Space, or stab the brake with the gas down', touch: 'Turn and tap Drift' };
 
 // ---------------------------------------------------------------- one against one
 export const DUEL = {
