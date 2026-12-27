@@ -75,7 +75,7 @@ vec3 airRays(vec2 uv, vec3 c){
 const PAINT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', STEPS = 16, REACH = 220;
 // 16 dots of a square of four by four each start at another place on the way: together 256 looks at the shadow map, and the square is averaged afterwards. It always lies the same way, so nothing crawls
 const WALK = /* glsl */ `
-uniform float uFxRays; varying vec2 vUv;
+varying vec2 vUv;
 float bay(vec2 p){ vec2 a = mod(p, 2.), b = mod(floor(p * .5), 2.); return ((mod(a.x * 2. + a.y * 3., 4.)) * 4. + mod(b.x * 2. + b.y * 3., 4.) + .5) / 16.; }
 void main(){
   float z = metres(vUv); vec3 e = eyeAt(vUv), at = uCamW[3].xyz, way = mat3(uCamW) * e; float d = length(way); way /= max(d, .01);
@@ -85,20 +85,23 @@ void main(){
     float r = ds * (.55 + .9 / (1. + exp(clamp((p.y - uAirK.x) / (uAirK.y * 2.), -20., 20.))));                    // more of it down in the mist
     lit += r * sunSeenFast(p); all += r;
   }
-  float share = lit / max(all, .001), k = 1. - exp(-uFogD * L * 2.2 * all / ${STEPS}.), s4 = s * s * s * s;
-  gl_FragColor = vec4(uSunC * k * (.05 + .55 * s4 + .7 * s4 * s4 * s4) * (share - .55) * uFxRays, z);
+  float share = lit / max(all, .001), k = 1. - exp(-uFogD * L * 5. * all / ${STEPS}.), s4 = s * s * s * s;
+  gl_FragColor = vec4(share, k * (.12 + 1.1 * s4 + s4 * s4 * s4), 0., z);
 }`;
+// the square averaged, and then what makes it a beam: how much more light there is than in the air round it. A place that lies open to the sun gets nothing, one in the shade of a house loses a little
 const SMOOTH = /* glsl */ `
-uniform highp sampler2D t;
-void main(){ ivec2 p = ivec2(gl_FragCoord.xy), top = textureSize(t, 0) - 1; float z = texelFetch(t, p, 0).a, sum = 0.; vec3 a = vec3(0.);
-  for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) { vec4 q = texelFetch(t, clamp(p + ivec2(x, y), ivec2(0), top), 0); float w = 1. / (.03 + abs(q.a - z) / z); a += q.rgb * w; sum += w; }
-  gl_FragColor = vec4(a / sum, z); }`;
+uniform highp sampler2D t; uniform vec3 uSunC; uniform float uFxRays;
+void main(){ ivec2 p = ivec2(gl_FragCoord.xy), top = textureSize(t, 0) - 1; vec4 me = texelFetch(t, p, 0); float z = me.a, sum = 0., wide = 0., R = float(top.x) * .1; vec2 a = vec2(0.);
+  for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) { vec4 q = texelFetch(t, clamp(p + ivec2(x, y), ivec2(0), top), 0); float w = 1. / (.03 + abs(q.a - z) / z); a += q.rg * w; sum += w; }
+  a /= sum;
+  for (int i = 0; i < 16; i++) { float f = float(i), g = f * 2.39996; vec2 o = vec2(cos(g), sin(g)) * sqrt((f + .5) / 16.) * R; wide += texelFetch(t, clamp(p + ivec2(floor(o / 4.)) * 4 + ivec2(i & 3, i >> 2), ivec2(0), top), 0).r; } // one of each of the sixteen starts, so this is smooth too
+  gl_FragColor = vec4(uSunC * uFxRays * a.g * (1.5 * (a.r - wide / 16.) + .4 * (a.r - .85)), z); }`;
 /** Made by post.js, and only where the ladder has rungs (never on LOW, a phone or the home page).
  *  E = { renderer, U, u, draw(material, target) }: u are the uniforms every pass over the finished picture shares (screen.js, EYE_U), draw paints one over a target. head: COMMON (lib.js) and DEPTH (screen.js), handed in because both of them read this file */
 export function createRays(E, head) {
   const pic = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   const a = pic(), b = pic(), flat = { vertexShader: PAINT, depthTest: false, depthWrite: false }; let there = false;
-  const walk = new THREE.ShaderMaterial({ ...flat, uniforms: { ...E.U, ...E.u }, fragmentShader: head + WALK }), smooth = new THREE.ShaderMaterial({ ...flat, uniforms: { t: { value: a.texture } }, fragmentShader: SMOOTH });
+  const walk = new THREE.ShaderMaterial({ ...flat, uniforms: { ...E.U, ...E.u }, fragmentShader: head + WALK }), smooth = new THREE.ShaderMaterial({ ...flat, uniforms: { t: { value: a.texture }, uSunC: E.U.uSunC, uFxRays: E.u.uFxRays }, fragmentShader: SMOOTH });
   return {
     /** the picture as a texture, or null while there is none */
     get texture() { return there ? b.texture : null; },
