@@ -226,8 +226,8 @@ export function roadMaterial() {
         }
         float paint = clamp(edge + lanes, 0., 1.) * (.72 + .28 * vn(vP * 3.));
         alb = mix(alb, mix(inkC, vec3(.62, .36, .05), pass * step(abs(x), 1.)), paint);
-        // studs of glass, a hand wide, one every eight metres beside the line: grey by themselves, they only burn in your own headlights
-        float ex = mix(min(x + wl, wr - x) - .56, abs(abs(x) - .2), max(pass, town)), stud = line(ex, .06, aa) * line(mod(s, 8.) - 4., .1, as) * smoothstep(110., 45., dist) * (1. - alley) * (1. - open) * (1. - flood) * (1. - vL.x);
+        // studs of glass, a hand wide, one every eight metres beside the line: grey by themselves, they only burn in your own headlights, and ahead of you: right under the lens glass sends no light back, and two bright tiles lay there
+        float ex = mix(min(x + wl, wr - x) - .56, abs(abs(x) - .2), max(pass, town)), stud = line(ex, .045, aa) * line(mod(s, 8.) - 4., .06, as) * smoothstep(110., 45., dist) * (1. - alley) * (1. - open) * (1. - flood) * (1. - vL.x);
         // kerbs on the corners that matter
         float kl = smoothstep(aa, -aa, x + wl - .9) * smoothstep(-aa, aa, x + wl + .05) * max(vL.z, 0.) * uRace;
         float kr = smoothstep(aa, -aa, -x + wr - .9) * smoothstep(-aa, aa, -x + wr + .05) * max(vL.w, 0.) * uRace;
@@ -289,7 +289,7 @@ export function roadMaterial() {
         float seen = sunSeen(vWp, Ng);                               // SUN
         light += sunFall(vWp, N, seen) * (1. - .45 * paint);         // SUN
         light *= cav;                                                // RELIEF
-        vec3 col = alb * light + stud * (vec3(1., .74, .34) * beam * 6. + light * .06);
+        vec3 col = alb * light + stud * (vec3(1., .74, .34) * beam * 5. * smoothstep(3., 15., dist) + light * .06);
 
         // reflections: a real mirror of the city, pulled long and broken up by the surface
         float fres = .03 + .97 * spow(1. - max(0., dot(N, V)), 5.);
