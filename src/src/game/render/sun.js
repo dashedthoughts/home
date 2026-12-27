@@ -172,7 +172,7 @@ export function createSun(h) {
 
   // ---- what moves
   const worn = new WeakMap(), moving = [];
-  function wheels(o) { if (!o.visible) return; if (o.isMesh && o.layers.mask && o.geometry.attributes.aS && !o.material.transparent && !o.userData.bundle) { let m = worn.get(o); if (!m) { m = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, plain, 0) : new THREE.Mesh(o.geometry, plain); m.matrixAutoUpdate = false; m.frustumCulled = !o.isInstancedMesh; worn.set(o, m); } m.geometry = o.geometry; m.matrixWorld = o.matrixWorld; if (o.isInstancedMesh) { m.instanceMatrix = o.instanceMatrix; m.count = o.count; } if (!o.isInstancedMesh || o.count) moving.push(m); } for (const q of o.children) wheels(q); }
+  function wheels(o) { if (!o.visible) return; if (o.isMesh && o.layers.mask && o.geometry.attributes.aS && !o.material.transparent && !o.userData.bundle && !o.userData.bare) { let m = worn.get(o); if (!m) { m = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, plain, 0) : new THREE.Mesh(o.geometry, plain); m.matrixAutoUpdate = false; m.frustumCulled = !o.isInstancedMesh; worn.set(o, m); } m.geometry = o.geometry; m.matrixWorld = o.matrixWorld; if (o.isInstancedMesh) { m.instanceMatrix = o.instanceMatrix; m.count = o.count; } if (!o.isInstancedMesh || o.count) moving.push(m); } for (const q of o.children) wheels(q); }
 
   let was = 0, idle = 0;
   return { stands: STANDS,
