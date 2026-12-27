@@ -34,8 +34,9 @@ export const landMaterial = () => make({
       vec2 side = abs(n.x) > abs(n.z) ? p.zy : p.xy;                                     // rock is drawn on the wall it is on
       float big = vn(p.xz * .06), a = vn(p.xz * .9 + p.y * .4), b = vn(side * vec2(.55, 1.5) + big * 5.), fine = near > 0. ? vn(side * vec2(3.1, 5.7) + 3.) : .5;
       float steep = smoothstep(.8, .52, n.y + (a - .5) * .16);
+      if (near > 0. && steep < 1.) fine = mix(vn(p.xz * 3.7 + 3.), fine, steep); // on a gentle slope it is seen from above: drawn on a wall it ran into long smears
       float bed = side.y * .62 + big * 1.7 + a * .3, crack = smoothstep(.1, .0, abs(fract(bed) - .5)) * step(.3, fine) * (.35 + .65 * near) + .6 * smoothstep(.05, .0, abs(fract(side.x * .21 + floor(bed + .5) * .37 + a * .12) - .5)) * near; // beds, and the joints across them
-      vec3 rock = mix(vec3(.062, .058, .053), vec3(.105, .094, .08), b) * (.62 + .76 * fine) * (1. - .55 * crack);
+      vec3 rock = mix(vec3(.062, .058, .053), vec3(.105, .094, .08), b) * (.62 + .76 * fine) * (1. - .55 * crack * (1. - .5 * uFxRelief));
       rock = mix(rock, vec3(.03, .046, .022), smoothstep(.58, .8, a * .6 + big * .55) * .8);   // moss
       vec3 soil = mix(vec3(.05, .036, .022), vec3(.034, .044, .02), smoothstep(.35, .65, big * .6 + a * .4)) * (.6 + .8 * fine);
       if (near > 0. && n.y > .5) { vec2 lp = p.xz * 6.5, li = floor(lp); float r1 = h21(li), r2 = h21(li + 7.3), t = r2 * 6.283; vec2 q = fract(lp) - .5 - (vec2(fract(r1 * 17.), fract(r2 * 31.)) - .5) * .4; q = vec2(cos(t) * q.x + sin(t) * q.y, cos(t) * q.y - sin(t) * q.x); float e = abs(q.x) * 1.1 + q.y * q.y * 9. - abs(q.y) * .4;
@@ -46,11 +47,12 @@ export const landMaterial = () => make({
         float in1 = smoothstep(.9, 1.6, vK.z) * smoothstep(11.5, 10., vK.z); alb = mix(alb, mix(vec3(.035, .045, .02) * (.6 + .8 * fine), vec3(.17, .165, .15) * (.7 + .5 * a), beam), in1); }
       float wood = (1. - step(.5, vK.x)) * smoothstep(60., 210., d);                            // from here on the trees are one dark coat with a rough edge
       float top = vn(p.xz * .13) * .6 + vn(p.xz * .31 + 7.) * .4; alb = mix(alb, vec3(.018, .032, .022) * (.35 + 1.7 * top * top), wood);
-      n = normalize(n + (vec3(fine, a, b) - .5) * vec3(.9, .5, .9) * (1. - wood) + vec3(top - .5, 0., .5 - top) * wood * 1.3);
+      n = normalize(n + (vec3(fine, a, b) - .5) * vec3(.9, .5, .9) * (1. - wood) * (1. - .75 * uFxRelief * smoothstep(90., 30., d)) + vec3(top - .5, 0., .5 - top) * wood * 1.3);
       float cav = 1.; n = rockRelief(p, n, d * .0016, cav);            // RELIEF
       alb *= cav;                                                      // RELIEF
-      vec3 c = alb * lit(p, n, vL); float wet = uWet * near * (1. - steep * .4);
-      c += wet * .06 * lit(p, n, vL) * spow(1. - max(0., dot(n, normalize(cameraPosition - p))), 4.);
+      vec3 n0 = normalize(vNn), L = lit(p, n, vL * mix(1., rake(n, n0, normalize(vec3(n0.x * .8, .7, n0.z * .8))), .7 * uFxRelief)); L *= mix(1., rake(n, n0, normalize(vec3(n0.x * .5, .6, n0.z * .5) + uSunD * .5)), .45 * uFxRelief * (1. - wood)); // RELIEF: the lamps stand over the road, so they rake down the rock from in front; and the open sky is brighter on one side
+      vec3 c = alb * L; float wet = uWet * near * (1. - steep * .4);
+      c += wet * .06 * L * spow(1. - max(0., dot(n, normalize(cameraPosition - p))), 4.);
       gl_FragColor = vec4(fogged(depth(c, p, .55), p), 1.);
     }`,
 });
@@ -62,11 +64,13 @@ export const solidMaterial = () => make({
   fragmentShader: /* glsl */ `
     ${COMMON}
     ${LIGHT}
+    ${RELIEF}
     varying vec4 vC; varying vec3 vL, vWp, vNn;
     void main(){
       gN = normalize(vNn); gSeen = sunSeen(vWp, gN);                            // SUN
       vec3 n = normalize(vNn); float g = .74 + .4 * vn(vWp.xz * 1.7 + vWp.y * 2.3) + .14 * vn(vWp.xz * .3 + vWp.y);
-      vec3 c = vC.a > .02 ? vC.rgb * (1. + vC.a * 5.) : vC.rgb * g * lit(vWp, n, vL);
+      vec3 n0 = n; float cav = 1.; n = wallRelief(vWp, n, length(fwidth(vWp)) * .7, 0., cav); // RELIEF
+      vec3 c = vC.a > .02 ? vC.rgb * (1. + vC.a * 5.) : vC.rgb * g * cav * lit(vWp, n, vL * rake(n, n0, normalize(n0 * .6 + vec3(0., .8, 0.))));
       if (vC.a < -.5) c = vC.rgb * (.12 + lit(vWp, n, vL) + 9. * headlight(vWp, n)); // a reflector: gives your own light back
       gl_FragColor = vec4(fogged(c, vWp), 1.); }`,
 });

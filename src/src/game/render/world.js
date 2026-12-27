@@ -14,7 +14,7 @@ import { createPlace } from './place.js';
 import { createVehicle, vehicleMaterial, dress, buildTraffic, buildTow, shapes, made, SLOT } from './vehicles.js';
 const FAR_Q = 0.5; // the far form: the one the rivals wear
 import { cockpitOf, neonAt, seats } from './seats.js';
-import { createGlows, createSmoke, createSparks, createSkids, ground, fresh, createRibbon } from './fx.js';
+import { createGlows, createSmoke, createSparks, createSkids, createFlames, ground, fresh, createRibbon } from './fx.js';
 import { createInk } from './ink.js';
 import { createRain } from './rain.js';
 import { createSun, standOf } from './sun.js';
@@ -53,8 +53,8 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const leaving = []; // the maps behind you, given back bit by bit
 
   // ---- moving things
-  const glows = createGlows(260, { gain: 1 }), pools = createGlows(60, { gain: 1, flat: true }), smoke = createSmoke(lite ? 24 : 300), sparks = createSparks(lite ? 60 : 420), skids = createSkids(420), rain = createRain({ lite }), shades = createGlows(140, { flat: true, shade: true });
-  for (const o of [glows, pools, shades, smoke, sparks, skids]) add(o.mesh); add(rain.group); add(rain.spray);
+  const glows = createGlows(260, { gain: 1 }), pools = createGlows(60, { gain: 1, flat: true }), smoke = createSmoke(lite ? 24 : 300), sparks = createSparks(lite ? 60 : 420), skids = createSkids(420), flames = createFlames(24), rain = createRain({ lite }), shades = createGlows(140, { flat: true, shade: true });
+  for (const o of [glows, pools, shades, smoke, sparks, skids, flames]) add(o.mesh); add(rain.group); add(rain.spray);
   /** what else stands on a map: its safe houses, and where you may drive freely the frames of its races. Built in steps with it, and handed over with it */
   function* company(P, free) { P.kits = {}; const K = (P.kits.houses = yield* houses.pack(P.id)); P.root.add(K.group); if (free && races) { yield; const R = (P.kits.races = yield* races.pack(P.id)); P.root.add(R.group); } }
   const settle = (P) => { if (P.kits?.houses) houses.take(P.kits.houses); if (P.kits?.races) races.take(P.kits.races); P.kits = null; };
@@ -219,10 +219,10 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   /** a courier wants a word: two quick flashes, white in front and amber behind, then a rest. With flashes turned off they just stay lit */
   function hail(v, still) { const t = clock % 1.6; if (!still && !(t < 0.22 || (t > 0.42 && t < 0.64))) return; for (const p of v.lamps.head) for (const s of v.bike ? [1] : [-1, 1]) { W3.set(p[0] * s, p[1], p[2] - 0.12).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 4.6, HOT, 0.9); } for (const p of v.lamps.tail) for (const s of v.bike ? [1] : [-1, 1]) { W3.set(p[0] * s, p[1], p[2] + 0.12).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 3.2, AMBER, 1.1); } W3.set(0, 0.05, -v.L / 2 - 7).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, 7, WARM, 0.5, 16, -v.root.rotation.y, v.root.rotation.x, v.root.userData.roll || 0); }
 
-  /** the exhaust on boost: a spike out of each pipe, white at the root, blue to a point, and its light on the road */
-  function flame(v, k, live, beads = true) {
+  /** the exhaust on boost: a jet out of each pipe (fx.js, createFlames), a little of its light in the air, and on the road. blue: 1 nitrous, 0 fuel that burns late at a gear change */
+  function flame(v, k, live, beads = true, blue = 1) {
     v.root.updateMatrixWorld(); const len = k * (live ? 0.8 + 0.4 * (kept ? 0.6 : Math.random()) : 1);
-    if (beads) for (const p of v.lamps.pipe) for (let i = 0; i < 18; i++) { const w = 1 - i / 17, u = 1 - w * Math.sqrt(w); /* closer together towards the point, or it falls apart into beads */ W3.set(p[0], p[1], p[2] + 0.02 + u * 1.4 * len).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, (0.27 * (1 - u) + 0.13) * Math.max(1, len), i < 5 ? HOT : BLUEF, i < 5 ? 0.42 : 0.56 - 0.36 * u); }
+    if (beads) { v1.set(0, 0.03, 1).transformDirection(v.body.matrixWorld); let i = 0; for (const p of v.lamps.pipe) { W3.set(p[0], p[1], p[2] + 0.02).applyMatrix4(v.body.matrixWorld); flames.add(W3.x, W3.y, W3.z, v1.x, v1.y, v1.z, 1.25 * len, 0.1 + 0.035 * Math.min(2, k), blue, 1, ++i * 0.37 + v.L); glows.add(W3.x + v1.x * 0.25, W3.y, W3.z + v1.z * 0.25, 1.5 * len, blue ? BLUEF : AMBER, 0.2); } }
     if (live) { W3.set(0, 0.03, v.L / 2 + 1.5).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, 3, v.trail ? tc.set((v === me ? paintOf().line : '#8ff2ff') || '#ffffff') : BLUEF, 0.11 * len, 4.6, -v.root.rotation.y, v.root.rotation.x, v.root.userData.roll || 0); }
   }
 
@@ -327,7 +327,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     if (leaving.length && leaving[0].free(5, place)) leaving.shift();
     if (place.shut.length && place.shut[0].visible === linksOpen) for (const m of place.shut) m.visible = !linksOpen; // the barriers across the slip roads
     races?.update(S, sim.mode === 'play');
-    glows.begin(); pools.begin(); shades.begin(); houses.update(S, sim.mode === 'play' && S.roam ? sim.den : null, clock, camera, !fx.full);
+    glows.begin(); flames.begin(); pools.begin(); shades.begin(); houses.update(S, sim.mode === 'play' && S.roam ? sim.den : null, clock, camera, !fx.full);
     if (later.length && fx.view !== 'showroom' && !fx.peek) makeLater(); else if (swap) swap = !makeLater(4); // peek: only a look at where the drive will start (engine.js)
     if (fx.view === 'showroom') { seated = false; aside(0, false); showroom(dt, fx); finish(dt); return; }
     if (park) { seated = false; aside(0, false); closing(sim, dt, fx); finish(dt); return; }
@@ -345,7 +345,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     // its headlights
     const R = me.root; W3.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(W3); v1.set(0, 0, -1).transformDirection(R.matrixWorld); U.uHeadD.value.copy(v1); U.uHeadI.value = (1 - U.uDay.value * 0.7) * lit;
     const gl = GLOWS[cfg.glow]; if (gl && gl.color) pools.add(R.position.x, R.position.y + 0.05, R.position.z, me.W * 4.4, tc.set(gl.color), 0.5, me.L * 1.5, -R.rotation.y, R.rotation.x, R.userData.roll || 0);
-    if (me.root.visible && (B.boosting || B.kick > 0.02)) flame(me, B.boosting ? 1 + (fx.full ? 0.8 * Math.max(0, 1 - (clock - cam.kickT) / 0.55) : 0) : 0.6, fx.full, !me.trail && !(ink?.on && B.boosting));
+    if (me.root.visible && (B.boosting || B.kick > 0.02)) flame(me, B.boosting ? 1 + (fx.full ? 0.8 * Math.max(0, 1 - (clock - cam.kickT) / 0.55) : 0) : 0.6, fx.full, !me.trail && !(ink?.on && B.boosting), B.boosting ? 1 : 0.15);
     fade(dt); if (me.trail) trail(me, B.boosting && me.root.visible, dt, !fx.full, B.V);
     // tyres: marks, smoke, spray
     // what each axle leaves on the road is what its tyres are rubbing off (physics.js, wheels): locked, spinning, or dragged sideways
@@ -438,7 +438,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const ROOT = new THREE.Object3D(), GP = {}, GREEN = col('#2aff7a');
   function finish(dt, path, s) {
     camera.near = 0.12; if (shift.x || shift.y) camera.setViewOffset(1000 * aspect, 1000, -shift.x * 1000 * aspect, shift.y * 1000, 1000 * aspect, 1000); else if (camera.view) camera.clearViewOffset(); shift.x = shift.y = 0; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); sky.position.copy(camera.position); sky.scale.setScalar(1);
-    glows.end(); pools.end(); shades.end(); { const d = dt * slowed; smoke.update(d); sparks.update(d); ink?.draw(d, camera); }
+    glows.end(); flames.end(); pools.end(); shades.end(); { const d = dt * slowed; smoke.update(d); sparks.update(d); ink?.draw(d, camera); }
     rain.end(); if (path) { sample(path, s, o); mp.set(o.x, o.y, o.z); const c = Math.cos(o.h), n = Math.sin(o.h); mn.set(n * -o.g + c * Math.sin(o.cam), 1, c * o.g + n * Math.sin(o.cam)).normalize(); }
     cull(camera.position, park || !path ? 2600 : reach);
     airLies({ map: mapId, time: cfg.time, y: path ? mp.y : me.root.position.y, tunnel: !!path && !!now?.tunnel, rain: cfg.weather === 'rain', dt, cut: cuts });
