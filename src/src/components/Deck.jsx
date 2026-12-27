@@ -74,11 +74,11 @@ const Deck = forwardRef(function Deck({ step = 0, ready = false, onDone = () => 
   if (!shown || !L) return null;
 
   const { R, cx, cy, side, kind } = L, at = (r) => ({ left: cx - r, top: cy - r, width: 2 * r, height: 2 * r }), s = songs?.song(), note = songs?.note();
-  const [big, small] = !on ? [phone ? 'Tap to drop the needle' : 'Click to drop the needle', SLEEVES.find((q) => q.id === choice)?.name] : who === 'song' ? [s.name, s.by] : who === 'wait' ? [s.name, note || 'The song is on its way'] : who === 'beat' || who === 'fill' ? ['House beat', note || (choice === 'house' ? 'Our own, 90 a minute' : who === 'fill' ? 'Until the song comes' : 'YouTube does not answer')] : !music ? ['Music is off', 'Pick a sleeve to turn it on'] : [s?.name || 'The needle is down', note || 'Paused'];
+  const [big, small] = !on ? [phone ? 'Tap to drop the needle' : 'Click to drop the needle', 'The city is still loading'] : who === 'song' ? [s.name, s.by] : who === 'wait' ? [s.name, note || 'The song is on its way'] : who === 'beat' || who === 'fill' ? ['House beat', note || (choice === 'house' ? '90 beats a minute' : who === 'fill' ? 'Until the song comes' : 'YouTube does not answer')] : !music ? ['Music is off', 'Pick a sleeve to turn it on'] : [s?.name || 'The needle is down', note || 'Paused'];
   const send = (e) => { e.preventDefault(); const v = new FormData(e.currentTarget).get('link').trim(); if (k.pick('link', v)) { setAsk(false); document.activeElement?.blur?.(); } else setBad(true); };
   const press = (id) => () => { if (id === 'link') { setAsk(true); setBad(false); return; } setAsk(false); k.pick(id); };
   return (
-    <section ref={root} className={`dk dk--${kind} ${on ? 'dk--on' : ''} ${who === 'beat' || who === 'fill' ? 'dk--beat' : who === 'song' ? 'dk--calm' : ''} ${bye ? 'dk--bye' : ''}`} role="dialog" aria-modal="true" aria-label="A record to play with while REDLINE loads" onPointerDown={(e) => { e.stopPropagation(); k.gate.down(); }} onPointerUp={() => k.gate.up()} onPointerCancel={() => k.gate.up()} onClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
+    <section ref={root} className={`dk dk--${kind} ${on ? 'dk--on' : ''} ${who === 'beat' || who === 'fill' ? 'dk--beat' : who === 'song' ? 'dk--calm' : ''} ${ask ? 'dk--ask' : ''} ${bye ? 'dk--bye' : ''}`} role="dialog" aria-modal="true" aria-label="A record to play with while REDLINE loads" onPointerDown={(e) => { e.stopPropagation(); k.gate.down(); }} onPointerUp={() => k.gate.up()} onPointerCancel={() => k.gate.up()} onClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
       <style>{css}</style>
       <p className="sr-only" role="status">{ready ? 'Ready' : 'Loading'}</p>
       <Room L={L} />
@@ -134,7 +134,7 @@ export function desk(live, el, tell) {
   const hold = () => { rec.a = angle(); rec.mode = 'hand'; quiet(); paint(); was = { a: rec.a, t: clock() }; };
   // the lights and the cone run by the browser too; on our own beat they are put where the beat is, and under a hand they go with it
   const pulses = () => el.root.current?.getAnimations?.({ subtree: true }).filter((q) => /^dk-(beat|kick)/.test(q.animationName || '')) || [];
-  let settle = 0; const follow = () => { if (!sound.playing()) return; const at = sound.pos() * 1000; for (const q of pulses()) { q.pause(); q.currentTime = at; } };
+  let settle = 0, lights = []; const follow = () => { if (!sound.playing()) return; const at = sound.pos() * 1000; for (const q of lights) q.currentTime = at; };
   const inTime = () => { if (!sound.playing()) return; const at = sound.pos() * 1000; for (const q of pulses()) { q.currentTime = at; q.play(); } };
 
   const frame = () => {
@@ -145,7 +145,7 @@ export function desk(live, el, tell) {
     } else if (t < settle) { follow(); raf = requestAnimationFrame(frame); } else inTime();
   };
   const run = () => { if (!raf) raf = requestAnimationFrame(frame); };
-  const take = () => { hold(); speed = grab ? 0 : 1; dj?.duck(true); run(); };
+  const take = () => { hold(); speed = grab ? 0 : 1; dj?.duck(true); lights = pulses(); if (sound.playing()) for (const q of lights) q.pause(); run(); };
   const let_ = () => { const v = Math.max(-7, Math.min(7, speed)); rec.a = angle(); free(v); sound.free(v); settle = clock() + TAU * 4000; stop?.(); stop = after(260, () => dj?.duck(false)); run(); };
 
   // ---- the needle

@@ -2,14 +2,14 @@
 // nothing is fetched from YouTube before somebody wants music. The owner wants a slit and no picture (23 Dec 2026). YouTube's rules ask for a player
 // in sight, 200 x 200 at the least: SongPanel.jsx is the one place to change if they ever mind.
 // Asked of YouTube one by one, 23 and 27 Dec 2026, on the live address: these play on other people's pages. Most Tame Impala uploads, and Nightcall,
-// refuse (error 150): their label allows them on YouTube only. So do Metro Boomin's Creepin', Too Many Nights and Around Me. The three with Tame Impala
+// refuse (error 150): their label allows them on YouTube only. So do Metro Boomin's Creepin', Too Many Nights, Around Me, Trance and, by now, Self Love. The three with Tame Impala
 // below are a remix on the band's own channel and two songs made with friends whose labels do allow it.
 /** whom you can ask for. a = the artist's mark in the list below */
 export const ARTISTS = [{ id: 'metro', name: 'Metro Boomin' }, { id: 'fred', name: 'Fred again..' }, { id: 'kavinsky', name: 'Kavinsky' }, { id: 'tame', name: 'Tame Impala' }];
 export const SONGS = [
   { v: 'BZlgYDu1PTs', a: 'metro', name: 'Superhero', by: 'Metro Boomin, Future and Chris Brown' },
-  { v: 'qBWhc4qbsjo', a: 'metro', name: 'Space Cadet', by: 'Metro Boomin and Gunna' },
-  { v: '-WOonkg_ZCo', a: 'metro', name: 'Self Love', by: 'Metro Boomin and Coi Leray' },
+  { v: '8fK1kA9Q-3Y', a: 'metro', name: 'Space Cadet', by: 'Metro Boomin and Gunna' },
+  { v: '48LvZVrlY9A', a: 'metro', name: '10 Freaky Girls', by: 'Metro Boomin and 21 Savage' },
   { v: 'N8ZAx_OvKpM', a: 'kavinsky', name: 'Roadgame', by: 'Kavinsky' },
   { v: '08C987fQEKU', a: 'fred', name: 'Victory Lap', by: 'Fred again.. x Skepta x PlaqueBoyMax' },
   { v: '1LaBS0oElZA', a: 'kavinsky', name: 'Odd Look', by: 'Kavinsky and The Weeknd' },
