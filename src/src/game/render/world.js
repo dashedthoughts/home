@@ -353,7 +353,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     const R = me.root; W3.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(W3); v1.set(0, 0, -1).transformDirection(R.matrixWorld); U.uHeadD.value.copy(v1); U.uHeadI.value = (1 - U.uDay.value * 0.7) * lit * (comes ? enter.lamp : 1);
     const gl = GLOWS[cfg.glow]; if (gl && gl.color && !(comes && enter.lamp < 1)) pools.add(R.position.x, R.position.y + 0.05, R.position.z, me.W * 4.4, tc.set(gl.color), 0.5, me.L * 1.5, -R.rotation.y, R.rotation.x, R.userData.roll || 0);
     if (me.root.visible && (B.boosting || B.kick > 0.02)) flame(me, B.boosting ? 1 + (fx.full ? 0.8 * Math.max(0, 1 - (clock - cam.kickT) / 0.55) : 0) : 0.6, fx.full, !me.trail && !(ink?.on && B.boosting), B.boosting ? 1 : 0.15);
-    fade(dt); if (me.trail) trail(me, (B.boosting || (enter?.rush && B.V > 1.5)) && me.root.visible, dt, !fx.full, B.V);
+    fade(dt); if (me.trail) trail(me, (B.boosting || (enter?.rush && B.V > 1.5)) && me.root.visible && !(comes && enter.lamp < 1), dt, !fx.full, B.V); // no band behind a machine that is not there yet
     // tyres: marks, smoke, spray
     // what each axle leaves on the road is what its tyres are rubbing off (physics.js, wheels): locked, spinning, or dragged sideways
     ink?.stage(play && cfg.inked === true && !seated && fx.cam !== 'bonnet' && !fx.sweep && !comes && !fx.peek && !S.house && !S.down, !fx.full, isPhone() || mk === 0);

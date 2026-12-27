@@ -526,7 +526,7 @@ export function createRedline(canvas, opts = {}) {
     work(on) { if (on != null) { work.on = on; work.worst = work.swap = 0; work.all.length = 0; } return { ...work, building: !!coming, leaving: world.leaving() }; },
     advance(sec, dtDraw = 1 / 30, picture = true) { world.sharpen(Infinity); /* whoever steps the clock by hand is taking a picture: the near form */
       if (stocked !== 'all') everything(); held = 0; feed(); let left = sec;
-      while (left > 1e-6) { const d = Math.min(dtDraw, left); advanceSim(d); pass(d); stepOutro(d); move(d); left -= d; } dash();
+      while (left > 1e-6) { const d = Math.min(dtDraw, left); advanceSim(d); entrances(); pass(d); stepOutro(d); move(d); left -= d; } dash();
       if (picture) draw(1e-4); emitTick();
     },
     /** the radio, and a way to work its buttons from a click (browsers only allow sound after one) */

@@ -88,7 +88,7 @@ export function createEntrance(K) { // K: what world.js lends: { add, renderer, 
   /** what the tail lamps of KURENAI leave in the air: his way is known, so it is laid down beforehand, and the light runs along it */
   function streaks(me) {
     air.begin(); const n = 110, q = {}, e = {}, end = 1.62, one = (t, x, y, z, o) => { ride('kurenai', E.where, t, o); const c = cos(o.yaw), s = sin(o.yaw), r = o.lean, X1 = x * cos(r) + y * sin(r), Y1 = -x * sin(r) + y * cos(r); return [o.x + X1 * c - z * s, Y1 + rise(o.lean), o.z + X1 * s + z * c]; };
-    for (const p of me.lamps.tail) for (const s of p[0] ? [-1, 1] : [1]) for (let i = 0; i < n; i++) { const a = (i / n) * end, b = ((i + 1) / n) * end, A1 = one(a, p[0] * s, p[1], p[2] + 0.03, q), B1 = one(b, p[0] * s, p[1], p[2] + 0.03, e), k = 1.5 * min(1, e.v / 7) * min(1, i / 5); if (k > 0.02) air.add(...A1, a, ...B1, b, k, 0.035 * k, 0.05 * k, 0.03, 1.7, 1.2); }
+    for (const p of me.lamps.tail) for (const s of p[0] ? [-1, 1] : [1]) for (let i = 0; i < n; i++) { const a = (i / n) * end, b = ((i + 1) / n) * end, A1 = one(a, p[0] * s, p[1], p[2] + 0.03, q), B1 = one(b, p[0] * s, p[1], p[2] + 0.03, e), k = 1.25 * min(1, e.v / 7) * min(1, i / 5); if (k > 0.02) air.add(...A1, a, ...B1, b, k, 0.012 * k, 0.03 * k, 0.038, 1.7, 1.2); }
     air.end(); air.u.uK.value = 1;
   }
   let broad = null; const rise = (lean) => (broad ? max(0, broad[0] * sin(abs(lean)) - broad[1] * cos(lean)) : 0); // a wide one rolls up on its edge when it leans

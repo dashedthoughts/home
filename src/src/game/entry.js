@@ -82,12 +82,15 @@ export function body(car, J) {
   const T = {}, keys = MAN[car], rest = (n) => R[n] ?? R[n.slice(0, -1)]; for (const n of [...Object.keys(R), ...LIMBS.flatMap((k) => [`${k}R`, `${k}L`])]) { const K = keys[n]; if (K) T[n] = track(K.map(([t, v, off]) => [t, v === REST ? rest(n) : off ? rest(n) + v : v])); }
   const get = (n, t) => (T[n] ? T[n](t) : rest(n)), one = (n, s, t) => { const k = n + (s > 0 ? 'R' : 'L'); return T[k] ? T[k](t) : get(n, t); }, l = { low: len(sub(chest, hip)), top: len(sub(neck, chest)), th: len(sub(J.knee, hipOf(1))), sh: len(sub(J.ankle, J.knee)), ft: len(sub(J.toe, J.ankle)), up: len(sub(J.elbow, J.shoulder)), fo: len(sub(J.hand, J.elbow)) };
   const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
+  const legsAt = (t) => S.map((s) => [dirOf(one('th', s, t), one('tho', s, t), s), dirOf(one('sh', s, t), one('sho', s, t), s), dirOf(one('ft', s, t), one('fto', s, t), s)]), deep = (t) => -min(...legsAt(t).map(([a, b, c]) => { const k = a[1] * l.th + b[1] * l.sh; return min(k - 0.075, k + c[1] * l.ft - 0.035); }));
+  // how high his hips are in the run: the lower foot stands on the road. A body has weight, so they do not jump from foot to foot: the highest within a thirtieth of a second, smoothed over as long
+  let floor = null; const tread = (t) => { if (!floor) { const n = 8, raw = [], up = []; for (let i = -2 * n; i < 180 + 2 * n; i++) raw.push(deep(max(0, i * STEP))); for (let i = n; i < raw.length - n; i++) up.push(max(...raw.slice(i - n, i + n + 1))); floor = []; for (let i = n; i < up.length - n; i++) { let a = 0, w = 0; for (let k = -n; k <= n; k++) { const q = 1 + cos((PI * k) / (n + 1)); a += up[i + k] * q; w += q; } floor.push(a / w); } } const u = clamp(t / STEP, 0, floor.length - 1.001), i = u | 0; return mix(floor[i], floor[i + 1], u - i); };
   return function at(t, lean = 0) {
     const low = get('low', t), top = get('top', t), roll = get('roll', t) * RAD, tilt = about(Z, -roll), twist = get('twist', t) * RAD, out = { bones: {}, joints: { R: {}, L: {} } }, B = out.bones, G = out.joints;
     const lowT = mul(tilt, about(X, -(low - R.low) * RAD)), topT = mul(tilt, mul(about(X, -(top - R.top) * RAD), about(unit(sub(neck, chest)), -twist)));
     // the legs first: in the run they say how high the hips are
-    const legs = S.map((s) => { const a = dirOf(one('th', s, t), one('tho', s, t), s), b = dirOf(one('sh', s, t), one('sho', s, t), s), c = dirOf(one('ft', s, t), one('fto', s, t), s); return [a, b, c]; }), down = legs.map(([a, b, c]) => { const k = a[1] * l.th + b[1] * l.sh; return min(k - 0.075, k + c[1] * l.ft - 0.035); }), g = get('feet', t), air = get('y', t);
-    const hy = g > 0 ? mix(air, -min(...down) + 0.02 * (1 - g), g) : air, H = [0, hy, get('z', t)], C = add(H, by(lowT, sub(chest, hip))), N = add(C, by(topT, sub(neck, chest)));
+    const legs = legsAt(t), g = get('feet', t), air = get('y', t);
+    const hy = g > 0 ? mix(air, tread(t) + 0.02 * (1 - g), g) : air, H = [0, hy, get('z', t)], C = add(H, by(lowT, sub(chest, hip))), N = add(C, by(topT, sub(neck, chest)));
     const nod = get('nod', t) * RAD - (J.head.pitch || 0), headT = mul(about(Y, -get('look', t) * RAD), about(X, nod)), carry = mul(tilt, about(X, -(top - R.top) * RAD * 0.62)), E = add(N, by(carry, sub(head, neck)));
     Object.assign(G, { hip: H, chest: C, neck: N, head: E }); B.low = [lowT, H, hip]; B.top = [topT, C, chest]; B.head = [headT, E, head];
     const hands = get('hands', t), pegs = get('pegs', t), foot = get('foot', t);
@@ -111,7 +114,7 @@ export function body(car, J) {
 const LENS = {
   vektor: {
     garage: { az: track([[0, 1.12], [0.6, 0.98], [1.3, 1.02], [2.6, 0.8]]), r: track([[0, 2.7], [0.5, 2.9], [0.95, 3.9], [1.5, 3.9], [2.6, 4.7]]), y: track([[0, 0.46], [0.8, 0.38], [1.4, 0.34], [2.6, 0.6]]), ty: track([[0, 0.96], [0.5, 0.95], [0.82, 1.08], [1.3, 0.62], [2.6, 0.58]]), go: track([[0, 1], [1.2, 1]]), fov: track([[0, 38], [1.0, 40], [2.6, 34]]), k: track([[0, 0], [1.6, 0], [2.6, 1]]) },
-    drive: { az: track([[0, 1.75], [0.6, 1.72], [1.3, 1.95], [2.6, 2.8]]), r: track([[0, 3.4], [0.55, 3.6], [1.0, 4.4], [2.6, 5.6]]), y: track([[0, 0.55], [0.8, 0.5], [1.4, 0.42], [2.6, 1.2]]), ty: track([[0, 0.96], [0.5, 0.95], [0.82, 1.08], [1.3, 0.64], [2.6, 0.8]]), go: track([[0, 1], [1.2, 1]]), fov: track([[0, 40], [1.0, 42], [2.6, 52]]), k: track([[0, 0], [1.45, 0], [2.6, 1]]) },
+    drive: { az: track([[0, 1.18], [0.6, 1.2], [1.3, 1.72], [2.6, 2.8]]), r: track([[0, 3.0], [0.55, 3.2], [1.0, 4.4], [2.6, 5.6]]), y: track([[0, 0.55], [0.8, 0.5], [1.4, 0.42], [2.6, 1.2]]), ty: track([[0, 0.96], [0.5, 0.95], [0.82, 1.08], [1.3, 0.64], [2.6, 0.8]]), go: track([[0, 1], [1.2, 1]]), fov: track([[0, 40], [1.0, 42], [2.6, 52]]), k: track([[0, 0], [1.45, 0], [2.6, 1]]) },
   },
   kurenai: {
     garage: { az: track([[0, 1.12], [2.8, 1.02]]), r: track([[0, 4.3], [0.9, 4.2], [1.9, 4.3], [2.8, 4.9]]), y: track([[0, 0.2], [1.2, 0.24], [2.0, 0.4], [2.8, 0.5]]), ty: track([[0, 0.62], [0.9, 0.5], [2.0, 0.55]]), go: track([[0, 0.9], [0.7, 0.94], [1.15, 0.9], [2, 1]]), fov: track([[0, 26], [0.6, 34], [1.0, 44], [1.9, 40], [2.8, 34]]), k: track([[0, 0], [1.95, 0], [2.8, 1]]), fix: 1 },
