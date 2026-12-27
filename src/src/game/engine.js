@@ -196,7 +196,7 @@ export function createRedline(canvas, opts = {}) {
   let filling = false;
   function fill() {
     if (filling) return; filling = true; const c = new MessageChannel(), end = () => { filling = false; c.port1.close(); }, on = (late) => { if (late) setTimeout(() => c.port2.postMessage(0), late); else c.port2.postMessage(0); };
-    c.port1.onmessage = () => { if (gone || !running || paused || lost || laying || held || !menu() || (stocked === 'all' && shelf)) { end(); return; } const over = performance.now() - last; if (!stands && over < (hurried ? 20 : 40)) { on(5); return; } /* a picture that is only a little late is left alone */ stock(); on(0); }; on(0);
+    c.port1.onmessage = () => { if (gone || !running || paused || lost || laying || held || !menu() || world.coming() || (stocked === 'all' && shelf)) { end(); return; } const over = performance.now() - last; if (!stands && over < (hurried ? 20 : 40)) { on(5); return; } /* a picture that is only a little late is left alone */ stock(); on(0); }; on(0);
   }
   /** the streets, a slice. Their shaders are asked for and their drawings go over while the walls are still being built: page and card work side by side */
   let sheets = false;
@@ -375,7 +375,7 @@ export function createRedline(canvas, opts = {}) {
     if (!heard1 && world.coming()) { heard1 = true; mute = cfg.sound && !paused ? heardOf(audio?.bus(), cfg.car) : null; } else if (heard1 && !world.entering()) { heard1 = false; mute = null; if (world.entered() && fx.view !== 'showroom') onEvent({ type: 'intro', i: -1 }); }
   }
   const arrive = () => { hush(); rest.idle = heard1 = false; return !lite && cfg.effects !== 'reduced' && !reduced && enters(cfg.car) && running && world.enter(fx.view === 'showroom' ? 'garage' : 'drive', sim.S); };
-  const nudge = (e) => { if (!e.repeat && fx.view === 'showroom' && world.leave()) hush(); };
+  let greeted = false, touched = false; const nudge = (e) => { touched = true; if (!e.repeat && fx.view === 'showroom' && world.leave()) hush(); };
   if (!lite) for (const k of ['pointerdown', 'keydown']) window.addEventListener(k, nudge, true);
   function advanceSim(dt) { fx.flag = flag < 0 ? 0 : Math.min(1, flag / 2.2); if (opening && fx.view !== 'showroom') { pace.hold(); sweep(dt); return; } if (world.entering()) { pace.hold(); return; } if (fx.view === 'showroom' || world.outro()) { pace.hold(); return; } pace.run(sim, dt, rate); }
 
@@ -391,10 +391,10 @@ export function createRedline(canvas, opts = {}) {
     if (laying && frameAvg > 34) return; if (waits()) return; // a slow machine lays the next map first and draws afterwards
     if (sim.mode === 'play') feed(); else if (!lite && fx.view === 'showroom') pollPad();
     const dt = Math.min(raw, world.entering() ? 0.1 : 0.05); // an entrance is as long as it is, on a slow machine too
-    advanceSim(dt); entrances(); pass(dt); stepOutro(dt); sound(dt);
+    if (!greeted) { greeted = true; if (!touched && menu()) arrive(); } /* the garage opens: the bike you left there comes in once, unless you are already busy */ advanceSim(dt); entrances(); pass(dt); stepOutro(dt); sound(dt);
     frameAvg += (raw * 1000 - frameAvg) * 0.03; tick++; if (lite) turnBack();
     govern(now, raw); const t0 = performance.now(); draw(dt); spent = performance.now() - t0; drew = now; // a new size comes before the picture: it empties the canvas
-    stock(); if (menu() && !(stocked === 'all' && shelf)) fill();
+    if (!world.coming()) { stock(); if (menu() && !(stocked === 'all' && shelf)) fill(); } // two and a half seconds that belong to the picture alone: whatever is made behind it waits
     if (tick % 3 === 0) emitTick();
   }
   /** the home page's drive: a fade at the end of its stretch, and off again from the start */

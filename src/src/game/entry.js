@@ -15,7 +15,7 @@ export function track(K) {
 /** VEKTOR: he runs, leaps and glides out in a straight line. How far he still has to go comes from his speed */
 const PACE = track([[0, 4.7], [0.5, 4.7], [0.66, 5.3], [1.24, 5.1], [2.34, 0]]), STEP = 1 / 240, LEFT = (() => { const n = Math.round(LONG.vektor / STEP), a = new Float64Array(n + 1); for (let i = n - 1; i >= 0; i--) a[i] = a[i + 1] + PACE((i + 0.5) * STEP) * STEP; return (t) => { const u = clamp(t / STEP, 0, n), i = min(n - 1, u | 0); return mix(a[i], a[i + 1], u - i); }; })();
 /** KURENAI: metres still to go. Steady till he throws it, then the tyres take the speed out of it */
-const THROW = 0.74, STOP = 1.8, SLIDE = 7.2, FAST = (2 * SLIDE) / (STOP - THROW), far = (t) => (t < THROW ? SLIDE + (THROW - t) * FAST : t < STOP ? SLIDE * (1 - (t - THROW) / (STOP - THROW)) ** 2 : 0), rate = (t) => (t < THROW ? FAST : t < STOP ? FAST * (1 - (t - THROW) / (STOP - THROW)) : 0);
+const THROW = 0.68, STOP = 1.8, SLIDE = 6.6, FAST = (2 * SLIDE) / (STOP - THROW), far = (t) => (t < THROW ? SLIDE + (THROW - t) * FAST : t < STOP ? SLIDE * (1 - (t - THROW) / (STOP - THROW)) ** 2 : 0), rate = (t) => (t < THROW ? FAST : t < STOP ? FAST * (1 - (t - THROW) / (STOP - THROW)) : 0);
 /** his line: on: the way he is going when he stops, curve: how much that turns with every metre before (all from the way the machine looks on its mark) */
 const WAYS = {
   garage: { on: -66 * RAD, curve: 1 / 17, yaw: track([[0, 0], [0.66, 0], [0.8, -10], [1.12, 11], [1.4, 8], [1.84, -5], [2.06, 1.5], [2.3, 0]]), hug: track([[0, 1], [0.6, 1], [0.86, 0]]), lean: track([[0, -8], [0.5, -20], [0.74, -13], [1.0, 32], [1.3, 27], [1.62, 23], [1.9, -5], [2.12, 2.2], [2.36, 0]]) },
@@ -114,7 +114,7 @@ const LENS = {
     drive: { az: track([[0, 1.75], [0.6, 1.72], [1.3, 1.95], [2.6, 2.8]]), r: track([[0, 3.4], [0.55, 3.6], [1.0, 4.4], [2.6, 5.6]]), y: track([[0, 0.55], [0.8, 0.5], [1.4, 0.42], [2.6, 1.2]]), ty: track([[0, 0.96], [0.5, 0.95], [0.82, 1.08], [1.3, 0.64], [2.6, 0.8]]), go: track([[0, 1], [1.2, 1]]), fov: track([[0, 40], [1.0, 42], [2.6, 52]]), k: track([[0, 0], [1.45, 0], [2.6, 1]]) },
   },
   kurenai: {
-    garage: { az: track([[0, 1.12], [2.8, 1.02]]), r: track([[0, 5.0], [0.9, 5.0], [1.9, 4.7], [2.8, 4.9]]), y: track([[0, 0.2], [1.2, 0.24], [2.0, 0.4], [2.8, 0.5]]), ty: track([[0, 0.62], [0.9, 0.5], [2.0, 0.55]]), go: track([[0, 0.9], [0.7, 0.94], [1.15, 0.9], [2, 1]]), fov: track([[0, 26], [0.6, 34], [1.0, 44], [1.9, 40], [2.8, 34]]), k: track([[0, 0], [1.95, 0], [2.8, 1]]), fix: 1 },
+    garage: { az: track([[0, 1.12], [2.8, 1.02]]), r: track([[0, 4.3], [0.9, 4.2], [1.9, 4.3], [2.8, 4.9]]), y: track([[0, 0.2], [1.2, 0.24], [2.0, 0.4], [2.8, 0.5]]), ty: track([[0, 0.62], [0.9, 0.5], [2.0, 0.55]]), go: track([[0, 0.9], [0.7, 0.94], [1.15, 0.9], [2, 1]]), fov: track([[0, 26], [0.6, 34], [1.0, 44], [1.9, 40], [2.8, 34]]), k: track([[0, 0], [1.95, 0], [2.8, 1]]), fix: 1 },
     drive: { az: track([[0, 2.45], [2.8, 2.6]]), r: track([[0, 5.2], [1.0, 5.2], [2.8, 5.8]]), y: track([[0, 0.24], [1.2, 0.28], [2.0, 0.7], [2.8, 1.4]]), ty: track([[0, 0.62], [0.9, 0.5], [2.0, 0.7]]), go: track([[0, 0.96], [0.7, 0.98], [1.15, 0.9], [2, 1]]), fov: track([[0, 30], [0.6, 46], [1.0, 50], [2.8, 54]]), k: track([[0, 0], [1.75, 0], [2.8, 1]]), fix: 1 },
   },
 };
