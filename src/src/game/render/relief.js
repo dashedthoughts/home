@@ -20,7 +20,7 @@ vec3 vnd(vec2 p){ vec2 i = floor(p), f = p - i, u = f*f*(3.-2.*f), du = 6.*f*(1.
 vec2 grain(vec2 s, float a){ return mat2(2.7, -2.6, 1.9, 3.7) * s + vec2(1.9, -1.3) * a + 3.; }
 // how much brighter or darker a tilted spot is in light from l than the flat ground round it (n: flat, m: tilted), held within what looks real
 float rake(vec3 m, vec3 n, vec3 l){ return clamp(1. + dot(m - n, l) / (max(0., dot(n, l)) + .1), .3, 2.1); }
-#ifdef LEAN
+#if defined(LEAN) || defined(EARLY)
 vec3 roadRelief(vec2 p, vec3 n, float px, float wet, inout float rough, inout float cav){ return n; }
 vec3 rockRelief(vec3 wp, vec3 n, float px, inout float cav){ return n; }
 vec3 wallRelief(vec3 wp, vec3 n, float px, float kind, inout float cav){ return n; }
