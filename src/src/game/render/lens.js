@@ -19,7 +19,7 @@ export const sight = (V) => 8 + Math.abs(V) * 0.75;
 export const shiver = (V, from) => Math.max(0, Math.min(1.8, Math.abs(V) / 68) - from) * 0.012;
 /** the road in the lens: how far it nods, radians, as a mean. On a screen of 900 lines that is two thirds of a line at 100 km/h and two at 300: you feel it and read every sign.
  *  rough: 1 = a street of the city (surface, below) */
-export const tremble = (V, rough = 1) => 0.0022 * Math.min(1.15, Math.max(0, (Math.abs(V) - 14) / 72)) ** 0.7 * Math.min(2.4, rough);
+export const tremble = (V, rough = 1) => 0.0022 * Math.min(1.15, Math.max(0, (Math.abs(V) - 12.6) / 70)) ** 0.6 * Math.min(2.4, rough);
 /** a joint in the road, t seconds after the front wheels met it: one short knock, gone in a tenth of a second */
 export const knock = (V, t, rough = 1) => (t < 0 || t > 0.16 ? 0 : 0.0034 * over(V, 12, 60) * Math.min(1.6, rough) * Math.exp(-t / 0.035) * Math.cos(t * 62));
 /** what brakes and power do to the lens: it dips, or sits back a little. radians, long = metres a second a second */
@@ -28,10 +28,10 @@ export const dip = (long) => (long < 0 ? Math.max(-0.017, long * 0.00095) : Math
 export const shutter = (V) => 0.36 + 0.74 * soft(over(V, 11, 31)) + over(V, 31, 85);
 /** machines that have no true smear pull the rim of the picture instead */
 export const rim = (V) => 1.4 * over(V, 16, 105) ** 0.85;
-/** the lamps at the rim of the picture are drawn into short strokes, from about 90 km/h */
-export const streak = (V) => over(V, 23, 95) ** 0.8;
+/** the lamps at the rim of the picture are drawn into short strokes, from about 70 km/h */
+export const streak = (V) => over(V, 19, 82) ** 0.7;
 /** how much of what hangs in the air and lies at the kerb is seen to rush by (rush.js), 0..1 */
-export const drift = (V) => over(V, 13, 85) ** 0.7;
+export const drift = (V) => over(V, 11, 66) ** 0.62;
 /** how far the stones of the road run into lines. Never all the way: a road of nothing but lines along the way you go does not move at all. smeared: the true smear is there and does it better */
 export const lines = (V, smeared = 0) => over(V, 6, 34) * (0.7 - 0.35 * smeared);
 
