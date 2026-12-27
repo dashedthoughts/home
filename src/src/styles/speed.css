@@ -2,6 +2,7 @@
 .speed__told { font-family: var(--f-mono); color: var(--data); }
 .speed__out { max-width: 860px; }
 .speed__word { font: 600 1.5rem / 1.3 var(--f-display); color: var(--signal); margin: 0 0 var(--sp-5); }
+.speed__part { font: 600 1.25rem / 1.3 var(--f-display); margin: 0 0 var(--sp-3); } .speed__part + p { margin: 0 0 var(--sp-4); }
 .speed__out dl { margin: 0 0 var(--sp-5); border-top: 1px solid var(--bg-raised); }
 .speed__out dl > div { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--bg-raised); }
 .speed__out dt { color: var(--ink-muted); } .speed__out dd { margin: 0; font-family: var(--f-mono); }

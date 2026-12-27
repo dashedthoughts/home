@@ -36,8 +36,8 @@ for (const hz of [240, 120, 60]) { const r = run({ card: (m) => 1 + m * 1.1, tol
   for (const o of [{ quality: 'low' }, { phone: true, strong: true }, { lite: true, strong: true }]) { const l = createLadder(o); assert.equal(l.top, 0); assert.equal(l.up(), false); assert.deepEqual(LADDER.filter((r) => l.on(r.id)).map((r) => r.id), ['fog', 'coat'], 'LOW, phones and the home page have what costs nothing, and no more'); }
   assert.ok(createLadder({}).level < N, 'a card nobody knows climbs');
   /** ms: what the plain picture costs by points and second. part: what the rungs really cost, times the guess. Pixels as in run() above */
-  const climb = ({ card, part = 1, strong = true, clock = true, page = () => 4, hz = 60, secs = 40, keep = false, top = SHARP, scale = SHARP, told = (c) => c, menu = false }) => {
-    const plain = Math.sqrt(BASE / SCREEN), most = RATIO / plain, l = createLadder({ strong }), G = createGovernor({ top, scale, budget: 13, strong, keep, ladder: l }), tick = 1000 / hz, q = [], log = []; G.menu = menu; let t = 0, slow = 0, bare = 0;
+  const climb = ({ card, part = 1, strong = true, clock = true, page = () => 4, hz = 60, secs = 40, keep = false, top = SHARP, scale = SHARP, told = (c) => c, menu = false, know = null }) => {
+    const plain = Math.sqrt(BASE / SCREEN), most = RATIO / plain, l = createLadder({ strong }), G = createGovernor({ top, scale, budget: 13, strong, keep, ladder: l }), tick = 1000 / hz, q = [], log = []; G.menu = menu; l.know(know); let t = 0, slow = 0, bare = 0;
     while (t < secs * 1000) { const mp = (SCREEN * Math.min(RATIO, plain * G.scale) ** 2) / 1e6, fx = LADDER.reduce((a, r) => a + r.ms * l.on(r.id), 0) * part * (mp / 2.5), c = card(mp, t / 1000) + fx, gap = Math.ceil(Math.max(c, page(t / 1000)) / tick - 0.001) * tick; t += gap; if (gap > 20) slow += gap / 1000; l.step(gap / 1000); q.push(told(c, t / 1000));
       const r = G.frame(t, gap, clock && q.length > 3 ? q.shift() : null, most); if (r) log.push([+(t / 1000).toFixed(1), r.rung ?? null, +Math.min(G.scale, most).toFixed(2)]); if (Math.min(G.scale, most) < Math.min(top, most) * 0.98 && l.level) bare++; }
     return { level: l.level, G, log, slow, sharp: Math.min(G.scale, most) / Math.min(top, most), bare };
@@ -50,6 +50,8 @@ for (const hz of [240, 120, 60]) { const r = run({ card: (m) => 1 + m * 1.1, tol
   { const r = climb({ card: (m) => 1 + m * 6, part: 2, keep: true, top: 1, scale: 1 }); tell('ladder, HIGH by hand on a slow card', r); const s = climb({ card: (m) => 6 + m * 14, part: 2, keep: true, top: 1, scale: 1 }); tell('ladder, HIGH on a very slow one', s); assert.equal(s.level, 0); assert.equal(s.G.scale, 1, 'its pixels stay whatever happens'); }
   { const r = climb({ card: (m) => 1 + m * 1.1, told: (c, t) => c * 3, menu: true, secs: 20 }); tell('ladder, a strong card dozing in the garage', r); assert.equal(r.level, N, 'nothing goes on the word of a sleepy clock'); }
   { const r = climb({ card: (m) => 1 + m, page: () => 25, clock: false, secs: 40 }); tell('ladder, no clock, slow page', r); assert.equal(r.level, N, 'fewer effects and no quicker: it is not the card, they come back'); }
+  for (const by of [100, 3, 1, 0.3, 0]) { const know = Object.fromEntries(LADDER.map((r) => [r.id, r.ms * by])), r = climb({ card: (m) => 1 + m * 2.2, part: 3, know }); tell(`ladder, half as quick, told prices ${by} times the guess`, r); assert.ok(r.level < N && r.level > 0 && r.sharp > 0.98 && r.slow < 2.5 && r.log.length <= 6, 'a wrong price from the speed page does no harm');
+    const s = climb({ card: (m, t) => (1 + m * 1.1) * (t > 5 && t < 12 ? 4 : 1), part: 0.8, secs: 120, know }); tell('   and back after 7 s without the card', s); assert.equal(s.level, N); }
   { const r = climb({ card: (m) => 6 + m * 3.6, part: 1.5, secs: 300 }); tell('ladder, on the edge for five minutes', r); assert.ok(r.log.length < 14, 'what had to go twice stays away longer'); }
 }
 console.log('ok: the picture finds its size');

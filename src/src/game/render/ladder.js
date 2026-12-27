@@ -29,6 +29,10 @@ export function createLadder({ strong = false, phone = false, lite = false, qual
     up() { if (level >= top) return false; level++; return true; },
     /** what the next one up, or the one that would go first, is thought to cost: ms of the card's time */
     cost: (i) => ms[i] ?? 0, learn(i, v) { if (i >= 0 && i < N && v > 0) ms[i] = v; },
+    /** measured on this card (prices.js): ms by name. Held within four times of the guess either way, for a card that dozed or was busy while it was asked must not turn the ladder's head */
+    know(v) { LADDER.forEach((r, i) => { const p = v?.[r.id]; if (Number.isFinite(p)) ms[i] = Math.min(r.ms * 4, Math.max(r.ms / 4, p)); }); },
+    /** the names of all that this machine may have */
+    get mine() { return LADDER.filter((r) => top || r.low).map((r) => r.id); },
     /** for pictures and tests: 'all', 'none', a list ['shadow', 'ao'] or 'shadow+ao', a number of rungs. null = as it was. At once, without easing */
     pin(p) {
       if (p == null || p === '') { if (pins) { pins = null; for (let i = 0; i < N; i++) now[i] = +wants(i); } return; }
