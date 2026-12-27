@@ -19,13 +19,17 @@ const THROW = 0.68, STOP = 1.8, SLIDE = 6.6, FAST = (2 * SLIDE) / (STOP - THROW)
 /** his line: on: the way he is going when he stops, curve: how much that turns with every metre before (all from the way the machine looks on its mark) */
 const WAYS = {
   garage: { on: -66 * RAD, curve: 1 / 17, yaw: track([[0, 0], [0.66, 0], [0.8, -10], [1.12, 11], [1.4, 8], [1.84, -5], [2.06, 1.5], [2.3, 0]]), hug: track([[0, 1], [0.6, 1], [0.86, 0]]), lean: track([[0, -8], [0.5, -20], [0.74, -13], [1.0, 32], [1.3, 27], [1.62, 23], [1.9, -5], [2.12, 2.2], [2.36, 0]]) },
+  // the other way round: from his right, close past the lens and into the bend. quay: the same in a tighter bend, a wall stands twelve metres off. lane: up from behind and round, between the wall and the boxes
+  yard: { on: -66 * RAD, curve: -1 / 15, yaw: track([[0, 0], [0.66, 0], [1.12, 11], [1.4, 8], [1.84, -5], [2.06, 1.5], [2.3, 0]]), hug: track([[0, 1], [0.6, 1], [1.0, 0]]), lean: track([[0, 8], [0.5, 20], [0.74, 13], [1.0, 32], [1.3, 27], [1.62, 23], [1.9, -5], [2.12, 2.2], [2.36, 0]]) },
+  quay: { on: -66 * RAD, curve: -1 / 9, yaw: track([[0, 0], [0.66, 0], [1.12, 11], [1.4, 8], [1.84, -5], [2.06, 1.5], [2.3, 0]]), hug: track([[0, 1], [0.6, 1], [1.0, 0]]), lean: track([[0, 20], [0.5, 29], [0.74, 20], [1.0, 32], [1.3, 27], [1.62, 23], [1.9, -5], [2.12, 2.2], [2.36, 0]]) },
+  lane: { on: -66 * RAD, curve: 1 / 6.5, yaw: track([[0, 0], [0.66, 0], [1.12, 11], [1.4, 8], [1.84, -5], [2.06, 1.5], [2.3, 0]]), hug: track([[0, 1], [0.6, 1], [1.0, 0]]), lean: track([[0, -30], [0.5, -37], [0.73, -16], [1.0, 32], [1.3, 27], [1.62, 23], [1.9, -5], [2.12, 2.2], [2.36, 0]]) },
   drive: { on: 0, curve: 1 / 90, yaw: track([[0, 0], [0.6, 0], [0.76, -9], [1.08, 82], [1.34, 74], [1.56, 52], [1.9, -5], [2.1, 1.5], [2.32, 0]]), hug: track([[0, 1], [0.6, 1], [0.86, 0]]), lean: track([[0, 2], [0.5, 4], [0.72, -9], [1.0, 32], [1.3, 27], [1.56, 14], [1.86, -5], [2.08, 2], [2.32, 0]]) },
 };
 const STEER = track([[0, 0], [0.62, 0], [0.76, 0.25], [1.0, -1.15], [1.5, -1.0], [1.9, 0.12], [2.2, 0]]), DIP = track([[0, -0.012], [0.7, -0.012], [1.0, -0.04], [1.6, -0.035], [1.84, -0.055], [2.02, 0.022], [2.2, -0.009], [2.4, 0]]), NOD = track([[0, 0.012], [0.7, 0.012], [0.95, -0.03], [1.7, -0.03], [1.9, 0.02], [2.1, -0.007], [2.35, 0]]);
 /** the machine at t. where: 'garage' or 'drive'. → { x, z, yaw, lean, heave, pitch, steer, v: metres a second, slip: how much of that goes sideways 0..1, rest: how far it has settled on its stand } */
 export function ride(car, where, t, o = {}) {
-  if (car === 'vektor') { const v = PACE(t); return Object.assign(o, { x: 0, z: LEFT(t), yaw: 0, lean: 0, heave: DIP_V(t), pitch: 0, steer: 0, v, slip: 0, rest: span(t, 2.0, 2.5) }); }
-  const W = WAYS[where], D = far(t), k = W.curve, a = W.on, b = a + D * k, way = b, v = rate(t), yaw = mix(W.yaw(t) * RAD, way, W.hug(t)); // the way he goes at D: on + D curve. Summed up from the mark back along the bend
+  if (car === 'vektor') { const v = PACE(t), z = LEFT(t), c = where === 'shrine' ? 0.021 : 0; /* there he comes round a stone lantern */ return Object.assign(o, { x: -c * z * z, z, yaw: Math.atan(2 * c * z), lean: 0, heave: DIP_V(t), pitch: 0, steer: 0, v, slip: 0, rest: span(t, 2.0, 2.5) }); }
+  const W = WAYS[where] || WAYS.garage, D = far(t), k = W.curve, a = W.on, b = a + D * k, way = b, v = rate(t), yaw = mix(W.yaw(t) * RAD, way, W.hug(t)); // the way he goes at D: on + D curve. Summed up from the mark back along the bend
   return Object.assign(o, { x: (cos(b) - cos(a)) / k, z: (sin(b) - sin(a)) / k, yaw, lean: W.lean(t) * RAD, heave: DIP(t), pitch: NOD(t), steer: STEER(t), v, slip: v > 0 ? abs(sin(yaw - way)) * min(1, v / 5) : 0, way, rest: span(t, 1.95, 2.4) });
 }
 const DIP_V = track([[0, 0], [1.22, 0], [1.33, -0.035], [1.5, 0.012], [1.66, 0]]);
@@ -111,9 +115,13 @@ export function body(car, J) {
 // ---------------------------------------------------------------- the lens
 // Round the mark: az from ahead of the machine to its right, r metres off, y over the road; what it looks at (x, y, z), how much of the way there it follows the machine, and k: how far it has already gone over
 // to the lens that takes over from it (the slow round of the garage, or the view behind)
+/** which garage wants a way or a lens of its own. Everywhere else it is the common one */
+const OWN = { suzuka: { kurenai: 'lane' }, tokyo: { kurenai: 'quay' }, kite: { kurenai: 'yard' }, pass: { vektor: 'shrine', kurenai: 'yard' } };
+export const placeOf = (car, where, map) => (where === 'garage' && OWN[map]?.[car]) || where;
 const LENS = {
   vektor: {
     garage: { az: track([[0, 1.12], [0.6, 0.98], [1.3, 1.02], [2.6, 0.8]]), r: track([[0, 2.7], [0.5, 2.9], [0.95, 3.9], [1.5, 3.9], [2.6, 4.7]]), y: track([[0, 0.46], [0.8, 0.38], [1.4, 0.34], [2.6, 0.6]]), ty: track([[0, 0.96], [0.5, 0.95], [0.82, 1.08], [1.3, 0.62], [2.6, 0.58]]), go: track([[0, 1], [1.2, 1]]), fov: track([[0, 38], [1.0, 40], [2.6, 34]]), k: track([[0, 0], [1.6, 0], [2.6, 1]]) },
+    shrine: { az: track([[0, 0.4], [0.35, 0.46], [1.0, 0.94], [1.4, 1.02], [2.6, 0.8]]), r: track([[0, 2.7], [0.5, 2.9], [0.95, 3.9], [1.5, 3.9], [2.6, 4.7]]), y: track([[0, 0.46], [0.8, 0.38], [1.4, 0.34], [2.6, 0.6]]), ty: track([[0, 0.96], [0.5, 0.95], [0.82, 1.08], [1.3, 0.62], [2.6, 0.58]]), go: track([[0, 1], [1.2, 1]]), fov: track([[0, 38], [1.0, 40], [2.6, 34]]), k: track([[0, 0], [1.6, 0], [2.6, 1]]) }, // a stone lantern stands beside his run
     drive: { az: track([[0, 1.18], [0.6, 1.2], [1.3, 1.72], [2.6, 2.8]]), r: track([[0, 3.0], [0.55, 3.2], [1.0, 4.4], [2.6, 5.6]]), y: track([[0, 0.55], [0.8, 0.5], [1.4, 0.42], [2.6, 1.2]]), ty: track([[0, 0.96], [0.5, 0.95], [0.82, 1.08], [1.3, 0.64], [2.6, 0.8]]), go: track([[0, 1], [1.2, 1]]), fov: track([[0, 40], [1.0, 42], [2.6, 52]]), k: track([[0, 0], [1.45, 0], [2.6, 1]]) },
   },
   kurenai: {
@@ -123,7 +131,7 @@ const LENS = {
 };
 /** the lens at t; at = the machine now (ride). fix: it stands on the ground beside the mark and turns after him; otherwise it runs along */
 export function lens(car, where, t, at, o = {}) {
-  const L = LENS[car][where], a = L.az(t), r = L.r(t), go = L.go(t), bx = L.fix ? 0 : at.x, bz = L.fix ? 0 : at.z;
+  const L = LENS[car][where] || LENS[car].garage, a = L.az(t), r = L.r(t), go = L.go(t), bx = L.fix ? 0 : at.x, bz = L.fix ? 0 : at.z;
   return Object.assign(o, { x: bx + sin(a) * r, y: L.y(t), z: bz - cos(a) * r, tx: at.x * (L.fix ? go : 1), ty: L.ty(t), tz: at.z * (L.fix ? go : 1), fov: L.fov(t), k: L.k(t) });
 }
 /** the drive of KURENAI for the ear: revs, load and speed at t */

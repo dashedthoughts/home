@@ -25,7 +25,7 @@ import { createHouses } from './safehouses.js';
 import { createBusted } from './busted.js';
 import { roomFor } from './shots.js';
 import { shot } from '../opening.js';
-import { enters } from '../entry.js';
+import { enters, placeOf } from '../entry.js';
 import { FLAT, behind, seatFov, sight, shiver } from './lens.js';
 import { ask, slices } from './shop.js';
 import { createEntrance } from './entrance.js';
@@ -586,7 +586,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   return {
     scene, camera, update, applyConfig, applyQuality, burst, renderMirror, renderRear, get cabin() { return cabin; }, seated: () => seated, setRadio(r) { radio = r; }, setOutro, outro: () => park && park.kind, outroTime: () => (park ? park.t : 0), skipOutro(t) { if (park) park.t = Math.max(park.t, t); }, outroBlack: () => park?.black || 0, get arrest() { return arrest; },
     /** the bike comes in: 'garage' or 'drive'. False when it has no entrance, or there is no room for one. leave: at once, and everything is where it would have been */
-    enter(where, S = now) { if (!enter || !enters(me.kind)) return false; if (where === 'drive' && (S.house || S.pi || S.cars.some((c) => !c.pi && c.d > S.d - 24 && c.d < S.d + 7 && Math.abs(c.x - S.x) < 3.2))) return false; cam.first = true; return enter.begin(me, where, { V0: where === 'drive' ? S.B.V : 0 }); },
+    enter(where, S = now) { if (!enter || !enters(me.kind)) return false; if (where === 'drive' && (S.house || S.pi || S.cars.some((c) => !c.pi && c.d > S.d - 24 && c.d < S.d + 7 && Math.abs(c.x - S.x) < 3.2))) return false; cam.first = true; return enter.begin(me, where, { V0: where === 'drive' ? S.B.V : 0, place: placeOf(me.kind, where, place.id) }); },
     leave() { if (!enter?.on) return false; enter.stop(); cam.first = true; return true; }, entering: () => !!enter?.on, coming: () => !!enter?.going, entered: () => enter?.over(), waited(ms) { if (enter?.on) { enter.E.begun += ms; enter.E.wait += ms; } }, get entrance() { return enter; },
     recut() { cam.first = true; }, // a new lens, the same night
     /** the sun's shadows, before the mirrors and the picture. on: 0..1, the rung */

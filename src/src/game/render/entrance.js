@@ -36,7 +36,7 @@ function cutOpen(m, u) { const c = new THREE.ShaderMaterial({ uniforms: { ...m.u
 export function createEntrance(K) { // K: what world.js lends: { add, renderer, scene, camera, U, glows, pools, shades, smoke, sparks, fovFor, zoom(), tails, plant, wire(), small }
   const { U, camera } = K, uCut = { uInv: { value: new THREE.Matrix4() }, uCut: { value: new THREE.Vector4(0, 9, 0, 0) }, uLit: { value: new THREE.Vector4(1, 1, 1, 1) }, uEdge: { value: new THREE.Color(0.5, 1.6, 2.2) } };
   let air = null, quick = null, held = null, rig = null, cut = null; // air: lines laid down beforehand. quick: those that are new in every picture. held: keeps the cut shaders alive. rig: the rider of the bike in hand. cut: its open skin
-  const E = { on: false, kind: '', where: '', t: 0, T: 0, begun: 0, wait: 0, left: 0, rush: 0, boost: 0, me: null, base: null };
+  const E = { on: false, kind: '', where: '', place: '', t: 0, T: 0, begun: 0, wait: 0, left: 0, rush: 0, boost: 0, me: null, base: null };
   const M = new THREE.Matrix4(), B = new THREE.Matrix4(), I = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), EU = new THREE.Euler(0, 0, 0, 'YXZ'), S = new V3(1, 1, 1), P = new V3(), W = new V3(), X = new V3(), T = new V3(), C = new THREE.Color(), at = {}, D = {}, L = {}, light = new THREE.Color(), BLUE = new THREE.Color('#5a9dff'), RED = new THREE.Color('#ff1420'), WARM = new THREE.Color('#fff0d8'), DARK = new THREE.Color('#ffffff');
 
   /** its shaders and its lines, made while nobody waits: once, behind the menu. The parts that hold the shaders hang hidden in the scene, where warm.js finds them */
@@ -87,14 +87,14 @@ export function createEntrance(K) { // K: what world.js lends: { add, renderer, 
   }
   /** what the tail lamps of KURENAI leave in the air: his way is known, so it is laid down beforehand, and the light runs along it */
   function streaks(me) {
-    air.begin(); const n = 110, q = {}, e = {}, end = 1.62, one = (t, x, y, z, o) => { ride('kurenai', E.where, t, o); const c = cos(o.yaw), s = sin(o.yaw), r = o.lean, X1 = x * cos(r) + y * sin(r), Y1 = -x * sin(r) + y * cos(r); return [o.x + X1 * c - z * s, Y1 + rise(o.lean), o.z + X1 * s + z * c]; };
+    air.begin(); const n = 110, q = {}, e = {}, end = 1.62, one = (t, x, y, z, o) => { ride('kurenai', E.place, t, o); const c = cos(o.yaw), s = sin(o.yaw), r = o.lean, X1 = x * cos(r) + y * sin(r), Y1 = -x * sin(r) + y * cos(r); return [o.x + X1 * c - z * s, Y1 + rise(o.lean), o.z + X1 * s + z * c]; };
     for (const p of me.lamps.tail) for (const s of p[0] ? [-1, 1] : [1]) for (let i = 0; i < n; i++) { const a = (i / n) * end, b = ((i + 1) / n) * end, A1 = one(a, p[0] * s, p[1], p[2] + 0.03, q), B1 = one(b, p[0] * s, p[1], p[2] + 0.03, e), k = 1.25 * min(1, e.v / 7) * min(1, i / 5); if (k > 0.02) air.add(...A1, a, ...B1, b, k, 0.012 * k, 0.03 * k, 0.038, 1.7, 1.2, 1); }
     air.end(); air.u.uK.value = 1;
   }
   let broad = null; const rise = (lean) => (broad ? max(0, broad[0] * sin(abs(lean)) - broad[1] * cos(lean)) : 0); // a wide one rolls up on its edge when it leans
 
   function begin(me, where, o = {}) {
-    stop(); if (!me?.man || !enters(me.kind) || where === 'drive' && o.still) return false; prepare(me, true); Object.assign(E, { on: true, kind: me.kind, where, t: 0, begun: performance.now(), wait: performance.now(), V0: o.V0 || 0, T: LONG[me.kind] + (o.V0 > 3 ? 0.4 : 0), me: null, going: false, puff: 0, k: 0 }); return true;
+    stop(); if (!me?.man || !enters(me.kind) || where === 'drive' && o.still) return false; prepare(me, true); Object.assign(E, { on: true, kind: me.kind, where, place: o.place || where, t: 0, begun: performance.now(), wait: performance.now(), V0: o.V0 || 0, T: LONG[me.kind] + (o.V0 > 3 ? 0.4 : 0), me: null, going: false, puff: 0, k: 0 }); return true;
   }
   function take(me) { // the bike in hand has changed: its near form is there, or this is the first picture
     straighten(); close(); E.me = me; broad = me.broad || null; bind(me); prepare(me); open(me); if (E.kind === 'vektor') wire(me); else streaks(me);
@@ -108,7 +108,7 @@ export function createEntrance(K) { // K: what world.js lends: { add, renderer, 
     if (!E.on) return false; if (me.kind !== E.kind) { stop(); return false; }
     if (waits(me, near)) { me.root.visible = false; return true; } if (!E.on) return false;
     if (E.me !== me) take(me); E.t += dt; if (E.t >= E.T || performance.now() - E.begun > E.T * 1400) { finish(); return false; }
-    const t = min(E.t, LONG[E.kind]), R = me.root, garage = E.where === 'garage', stand = garage ? 0.12 : 0; ride(E.kind, E.where, t, at); E.boost = 0;
+    const t = min(E.t, LONG[E.kind]), R = me.root, garage = E.where === 'garage', stand = garage ? 0.12 : 0; ride(E.kind, E.place, t, at); E.boost = 0;
     // ---- the ground at the mark, and the machine on it
     Q.setFromEuler(EU.set(R.rotation.x, -h, R.userData.roll || 0, 'YXZ')); P.copy(R.position); M.compose(P, Q, S); const lean = at.lean - stand * at.rest;
     X.set(at.x, rise(at.lean), at.z).applyMatrix4(M); Q2.setFromEuler(EU.set(0, -at.yaw, -lean, 'YXZ')); R.position.copy(X); R.quaternion.copy(Q).multiply(Q2); R.visible = true;
@@ -148,7 +148,7 @@ export function createEntrance(K) { // K: what world.js lends: { add, renderer, 
   }
   /** the lens, after the ordinary one has been set: at the end it is the ordinary one to the hair */
   function look() {
-    if (!E.on || !E.going || !E.me) return; const t = min(E.t, LONG[E.kind]); lens(E.kind, E.where, t, at, L); if (L.k >= 1) return; const R = E.me.root.position, k = L.k;
+    if (!E.on || !E.going || !E.me) return; const t = min(E.t, LONG[E.kind]); lens(E.kind, E.place, t, at, L); if (L.k >= 1) return; const R = E.me.root.position, k = L.k;
     W.set(L.x, L.y, L.z).applyMatrix4(M); T.set(L.tx, L.ty, L.tz).applyMatrix4(M); if (camera.aspect < 1) W.sub(T).multiplyScalar(1.12).add(T);
     const zoom = E.where === 'garage' ? K.zoom() : 1; if (zoom !== 1) W.sub(T).multiplyScalar(mix(1, zoom, 0.6)).add(T); W.y = max(W.y, M.elements[13] + 0.14);
     if (k > 0) { const c = camera.position, a0 = atan2(W.x - R.x, W.z - R.z), r0 = hypot(W.x - R.x, W.z - R.z), a1 = atan2(c.x - R.x, c.z - R.z), r1 = hypot(c.x - R.x, c.z - R.z), da = atan2(sin(a1 - a0), cos(a1 - a0)), a = a0 + da * k, r = mix(r0, r1, k), y = mix(W.y, c.y, k); X.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(c.distanceTo(R)).add(c); T.lerp(X, k); W.set(R.x + sin(a) * r, y, R.z + cos(a) * r); }
