@@ -39,7 +39,7 @@ export const LEVELS = {
 };
 /** what keys make of the road and of the machine, so that a race is as close everywhere: in the streets ordinary cars hold the three up more than you, on a circuit nobody is in their way, and on two wheels, or in the one that slides,
  *  a person on keys gets less out of it than they do. A share of the pace, raced with scripted hands (0 on the mountain, and one against one) */
-const EVEN = { street: 0.012, circuit: -0.01, two: -0.01, slide: -0.011 }, evened = (car) => (car.bike ? EVEN.two : car.hang ? EVEN.slide : TRACK.SCENE?.pass ? 0 : TRACK.SCENE?.circuit ? EVEN.circuit : EVEN.street);
+const EVEN = { street: 0.012, circuit: -0.01, two: -0.01, slide: -0.006 }, evened = (car) => (car.bike ? EVEN.two : car.hang ? EVEN.slide : TRACK.SCENE?.pass ? 0 : TRACK.SCENE?.circuit ? EVEN.circuit : EVEN.street);
 const TANK = { start: 0.35, burn: 0.34, fill: 0.02, tow: 0.06 }; // the same bottle as yours
 
 /** races are run in one class. Each of them has a car for every class, and turns up in the one that belongs beside yours */
