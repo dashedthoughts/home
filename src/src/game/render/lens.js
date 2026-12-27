@@ -12,7 +12,7 @@ export const atHome = (V) => { const q = part(V); return { fov: 56 + 13 * q ** 1
 /** the lens in the driver's head: less of it, or the cabin runs away from you */
 export const seatFov = (V) => 57 + 13 * part(V) ** 0.85;
 /** how much the nitrous throws the lens open, degrees: a good deal, but never past what a car can stand */
-export const thrown = (fov) => Math.min(9, Math.max(4, 77 - fov));
+export const thrown = (fov) => Math.min(8, Math.max(4, 77 - fov));
 /** how far down the road it looks to see which way it goes, metres: three quarters of a second and a bit */
 export const sight = (V) => 8 + Math.abs(V) * 0.75;
 /** a fine shake that starts at a speed and grows to the last km/h */
@@ -38,7 +38,7 @@ export const lines = (V, smeared = 0) => over(V, 6, 34) * (0.7 - 0.35 * smeared)
 /** the wind round the car: next to nothing in town, there from 80 km/h, a storm at the end. A gain (audio.js) */
 export const wind = (V) => 0.012 * over(V, 3, 20) + 0.27 * over(V, 20, FLAT) ** 1.3;
 /** the tyres on the road, by the ground under them */
-export const roar = (V, loud = 1) => 0.085 * over(V, 5, 75) ** 1.15 * loud;
+export const roar = (V, loud = 1) => 0.11 * over(V, 5, 75) ** 1.15 * loud;
 /** how loud somebody or something goes by: rel = how fast past you, m/s, off = metres between its side and you. Nothing under 45 km/h */
 export const whoosh = (rel, off) => over(rel, 12, 95) ** 1.2 * (2.2 / (1.6 + Math.max(0, off)));
 

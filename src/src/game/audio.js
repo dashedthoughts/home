@@ -7,7 +7,7 @@ import { MOTORS, motorFor } from './motor/specs.js';
 import { isPhone } from './config.js';
 import { wind, roar } from './render/lens.js';
 /* global __REDLINE_MOTOR__ */ // the engine's own file beside this one, named by the build (tools/workers.mjs)
-const BY = { lamp: [0.2, 1150, 520, 1.2, 5], car: [0.46, 760, 300, 3.4, 13], mouth: [0.5, 260, 120, 3, 18], joint: [0.3, 170, 90, 0.5, 2.5] }; // how loud at most, what it sounds like coming and going (Hz), and metres of it before and after
+const BY = { lamp: [0.36, 1150, 520, 1.2, 5], car: [0.8, 760, 300, 3.4, 13], mouth: [0.5, 260, 120, 3, 18], joint: [0.42, 170, 90, 0.5, 2.5] }; // how loud at most, what it sounds like coming and going (Hz), and metres of it before and after
 const LOUD = 0.24, FEW = 2; // the model beside the music and everything else, and how many of the others are heard at once
 
 export function createAudio() {
@@ -226,7 +226,7 @@ export function createAudio() {
       const air = d.open || 0; // no roof: the wind is there from a brisk walk on, and it tears at the top of the screen
       if (!(E.beat = ((E.beat || 0) + 1) % 5)) { // air and road change slowly: every fifth picture is enough for them, and each glides to the next
         set(E.wind.gain, Math.min(0.3 + 0.1 * air, wind(d.V) * (d.roof ? 1.25 : 1) + air * (d.V / 80) ** 1.35 * 0.17 * (1 + 0.16 * Math.sin(t * 5.3) * Math.sin(t * 1.9))), 0.1); set(E.windF.frequency, 300 + d.V * (16 + 11 * air), 0.1);
-        const wet = d.wet || 0, tone = d.tone || 1; set(E.roar.gain, Math.min(0.2, roar(d.V, d.loud ?? 1)) * (d.seat ? 1.15 : 1), 0.06); set(E.roarF.frequency, (150 + d.V * 3.4) * tone, 0.08); set(E.roarH.frequency, (620 + d.V * 9) * tone * (1 + 0.9 * wet), 0.08); set(E.hush.gain, 0.075 * (d.hush || 0), 0.05); set(E.hushF.frequency, 520 + d.V * 7, 0.08); if (E.hushP) set(E.hushP.pan, d.side || 0, 0.08); }
+        const wet = d.wet || 0, tone = d.tone || 1; set(E.roar.gain, Math.min(0.2, roar(d.V, d.loud ?? 1)) * (d.seat ? 1.15 : 1), 0.06); set(E.roarF.frequency, (150 + d.V * 3.4) * tone, 0.08); set(E.roarH.frequency, (620 + d.V * 9) * tone * (1 + 0.9 * wet), 0.08); set(E.hush.gain, 0.11 * (d.hush || 0), 0.05); set(E.hushF.frequency, 520 + d.V * 7, 0.08); if (E.hushP) set(E.hushP.pan, d.side || 0, 0.08); }
       set(E.jet.gain, d.boost ? 0.125 : 0, 0.05); { const k = d.rub || 0, stone = d.mat === 'stone', car = d.mat === 'car'; set(E.wall.gain, k ? (0.05 + 0.15 * k) * (0.75 + 0.5 * Math.random()) : 0, 0.02); if (k) { set(E.wallF.frequency, (stone ? 1500 : car ? 2100 : 2700) + 1300 * k + 500 * Math.random(), 0.03); set(E.wallL.frequency, (stone ? 260 : 420) + 260 * k, 0.05); } } // a rub is never steady
     },
     /** something has just gone by (passing.js). what: 'lamp', 'car', 'mouth' of a tunnel, 'joint' in the road. side -1..1, k = how loud, v = how fast, m/s: the faster, the shorter */
