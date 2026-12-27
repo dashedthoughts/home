@@ -198,11 +198,11 @@ export function roadMaterial() {
         if (flood > .5) { float turn = max(vL.z, vL.w); alb *= 1. - .3 * exp(-sq((x - mix(wb * .3 * sin(s * .009), (vL.w - vL.z) * wb * .5, turn)) / 2.3)) * (.7 + .3 * turn); } // where the tyres go the rubber lies dark: across the straight, tight to the kerb in a corner
         float joint = vL.x < .5 && G > -.5 && flood < .5 ? line(mod(s + 9., 18.) - 9., .05, as) * smoothstep(120., 30., dist) : 0.;
         // The ground that goes by. Whatever runs along the road looks the same however fast you go, so the eye takes its speed from what lies across it: mended places as wide as a lane, each a shade darker or
-        // paler than the road and with an end you cross, and soft blotches of two metres. In the wet they break the mirror too
-        float nigh = smoothstep(75., 25., dist), blotch = vn(vP * vec2(.9, .47) + 31.), mend = 0., tone = 0.; { vec2 z = vec2(3.4, 13.), q = vP / z + vec2(.5, 0.); q.y += h11(floor(q.x) + 7.) * 9.; vec2 id = floor(q); float r = h21(id + 3.1), r2 = h21(id + 8.7);
-          if (r > .52) { vec2 d = abs((fract(q) - .5) * z) - vec2(1.05 + .5 * r2, .9 + 4.6 * fract(r2 * 7.7)); mend = smoothstep(aa, -aa, d.x) * smoothstep(as, -as, d.y); tone = r2 > .45 ? -.46 : .5; } }
-        mend *= smoothstep(140., 60., dist) * (1. - .6 * flood); float worn = (blotch - .5) * nigh * (1. - .5 * flood);
-        alb *= (1. - .5 * joint) * (1. + tone * mend) * (1. + .8 * worn);
+        // paler than the road, with a seam of tar round it and an end you cross, and soft blotches of two metres. A shade and no more: twice as dark, a mend is a rug, or a hole. In the wet they break the mirror too
+        float nigh = smoothstep(75., 25., dist), blotch = vn(vP * vec2(.9, .47) + 31.), mend = 0., tone = 0., seam = 0.; { vec2 z = vec2(3.4, 13.), q = vP / z + vec2(.5, 0.); q.y += h11(floor(q.x) + 7.) * 9.; vec2 id = floor(q); float r = h21(id + 3.1), r2 = h21(id + 8.7);
+          if (r > .55) { vec2 d = abs((fract(q) - .5) * z) - vec2(1.05 + .5 * r2, .9 + 4.6 * fract(r2 * 7.7)) + (vn(vP * 2.3 + 5.) - .5) * .14; mend = smoothstep(aa + .04, -aa - .04, d.x) * smoothstep(as + .04, -as - .04, d.y); tone = r2 > .45 ? -.2 : .2; seam = max(line(d.x, .03, aa) * step(d.y, 0.), line(d.y, .03, as) * step(d.x, 0.)); } }
+        mend *= smoothstep(140., 60., dist) * (1. - .6 * flood); seam *= smoothstep(45., 15., dist) * (1. - .7 * flood); float worn = (blotch - .5) * nigh * (1. - .5 * flood);
+        alb *= (1. - .5 * joint) * (1. - .4 * seam) * (1. + tone * mend) * (1. + .8 * worn);
         // paint: solid edges, dashed lanes. Kept bright: this is what you steer by
         float dash = smoothstep(-as, as, abs(mod(s, 12.) - 6.) - 3.8);
         float far = smoothstep(500., 120., dist);
@@ -289,7 +289,7 @@ export function roadMaterial() {
         float seen = sunSeen(vWp, Ng);                               // SUN
         light += sunFall(vWp, N, seen) * (1. - .45 * paint);         // SUN
         light *= cav;                                                // RELIEF
-        vec3 col = alb * light + stud * (vec3(1., .74, .34) * beam * 6. + light * .2);
+        vec3 col = alb * light + stud * (vec3(1., .74, .34) * beam * 6. + light * .06);
 
         // reflections: a real mirror of the city, pulled long and broken up by the surface
         float fres = .03 + .97 * spow(1. - max(0., dot(N, V)), 5.);
@@ -310,7 +310,7 @@ export function roadMaterial() {
           a = max(vec3(0.), mix(vec3(dot(a, vec3(.33))), a, 1.25)); refl = a / wsum * mix(1., .55 + .9 * vn(gq * vec2(2.9, 5.3) + 11.), (1. - pud) * gr * smoothstep(45., 10., dist)); // the grain of the asphalt breaks a streak across, it does not bend it
         }
         float k = mix(.22, 1., pud) * mix(.55, 1.15, wet) * (1. - .75 * paint) * (1. - .6 * kb) * mix(1., mix(.4, 1., smoothstep(.55, 1., wet)), flood); // a racing surface drains: a mirror only in the rain
-        k *= (1. - .5 * joint) * max(.12, (1. + tone * 1.5 * mend) * (1. + 1.7 * worn));
+        k *= (1. - .5 * joint) * (1. - .4 * seam) * max(.12, (1. + tone * 1.5 * mend) * (1. + 1.7 * worn));
         k *= mix(cav * cav, 1., pud) * (1. + .5 * gTar);             // RELIEF: a crack mirrors nothing, tar a little more than the stones
         vec3 sheen = refl * (fres * .8 + .07) * k * mix(1.5, 2.3, uMirror * smoothstep(6., 15., dist)) * (1. - .6 * (1. - uMirror) * smoothstep(2., 1.4, cameraPosition.y - vWp.y)); float sm = max(sheen.r, max(sheen.g, sheen.b)), cap = mix(mix(.26, .6, pud), .5, low);
         col += sheen / (1. + sm / cap * smoothstep(8., 40., dist)); // seen from low down wet asphalt is not a sheet of glass: it stays darker than the paint on it
