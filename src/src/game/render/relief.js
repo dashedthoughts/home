@@ -38,7 +38,7 @@ vec3 roadRelief(vec2 p, vec3 n, float px, float wet, inout float rough, inout fl
   f = rush * dry * (1. - smoothstep(.2, .62, w.x * 34.)); if (f > 0.) g.x += vnd(p * vec2(34., .9)).y * .016 * f;
   if (wear > .02) {
     // cracks: where a slow noise crosses its middle, bent by two quicker ones, so they wander along the road, fork and stop. Only where the road is old
-    float old = smoothstep(.62 - .2 * wear, .78 - .2 * wear, vn(p * vec2(.13, .037) + 5.)) * (1. - .75 * rush);
+    float old = smoothstep(.62 - .2 * wear, .78 - .2 * wear, vn(p * vec2(.13, .037) + 5.)) * (1. - .4 * rush);
     if (old > 0.) {
       vec3 b = vnd(p * 1.9 + 11.), c = vnd(p * 8.3); vec2 q = p * vec2(.58, .17) + vec2(.34, -.2) * b.x + vec2(.07, .05) * c.x; a = vnd(q);
       vec2 e = vec2((.58 + .34 * 1.9 * b.y + .07 * 8.3 * c.y) * a.y + (-.2 * 1.9 * b.y + .05 * 8.3 * c.y) * a.z, (.34 * 1.9 * b.z + .07 * 8.3 * c.z) * a.y + (.17 - .2 * 1.9 * b.z + .05 * 8.3 * c.z) * a.z);
@@ -49,7 +49,7 @@ vec3 roadRelief(vec2 p, vec3 n, float px, float wet, inout float rough, inout fl
     // where the road was opened and closed again: a rectangle of younger asphalt with a line of tar round it
     vec2 z = vec2(3.3, 17.), at = p / z; at.y += h11(floor(at.x) + 3.) * 7.; vec2 id = floor(at), r = vec2(h21(id + 1.7), h21(id + 9.2)); 
     if (r.x > 1. - .13 * wear) { vec2 h = vec2(.55 + .9 * r.y, 1.2 + 6. * fract(r.y * 7.3)), q = (fract(at) - .5) * z, d2 = abs(q) - h; float d = max(d2.x, d2.y), foot = d2.x > d2.y ? w.x : w.y, W = max(.017, foot * .8), k = d / W, bell = exp(-k * k), thin = .017 / W;
-      thin *= 1. - .8 * rush; o *= (1. - .16 * smoothstep(W, -W, d)) * (1. - .4 * bell * thin); g += (d2.x > d2.y ? vec2(sign(q.x), 0.) : vec2(0., sign(q.y))) * -bell * thin * .22; gTar = max(gTar, bell * thin * .5); }
+      thin *= 1. - .3 * rush; o *= (1. - .16 * smoothstep(W, -W, d)) * (1. - .4 * bell * thin); g += (d2.x > d2.y ? vec2(sign(q.x), 0.) : vec2(0., sign(q.y))) * -bell * thin * .22; gTar = max(gTar, bell * thin * .5); }
   }
   gTar *= uFxRelief; rough = mix(rough, min(rough, .3), gTar); cav *= mix(1., o, uFxRelief * (1. - .6 * min(1., wet)));
   return normalize(n - (vec3(-gRoad.y, 0., gRoad.x) * g.x + vec3(gRoad.x, 0., gRoad.y) * g.y) * uFxRelief);
