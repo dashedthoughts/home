@@ -36,7 +36,7 @@ function cutOpen(m, u) { const c = new THREE.ShaderMaterial({ uniforms: { ...m.u
 export function createEntrance(K) { // K: what world.js lends: { add, renderer, scene, camera, U, glows, pools, shades, smoke, sparks, fovFor, zoom(), tails, plant, wire(), small }
   const { U, camera } = K, uCut = { uInv: { value: new THREE.Matrix4() }, uCut: { value: new THREE.Vector4(0, 9, 0, 0) }, uLit: { value: new THREE.Vector4(1, 1, 1, 1) }, uEdge: { value: new THREE.Color(0.5, 1.6, 2.2) } };
   let air = null, quick = null, held = null, rig = null, cut = null; // air: lines laid down beforehand. quick: those that are new in every picture. held: keeps the cut shaders alive. rig: the rider of the bike in hand. cut: its open skin
-  const E = { on: false, kind: '', where: '', place: '', t: 0, T: 0, begun: 0, wait: 0, left: 0, rush: 0, boost: 0, me: null, base: null };
+  const E = { on: false, kind: '', where: '', place: '', jams: 0, last: 0, t: 0, T: 0, begun: 0, wait: 0, left: 0, rush: 0, boost: 0, me: null, base: null };
   const M = new THREE.Matrix4(), B = new THREE.Matrix4(), I = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), EU = new THREE.Euler(0, 0, 0, 'YXZ'), S = new V3(1, 1, 1), P = new V3(), W = new V3(), X = new V3(), T = new V3(), C = new THREE.Color(), at = {}, D = {}, L = {}, light = new THREE.Color(), BLUE = new THREE.Color('#5a9dff'), RED = new THREE.Color('#ff1420'), WARM = new THREE.Color('#fff0d8'), DARK = new THREE.Color('#ffffff');
 
   /** its shaders and its lines, made while nobody waits: once, behind the menu. The parts that hold the shaders hang hidden in the scene, where warm.js finds them */
@@ -94,20 +94,20 @@ export function createEntrance(K) { // K: what world.js lends: { add, renderer, 
   let broad = null; const rise = (lean) => (broad ? max(0, broad[0] * sin(abs(lean)) - broad[1] * cos(lean)) : 0); // a wide one rolls up on its edge when it leans
 
   function begin(me, where, o = {}) {
-    stop(); if (!me?.man || !enters(me.kind) || where === 'drive' && o.still) return false; prepare(me, true); Object.assign(E, { on: true, kind: me.kind, where, place: o.place || where, t: 0, begun: performance.now(), wait: performance.now(), V0: o.V0 || 0, T: LONG[me.kind] + (o.V0 > 3 ? 0.4 : 0), me: null, going: false, puff: 0, k: 0 }); return true;
+    stop(); if (!me?.man || !enters(me.kind) || where === 'drive' && o.still) return false; prepare(me, true); Object.assign(E, { on: true, kind: me.kind, where, place: o.place || where, jams: 0, last: performance.now(), t: 0, begun: performance.now(), wait: performance.now(), V0: o.V0 || 0, T: LONG[me.kind] + (o.V0 > 3 ? 0.4 : 0), me: null, going: false, puff: 0, k: 0 }); return true;
   }
   function take(me) { // the bike in hand has changed: its near form is there, or this is the first picture
     straighten(); close(); E.me = me; broad = me.broad || null; bind(me); prepare(me); open(me); if (E.kind === 'vektor') wire(me); else streaks(me);
   }
   /** ready to begin? The road is empty till then, but not for long */
-  function waits(me, near) { if (E.going) return false; if (built() && (near || performance.now() - E.wait > WAIT)) { E.going = true; E.begun = performance.now(); return false; } if (performance.now() - E.wait > WAIT) { stop(); return false; } return true; }
+  function waits(me, near) { if (E.going) return false; if (built() && (near || performance.now() - E.wait > WAIT)) { E.going = true; E.begun = E.last = performance.now(); return false; } if (performance.now() - E.wait > WAIT) { stop(); return false; } return true; }
   function stop(gone = true) { const was = E.on; straighten(); close(); E.on = false; E.me = null; E.left = 0; if (air && gone) { air.mesh.visible = false; air.begin(); air.end(); } if (quick) { quick.mesh.visible = false; } if (was && gone) K.smoke.clear(); return was; }
 
   /** the bike stands on its mark (root), h = the way it looks there. From there it is moved to where it is now. False when there is nothing to do */
   function step(dt, me, near, h) {
     if (!E.on) return false; if (me.kind !== E.kind) { stop(); return false; }
     if (waits(me, near)) { me.root.visible = false; return true; } if (!E.on) return false;
-    if (E.me !== me) take(me); E.t += dt; if (E.t >= E.T || performance.now() - E.begun > E.T * 1400) { finish(); return false; }
+    if (E.me !== me) take(me); { const n = performance.now(), gap = n - E.last; E.last = n; if (gap > 400 && E.jams < 3) { E.jams++; E.begun += gap - dt * 1000; } } /* one long halt, as when the garage has only just opened, is no slow machine: he goes on from where he was. At most three times */ E.t = max(E.t + dt, (performance.now() - E.begun) / 1000 - 0.25); /* a picture that took long is made up for: the clock counts, not the pictures, and what is heard goes with what is seen */ if (E.t >= E.T) { finish(); return false; }
     const t = min(E.t, LONG[E.kind]), R = me.root, garage = E.where === 'garage', stand = garage ? 0.12 : 0; ride(E.kind, E.place, t, at); E.boost = 0;
     // ---- the ground at the mark, and the machine on it
     Q.setFromEuler(EU.set(R.rotation.x, -h, R.userData.roll || 0, 'YXZ')); P.copy(R.position); M.compose(P, Q, S); const lean = at.lean - stand * at.rest;
