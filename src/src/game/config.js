@@ -203,6 +203,7 @@ export const GLOWS = [
 
 // Time of day: sky, haze, ambient light and the colour of the windows. Blacks stay black; colour comes from lamps.
 // win = warm, neutral, and two accents that only a few windows get. body = moon or sun: direction, size (radians), colour
+// light = a low sun: up degrees over the horizon (where it stands belongs to the map, render/sun.js), falls and power the light it lays on things, glint and shine what flashes in paint, glass and wet road
 export const TIMES = {
   tokyo: {
     name: 'MIDNIGHT', zenith: '#03050d', horizon: '#141c38', glow: '#8a5a3c', fog: '#090c17', fogTop: '#111930', amb: '#20273f', cloud: '#0f1827',
@@ -210,7 +211,8 @@ export const TIMES = {
   },
   dusk: {
     name: 'DUSK', zenith: '#0c1033', horizon: '#8a3f45', glow: '#d9774a', fog: '#2a2038', fogTop: '#5a3448', amb: '#4a4468',
-    win: ['#ffc98a', '#fff1d8', '#ff9a4a', '#a9dcff'], stars: 0.25, body: [0.6, 0.3, -0.7, 0.032], bodyColor: '#ffe9d6', haze: 0.0013, day: 0.12,
+    win: ['#ffc98a', '#fff1d8', '#ff9a4a', '#a9dcff'], stars: 0.25, body: [0.6, 0.3, -0.7, 0.032], bodyColor: '#ff9a62', haze: 0.0013, day: 0.12,
+    light: { up: 12, falls: '#ff8f5c', power: 2, glint: '#ff6a3c', shine: 0.6 },
   },
   midnight: {
     name: 'BLUE HOUR', zenith: '#040a22', horizon: '#1f3f78', glow: '#4a78b8', fog: '#0c1a36', fogTop: '#1b3462', amb: '#30477a',
@@ -219,10 +221,12 @@ export const TIMES = {
   dawn: {
     name: 'DAWN', zenith: '#22305e', horizon: '#f09a62', glow: '#ffb27a', fog: '#6b5468', fogTop: '#c98468', amb: '#6d6a90',
     win: ['#ffc98a', '#fff1d8', '#ff9a4a', '#a9dcff'], stars: 0, body: [0.34, 0.1, 0.94, 0.05], bodyColor: '#ffd9a0', haze: 0.0012, day: 0.55,
+    light: { up: 13, falls: '#ffc48c', power: 2.6, glint: '#ffa860', shine: 0.6 },
   },
   outrun: {
     name: 'OUTRUN', zenith: '#150a33', horizon: '#c23a72', glow: '#ff7a59', fog: '#35163f', fogTop: '#7a2a5a', amb: '#4d3468',
     win: ['#ffd08a', '#ffe9c0', '#ff7ab0', '#8fe9ff'], stars: 0.2, body: [0.15, 0.14, -1, 0.16], bodyColor: '#ffb35c', haze: 0.0013, day: 0.16, sun: true,
+    light: { up: 14, falls: '#ffa860', power: 2.8, glint: '#ff7a3a', shine: 1 },
   },
 };
 

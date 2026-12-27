@@ -575,11 +575,11 @@ export function poolMaterial({ gain = 1 } = {}) {
 export function skyMaterial() {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
-    uniforms: { ...U, uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uBand: { value: new THREE.Color() }, uStars: { value: 0 }, uBody: { value: new THREE.Vector4(0, .2, -1, .03) }, uBodyC: { value: new THREE.Color() }, uSun: { value: 0 }, uCl: { value: new THREE.Vector4(0, 0, 0, 0) } }, // uCl: the colour of cloud at night, a = 1 where a time of day has one of its own
+    uniforms: { ...U, uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uBand: { value: new THREE.Color() }, uStars: { value: 0 }, uBody: { value: new THREE.Vector4(0, .2, -1, .03) }, uBodyC: { value: new THREE.Color() }, uSun: { value: 0 }, uLow: { value: 0 }, uCl: { value: new THREE.Vector4(0, 0, 0, 0) } }, // uCl: the colour of cloud at night, a = 1 where a time of day has one of its own
     vertexShader: /* glsl */ `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
-      uniform vec3 uZen, uHor, uBand, uBodyC; uniform float uStars, uSun, uCity, uDeep; uniform vec4 uBody, uCl; uniform vec3 uWin[4];
+      uniform vec3 uZen, uHor, uBand, uBodyC; uniform float uStars, uSun, uLow, uCity, uDeep; uniform vec4 uBody, uCl; uniform vec3 uWin[4];
       varying vec3 vD;
       float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { if (i > 2 && uAir < 1.5) break; s += a * vn(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.7; a *= .5; } return s; }
       void main(){
@@ -607,6 +607,10 @@ export function skyMaterial() {
           float q = (.42 - yy) * 5.4, f = fract(q), w = clamp(.1 + (.42 - yy) * .4, 0., .7), all = disc; disc *= yy < .42 ? smoothstep(w - e * 6., w + e * 6., f) : 1.;
           vec3 sc = mix(vec3(1.35, .1, .34), mix(vec3(1.5, .4, .1), vec3(1.55, .95, .22), smoothstep(.0, .95, yy)), smoothstep(-.7, .3, yy)); col = mix(col, vec3(.5, .07, .2), (all - disc) * .8);
           col = mix(col, lit, cl * .7); col = mix(col, sc, disc * (1. - .55 * cl * smoothstep(.2, -.6, yy))); col += vec3(1., .34, .2) * exp(-max(r - 1., 0.) * 1.9) * mix(.5, .16, all);
+        } else if (uLow > .5) { // the sun of an ordinary evening or morning: small, white hot in a warm haze that lies along the horizon under it
+          float side = spow(max(0., dot(normalize(d.xz + 1e-5), normalize(body.xz + 1e-5))), 6.), rim = max(r - 1., 0.);
+          col += uBodyC * side * exp(-max(y, 0.) * 5.) * .4; lit += uBodyC * side * low * fine * .8; col = mix(col, lit, cl * .75);
+          col += uBodyC * (exp(-rim * .9) * .8 + exp(-rim * .16) * .28) * (1. - disc) * (1. - .5 * cl); col = mix(col, uBodyC * 1.3 + vec3(.9, .75, .5), disc * (1. - .5 * cl));
         } else { // the moon: soft at the rim, faint seas, and a halo in the damp air: a close bright one inside a wide dim one
           vec2 mq = vec2(dot(d, normalize(vec3(-body.z, 0., body.x))), y - body.y) / uBody.w; float sea = smoothstep(.36, .7, vn(mq * 1.5 + 7.3) * .62 + vn(mq * 3.7 + 2.1) * .38), out_ = max(r - .92, 0.); disc = smoothstep(1.03 + e, .9 - e, r);
           col += uBodyC * (disc * (1.02 - .2 * r * r - .34 * sea) + exp(-out_ * 2.2) * .2 * (1. - disc) + exp(-out_ * .42) * .075) * (1. - .8 * cl); col = mix(col, lit, cl * .8); }
