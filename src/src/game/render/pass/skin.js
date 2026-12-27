@@ -8,12 +8,12 @@ import { lightAt } from './lamps.js';
 const make = (o) => new THREE.ShaderMaterial({ ...o, uniforms: { ...U, ...(o.uniforms || {}) } });
 const LIGHT = /* glsl */ `
   // moon and sky from above, lamps, the car, the police, the glow of signs in the haze. A little light comes round every corner of a headlamp beam
-  float gSeen = 1.; // does the sun reach this point: asked once, in main, because lit() is called twice
+  float gSeen = 1.; vec3 gN = vec3(0., 1., 0.); // which way the ground itself looks, without its stones: a light that comes in so flat would make a zebra of them.  gSeen: does the sun reach this point: asked once, in main, because lit() is called twice
   vec3 lit(vec3 wp, vec3 n, vec3 lamp){
     float up = .5 + .5 * n.y;
     return uAmb * (.6 + 1.15 * up) + lamp * 2.1 * (1. - uDay * .6) + vec3(1., .62, .42) * uDay * (.3 + .5 * up)
       + vec3(1., .95, .85) * headlight(wp, n) * 5. + airAt(wp) * 1.3 + beacons(wp, n) * 6. + moonOn(wp, n) * 1.5 + uSunC * .8 * max(0., dot(n, uSunD)) * gSeen
-      + sunFall(wp, n, gSeen); }                                      // SUN
+      + sunFall(wp, normalize(n + gN * 1.6), gSeen); }                                      // SUN
   // the night air between the trees: thin moonlit mist, more of it low between the trunks and in drifts, so that each row of trees stands in front of the next instead of one black mass
   vec3 depth(vec3 c, vec3 wp, float foot){ vec3 v = wp - cameraPosition; float d = length(v), drift = .65 + .7 * vn(wp.xz * .011 + uTime * .006);
     float k = (1. - exp(-max(0., d - 28.) / 210.)) * drift * (.5 + .5 * foot) * (1. - uDay) * (1. - min(1., uSunC.r)) * smoothstep(1500., 700., d);
@@ -29,7 +29,7 @@ export const landMaterial = () => make({
     ${RELIEF}
     varying vec3 vL, vK, vWp, vNn;
     void main(){
-      gSeen = sunSeen(vWp, normalize(vNn));                            // SUN
+      gN = normalize(vNn); gSeen = sunSeen(vWp, gN);                            // SUN
       vec3 n = normalize(vNn), p = vWp; float d = length(p - cameraPosition), near = smoothstep(70., 12., d);
       vec2 side = abs(n.x) > abs(n.z) ? p.zy : p.xy;                                     // rock is drawn on the wall it is on
       float big = vn(p.xz * .06), a = vn(p.xz * .9 + p.y * .4), b = vn(side * vec2(.55, 1.5) + big * 5.), fine = near > 0. ? vn(side * vec2(3.1, 5.7) + 3.) : .5;
@@ -64,7 +64,7 @@ export const solidMaterial = () => make({
     ${LIGHT}
     varying vec4 vC; varying vec3 vL, vWp, vNn;
     void main(){
-      gSeen = sunSeen(vWp, normalize(vNn));                            // SUN
+      gN = normalize(vNn); gSeen = sunSeen(vWp, gN);                            // SUN
       vec3 n = normalize(vNn); float g = .74 + .4 * vn(vWp.xz * 1.7 + vWp.y * 2.3) + .14 * vn(vWp.xz * .3 + vWp.y);
       vec3 c = vC.a > .02 ? vC.rgb * (1. + vC.a * 5.) : vC.rgb * g * lit(vWp, n, vL);
       if (vC.a < -.5) c = vC.rgb * (.12 + lit(vWp, n, vL) + 9. * headlight(vWp, n)); // a reflector: gives your own light back

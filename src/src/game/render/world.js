@@ -119,7 +119,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     if (!sunMax || !look?.light) return; const T = look.light;
     sunAz = view === 'showroom' && place.city.sunAt ? place.city.sunAt(S, view) : park && !look.sun ? Math.atan2(look.body[0], -look.body[2]) : standOf(place.id, lookName);
     const under = view !== 'showroom' && S.tunnel, snap = view === 'showroom' || cam.first; sunUp += ((under ? 0 : 1) - sunUp) * (snap ? 1 : Math.min(1, dt * 5)); // no sun in the tunnel
-    U.uSunC.value.set(T.glint).multiplyScalar(T.shine * sunUp); U.uSunL.value.set(T.falls).multiplyScalar(T.power * Math.max(sunUp, U.uFxSun.value)); /* with shadows the roof itself keeps it out, and an open gallery gets its stripes */
+    U.uSunC.value.set(T.glint).multiplyScalar(T.shine * sunUp); U.uSunL.value.set(T.falls).multiplyScalar(T.power * (place.id === 'pass' ? Math.max(sunUp, U.uFxSun.value) : sunUp)); /* the galleries of the pass are open to one side: there the shadows themselves say where it gets in */
     const up = Math.tan(T.up * Math.PI / 180), k = skyMat.uniforms.uBody.value; k.set(Math.sin(sunAz), up, -Math.cos(sunAz), look.body[3]); U.uSunD.value.set(k.x, k.y, k.z).normalize(); // the disc, the glint and the shadows: one direction
   }
   function applyConfig(next) {

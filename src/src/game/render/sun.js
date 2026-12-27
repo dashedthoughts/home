@@ -21,7 +21,7 @@ const NEAR = { W: 144, H: 76, UP: 15, AHEAD: 46, STILL: 13 }, FAR = { W: 640, H:
 /** which way the sun stands over a map, a heading in the world (0 north, clockwise). Chosen by hand, so that the first seconds of a drive, the bridges and the straights
  *  have it: nearly along a street between high walls, or none of it would reach the ground, and across where the land is open. Measured, not guessed: for a dozen headings
  *  the share of the road that lies in the light was counted, stretch by stretch (lit() below). A second time of day may have a side of its own, a morning is no evening */
-export const STANDS = { tokyo: { outrun: 1.7, dusk: 4.8, dawn: 1.7 }, kite: { outrun: 4.69, dusk: 4.69, dawn: 1.34 }, suzuka: { outrun: 2.95, dusk: 2.95, dawn: 5.2 }, pass: { outrun: 1.54, dusk: 1.54, dawn: 1.54 } };
+export const STANDS = { tokyo: { outrun: 1.7, dusk: 4.8, dawn: 1.7 }, kite: { outrun: 1.6, dusk: 4.69, dawn: 1.6 }, suzuka: { outrun: 2.95, dusk: 2.95, dawn: 5.2 }, pass: { outrun: 1.54, dusk: 1.54, dawn: 1.54 } };
 export const standOf = (id, time) => (STANDS[id] || STANDS.tokyo)[time] ?? 1.7;
 const DEEP = [760, 420]; // metres towards the sun and away from it: a tower throws its shadow four times as far as it is high
 const CAR_DEEP = [60, 60];
@@ -69,7 +69,7 @@ float sunSeen(vec3 wp, vec3 n){
   if (dot(uSunL, vec3(1.)) + dot(uSunC, vec3(1.)) < .003) return 1.;
   float nd = dot(n, uSunD);
   if (uPass > .5) return mix(1., sunSeenFast(wp + n * .15 + uSunD * .6), uFxSun);
-  if (nd < .015) return 1. - uFxSun * smoothstep(.015, -.25, nd) * .75; // it looks away: no light falls on it, and only a little creeps round the edge
+  if (nd < .015) return mix(1., sunSeenFast(wp + n * .2 + uSunD * .7) * (1. - smoothstep(.015, -.25, nd) * .8), uFxSun); // it looks away: no light falls on it, and only a little creeps round the edge
   vec3 Rt = normalize(vec3(uSunD.z, 0., -uSunD.x)), Up = cross(uSunD, Rt), n1 = vec3(dot(n, Rt), dot(n, Up), nd); float s = 1.;
   float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832;
   vec3 a = (uSunM * vec4(wp, 1.)).xyz; vec2 e = abs(a.xy - .5); float in1 = smoothstep(.492, .44, max(e.x, e.y));
@@ -120,10 +120,11 @@ export function createSun(h) {
   const lit = new THREE.Vector3(); let things = [], groups = [], known = null, count = -1;
   const share = (g, also = []) => { const G = new THREE.BufferGeometry(); for (const k of ['position', ...also]) G.setAttribute(k, g.attributes[k]); G.setIndex(g.index); return G; };
   function forget() { for (const t of things) if (t.box) t.box.dispose(); else if (t.own) { t.mesh.geometry.attributes = {}; t.mesh.geometry.index = null; t.mesh.geometry.dispose(); } /* the points belong to somebody else: only let go of the way they were laid out */ things = []; groups = []; stage.clear(); }
+  const read = new WeakMap(); // what a look at the text of a shader has told: the texts are long, and hundreds of things wear the same
   function wears(o) {
-    const m = Array.isArray(o.material) ? o.material[0] : o.material, a = o.geometry.attributes, f = m.fragmentShader || ''; if (!a.position || !o.isMesh || m.isMeshBasicMaterial || m.depthWrite === false || m.blending === THREE.AdditiveBlending) return null;
+    const m = Array.isArray(o.material) ? o.material[0] : o.material, a = o.geometry.attributes; let f = read.get(m); if (!f) read.set(m, f = { sky: /xyww|\.99995/.test(m.vertexShader || ''), holes: (m.fragmentShader || '').includes('discard') }); if (!a.position || !o.isMesh || m.isMeshBasicMaterial || m.depthWrite === false || m.blending === THREE.AdditiveBlending) return null;
     if (a.iT && a.iS && a.aU) return plant; if (a.iA && a.iB && a.iC && a.iK) return beam; if (o.geometry.isInstancedBufferGeometry) return null; if (a.aU && a.aV) return card;
-    if (a.position.itemSize !== 3 || /xyww|\.99995/.test(m.vertexShader)) return null; if (f.includes('discard') && a.aC && Object.keys(a).length === 2) return null; // a wire fence is no wall
+    if (a.position.itemSize !== 3 || f.sky) return null; if (f.holes && a.aC && Object.keys(a).length === 2) return null; // a wire fence is no wall
     if (o.isInstancedMesh && o.instanceMatrix.usage === THREE.DynamicDrawUsage) return null; // set down anew for every lens (blocks.js): the far form of the same house stands still
     return plain;
   }
@@ -142,8 +143,9 @@ export function createSun(h) {
     const all = [...towns].flatMap((k) => k.at.map((p) => [k, p])); if (all.length) { const im = new THREE.InstancedMesh(BOX, plain, all.length), m = new THREE.Matrix4(), e = m.elements; all.forEach(([k, p], i) => { const wide = Math.hypot(p.m.elements[0], p.m.elements[2]) * k.w - 0.3, deep = k.d - 0.9; m.identity(); e[0] = -p.fz * wide; e[2] = p.fx * wide; e[5] = k.h; e[8] = p.fx * deep; e[10] = p.fz * deep; m.setPosition(p.x, p.y, p.z); im.setMatrixAt(i, m); }); im.matrixAutoUpdate = false; im.frustumCulled = false; things.push({ mesh: im, box: im }); stage.add(im); }
   }
   const F = new THREE.Frustum(), M = new THREE.Matrix4();
-  /** what stands in the place has changed: more of it has come across to the card, or a town got its second half */
-  function census(P) { let n = P.rest.visible ? 1e6 : 0; for (const o of P.statics) if (o.layers.mask) n++; return n * 7 + P.root.children.length + P.rest.children.length; }
+  /** has the place itself changed (a town got its second half), and how much of it has come across to the card? The first means a new round of throwers, the second only a new picture, and not one for every piece */
+  const parts = (P) => (P.rest.visible ? 1e6 : 0) + P.root.children.length + P.rest.children.length; let across = -1, soon = 0;
+  function census(P) { let n = 0; const l = P.statics; for (let i = 0; i < l.length; i++) if (l[i].layers.mask) n++; return n; }
 
   // ---- the sun's own lens
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); cam.matrixAutoUpdate = false; cam.matrixWorldAutoUpdate = false;
@@ -168,18 +170,19 @@ export function createSun(h) {
   const worn = new WeakMap(), moving = [];
   function wheels(o) { if (!o.visible) return; if (o.isMesh && o.layers.mask && o.geometry.attributes.aS && !o.material.transparent && !o.userData.bundle) { let m = worn.get(o); if (!m) { m = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, plain, 0) : new THREE.Mesh(o.geometry, plain); m.matrixAutoUpdate = false; m.frustumCulled = !o.isInstancedMesh; worn.set(o, m); } m.geometry = o.geometry; m.matrixWorld = o.matrixWorld; if (o.isInstancedMesh) { m.instanceMatrix = o.instanceMatrix; m.count = o.count; } if (!o.isInstancedMesh || o.count) moving.push(m); } for (const q of o.children) wheels(q); }
 
-  let was = 0;
+  let was = 0, idle = 0;
   return { stands: STANDS,
     /** the materials it draws with, for warm.js: a material, or [material, true] for one that is worn by many copies at once (instanced) */
     materials: () => [plain, [plain, true], plant, card, beam, least.material],
     /** before every picture (engine.js, photo.js), after everything has its place and before the mirrors. on: 0..1, the rung. Draw the still map only when the car has moved on */
     render(on, S) {
-      if (on <= 0 || Math.max(U.uSunL.value.r, U.uSunC.value.r) < 0.002 || U.uSunD.value.y < 0.03) { was = 0; U.uFxSun.value = 0; return; } // no sun, no shadow: night costs nothing
+      if (on <= 0 || Math.max(U.uSunL.value.r, U.uSunC.value.r) < 0.002 || U.uSunD.value.y < 0.03) { was = 0; U.uFxSun.value = 0; if (still && ++idle > 1800) this.rest(); return; } idle = 0; // no sun, no shadow: night costs nothing, and after half a minute of it the maps are given back
       const P = h.place(), fresh = !still, target0 = renderer.getRenderTarget(), clear0 = renderer.autoClear; open();
       D.copy(U.uSunD.value).normalize(); const turned = D.distanceToSquared(lit) > 1e-8; if (turned) { lit.copy(D); R.set(D.z, 0, -D.x).normalize(); Up.crossVectors(D, R); U.uSunBox.value.set(NEAR.W / SIZE, NEAR.H / SIZE, FAR.W / SIZE, FAR.H / SIZE); }
-      const n = census(P), grown = n !== count || P !== known; if (grown) { count = n; gather(P); } if (turned || grown || fresh || !was) { where[0].x = where[1].x = 1e9; } was = on;
+      const n = parts(P), m = census(P), grown = n !== count || P !== known; if (grown) { count = n; gather(P); } if (m !== across) { across = m; if (!soon) soon = 24; } const both = turned || grown || fresh || !was; was = on;
+      if (soon && !--soon) where[0].x = where[1].x = 1e9; if (both) { where[0].x = where[1].x = 1e9; soon = 0; }
       const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, fx = -e[8] / l, fz = -e[10] / l, y = h.me()?.root.position.y ?? e[13]; eye.set(e[12], Math.abs(y - e[13]) < 60 ? y : e[13], e[14]); renderer.autoClear = false; U.uPass.value = 3;
-      let first = where[0].x > 1e8; for (const i of [0, 1]) { const B = i ? FAR : NEAR; want.set(eye.x + fx * B.AHEAD, eye.y, eye.z + fz * B.AHEAD); if (where[i].distanceToSquared(want) > B.STILL ** 2) { square(i); if (!first) break; } } // one of them in one picture is enough
+      for (let i = 0; i < 2; i++) { const B = i ? FAR : NEAR; want.set(eye.x + fx * B.AHEAD, eye.y, eye.z + fz * B.AHEAD); if (where[i].distanceToSquared(want) > B.STILL ** 2) { square(i); if (!both) break; } } // one of them in one picture is enough
       U.uFxSun.value = on; moving.length = 0; wheels(h.scene); stageCar.children = moving; want.set(eye.x + fx * CARS.AHEAD, eye.y, eye.z + fz * CARS.AHEAD); aim(want, CARS, SIZE, SIZE >> 1, CAR_DEEP, U.uSunCarM.value); shoot(cars, stageCar, 0, SIZE, SIZE >> 1);
       renderer.setRenderTarget(target0); renderer.autoClear = clear0; U.uPass.value = 0;
     },
