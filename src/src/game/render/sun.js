@@ -69,7 +69,7 @@ float sunSeen(vec3 wp, vec3 n){
   if (dot(uSunL, vec3(1.)) + dot(uSunC, vec3(1.)) < .003) return 1.;
   float nd = dot(n, uSunD);
   if (uPass > .5) return mix(1., sunSeenFast(wp + n * .15 + uSunD * .6), uFxSun);
-  if (nd < .015) return 1. - uFxSun * smoothstep(.015, -.25, nd) * .75; // it looks away: no light falls on it, and only a little creeps round the edge
+  if (nd < .015) return mix(1., sunSeenFast(wp + n * .2 + uSunD * .7) * (1. - smoothstep(.015, -.25, nd) * .8), uFxSun); // it looks away: no light falls on it, and only a little creeps round the edge
   vec3 Rt = normalize(vec3(uSunD.z, 0., -uSunD.x)), Up = cross(uSunD, Rt), n1 = vec3(dot(n, Rt), dot(n, Up), nd); float s = 1.;
   float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832;
   vec3 a = (uSunM * vec4(wp, 1.)).xyz; vec2 e = abs(a.xy - .5); float in1 = smoothstep(.492, .44, max(e.x, e.y));
