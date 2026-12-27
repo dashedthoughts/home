@@ -131,6 +131,7 @@ function solidMaterial() {
           vec3 light = uAmb * (1.1 + .5 * n.y) + uGlowC * .05 * exp(-max(vWp.y, 0.) / 9.) + vec3(.016, .017, .021) + vE * vE * 4. * min(vC.a, 1.5) + vec3(1., .72, .5) * uDay * .4;
           float grime = .7 + .5 * vn(vec2(vWp.x + vWp.z, vWp.y * .3) * 2.1);
           col = vC.rgb * light * grime + vC.rgb * vec3(1., .95, .85) * headlight(vWp, n) * 3.;
+          col += vC.rgb * grime * sunFall(vWp, n, sunSeen(vWp, n)); // SUN
           if (kind == 5.) col += mix(uFog, uFogTop, .5) * (.05 + .8 * spow(1. - abs(dot(n, V)), 4.));                       // a dark screen still holds a little sky
         } else if (kind == 1.) { col = texture2D(tCards, vUv).rgb * vC.rgb * vC.a; }
         else if (kind == 3.) {

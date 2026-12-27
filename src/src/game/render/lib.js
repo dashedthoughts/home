@@ -274,7 +274,7 @@ export function roadMaterial() {
         light += vec3(1., .96, .88) * beam * 6.2 + near * (.7 + .5 * town + 2.6 * open) + beacons(vWp, N) * 8.;
         if (pass > .5) light += moonOn(vWp, N) * 3.4;
         float seen = sunSeen(vWp, Ng);                               // SUN
-        light += sunFall(vWp, N, seen);                              // SUN
+        light += sunFall(vWp, N, seen) * (1. - .45 * paint);         // SUN
         light *= cav;                                                // RELIEF
         vec3 col = alb * light;
 

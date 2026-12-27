@@ -104,9 +104,9 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const files = new THREE.InstancedMesh(fileG, fileM, 16); files.frustumCulled = false; files.name = 'case file'; add(files);
   // ---- light and weather
   const lampK = { c: new THREE.Color(), env: new THREE.Vector4(1, 12, 0, 0) };
-  let look = null; const tc0 = new THREE.Color();
+  let look = null, lookName = ''; const tc0 = new THREE.Color();
   function setTime(name, clearing = false) { // clearing: the rain stops for whoever gets to see the sun come up
-    const T = TIMES[name] || TIMES.tokyo, k = skyMat.uniforms, rainy = cfg.weather === 'rain' && !clearing; look = T;
+    const T = TIMES[name] || TIMES.tokyo, k = skyMat.uniforms, rainy = cfg.weather === 'rain' && !clearing; look = T; lookName = name;
     sun.stale(); U.uFog.value.set(T.fog); U.uFogTop.value.set(T.fogTop); U.uAmb.value.set(T.amb); U.uGlowC.value.set(T.glow); U.uDay.value = T.day; U.uFogD.value = T.haze * (rainy ? 1.7 : 1);
     sunMax = T.light && !rainy ? 1 : 0; U.uSunC.value.setScalar(0); U.uSunL.value.setScalar(0); U.uSunD.value.set(...T.body).normalize(); sunAz = null; k.uLow.value = sunMax && !T.sun ? 1 : 0;
     T.win.forEach((h, i) => U.uWin.value[i].set(h));
@@ -116,9 +116,9 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   let sunAz = null, sunUp = 1, sunMax = 0;
   function aimSun(S, dt, view) {
     if (!sunMax || !look?.light) return; const T = look.light;
-    sunAz = view === 'showroom' && place.city.sunAt ? place.city.sunAt(S, view) : park && !look.sun ? Math.atan2(look.body[0], -look.body[2]) : standOf(place.id, S);
+    sunAz = view === 'showroom' && place.city.sunAt ? place.city.sunAt(S, view) : park && !look.sun ? Math.atan2(look.body[0], -look.body[2]) : standOf(place.id, lookName);
     const under = view !== 'showroom' && S.tunnel, snap = view === 'showroom' || cam.first; sunUp += ((under ? 0 : 1) - sunUp) * (snap ? 1 : Math.min(1, dt * 5)); // no sun in the tunnel
-    U.uSunC.value.set(T.glint).multiplyScalar(T.shine * sunUp); U.uSunL.value.set(T.falls).multiplyScalar(T.power * sunUp);
+    U.uSunC.value.set(T.glint).multiplyScalar(T.shine * sunUp); U.uSunL.value.set(T.falls).multiplyScalar(T.power * Math.max(sunUp, U.uFxSun.value)); /* with shadows the roof itself keeps it out, and an open gallery gets its stripes */
     const up = Math.tan(T.up * Math.PI / 180), k = skyMat.uniforms.uBody.value; k.set(Math.sin(sunAz), up, -Math.cos(sunAz), look.body[3]); U.uSunD.value.set(k.x, k.y, k.z).normalize(); // the disc, the glint and the shadows: one direction
   }
   function applyConfig(next) {
