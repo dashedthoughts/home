@@ -352,7 +352,7 @@ export function createSim(opts = {}) {
       if (S.brawl && S.count <= 0 && R.brawl.down) foot.rival(R, dt); else stepDriver(R, dt, S.brawl && !S.done && !S.over ? fight.pace(R, pace) : pace, S.count > 0 ? 0 : S.brawl ? fight.cap(R) : 999);
       if (S.brawl && !R.brawl.down && S.time - R.brawl.back < AGAIN.walk && !R.brake) R.V += clamp(Math.min(R.brawl.backV, fight.cap(R)) - R.V, 0, AGAIN.push * dt); // back on his bike he gets the push you get
       if (S.brawl && !R.brawl.down && !R.brake && fight.eager(R)) R.V += clamp(fight.cap(R) - R.V, 0, 5 * dt);
-      if (S.brawl && S.count <= 0 && !S.done && !S.over) { R.stuck = !R.brawl.down && R.V < 3 ? (R.stuck || 0) + dt : 0; if (R.stuck > 1.2) { R.x += clamp(gap(R.d, R.x, 5), -2.4 * dt, 2.4 * dt); R.tx = R.x; } } // he stands behind something that stands: a foot down on either side, and out from behind it he walks
+      if (S.brawl && S.count <= 0 && !S.done && !S.over) { R.stuck = !R.brawl.down && R.V < 3 ? (R.stuck || 0) + dt : 0; if (R.stuck > 1.2) { const go = gap(R.d, R.x, 5), v = 2.4 * dt; const beside = go && S.cars.some((c) => c.V < 4 && c.d - R.d > -1 && c.d - R.d < (along(c) + R.l) / 2 + 0.15 && (c.x - R.x) * go > 0 && Math.abs(c.x - R.x) < Math.abs(go) + 1); /* its flank is in the way: a step back first */ if (beside) { R.d -= 2.2 * dt; R.V = Math.min(R.V, 0); } else R.x += clamp(go, -v, v); R.tx = R.x; } } // he stands behind something that stands: a foot down on either side, and out from behind it he walks
       if (S.end && R.d >= S.end && !R.home) R.home = S.raceT || 0.001;
     }
     if (S.duel && !S.done && !S.over && head.watch()) { S.pos = 2; end('finish'); } // he has been home for a while, and nobody waits all night

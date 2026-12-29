@@ -54,6 +54,12 @@ export function apart(dx, a, b) {
   const s = dx < 0 ? -1 : 1, top = (l) => 1.2 * Math.sin(l) + 0.27 * clamp(l / 0.85, -1, 1), room = Math.min(0.62, Math.abs(dx) * 0.6); let x = a, y = b;
   for (let i = 0; i < 4; i++) { const short = room - (Math.abs(dx) + (top(y) - top(x)) * s); if (short <= 1e-4) break; x -= (s * short * 0.5) / (1.2 * Math.cos(x) + 0.3); y += (s * short * 0.5) / (1.2 * Math.cos(y) + 0.3); } return [x - a, y - b];
 }
+/** The other way about: how much further towards each other the two lean while a blow is on its way, when their shoulders are further apart than it reaches. dd = metres along the road. The one who strikes does most of it */
+const FAR = { punch: 1.12, backhand: 1.12, kick: 1.2, bat: 1.6, chain: 1.65, baton: 1.45 };
+export function meet(dx, dd, a, b, kind) {
+  const s = dx < 0 ? -1 : 1, top = (l) => 1.2 * Math.sin(l) + 0.27 * clamp(l / 0.85, -1, 1), far = Math.sqrt(Math.max(0.36, (FAR[kind] || 1.12) ** 2 - Math.min(1, dd * dd))); let x = a, y = b;
+  for (let i = 0; i < 4; i++) { const long = Math.abs(dx) + (top(y) - top(x)) * s - far; if (long <= 1e-4) break; x += (s * long * 0.65) / (1.2 * Math.cos(x) + 0.3); y -= (s * long * 0.35) / (1.2 * Math.cos(y) + 0.3); } return [clamp(x - a, -0.7, 0.7), clamp(y - b, -0.4, 0.4)];
+}
 /** where the joints of a rider are just now */
 export const jointsOf = (F, Q) => { const { limbs, rest } = F, joints = {}; for (const k in limbs) { const L = limbs[k]; joints[k] = L.P.map((p, j) => { const o = [0, 0, 0], n = L.near[j].length || 1; for (const i of L.near[j]) for (let e = 0; e < 3; e++) o[e] += (Q[i * 3 + e] - rest[i * 3 + e]) / n; return add(p, o); }); } return joints; };
 /** a place on him somebody else aims at, on his side s: { p, r = from there to his skin }. Taken off his points as they are, so it goes with him wherever he leans */
@@ -145,9 +151,9 @@ export function createRope(n = LINK.n, pitch = LINK.pitch) {
     /** at, dir = the fist and which way it points · pull = 0..1 how hard the swing throws it that way · man = { p, r } a body it does not go through: it lies round him · wind = m/s from the front · ground = the height nothing gets under */
     step(at, dir, dt, pull = 0, wind = 0, ground = 0.02, man = null) {
       if (!set) { set = true; const hang = pull > 0.2 ? dir : unit([dir[0] * 0.5, dir[1] - 0.6, dir[2] * 0.5 + 0.1]); P.forEach((p, i) => { for (let e = 0; e < 3; e++) p[e] = O[i][e] = at[e] + hang[e] * i * pitch; }); }
-      const N = dt > 0 ? Math.max(1, Math.min(4, Math.ceil(dt * 120))) : 0, h = N ? Math.min(0.05, dt) / N : 0, drag = Math.exp(-h * (1.6 + wind * 0.05));
+      const N = dt > 0 ? Math.max(1, Math.min(4, Math.ceil(dt * 120))) : 0, h = N ? Math.min(0.05, dt) / N : 0, drag = Math.exp(-h * (1.6 + wind * 0.05)), calm = pull > 0 ? Math.exp(-h * 9 * pull) : 1; /* the swing leads it: it goes there and stays, and does not whip up and down about the line */
       for (let k = 0; k < N; k++) {
-        for (let i = 1; i <= n; i++) { const p = P[i], o = O[i], t = i / n, a = [0, -9.8, Math.min(9, wind * 0.16) * t]; for (let e = 0; e < 3; e++) { const v = (p[e] - o[e]) * drag; o[e] = p[e]; p[e] += v + a[e] * h * h + (pull > 0 ? (at[e] + dir[e] * i * pitch - p[e]) * Math.min(0.5, pull * h * (20 - 9 * t)) : 0); } }
+        for (let i = 1; i <= n; i++) { const p = P[i], o = O[i], t = i / n, a = [0, -9.8, Math.min(9, wind * 0.16) * t]; for (let e = 0; e < 3; e++) { const v = (p[e] - o[e]) * drag * calm, c = pull > 0 ? (at[e] + dir[e] * i * pitch - p[e]) * Math.min(0.5, pull * h * (20 - 9 * t)) : 0; o[e] = p[e] + c * 0.4; p[e] += v + a[e] * h * h + c; } }
         for (let r = 0; r < 6; r++) { for (let e = 0; e < 3; e++) P[0][e] = at[e]; for (let i = 1; i <= n; i++) { const a = P[i - 1], b = P[i], d = sub(b, a), l = len(d) || 1e-6, m = (l - pitch) / l, w = i === 1 ? 1 : 0.5; for (let e = 0; e < 3; e++) { b[e] -= d[e] * m * w; if (i > 1) a[e] += d[e] * m * (1 - w); } if (b[1] < ground) b[1] = ground; if (man) { const e = sub(b, man.p), q = len(e) || 1e-6, m = man.r + 0.02; if (q < m) for (let i = 0; i < 3; i++) b[i] += (e[i] / q) * (m - q); } } }
       }
       for (let e = 0; e < 3; e++) P[0][e] = at[e]; for (let i = 1; i <= n; i++) { const d = sub(P[i], P[i - 1]), l = len(d) || 1; for (let e = 0; e < 3; e++) P[i][e] = P[i - 1][e] + (d[e] / l) * pitch; } return P; // no link is ever longer than it is

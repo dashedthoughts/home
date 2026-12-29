@@ -12,6 +12,9 @@ const HELD = {
 };
 const Held = forwardRef(function Held({ className = '' }, ref) { return <svg className={`rl-held ${className}`} viewBox="0 0 48 16"><path ref={ref} d={HELD.bat} /></svg>; });
 
+/** his arm is up, but not right back yet: a word of warning beside his name, in a quiet colour. When it is time to hit, the red sign says so */
+const Raised = () => <svg className="rl-raised" viewBox="0 0 18 22" aria-hidden="true"><path d="M3 19.5l8.6-4.6V8" /><rect x="7.6" y="1.4" width="8" height="7" rx="2" /></svg>;
+
 const FightHud = forwardRef(function FightHud({ touch, pad }, ref) {
   const el = useRef({}), was = useRef({ at: 0, gone: 9 }), voice = useRef(null), r = (k) => (n) => { el.current[k] = n; }; voice.current ||= createSpeech();
   useImperativeHandle(ref, () => ({
@@ -25,7 +28,7 @@ const FightHud = forwardRef(function FightHud({ touch, pad }, ref) {
       const b = t.brawl, live = !!b && !(t.count > 0) && !t.over && !t.done; if (!b) return;
       // he: he stays a moment longer than he is beside you, or the plate would blink whenever two of them change places
       const F = live ? b.foe : null; w.gone = F ? 0 : w.gone + dt; const on = live && !b.run && (!!F || w.gone < 0.7); cls('foe', 'show', on);
-      if (F) { if (w.id !== F.id) { w.id = F.id; e.foe.classList.add('new'); void e.foe.offsetWidth; e.foe.classList.remove('new'); } put('name', F.name); sty('foe', '--v', F.hp.toFixed(3)); cls('foe', 'cop', F.cop); cls('foe', 'low', F.hp < 0.3); cls('foe', 'armed', !!F.weapon); held('his', F.weapon); }
+      if (F) { if (w.id !== F.id) { w.id = F.id; e.foe.classList.add('new'); void e.foe.offsetWidth; e.foe.classList.remove('new'); } put('name', F.name); sty('foe', '--v', F.hp.toFixed(3)); cls('foe', 'cop', F.cop); cls('foe', 'low', F.hp < 0.3); cls('foe', 'armed', !!F.weapon); cls('foe', 'up', !!F.up); held('his', F.weapon); }
       // the red sign, on his side. The button on that side lights as well (Shell.jsx, Touch)
       for (const k of ['l', 'r']) { const D = (live && b.draw && b.draw[k]) || null; cls(k, 'show', !!D); if (D) put(`${k}T`, D.weapon ? (touch ? W.takeTouch : W.take).replace('{w}', W[D.weapon] || 'weapon') : W.beat); }
       // what is in your hand, and how often it will still do
@@ -43,7 +46,7 @@ const FightHud = forwardRef(function FightHud({ touch, pad }, ref) {
   }), [touch]);
   return (
     <div className={`rl-fight ${touch ? 'rl-fight--touch' : ''}`} aria-hidden="true" ref={r('box')}>
-      <div className="rl-rival" ref={r('foe')}><p><b ref={r('name')} /><Held ref={r('his')} /></p><i /></div>
+      <div className="rl-rival" ref={r('foe')}><p><b ref={r('name')} /><Raised /><Held ref={r('his')} /></p><i /></div>
       <div className="rl-run" ref={r('run')}><svg viewBox="0 0 24 24" ref={r('arrow')}><path d="M12 21V5M5 11l7-7 7 7" /></svg><div><b ref={r('runT')}>{W.run}</b><span ref={r('runS')} /></div><small ref={r('runH')} /></div>
       <div className="rl-bust rl-bust--foot" ref={r('bust')}><b ref={r('bustT')} /><i /></div>
       <div className="rl-taunt" ref={r('say')} style={{ '--say': `${SAY}s` }}><b ref={r('who')} /><span ref={r('line')} /></div>
