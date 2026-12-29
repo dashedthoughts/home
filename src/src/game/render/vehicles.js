@@ -765,7 +765,10 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   });
   const wing = G.aero ? new THREE.Group() : null, carry = (g, o) => { const [x, y, z] = spec.wing.at; o.position.set(x, y, z); body.add(o); if (!g.userData.home) { g.translate(x, y, z); g.userData.home = true; } add(g, mat, o).position.set(-x, -y, -z); }; if (wing) carry(G.aero, wing); const legs = wing && G.stay ? new THREE.Group() : null; if (legs) { legs.name = 'legs'; carry(G.stay, legs); } // the one that moves. Its points are the car's own metres, so a livery runs on over it
   if (!bike && !ghost) hurt = createDamage({ G, S: spec, kind, u: mat.uniforms, root, body, skin, mat, own: q > 0.7 && !police, slot: SLOT }); const lidded = () => hurt?.lidded();
-  const flap = { up: 0, tilt: 0 }, lids = G.lids?.length ? G : null; if (lids) lift(G, U.uHeadI.value > 0.9 ? 1 : 0); // lift-up lamps stand when the lamps are fully lit: at night, not in the garage or against a low sun
+  /** a wing on one drive (spec.wing.way: k 0..1 -> where it stands). Down up to 14 m/s, a good half up at speed, down again flat out, all the way up under hard braking. It starts and stops softly, however long a frame is */
+  const swing = (w, V, brake, dt) => { const stand = brake > 0.3 && V > 12, to = stand ? 1 : 0.55 * clamp((V - 14) / 14, 0, 1) * (1 - 0.75 * clamp((V - 62) / 16, 0, 1)), r = stand ? 17 : 8, d = flap.up - to, c = (flap.v + r * d) * dt, e = Math.exp(-r * dt);
+    flap.v = (flap.v - r * c) * e; flap.up = clamp(to + (d + c) * e, 0, 1); const p = w.way(flap.up); wing.position.y = p.y; wing.position.z = p.z; wing.rotation.x = p.wing; if (legs) { legs.position.copy(wing.position); legs.rotation.x = p.lever; } };
+  const flap = { up: 0, tilt: 0, v: 0 }, lids = G.lids?.length ? G : null; if (lids) lift(G, U.uHeadI.value > 0.9 ? 1 : 0); // lift-up lamps stand when the lamps are fully lit: at night, not in the garage or against a low sun
   if (ghost) root.traverse((o) => { if (o.isMesh) o.visible = o.geometry === G.body; });
   // ---- off the bike, and what he has in his hand
   let legs_ = null, hull = null, arms = null, own1 = null; const J = bike ? G.joints : null;
@@ -809,7 +812,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     /** the wing that moves: it rises with speed and stands up to help the brakes. V in m/s, brake 0..1 */
     air(V, brake, dt) {
       if (lids) { const L = G.lids[0].k, to = U.uHeadI.value > 0.9 ? 1 : 0; if (L !== to) { lift(G, clamp(L + clamp(to - L, -dt * 2.4, dt * 2.4), 0, 1)); lidded(); } }
-      if (!wing) return; const w = spec.wing, k = 1 - Math.exp(-dt * 7), up = clamp((V - 14) / 18, 0, 1), t = brake > 0.3 && V > 12 ? 1 : up * (1 - 0.75 * clamp((V - 62) / 16, 0, 1)); // flat out it lies down again
+      if (!wing) return; const w = spec.wing; if (w.way) { swing(w, V, brake, dt); return; } const k = 1 - Math.exp(-dt * 7), up = clamp((V - 14) / 18, 0, 1), t = brake > 0.3 && V > 12 ? 1 : up * (1 - 0.75 * clamp((V - 62) / 16, 0, 1)); // flat out it lies down again
       flap.up += (Math.max(up, t) - flap.up) * k; const stand = brake > 0.3 && V > 12; flap.tilt += ((stand ? w.tilt[1] : w.tilt[0] * t) - flap.tilt) * (1 - Math.exp(-dt * (stand ? 13 : 5))); // up in a sixth of a second, down again in its own time
       wing.position.y = w.at[1] + w.rise * flap.up + 0.11 * clamp(flap.tilt / w.tilt[1], 0, 1); wing.rotation.x = flap.tilt; if (legs) legs.position.y = wing.position.y; // minus: the back edge rises and the blade faces the wind
     },
