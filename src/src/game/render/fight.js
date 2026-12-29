@@ -1,11 +1,9 @@
-// How a rider fights: laid over whatever pose the lean has already given him (kit.js swing, vehicles.js hang). Forward is -z, right is +x, metres.
+// How a rider fights: laid over whatever pose the lean has already given him (kit.js, swing). Forward is -z, right is +x, metres.
 // One arm lets go of the bar, draws back behind the shoulder, goes out with the whole upper body behind it and comes back to the grip. The other hand never lets go.
 // What he may have in that hand is drawn at the end of this file: a bat, a chain that swings by itself, a baton. One drawing each, and only for him who has one.
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(a[0], a[1], a[2]), to = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
-/** TSUBAME is drawn by hand and carries no list of joints: these are his */
-export const TSUBAME = { hip: [0.97, 0.42], neck: [1.22, -0.24], head: { y: 1.33, z: -0.33 }, hips: 0.09, shoulder: [0.16, 1.23, -0.1], elbow: [0.31, 1.04, -0.05], hand: [0.285, 0.88, -0.34], knee: [0.25, 0.79, -0.02], ankle: [0.2, 0.44, 0.36], toe: [0.2, 0.38, 0.18] };
 
 /** the middle joint when both bones keep their length. It bends towards h */
 function joint(a, b, la, lb, h) {
