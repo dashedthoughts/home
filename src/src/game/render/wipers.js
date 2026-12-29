@@ -67,10 +67,10 @@ function draw(set) {
       for (let i = 0; i < R - 1; i++) for (let j = 0; j < sides; j++) { const a = st + i * (sides + 1) + j, b = a + sides + 1; ix.push(a, a + 1, b + 1, a, b + 1, b); }
       for (const [i, d] of [[0, -1], [R - 1, 1]]) { const f = p.length / 3, a = rows[d < 0 ? 0 : R - 2], b = rows[d < 0 ? 1 : R - 1], L = hypot(b[0] - a[0], b[1] - a[1]) || 1, o = st + i * (sides + 1); for (let j = 0; j < sides; j++) { const e = (o + j) * 3; p.push(p[e], p[e + 1], p[e + 2]); n.push((d * (b[0] - a[0])) / L, (d * (b[1] - a[1])) / L, 0); s.push(slot); who.push(k); } for (let j = 1; j < sides - 1; j++) d > 0 ? ix.push(f, f + j, f + j + 1) : ix.push(f, f + j + 1, f + j); } };
     // the head on its spindle, and the arm: broad and high at the foot, thin where it holds the blade
-    const a = w.arm, hi = w.bow ? 0.034 : 0.026; bar([[-0.026, 0, 0.014, 0.008, 0.008], [-0.014, 0, 0.016, 0.0145, 0.012], [0.02, 0, 0.018, 0.0155, 0.0125], [0.055, 0, 0.022, 0.0125, 0.01]].map(([t, v, l, x, y]) => [t, v, l, x * big, y * big]), TRIM, 6);
-    bar([[0.045, 0, 0.022, 0.0105, 0.007], [a * 0.35, 0, hi, 0.0088, 0.0055], [a * 0.7, 0, hi + 0.001, 0.0068, 0.0042], [a - 0.02, 0, hi, 0.0052, 0.0034], [a + 0.012, 0, hi - 0.002, 0.005, 0.0034]].map(([t, v, l, x, y]) => [t, v, l, x * big, y * big]), TRIM, 6);
+    const a = w.arm, hi = w.bow ? 0.034 : 0.026; bar([[-0.026, 0, 0.014, 0.008, 0.008], [-0.014, 0, 0.016, 0.0145, 0.012], [0.02, 0, 0.018, 0.0155, 0.0125], [0.055, 0, 0.022, 0.0125, 0.01]].map(([t, v, l, x, y]) => [t, v, l, x * big, y * big]), TRIM, 5);
+    bar([[0.045, 0, 0.022, 0.0105, 0.007], [a * 0.35, 0, hi, 0.0088, 0.0055], [a * 0.7, 0, hi + 0.001, 0.0068, 0.0042], [a - 0.02, 0, hi, 0.0052, 0.0034], [a + 0.012, 0, hi - 0.002, 0.005, 0.0034]].map(([t, v, l, x, y]) => [t, v, l, x * big, y * big]), TRIM, 5);
     // the joint, across the blade
-    { const [t0, v0] = on(-0.02), [t1, v1] = on(0.02); bar([[t0, v0, hi - 0.007, 0.007 * big, 0.008], [t1, v1, hi - 0.007, 0.007 * big, 0.008]], TRIM, 6); }
+    { const [t0, v0] = on(-0.02), [t1, v1] = on(0.02); bar([[t0, v0, hi - 0.007, 0.007 * big, 0.008], [t1, v1, hi - 0.007, 0.007 * big, 0.008]], TRIM, 4); }
     const B = w.blade, run = (f, m) => Array.from({ length: m }, (_, i) => f(mix(-B[0], B[1], i / (m - 1)), (i / (m - 1)) * 2 - 1));
     // the lip: a thin strip of rubber that stands on the glass
     bar(run((u) => [...on(u), 0.0062, 0.0019, 0.0062], 9), RUBBER, 4, PI / 4);
@@ -78,7 +78,7 @@ function draw(set) {
       bar(run((u) => [...on(u), 0.0125, 0.0042, 0.0022], 7), TRIM, 4);
       for (const [x, y] of [[-B[0] * 0.92, -B[0] * 0.22], [B[1] * 0.22, B[1] * 0.92]]) bar([0, 0.25, 0.75, 1].map((t) => [...on(mix(x, y, t)), 0.0135 + 0.008 * sin(PI * t), 0.0036, 0.0022]), TRIM, 4);
       bar([0, 0.12, 0.35, 0.65, 0.88, 1].map((t) => [...on(mix(-B[0] * 0.58, B[1] * 0.58, t)), 0.0215 + 0.0085 * sin(PI * t) ** 0.8, 0.0052, 0.0026]), TRIM, 5);
-    } else bar(run((u, t) => [...on(u, 0.0012), 0.0145 + 0.0015 * (1 - t * t), mix(0.0082, 0.0046, t ** 4) * big, mix(0.0045, 0.0026, t ** 4)], 12), RUBBER, 5, PI / 2); // one flat spring in a rubber coat with a low ridge against the wind
+    } else bar(run((u, t) => [...on(u, 0.0012), 0.0145 + 0.0015 * (1 - t * t), mix(0.0082, 0.0046, t ** 4) * big, mix(0.0045, 0.0026, t ** 4)], 7), RUBBER, 5, PI / 2); // one flat spring in a rubber coat with a low ridge against the wind
   });
   return { p: new Float32Array(p), n: new Float32Array(n), s: new Float32Array(s), ix, who };
 }
