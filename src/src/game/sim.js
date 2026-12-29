@@ -451,7 +451,10 @@ export function createSim(opts = {}) {
   }
   /** you and somebody else. dt = the step to look back over, 0 = only as they stand */
   function contact(o, dt = 0) {
-    if (o.brawl && o.near && (S.down || Math.abs(S.B.V) < 8)) return 0; // he comes up to you on foot pace: nobody is knocked over by that
+    if (o.brawl && o.near) { // a police rider turning round beside you: nobody is knocked over at foot pace, and riding off from him you only lean past. Come at him from afar and it is a crash like any other
+      const g = Math.abs((S.pi ? S.bs : S.d) - o.d), dx = o.x - S.x; if (S.down || S.safe > 0 || Math.abs(S.B.V) < 16) o.by0 = S.time;
+      if (S.time - (o.by0 ?? -9) < 1.2) { const ov = (o.w + S.car.w) / 2 + 0.1 - Math.abs(dx); if (dt && !S.down && ov > 0 && g < 2) o.x += Math.min(ov, 2.2 * dt) * (dx < 0 ? -1 : 1); return 0; }
+    }
     if (S.car.bike && !S.down && !S.over && graze(o, dt)) return 0;
     const A = meBox(), b = boxOf(o, boxB); const folk = !S.car.bike && o.kind !== 'rival' && o.kind !== 'cop'; if (folk) { A.m *= PLOUGH; b.m = light(b.m); } else if (!S.car.bike && o.kind === 'cop') A.m *= PUNCH; const sa = A.s, sb = b.s, vs = A.vs, vx = A.vx, ws = b.vs, wx = b.vx, r0 = S.B.r, hit = strike(A, b, dt); if (hit === null) return 0;
     const side = Math.abs(way.nx) > Math.abs(way.ns), at = spot(A, way); meBack(A, sa); boxBack(o, b, sb); moved = true;
