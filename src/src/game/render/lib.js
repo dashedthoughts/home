@@ -8,6 +8,7 @@ import { AIR, AIR_U } from './air.js';
 import { RELIEF, RELIEF_U } from './relief.js';
 import { COAT_U } from './coat.js';
 import { NIGHT, NIGHT_U } from './night.js';
+import { ENV_U } from './env.js';
 
 export const U = {
   uTime: { value: 0 },
@@ -33,7 +34,7 @@ export const U = {
   uSunD: { value: new THREE.Vector3(0, 0.15, -1) },   // where the low sun stands, and its light: black except in the Outrun sky
   uSunC: { value: new THREE.Color(0, 0, 0) },
   tAir: { value: null }, uAirBox: { value: new THREE.Vector4(1e7, 1e7, 1, 1) }, uAir: { value: 0 },   // coloured light hanging in the haze, see Air below
-  ...SUN_U, ...AIR_U, ...RELIEF_U, ...COAT_U, ...NIGHT_U, // the effects of the ladder, each with a file of its own. uFx*: how much of it is there, 0..1. engine.js sets them once a picture (ladder.js)
+  ...SUN_U, ...AIR_U, ...RELIEF_U, ...COAT_U, ...NIGHT_U, ...ENV_U, // the effects of the ladder, each with a file of its own. uFx*: how much of it is there, 0..1. engine.js sets them once a picture (ladder.js)
 };
 /**
  * THE AIR. Every bright sign, lamp or landmark leaves its colour in the haze round it and on the walls and the road near it. While a map
