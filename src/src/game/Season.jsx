@@ -32,15 +32,15 @@ export const standing = (r) => (r.place ? `Your best: ${nth(r.place)}${r.through
 /** after the race: the ledger, and the words over it */
 export function bookIn(e) { const bill = season().settle(e); return bill && { ...bill, name: season().road(bill.road, bill.level).name, next: season().next(bill.road, bill.level), said: words(e, bill) }; }
 function words(e, b) {
-  const Z = season(), name = Z.road(b.road).name, left = Z.roads.filter((r) => !Z.road(r.id, b.level).through).length, togo = `${left} ${left === 1 ? 'road' : 'roads'} to go on this level.`, short = b.short > 0 ? ' You had less than the bill. They took what there was.' : '';
+  const Z = season(), name = Z.road(b.road).name, left = Z.roads.filter((r) => !Z.road(r.id, b.level).through).length, togo = `${['', 'One road', 'Two roads', 'Three roads', 'Four roads'][left]} to go on this level.`, short = b.short > 0 ? ' You had less than the bill. They took what there was.' : '';
   if (e.reason === 'wreck') return { title: 'Wrecked', line: `The bike is in the workshop, and so is the bill.${short}` }; if (e.reason === 'busted') return { title: 'Busted', line: `They wrote you a ticket. Cash only.${short}` }; if (!b.place) return { title: 'Off the road', line: 'No flag, no purse.' };
   const title = b.place === 1 ? 'You won' : `${nth(b.place)} place`; if (b.finished) return { title, line: 'Fifteen roads, and you came through on all of them. That was the season.' }; if (b.opened) return { title, line: `That was the last road of level ${b.level + 1}. Level ${b.opened + 1} is open.` };
-  if (!b.passed) return { title, line: Z.road(b.road, b.level).through ? 'You have done better here. The old place stands.' : `Only the first three count. ${name} is still to do.` }; return { title, line: left ? `${b.place === 1 ? 'First home' : 'That counts'} on ${name}. ${togo}` : `${name} again, and through again. This level is done.` };
+  if (!b.passed) return { title, line: Z.road(b.road, b.level).through ? 'You have done better here. The old place stands.' : `Only the first three count. ${name} is still to do.` }; return { title, line: left ? `${b.place === 1 ? `First home on ${name}` : `${name} counts`}. ${togo}` : `${name} again, and through again. This level is done.` };
 }
 
 const Lock = () => <svg viewBox="0 0 12 14" aria-hidden="true"><path d="M3 6V4a3 3 0 0 1 6 0v2h1.5v7h-9V6zM4.6 6h2.8V4a1.4 1.4 0 0 0-2.8 0z" fillRule="evenodd" /></svg>;
-/** the season in the garage. children = what a single race has instead: the maps. onPick(patch) = new settings, turned = something in the book has changed */
-export default function Season({ cfg, onPick, turned, children }) {
+/** the season in the garage. children = what a single race has instead: the maps. coat = the phones' button for paint, which shares a row with the line about the road. onPick(patch) = new settings, turned = something in the book has changed */
+export default function Season({ cfg, onPick, turned, coat, children }) {
   const Z = season(), at = streetOf(cfg), [ask, setAsk] = useState(''), level = at ? at.level : -1, patch = streetPatch(cfg, at);
   useEffect(() => { if (at && (at.map !== mapOf(cfg.map) || at.route.id !== cfg.route || !cfg.street)) onPick(patch); }, [at?.route.id, cfg.map, cfg.route, !cfg.street]); // eslint-disable-line react-hooks/exhaustive-deps -- the settings came from somewhere else, an old save or another mode: put them on the road that is shown
   useEffect(() => { setAsk(''); }, [cfg.street]);
@@ -53,14 +53,14 @@ export default function Season({ cfg, onPick, turned, children }) {
         <button type="button" role="radio" aria-checked={!at} onClick={() => onPick(streetPatch(cfg, null))}>Single race</button></div></div>
       {!at ? children : <>
         <div className="rl-roads" role="radiogroup" aria-label="Road">
-          {Z.roads.map((q) => { const r = Z.road(q.id, level); return <button key={q.id} type="button" role="radio" aria-checked={r.id === at.id} className={r.through ? 'done' : ''} title={r.line} onClick={() => pick(r)}><RouteMap route={r.route} /><b>{r.name}</b><i>{r.place ? nth(r.place) : 'New'}</i></button>; })}
+          {Z.roads.map((q) => { const r = Z.road(q.id, level); return <button key={q.id} type="button" role="radio" aria-checked={r.id === at.id} className={r.through ? 'done' : ''} title={r.line} onClick={() => pick(r)}><RouteMap route={r.route} /><b>{r.name.split(' ')[0]}<span> {r.name.split(' ')[1]}</span></b><i>{r.place ? nth(r.place) : 'New'}</i></button>; })}
         </div>
-        <p className="rl-mode" role="status">{it ? (!cost ? `${it.name}: you have it.` : cost > cash ? `${it.name}, ${yen(cost)}. You are ${yen(cost - cash)} short.` : `${it.name}, ${yen(cost)}. ${it.note}. Press again to buy.`) : Z.finished ? <>All fifteen roads are yours. <button type="button" className="rl-anew" onClick={() => { Z.anew(); turned('anew'); onPick(streetPatch(cfg, Z.road(0, 0))); }}>Start a new season</button></> : <>{roadLine(at)} <span>First place pays {yen(STAKES.purse[0] * STAKES.times[level])}. The first three go on.</span></>}</p>
         <div className="rl-shop">
           <p><span>Money</span><b>{yen(cash)}</b></p>
           {Object.entries(SHOP).map(([k, q]) => { const p = Z.price(k), kit = Z.kit(), have = q.weapon ? kit.weapon === k : !p, no = !have && (p > cash || (q.weapon && !!kit.weapon)); return (
-            <button key={k} type="button" aria-pressed={ask === k} aria-disabled={have || no || undefined} className={`${have ? 'have' : ''} ${no ? 'no' : ''}`} onClick={() => { if (!have) buy(k); }}><span>{q.name}{!q.weapon && <em aria-label={`${kit[k]} of ${q.price.length}`}>{q.price.map((_, i) => <u key={i} className={i < kit[k] ? 'on' : ''} />)}</em>}</span><b>{have ? (q.weapon ? 'With you' : 'Fitted') : ask === k && !no ? 'Buy' : yen(p)}</b></button>); })}
+            <button key={k} type="button" aria-pressed={ask === k} aria-disabled={have || no || undefined} className={`${have ? 'have' : ''} ${no ? 'no' : ''}`} onClick={() => { if (!have) buy(k); }}><span>{q.name}{!q.weapon && <em aria-label={`${kit[k]} of ${q.price.length}`}>{q.price.map((_, i) => <u key={i} className={i < kit[k] ? 'on' : ''} />)}</em>}</span><b>{have ? (q.weapon ? 'Ready' : 'Fitted') : ask === k && !no ? 'Buy' : yen(p)}</b></button>); })}
         </div>
+        <div className="rl-pair">{coat}<p className="rl-mode" role="status">{it ? (!cost ? `${it.name}: you have it.` : cost > cash ? `${it.name}, ${yen(cost)}. You are ${yen(cost - cash)} short.` : `${it.name}, ${yen(cost)}. ${it.note}. Press again to buy.`) : Z.finished ? <>All fifteen roads are yours. <button type="button" className="rl-anew" onClick={() => { Z.anew(); turned('anew'); onPick(streetPatch(cfg, Z.road(0, 0))); }}>Start a new season</button></> : <>{roadLine(at)} <span>First pays {yen(STAKES.purse[0] * STAKES.times[level])}. </span><span>The first three go on.</span></>}</p></div>
       </>}
     </div>
   );
