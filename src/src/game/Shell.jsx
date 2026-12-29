@@ -316,7 +316,7 @@ export default function Shell({ front }) {
       case 'police': case 'heat': case 'takedown': case 'block-near': case 'escaped': case 'safe': case 'safe-shut': policeNews(e, say); break;
       case 'taunt': hud.current?.hear(e); break;
       case 'blow': if (e.by === 'YOU' && firstFight.current) { firstFight.current = 0; setBestBy('rl:fought', 1); setFightHint(false); } break;
-      case 'floored': case 'snatch': case 'broke': case 'unit': case 'arrest': case 'mount': { if (e.type === 'floored') hud.current?.quiet(e.who); const m = fightNews(e, { bike: eng()?.state().hp }); if (m) say(...m); break; }
+      case 'floored': case 'snatch': case 'broke': case 'unit': case 'arrest': case 'mount': { if (e.type === 'floored') hud.current?.quiet(e.who); if (e.type === 'floored' && e.who === 'YOU') { fell.current = performance.now(); setToast(null); } const m = fightNews(e, { bike: eng()?.state().hp }); if (m) say(...m); break; }
       case 'overtake': if (L.cfg.mode === 'roam' || L.cfg.mode === 'brawl' /* the number itself says it, there it goes to and fro */ || raceOf(L.cfg)?.kind === 'duel') break; /* the line across the top says it */ say(`${NTH[e.pos]} place`, e.who ? `Past ${cap(e.who)}` : '', 'good', 1500); break;
       case 'overtaken': if (L.cfg.mode === 'roam' || L.cfg.mode === 'brawl' || raceOf(L.cfg)?.kind === 'duel') break; say(`${NTH[e.pos]} place`, e.who ? `${cap(e.who)} got by` : '', '', 1500); break;
       case 'mistake': say(STORY.mistake.replace('{who}', cap(e.who)), 'Go now', 'good', 1500); break;
@@ -344,10 +344,11 @@ export default function Shell({ front }) {
   }, [say, settle, reward, diary]);
 
   // ---------------------------------------------------------------- learn by doing: one line at a time, gone the moment you do it
-  const told1 = useRef(false), told2 = useRef(false), lesson = useRef({ i: -1, t: 0, last: 0 });
+  const fell = useRef(-1e9), lies = useRef(false), told1 = useRef(false), told2 = useRef(false), lesson = useRef({ i: -1, t: 0, last: 0 });
   const onTick = useCallback((t) => {
     rootRef.current?.classList.toggle('rl--hid', t.police?.house?.phase === 'held'); rootRef.current?.classList.toggle('rl--seat', t.cam === 'cockpit'); rootRef.current?.classList.toggle('rl--led', !!t.police?.house); if (touch) face.tick(performance.now(), tune0.current); hud.current?.tick(t); dials.current?.tick(t); pad.current?.tick(t); ask.current?.tick(t); chart.current?.tick(t); ticked.current = t; if (t.count > 0 && gauge.current) { const g = gauge.current, v = Math.min(1, t.revs || 0); g.style.setProperty('--rev', v.toFixed(3)); g.classList.toggle('in', v >= LAUNCH.perfect[0] && v <= LAUNCH.perfect[1]); }
-    if (t.calm > 0.98 && !told1.current && t.time > 8) { told1.current = true; if (!getBestBy('rl:slowed')) { setBestBy('rl:slowed', 1); say(touch ? 'Hold Slow to slow time' : 'Hold V to slow time', 'Clean and close driving fills it', 'good', 3200); } }
+    { const down = !!t.brawl?.run; if (down && !lies.current && performance.now() - fell.current > 250) { clearTimeout(toastT.current); setToast(null); } lies.current = down; } /* off the bike: whatever was still being said is over, unless it says who did it */
+    if (t.calm > 0.98 && !told1.current && t.time > 8 && !(t.brawl && (t.brawl.foe || t.brawl.run || t.brawl.draw)) /* not in the middle of a fight */) { told1.current = true; if (!getBestBy('rl:slowed')) { setBestBy('rl:slowed', 1); say(touch ? 'Hold Slow to slow time' : 'Hold V to slow time', 'Clean and close driving fills it', 'good', 3200); } }
     if (!told2.current && (t.drift > 0.25 || (t.time > 14 && t.kmh > 70 && live.current.how < 0 && !t.duel && !t.police?.house && !CARS[live.current.cfg.car]?.bike))) { told2.current = true; if (!getBestBy('rl:slide')) { setBestBy('rl:slide', 1); if (!(t.drift > 0.25)) say(SLIDE.text, touch ? SLIDE.touch : SLIDE.keys, '', 3600); } } // the tyres hold until you ask: said once, and not to somebody who has found out
     if (firstFight.current === 1 && t.brawl && t.time > 3.4) { firstFight.current = 2; setFightHint(true); } else if (firstFight.current === 2 && t.time > 16) { firstFight.current = 0; setFightHint(false); } // once, and gone with the first blow that lands
     if (live.current.duel && !t.duel) setDuel(null); if (t.roam && diary.note(t)) reward();
@@ -652,6 +653,7 @@ export default function Shell({ front }) {
               {drift && final.way?.kind !== 'drift' && <div><span>Chain points</span><b>{num(final.score)}</b></div>}{drift && final.score > final.chainBest * 1.01 && <div><span>Best chain</span><b>{num(final.chainBest)}</b></div>}{drift && cfg.gears === 'manual' && <div><span>Perfect shifts</span><b>{final.perfects}</b></div>}
               {chase && <div><span>{chase.label}</span><b>{chase.value}</b></div>}{chase && <div><span>Best chase</span><b>{num(chase.best)}</b></div>}
             </div>{chase?.note && <p className="rl-kept">{chase.note}</p>}</>)(final.chainBest > 0 && final.mode !== 'zen', chaseFigure(final))}
+            {final.lands != null && <div className="rl-figs rl-figs--more"><div><span>Blows landed</span><b>{final.lands} of {final.swings}</b></div>{!final.bill && <div><span>Knock downs</span><b>{final.downs}</b></div>}<div><span>Falls</span><b>{final.falls}</b></div></div>}
             {final.slow && <p className="rl-kept">{ENDS.slowed}</p>}
             {final.splitsOf && !final.value && !final.bill && (
               <ol className="rl-splits">{(final.plan?.sectors || loop.SECTORS).map((s, i) => { const d = final.prev?.splits ? ofSplit(i) - ofPrev(i) : null; return <li key={s.name}><span>{cap(s.name)}</span><b>{ofSplit(i).toFixed(2)}</b>{d != null && <em className={d < 0 ? 'up' : 'down'}>{delta(d)}</em>}</li>; })}</ol>
