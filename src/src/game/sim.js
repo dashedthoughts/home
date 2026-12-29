@@ -379,6 +379,8 @@ export function createSim(opts = {}) {
 
   // ------------------------------------------------------------------ contact: two boxes, turned the way they really stand, sharing momentum (hits.js)
   const mends = () => S.hp >= 0.15 || cfg.difficulty !== 'redline'; // on HARD a car that is nearly gone stays that way: there a wreck is a real ending
+  /** the driver asks for a whole car, now. Not in a street fight, where the blows are the game, and not once it is over */
+  function fix() { if (mode !== 'play' || cfg.mode === 'brawl' || S.over || S.done || S.foot) return false; S.hp = 1; S.hurtT = 0; return true; }
   function hurt(amount) {
     if (!rules().damage || mode !== 'play' || S.over || S.done) return 0;
     if (S.foot) return 0; /* he is off, and has paid for that already (foot.js) */ if (S.safe > 0) amount *= 0.25;
@@ -1088,7 +1090,7 @@ export function createSim(opts = {}) {
 
   reset(opts.seed);
   return {
-    S, input, step, reset, ghostPose, profile, standings, police, den, cross, roam: wander, duel: head, minds,
+    S, input, step, reset, fix, ghostPose, profile, standings, police, den, cross, roam: wander, duel: head, minds,
     /** what every car on the road can do on this lap, worked out before anybody asks */
     learn: (ms) => { const all = [S.car, CARS[cfg.car] || CARS.wedge /* the racers drive in its class */, CARS.wedge, ...S.rivals.map((r) => r.spec).filter(Boolean), ...Object.values(UNITS)], cars = (WEATHER[cfg.weather] || WEATHER.clear).rain ? [...all, ...all.slice(0, -Object.values(UNITS).length).map(damp)] : all;
       if (!learn(cars, ms)) return false; if (!rules().roam) return true;

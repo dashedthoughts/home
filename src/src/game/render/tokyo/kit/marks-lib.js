@@ -250,6 +250,9 @@ export function part(name, meshes, { levels = null, update = null, extra = null 
   if (levels) {
     const lod = new THREE.LOD(); stats.levels = [];
     for (const [d, L] of levels) { const g = new THREE.Group(); const M = L.filter(Boolean); M.forEach((m) => g.add(m)); all = all.concat(M); lod.addLevel(g, d, 0.04); const c = count(M); stats.levels.push({ from: d, draws: c.draws + own.draws, tris: c.tris + own.tris }); }
+    const turn = lod.update; let on = -1; lod.update = function (camera) { // the level that is seen stays until all of the next one is on the card (mask 0: not yet, warm.js), or the Tower is gone for a moment
+      turn.call(this, camera); const L = this.levels, to = this.getCurrentLevel(); if (to !== on && on >= 0 && L[on].object.children.every((m) => m.layers.mask) && !L[to].object.children.every((m) => m.layers.mask)) { L[to].object.visible = false; L[on].object.visible = true; this._currentLevel = on; } else on = to;
+    };
     group.add(lod); stats.draws = stats.levels[0].draws; stats.tris = stats.levels[0].tris;
   }
   return { group, stats, ...(update ? { update } : {}), ...(extra || {}), dispose() { group.removeFromParent(); for (const m of all) m.userData.free?.(); } };

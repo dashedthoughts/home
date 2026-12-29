@@ -197,8 +197,8 @@ export function createRedline(canvas, opts = {}) {
    *  bytes and milliseconds a frame: a drive has little to spare, the garage more, and whoever has pressed Drive wants it now */
   const GIVE = { film: [6e5, 2], drive: [4.5e5, 2], grid: [1.6e6, 4], menu: [3.2e6, 5], sixty: [5e6, 8], hurry: [1.2e7, 12] };
   /** the same amount goes over in a second whatever the screen: a picture that stands for seven milliseconds takes less than half of what one of sixteen does, and has less than half the time for it, and one of thirty-three takes twice as much, or a slow machine would drive into streets that are not there. While you wait on the grid nothing rushes by, so it may be more */
-  const share = [0, 0], gives = () => { if (lite) return GIVE.film; const g = sim.S.count > 0 ? GIVE.grid : GIVE.drive, k = Math.max(0.4, Math.min(2, frameAvg / 16)); share[0] = g[0] * k; share[1] = g[1] * k; return share; };
-  let learnt = 0; // when this map and car were last gone through (sim.js, learn)
+  const share = [0, 0], gives = () => { if (lite) return GIVE.film; const g = sim.S.count > 0 ? GIVE.grid : GIVE.drive, k = Math.max(0.4, Math.min(2, frameAvg / 16)), quick = card === 'strong' && frameAvg < 12; share[0] = g[0] * k * (quick ? 2.5 : 1); share[1] = g[1] * k * (quick ? 1.4 : 1); return share; }; // quick: a strong card that has its pictures done in time takes more, so that the streets are there before you are. The milliseconds still end it, and nothing goes over before the card has done the last lot (fence)
+  let otherwise = false, learnt = 0; // when this map and car were last gone through (sim.js, learn)
   function stock() {
     const menu = fx.view === 'showroom' && !lite, rush = menu && hurried; if (menu) warm.some(OPEN.hands); /* it may have opened before the first picture had all of its shaders: those come before everything else */ if (!lite && learnt >= 0) { if (sim.learn(rush ? 12 : menu ? 4 : 1)) learnt = -1; }
     const [bytes, ms] = rush ? GIVE.hurry : menu ? (frameAvg > 14 && frameAvg < 19 ? GIVE.sixty : GIVE.menu) : gives();
@@ -206,7 +206,7 @@ export function createRedline(canvas, opts = {}) {
     if (menu && !rush && !shelf && (picked || stocked === 'all')) { shelf = world.spare(left); return; } // the cars nobody has picked yet. Most people take the one that stands there and press Drive, so the road comes first; whoever has picked one will want to see the others
     if (stocked === 'all' && !warm.owes()) { if (menu && !world.wreck(left)) return; if (!lite && !coming) sketch(menu ? left : 1.2); return; } // the roads of the other maps, so that no tunnel has to wait for them
     // whoever comes onto the scene later is handed over as well, before he is near
-    if (extras.length) { if (extras[0](rush ? 12 : left)) extras.shift(); if (!rush) return; }
+    if (extras.length && (rush || (otherwise = !otherwise))) { if (extras[0](rush ? 12 : left)) extras.shift(); if (!rush) return; } // every other picture: in between the city goes on
     if (!world.place.made && laying && !rush) return; // it is about to be given back
     if (!world.place.made) { streets(rush, left); if (!world.place.made) return; grown = performance.now(); mark('grown'); } // the streets, while somebody chooses a car
     if (menu && ahead < AHEAD.length) { peek(); if (!rush) return; }
@@ -483,7 +483,7 @@ export function createRedline(canvas, opts = {}) {
     const pace = Math.max(12, B.V);
     Object.assign(T, {
       kmh: Math.round(Math.abs(B.V) * 3.6), heat: Math.round(Math.min(100, S.boost * 100)), gear: B.V < -0.3 ? 'R' : B.gear, rpm: B.rpm, boost: S.boost, boosting: B.boosting, drift: B.drift ? B.driftT : 0, draft: S.draft,
-      hp: S.hp, damage: !!(MODES[S.mode] || {}).damage, count: S.count, over: S.over, done: S.done, time: S.raceT, lapT: S.lapT, lap: S.lap, laps: S.laps, pos: S.pos, field: S.field, sector: S.sector,
+      hp: S.hp, dented: world.dented, damage: !!(MODES[S.mode] || {}).damage, count: S.count, over: S.over, done: S.done, time: S.raceT, lapT: S.lapT, lap: S.lap, laps: S.laps, pos: S.pos, field: S.field, sector: S.sector,
       nearMisses: S.nearMisses, wheelie: B.up && B.wheelie > 0.35 ? B.upT : 0, tipping: !!S.tipping, roll: S.roll, files: S.files, found: S.found, pi: S.pi, s: S.pi ? S.bs : wrap(S.d), x: S.x, district: S.district, tunnel: S.tunnel, wet: S.wet, corner: S.corner, fork: S.fork,
       rivals: near, police: policeHud(S, sim.police), bust: S.bust, ahead: ahead && { name: ahead.name, t: ahead.g / pace }, behind: behind && { name: behind.name, t: -behind.g / pace }, cam: fx.cam, top: S.top, mode: S.mode,
       chain: S.chain.live ? { pts: Math.round(S.chain.pts), mult: S.chain.mult, held: S.chain.gap } : null, score: S.score, temp: B.temp, revs: S.count > 0 ? S.revs : 0, roam: S.roam, map: mapId, next: S.next, prompt: S.prompt, zone: S.zone, run: S.run, onto: !S.next && S.pi && ways[S.pi - 1].link ? map.place.name : '', manual: cfg.gears === 'manual', wrong: S.wrong, stuck: S.tryT > 1.3,
@@ -537,6 +537,8 @@ export function createRedline(canvas, opts = {}) {
       if (stillNow()) { running = false; cancelAnimationFrame(raf); still(); return; }
       if (!running) start(); emitTick();
     },
+    /** whole again, on the move (sim.js, fix) */
+    fix() { if (!sim.fix()) return false; world.mend(); audio?.sfx('fixed'); rumble(0.3, 90); return true; },
     cycleCam() { fx.cam = CAMS[(CAMS.indexOf(fx.cam) + 1) % CAMS.length]; world.recut(); return fx.cam; },
     setCam(c) { if (CAMS.includes(c)) { fx.cam = c; world.recut(); } },
     orbit(a) { fx.orbit = a; if (stillNow() && !running) still(); },
