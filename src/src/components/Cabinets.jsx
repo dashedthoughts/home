@@ -4,9 +4,9 @@ import { GAMES } from '../games/registry.js';
 import { LARGE } from '../games/big.js';
 import { stock } from '../lib/stock.js';
 
-// One cabinet per game. A hand on one fetches its game ahead of the click (main.jsx). The screen shows a real capture of the game (media/arcade/<id>-*.webp,
+// The row of cabinets on the home page, one per game (the hall itself hangs posters: Posters.jsx). A hand on one fetches its game ahead of the click (main.jsx). The screen shows a real capture of the game (media/arcade/<id>-*.webp,
 // in three sizes, see tools/webp.py); if that file is missing the kanji tile underneath is the whole screen.
-export default function Cabinets({ compact = false, first = false }) {
+export default function Cabinets({ compact = false }) {
   const row = useRef(null);
   useEffect(() => stock(row.current), []); // the games somebody stands in front of come while he reads
   return (
@@ -20,8 +20,8 @@ export default function Cabinets({ compact = false, first = false }) {
             <source media="(min-width: 1537px)" srcSet={`media/arcade/${g.id}-480.webp 480w, media/arcade/${g.id}-960.webp 960w${LARGE.includes(g.id) ? `, media/arcade/${g.id}-1920.webp 1920w` : ''}`} sizes={i === 0 && !compact ? '55vw' : '19vw'} />
             <img
               src={`media/arcade/${g.id}-960.webp`} srcSet={`media/arcade/${g.id}-480.webp 480w, media/arcade/${g.id}-960.webp 960w`}
-              sizes={i === 0 && !compact ? '(max-height: 500px) and (orientation: landscape) 34vw, (max-width: 1000px) 100vw, 600px' : `(max-width: 560px) ${first ? 50 : 100}vw, (max-width: 1000px) 50vw, 300px`}
-              width={960} height={540} alt="" decoding="async" {...(first && i === 0 ? { fetchpriority: 'high' } : { loading: 'lazy' })}
+              sizes={i === 0 && !compact ? '(max-height: 500px) and (orientation: landscape) 34vw, (max-width: 1000px) 100vw, 600px' : `(max-width: 560px) 100vw, (max-width: 1000px) 50vw, 300px`}
+              width={960} height={540} alt="" decoding="async" loading="lazy"
               onError={(e) => { e.currentTarget.style.display = 'none'; }} />
             </picture>
             <span className="cab__no">{String(i + 1).padStart(2, '0')}</span>
