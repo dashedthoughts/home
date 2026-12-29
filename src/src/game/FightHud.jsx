@@ -5,9 +5,9 @@ import { WORDS as W, metres, createSpeech, SAY } from './fight-hud.js';
 
 /** what somebody has in his hand, seen from the side */
 const HELD = {
-  bat: 'M2 5.4h2.4v1.2C12 6.4 20 5.6 28 4.5 34 3.7 38.6 3 41 3c2.9 0 4.6 2.2 4.6 5s-1.7 5-4.6 5c-2.4 0-7-.7-13-1.5-8-1.1-16-1.900-23.600-2.100v1.200H2z',
-  chain: 'M7 4.600a3.400 3.400 0 100 6.800h3a3.400 3.400 0 100-6.800zM14 8h5M23 4.600a3.400 3.400 0 100 6.800h3a3.400 3.400 0 100-6.800zM30 8h5M39 4.600a3.400 3.400 0 100 6.800h1.500a3.400 3.400 0 100-6.800z',
-  baton: 'M2 5.600h13V4.400h2.600v1.200H44a2.400 2.400 0 010 4.800H17.600v1.200H15v-1.200H2z',
+  bat: 'M2 5.4h2.4v1.2C12 6.4 20 5.6 28 4.5 34 3.7 38.6 3 41 3c2.9 0 4.6 2.2 4.6 5s-1.7 5-4.6 5c-2.4 0-7-.7-13-1.5-8-1.1-16-1.9-23.6-2.1v1.2H2z',
+  chain: 'M7 4.6a3.4 3.4 0 100 6.8h3a3.4 3.4 0 100-6.8zM14 8h5M23 4.6a3.4 3.4 0 100 6.8h3a3.4 3.4 0 100-6.8zM30 8h5M39 4.6a3.4 3.4 0 100 6.8h1.5a3.4 3.4 0 100-6.8z',
+  baton: 'M2 5.6h13V4.4h2.6v1.2H44a2.4 2.4 0 010 4.8H17.6v1.2H15v-1.2H2z',
 };
 const Held = forwardRef(function Held({ className = '' }, ref) { return <svg className={`rl-held ${className}`} viewBox="0 0 48 16"><path ref={ref} d={HELD.bat} /></svg>; });
 
@@ -15,7 +15,7 @@ const FightHud = forwardRef(function FightHud({ touch }, ref) {
   const el = useRef({}), was = useRef({ at: 0, gone: 9 }), voice = useRef(null), r = (k) => (n) => { el.current[k] = n; }; voice.current ||= createSpeech();
   useImperativeHandle(ref, () => ({
     /** somebody has said something */
-    hear(e) { voice.current.hear(e); }, clear() { voice.current.clear(); },
+    hear(e) { voice.current.hear(e); }, quiet(name) { voice.current.drop(name); },
     tick(t) {
       const e = el.current, w = was.current; if (!e.box) return; const now = performance.now(), dt = Math.min(0.1, (now - w.at) / 1000); w.at = now;
       const put = (k, v) => { if (w[k] !== v) { w[k] = v; e[k].textContent = v; } }, cls = (k, c, on) => { const q = k + c; if (w[q] !== on) { w[q] = on; e[k].classList.toggle(c, on); } }, sty = (k, p, v) => { const q = k + p; if (w[q] !== v) { w[q] = v; e[k].style.setProperty(p, v); } }, held = (k, v) => { if (v && w[k] !== v) { w[k] = v; e[k].setAttribute('d', HELD[v] || HELD.bat); e[k].parentNode.classList.toggle('line', v === 'chain'); } };
@@ -30,7 +30,7 @@ const FightHud = forwardRef(function FightHud({ touch }, ref) {
       // your bike, only when it is hurt: for a moment after every knock, and all the time once it is bad
       if (w.bike != null && b.bike < w.bike - 0.004) w.bikeT = 4; w.bike = b.bike; w.bikeT = (w.bikeT || 0) - dt; cls('wear', 'show', live && !touch && (b.bike < 0.4 || w.bikeT > 0)); sty('wear', '--v', b.bike.toFixed(2)); cls('wear', 'low', b.bike < 0.34);
       // on foot: there is one thing to do
-      const R = live ? b.run : null, go = !!R && (R.phase === 'run' || R.phase === 'up'); cls('run', 'show', go); if (go) { put('runT', R.phase === 'up' ? W.up : W.run); put('runS', R.phase === 'up' ? '' : metres(R.left)); cls('run', 'way', R.phase === 'run' && t.brawl.way != null); if (t.brawl.way != null) sty('arrow', '--turn', `${(Math.round(t.brawl.way * 57.3 / 5) * 5)}deg`); if (!w.ran && R.phase === 'run') { w.ran = 1; w.runT = 5; } w.runT = (w.runT || 0) - dt; put('runH', w.runT > 0 ? (touch ? W.runTouch : W.runKeys) : ''); }
+      const R = live ? b.run : null, go = !!R && (R.phase === 'run' || R.phase === 'up'); cls('run', 'show', go); if (go) { put('runT', R.phase === 'up' ? W.up : W.run); put('runS', R.phase === 'up' ? '' : metres(R.left)); cls('run', 'way', R.phase === 'run' && t.brawl.way != null); if (t.brawl.way != null) sty('arrow', '--turn', `${(Math.round(t.brawl.way * 57.3 / 5) * 5)}deg`); if (!w.ran && R.phase === 'run') { w.ran = 1; w.hint = 5; } w.hint = (w.hint || 0) - dt; put('runH', w.hint > 0 ? (touch ? W.runTouch : W.runKeys) : ''); }
       const A = go && R.phase === 'run' && R.left > 7 && b.bikeAt; cls('mark', 'show', !!A); if (A) e.mark.style.transform = `translate(${(A[0] * window.innerWidth).toFixed(0)}px, ${(A[1] * window.innerHeight).toFixed(0)}px)`;
       // the arrest: the same bar the patrol cars have, unless they are using theirs
       const caught = live && b.bust > 0.04 && !(t.police?.heat > 0.02); cls('bust', 'show', caught); if (caught) { sty('bust', '--v', b.bust.toFixed(2)); put('bustT', W.arrest[b.bust > 0.7 ? 0 : R ? 2 : 1]); }

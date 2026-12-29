@@ -103,14 +103,14 @@ const TURN = ['', 'M6 22V13C6 9 9 7 13 7H22M17 2l5 5-5 5', 'M6 22V12C6 8 9 6 13 
 const Hud = forwardRef(function Hud({ touch, metric, map, race: way, duel, roam, hold, brawl }, ref) { // way = the race, if it is not the full lap. duel = the head to head of free drive you are in: its route takes the place of the small map
   const el = useRef({}), r = (k) => (n) => { el.current[k] = n; }, was = useRef({}), police = useRef(null), dots = useRef(null), mini = useRef(null), lead = useRef(null), fight = useRef(null), fileAt = art(map).FILES, Frame = way ? RouteMap : CircuitMap, frameOf = way ? { route: way } : { id: map };
   useImperativeHandle(ref, () => ({
-    hear(e) { fight.current?.hear(e); },
+    hear(e) { fight.current?.hear(e); }, quiet(name) { fight.current?.quiet(name); },
     tick(t) {
       police.current?.tick(t); fight.current?.tick(t); dots.current?.tick(t); mini.current?.tick(t); lead.current?.tick(t);
       const e = el.current, w = was.current; if (!e.lap) return;
       const put = (k, v) => { if (w[k] !== v && e[k]) { w[k] = v; e[k].textContent = v; } }, cls = (k, c, on) => { const q = k + c; if (w[q] !== on && e[k]) { w[q] = on; e[k].classList.toggle(c, on); } }, sty = (k, p, v) => { const q = k + p; if (w[q] !== v && e[k]) { w[q] = v; e[k].style.setProperty(p, v); } };
       const race = t.field > 1; cls('pos', 'hide', !race); if (race) { put('posN', String(t.pos)); put('posF', `/${t.field}`); }
       if (roam) drive(t, put, cls, metric); else if (t.brawl) { // a fight: the place, how far it still is, and for a moment what you have just earned. Nobody reads a clock with a chain coming at him
-        const now = performance.now(), B = t.brawl; if (w.cash != null && B.cash > w.cash) { w.got = (now < (w.cashT || 0) ? w.got : 0) + B.cash - w.cash; w.cashT = now + 2600; put('time', `+${yen(w.got)}`); put('gap', `${yen(B.cash)} tonight`); } w.cash = B.cash; cls('road', 'cash', now < (w.cashT || 0)); put('lap', t.left ? `${metres(t.left)} to go` : 'Street fight');
+        const now = performance.now(), B = t.brawl; if (w.cash != null && B.cash > w.cash) { w.got = (now < (w.cashT || 0) ? w.got : 0) + B.cash - w.cash; w.cashT = now + 2600; put('time', `+${yen(w.got)}`); put('gap', B.cash > w.got ? `${yen(B.cash)} tonight` : ''); } w.cash = B.cash; cls('road', 'cash', now < (w.cashT || 0)); put('lap', t.left ? `${metres(t.left)} to go` : 'Street fight');
         if (w.pos != null && w.pos !== t.pos && !(t.count > 0)) { w.posT = now + 900; w.up = t.pos < w.pos; } w.pos = t.pos; const live = now < (w.posT || 0); cls('pos', 'up', live && w.up); cls('pos', 'back', live && !w.up);
       } else if (way && t.laps && !way.loop) { const G = t.goal, D = t.duel, up = G && [...G.marks].reverse().find((m) => m.v >= G.value); put('lap', D ? way.name : t.roll ? 'Rolling start' : t.left > 950 ? `${(t.left / 1000).toFixed(1)} km to go` : `${Math.ceil(t.left / 50) * 50} m to go`); put('time', G ? figure(G.kind, G.value, metric) : t.time ? clock(t.time, 1) : '0:00.0');
         put('gap', G ? (up ? `${cap(up.name)} ${figure(G.kind, up.v, metric)}` : 'Best so far') : D ? '' : gapTo(t)); } else { put('lap', t.laps > 1 ? `Lap ${Math.min(t.lap, t.laps)}/${t.laps}` : t.laps === 0 ? 'Free run' : t.mode === 'zen' ? 'Zen' : t.brawl ? 'Street fight' : t.roll ? 'Rolling start' : 'Time trial'); put('time', t.time ? clock(t.time, 1) : '0:00.0');
@@ -313,7 +313,7 @@ export default function Shell({ front }) {
       case 'police': case 'heat': case 'takedown': case 'block-near': case 'escaped': case 'safe': case 'safe-shut': policeNews(e, say); break;
       case 'taunt': hud.current?.hear(e); break;
       case 'blow': if (e.by === 'YOU' && firstFight.current) { firstFight.current = 0; setBestBy('rl:fought', 1); setFightHint(false); } break;
-      case 'floored': case 'snatch': case 'broke': case 'unit': case 'arrest': case 'mount': { const m = fightNews(e, { bike: eng()?.state().hp }); if (m) say(...m); break; }
+      case 'floored': case 'snatch': case 'broke': case 'unit': case 'arrest': case 'mount': { if (e.type === 'floored') hud.current?.quiet(e.who); const m = fightNews(e, { bike: eng()?.state().hp }); if (m) say(...m); break; }
       case 'overtake': if (L.cfg.mode === 'roam' || L.cfg.mode === 'brawl' /* the number itself says it, there it goes to and fro */ || raceOf(L.cfg)?.kind === 'duel') break; /* the line across the top says it */ say(`${NTH[e.pos]} place`, e.who ? `Past ${cap(e.who)}` : '', 'good', 1500); break;
       case 'overtaken': if (L.cfg.mode === 'roam' || L.cfg.mode === 'brawl' || raceOf(L.cfg)?.kind === 'duel') break; say(`${NTH[e.pos]} place`, e.who ? `${cap(e.who)} got by` : '', '', 1500); break;
       case 'mistake': say(STORY.mistake.replace('{who}', cap(e.who)), 'Go now', 'good', 1500); break;

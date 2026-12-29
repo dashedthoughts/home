@@ -16,7 +16,7 @@ export const WORDS = {
   bat: 'bat', chain: 'chain', baton: 'baton',
   into: { traffic: 'Into the traffic', wall: 'Into the wall', post: 'Into a lamp post', taxi: 'Into a taxi', bus: 'Into a bus', truck: 'Into a lorry', van: 'Into a van', car: 'Into a parked car' },
   run: 'Run to your bike', runKeys: 'Hold the throttle and steer', runTouch: 'Steer. Your legs do the rest', up: 'Get up', beat: 'Hit first', take: 'Take the {w}',
-  arrest: ['He has you', 'Get away from him', 'Get to your bike'],
+  arrest: ['He has you', 'Get away from him', 'He is right beside you'],
   help: [['Q and E', 'Hit left, hit right. Again at once: harder'], ['As he draws back', 'Hit him then, and what he holds is yours'], ['Off the bike', 'Steer and hold the throttle: run back to it']],
   touch: ['Hit as he draws back, and what he holds is yours.', 'Off the bike you run back to it. Steer.', 'Police beside you while you stand or run: arrested.'],
   first: { keys: 'As he draws back, hit first', touch: 'Hit as he draws back, and what he holds is yours' },
@@ -63,7 +63,9 @@ export function news(e, st = {}) {
 export function createSpeech() {
   let now = null, next = null; const long = (l) => clamp(0.9 + l.split(/\s+/).length * 0.21, SAY, 3.2); // eleven words need a breath more than three
   return {
-    hear(e) { if (!e || !e.line) return; const q = { name: named(e.name) || 'Somebody', line: String(e.line), mood: ['threat', 'thanks', 'hurt', 'win'].includes(e.mood) ? e.mood : 'threat', t: 0, dur: long(String(e.line)) }; if (now) next = { ...q, age: 0 }; else now = q; },
+    hear(e) { if (!e || !e.line) return; const q = { name: named(e.name) || 'Somebody', line: String(e.line), mood: ['threat', 'thanks', 'hurt', 'win'].includes(e.mood) ? e.mood : 'threat', t: 0, dur: long(String(e.line)) }; if (now && now.name !== q.name) next = { ...q, age: 0 }; else now = q; }, // his own next word takes the place of his last
+    /** he has just hit the road: whatever he was threatening is over */
+    drop(name) { const n = named(name); if (now?.name === n && now.mood === 'threat') now = null; if (next?.name === n && next.mood === 'threat') next = null; },
     /** dt = seconds of driving: a pause does not eat a line */
     step(dt) { if (now && (now.t += dt) >= now.dur) now = null; if (next && (next.age += dt) > 3) next = null; if (!now && next) { now = next; next = null; } return now; },
     clear() { now = next = null; }, get now() { return now; },
