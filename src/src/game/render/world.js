@@ -325,7 +325,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
       if (!h.first || !(dt > 0)) continue; h.first = false; v1.set(0, 0, -1).transformDirection(v.root.matrixWorld); const V = (v.speed_ || 0) * 0.97, L = 0.2 + 0.55 * lampAt(main, now.d, now.x, 0.8, 7, 7), low = v.root.position.y, go = (a, b) => [v1.x * V - v2.x * a + rnd() * b, Math.random() * b * 0.7 + 0.25, v1.z * V - v2.z * a + rnd() * b];
       if (steel && !h.guard) for (let i = 0; i < steel; i++) { const q = go(1.5 * Math.random(), 6); sparks.emit(W3.x, W3.y, W3.z, q[0], q[1], q[2], 0.16 + Math.random() * 0.3, low); }
       if (h.kind === 'bat' && !h.guard) for (let i = 0; i < 7; i++) { const q = go(1.6 * Math.random(), 4); smoke.shard(1, W3.x, W3.y, W3.z, q[0], q[1] + 0.8, q[2], 0.05 + 0.05 * Math.random(), 0.7 + Math.random() * 0.5, 0.62, 0.42, 0.22); }
-      const n = h.guard ? 2 : steel ? 3 : h.kind === 'kick' ? 8 : h.kind === 'bat' ? 6 : 6; for (let i = 0; i < n; i++) { const q = go(0.5, h.guard ? 0.9 : 1.9); smoke.emit(W3.x + rnd() * 0.05, W3.y + rnd() * 0.05, W3.z + rnd() * 0.05, q[0], q[1] * 0.8, q[2], h.guard ? 0.1 : 0.15, h.guard ? 0.9 : 1.5, h.guard ? 0.16 : 0.3, 0.24 + Math.random() * 0.2, L * 0.95, L * 0.9, L * 0.82); }
+      const n = h.guard ? 2 : steel ? 3 : h.kind === 'kick' ? 7 : 5; for (let i = 0; i < n; i++) { const q = go(0.5, h.guard ? 0.9 : 1.9); smoke.emit(W3.x + rnd() * 0.05, W3.y + rnd() * 0.05, W3.z + rnd() * 0.05, q[0], q[1] * 0.8, q[2], h.guard ? 0.08 : 0.12, h.guard ? 0.6 : 1.05, h.guard ? 0.14 : 0.27, 0.24 + Math.random() * 0.2, L * 0.95, L * 0.9, L * 0.82); }
     } }
   /** a blow has landed: on = 'YOU' or the name of a rival, id = which of them it is about */
   function blow(ev, S) {
