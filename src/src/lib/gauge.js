@@ -44,7 +44,7 @@ export async function walk(frame, on, alive) {
 }
 
 // ---- what each of REDLINE's effects takes. Where the big crossing opens and the sun stands low ahead: long shadows on the road, rays between the towers, and always the very same picture
-const SPOT = 330, OF = [['shadow', 'Shadows from the sun'], ['fog', 'Mist'], ['rays', 'Light rays'], ['ao', 'Dark corners'], ['relief', 'Road and rock detail'], ['coat', 'Lacquer on the paint'], ['blur', 'Motion blur']];
+const SPOT = 330, OF = [['shadow', 'Shadows from the sun'], ['fog', 'Mist'], ['rays', 'Light rays'], ['ao', 'Dark corners'], ['relief', 'Road and rock detail'], ['coat', 'Lacquer on the paint'], ['blur', 'Motion blur'], ['skin', 'Light through skin and leaves'], ['sky', 'The sky in the paint']];
 /** g: the engine as it drives by itself. Its own card clock weighs one effect after the other (costs, game/engine.js); where there is none the pictures are counted, with the effects and without.
  *  Nothing is saved of what is changed here: this drive has settings of its own, and they go with it */
 export async function sunny(g, on, alive) {

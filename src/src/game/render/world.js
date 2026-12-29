@@ -18,6 +18,7 @@ import { createGlows, createSmoke, createSparks, createSkids, createFlames, grou
 import { createInk } from './ink.js';
 import { createRain } from './rain.js';
 import { createSun, standOf } from './sun.js';
+import { createEnv } from './env.js';
 import { createMovers } from './screen.js';
 import { createPoliceView, COP_SHAPES } from './police.js';
 import { createRaces } from './races.js';
@@ -49,7 +50,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const hideInMirror = [];
   const add = (o, { mirror = true } = {}) => { scene.add(o); if (!mirror) hideInMirror.push(o); return o; };
   // ---- the place
-  const skyMat = skyMaterial(), sky = add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), skyMat)); sky.frustumCulled = false; sky.renderOrder = -10;
+  const skyMat = skyMaterial(), sky = add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), skyMat)); sky.frustumCulled = false; sky.renderOrder = -10; const env = createEnv(renderer, skyMat, U); // and the picture of it that lies in the paint (env.js)
   let place = laid || createPlace(mapId, lite, cfg.quality).now(); place.enter(scene); // place.js: the map itself, everything that stands still
   const sun = createSun({ renderer, scene, camera, U, place: () => place, me: () => me }); // its shadows (sun.js)
   const movers = createMovers(), stirs = !lite && !isPhone(); let cuts = 0, now = null; // movers: who drives, and where he was in the last picture (screen.js). cuts: how often the lens has jumped. now: the sim's state of this picture
@@ -605,7 +606,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     leave() { if (!enter?.on) return false; enter.stop(); cam.first = true; return true; }, entering: () => !!enter?.on, coming: () => !!enter?.going, entered: () => enter?.over(), waited(ms) { if (enter?.on) { enter.E.begun += ms; enter.E.wait += ms; } }, get entrance() { return enter; },
     recut() { cam.first = true; }, // a new lens, the same night
     /** the sun's shadows, before the mirrors and the picture. on: 0..1, the rung. may: could it ever stand here (ladder.top)? */
-    sun, renderSun(on, may) { sun.render(on, may); }, cuts: () => cuts,
+    sun, renderSun(on, may) { sun.render(on, may); }, env, renderSky(on) { env.render(on, me.root.position); }, cuts: () => cuts,
     /** who has a movement of his own. Asked when everything stands where it will be drawn (engine.js, after settlePlaces) */
     movers, stir() { if (!stirs) return; for (const v of [me, ...rivals]) if (v?.root.visible) movers.add(v.root, v.root.matrixWorld, v.W, v.bike ? 1.5 : 1.35, v.L / 2, v === me); police?.each((v) => movers.add(v.root, v.root.matrixWorld, v.W, 1.7, v.L / 2)); },
     /** photo mode: the lens, the sun and the seat are put away as they are, and come back as they were */
@@ -635,7 +636,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     },
     get houses() { return houses; }, get races() { return races; }, get place() { return place; }, leaving: () => leaving.length,
     /** gives everything back to the graphics card, so another map can be built with the same renderer */
-    get ink() { return ink; }, dispose() { gone = true; sun.dispose(); ink?.dispose(); me?.dispose(); races?.dispose(); houses.dispose(); roadUniforms.tMirror.value = null; roadUniforms.uMirror.value = 0; scene.traverse((m) => { m.geometry?.dispose?.(); if (m.isInstancedMesh) m.dispose(); const a = m.material; if (a) (Array.isArray(a) ? a : [a]).forEach((k) => { for (const u in k.uniforms || {}) k.uniforms[u].value?.isTexture && k.uniforms[u].value.dispose(); k.dispose(); }); }); for (const p of [place, ...leaving]) p.free(); mirror?.dispose(); soft?.dispose(); wipe.material.dispose(); wipe.dispose(); cabin?.dispose(); mirror = soft = null; scene.clear(); },
+    get ink() { return ink; }, dispose() { gone = true; sun.dispose(); env.dispose(); ink?.dispose(); me?.dispose(); races?.dispose(); houses.dispose(); roadUniforms.tMirror.value = null; roadUniforms.uMirror.value = 0; scene.traverse((m) => { m.geometry?.dispose?.(); if (m.isInstancedMesh) m.dispose(); const a = m.material; if (a) (Array.isArray(a) ? a : [a]).forEach((k) => { for (const u in k.uniforms || {}) k.uniforms[u].value?.isTexture && k.uniforms[u].value.dispose(); k.dispose(); }); }); for (const p of [place, ...leaving]) p.free(); mirror?.dispose(); soft?.dispose(); wipe.material.dispose(); wipe.dispose(); cabin?.dispose(); mirror = soft = null; scene.clear(); },
   };
 }
 export { lerp };

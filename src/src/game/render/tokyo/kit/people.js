@@ -15,6 +15,7 @@ import { finish } from '../../batch.js';
 import { woven } from '../../woven.js';
 import { ask, order } from '../../shop.js';
 import { LIFE, STREET, dice, clamp, count as tally } from './life-lib.js';
+import { THIN } from '../../env.js';
 import { CAST, FRAMES, LAYOUT, STRIDE, figure, bicycle, sample, hidden } from './figures.js';
 
 const NAMES = Object.keys(CAST), IDX = Object.fromEntries(NAMES.map((n, i) => [n, i]));
@@ -86,6 +87,7 @@ function crowdMaterial(level) {
         gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
     fragmentShader: /* glsl */ `
       ${STREET}
+      ${THIN}
       varying vec3 vN, vP, vC, vL; varying vec2 vUv; varying float vO; flat varying float vK; flat varying vec4 vPh; flat varying float vS; flat varying vec3 vAc;
       float seg(float x, float a, float w){ float e = fwidth(x) + .0015; return smoothstep(w + e, w - e * .5, abs(x - a)); }
       float g2(float a, float w){ a /= w; return exp(-a * a); }
@@ -148,6 +150,12 @@ function crowdMaterial(level) {
           float rim = spow(1. - max(0., dot(n, V)), 3.); col += (s.cA * max(0., dot(-V, s.dA)) + s.cB * max(0., dot(-V, s.dB))) * rim * vO * (.12 + alb * .8) * uStreet; // lit from behind, edges burn
           col += vec3(1., .95, .85) * alb * headlight(vP, n) * 3.;
           col += alb * sunFall(vP, n, sunSeen(vP, n));               // SUN
+          #if defined(LEAN) || defined(EARLY)
+          #else
+            if (uFxSkin > 0. && (k == 1 || k == 2 || k == 13)) { float bend = min(14., length(fwidth(n)) / max(length(fwidth(vP)), 1e-4)), o = vO * uFxSkin * smoothstep(30., 12., d); // skin: light goes in, wanders and comes out red a little way into the shadow
+              col += alb * o * uStreet * (1. - .6 * uDay) * (s.cA * .62 * fleshed(dot(n, s.dA), bend) + s.cB * .42 * fleshed(dot(n, s.dB), bend)) * vec3(1., .55, .45);
+              col += alb * o * uSunC * .5 * fleshed(dot(n, uSunD), bend) + alb * o * vec3(1., .3, .16) * headlight(vP, -n) * .5; }
+          #endif
           if (vPh.w > 0.) { vec3 q = vPh.xyz - vP; float r2 = dot(q, q); col += vec3(.5, .72, 1.) * (alb + .01) * (max(0., dot(n, normalize(q))) * .75 + .25) * .085 / (r2 + .035) * vPh.w; } // the screen lights the face over it
           col *= mix(.45, 1., smoothstep(0., .5, vL.y));
         }

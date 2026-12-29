@@ -44,7 +44,7 @@ export function createGovernor({ top = 1, scale = 1, budget = 11, canLow = false
       const intime = strong && clocked && g < 17.6; // a card that is nearly out of time is heard, but one that still makes it gets longer to prove it
       if (over && now > mute && ladder?.level && !(intime && this.menu) && now - last > (intime ? 2400 : much > 1.6 ? 120 : 400)) { // the effects first
         if (!clocked && vain > 1) { vain = 0; mute = deaf = now + 30000; while (ladder.level < ladder.top && ladder.up()); return step(now, ladder.level); } // three times fewer and no quicker: it was not the card
-        const from = ladder.level, need = clocked ? load - budget * 0.9 : 0; let n = 1, won = ladder.cost(from - 1); while (n < 3 && n < from && won < need) won += ladder.cost(from - ++n); // far too slow: as many as it takes, three at most
+        const from = ladder.level, need = clocked ? load - budget * 0.9 : 0; let n = 1, won = ladder.cost(from - 1); const steps = Math.max(3, Math.round(ladder.top * 3 / 7)); while (n < steps && n < from && won < need) won += ladder.cost(from - ++n); // far too slow: as many as it takes, three in seven at most: a longer ladder is not a longer way down
         ladder.down(n); for (let i = ladder.level; i < from; i++) { const b = (bars[i] ||= { until: 0, wait: 6000 }); b.wait = Math.min(240000, b.wait * 2); b.until = now + b.wait; }
         shed = { from, to: ladder.level, was: clocked ? load : 0, wasG: g }; return step(now, ladder.level);
       }
