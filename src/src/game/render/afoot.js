@@ -18,7 +18,7 @@ export const BONES = { thigh: gap(REST.hip, REST.knee), shin: gap(REST.knee, RES
 
 /** the middle joint when both bones keep their length: it bends towards the direction h */
 function joint(a, b, la, lb, h) {
-  const d = sub(b, a), D = len(d) || 1e-6, u = [d[0] / D, d[1] / D, d[2] / D], L = clamp(D, Math.abs(la - lb) + 1e-3, (la + lb) * 0.9995), f = (la * la - lb * lb + L * L) / (2 * L), g = Math.sqrt(Math.max(0, la * la - f * f)), k = dot(h, u), p = unit([h[0] - u[0] * k, h[1] - u[1] * k, h[2] - u[2] * k]);
+  const d = sub(b, a), D = len(d) || 1e-6, u = [d[0] / D, d[1] / D, d[2] / D], L = clamp(D, Math.sqrt(la * la + lb * lb - 1.76 * la * lb) /* flesh is in the way: no limb folds flat */, (la + lb) * 0.9995), f = (la * la - lb * lb + L * L) / (2 * L), g = Math.sqrt(Math.max(0, la * la - f * f)), k = dot(h, u), p = unit([h[0] - u[0] * k, h[1] - u[1] * k, h[2] - u[2] * k]);
   return { mid: [a[0] + u[0] * f + p[0] * g, a[1] + u[1] * f + p[1] * g, a[2] + u[2] * f + p[2] * g], end: [a[0] + u[0] * L, a[1] + u[1] * L, a[2] + u[2] * L], axis: unit(cross(u, h)) };
 }
 /** a bone as a turn: it runs along dir, and axis is the hinge at its end (from his left to his right) */
@@ -29,6 +29,13 @@ const HOME = {}; for (const s of [-1, 1]) for (const [k, a, b] of [['thigh', 'hi
 /** a pose: p, q = the hips · c, h = chest and head · for each side (0 left, 1 right): a, k, f = ankle, which way the knee points, the foot · w, e = wrist, which way the elbow points. All in his own frame */
 const blank = () => ({ p: [0, 0.94, 0], q: Q(), c: Q(), h: Q(), a: [[0, 0, 0], [0, 0, 0]], k: [[0, 0, -1], [0, 0, -1]], f: [Q(), Q()], w: [[0, 0, 0], [0, 0, 0]], e: [[0, 0, 1], [0, 0, 1]] });
 function blend(A, B, t, o = blank()) { o.p = to(A.p, B.p, t); o.q.slerpQuaternions(A.q, B.q, t); o.c.slerpQuaternions(A.c, B.c, t); o.h.slerpQuaternions(A.h, B.h, t); for (let i = 0; i < 2; i++) { o.a[i] = to(A.a[i], B.a[i], t); o.k[i] = to(A.k[i], B.k[i], t); o.f[i].slerpQuaternions(A.f[i], B.f[i], t); o.w[i] = to(A.w[i], B.w[i], t); o.e[i] = to(A.e[i], B.e[i], t); } return o; }
+/** the hinge of a knee as it is when a leg swings out from the hip that way and is not twisted: from his left to his right, carried along by the leg */
+export function plainHinge(q, u) { return spun(TURN.setFromUnitVectors(FROM.set(...spun(q, [0, -1, 0])), TO.set(u[0], u[1], u[2])), spun(q, [1, 0, 0])); }
+const TURN = new THREE.Quaternion(), FROM = new THREE.Vector3(), TO = new THREE.Vector3();
+/** where a knee may point: where the pose wants it, as long as hip and foot go along. Between two poses it could else swing round behind him */
+function kneeWay(T, i, H, A) { const u = unit(sub(A, H)), a = cross(u, T.k[i]), l = len(a), hinge = plainHinge(T.q, u), R = add(hinge, spun(T.f[i], [0.5, 0, 0])), k = dot(R, u), r = unit([R[0] - u[0] * k, R[1] - u[1] * k, R[2] - u[2] * k]); const x = l > 1e-4 ? a.map((v) => v / l) : r, w = Math.max(0, 0.72 - dot(x, r)) * 2.4; return cross(unit(add(x, r.map((v) => v * w))), u); }
+/** a knee that would be in the road goes up; and where up would be backwards (the foot under him or behind him, or he lies on his face) it goes out to the side */
+function liftWay(T, i, H, A) { const u = unit(sub(A, H)), up = dot(cross(u, [0, 1, 0]), plainHinge(T.q, u)), a = spun(T.q, [i * 2 - 1, 0, 0]), k = ss(0.1, 0.4, up), f = (0.62 * a[1]) / (Math.abs(a[1]) + 0.12); return [a[0] * f * (1 - k), mix(a[1] * f + 0.06, 0.45, k), a[2] * f * (1 - k)]; }
 /** the places on his body the limbs hang from */
 const hipOf = (T, i) => add(T.p, spun(T.q, sub(on(REST.hip, i * 2 - 1), REST.root))), waistOf = (T) => add(T.p, spun(T.q, sub(REST.waist, REST.root))), chestAt = (T, p) => add(waistOf(T), spun(T.c, sub(p, REST.waist))), shoulderOf = (T, i) => chestAt(T, on(REST.shoulder, i * 2 - 1));
 /** the round things he is made of, for whoever asks how low he lies: [where in the rest pose, how thick, pelvis or chest or head] */
@@ -36,7 +43,7 @@ const BULK = [[[0, 0.93, 0.03], 0.125, 'q'], [[0.07, 0.9, 0.03], 0.105, 'q'], [[
 const lowOf = (T) => { const neck = chestAt(T, REST.neck); let low = 9; for (const [p, r, w] of BULK) { const y = (w === 'q' ? add(T.p, spun(T.q, sub(p, REST.root))) : w === 'c' ? chestAt(T, p) : add(neck, spun(T.h, sub(p, REST.neck))))[1] - r; if (y < low) low = y; } return low; };
 const SOLE = [REST.ball, REST.heel, [0.106, 0.04, 0.086]], TIP = sub(REST.toe, REST.ball);
 /** how far the foot reaches under its ankle, turned as it is. The toes are not asked: they bend */
-const under = (q, s) => { let low = 0; for (const p of SOLE) low = Math.min(low, spun(q, sub(on(p, s), on(REST.ankle, s)))[1]); return -low; };
+const under = (q, s) => { let low = 0; for (const p of SOLE) low = Math.min(low, spun(q, sub(on(p, s), on(REST.ankle, s)))[1]); const up = spun(q, [0, 1, 0])[1], m = Math.max(ss(0.4, 0.1, up), ss(0.3, 0.65, Math.abs(spun(q, [1, 0, 0])[1]))); if (m > 0) low = mix(low, Math.min(low, spun(q, sub(on(REST.toe, s), on(REST.ankle, s)))[1]) - 0.04, m); /* on its edge or on its toes the whole boot counts, and it has a width */ return -low; };
 
 /** from a pose to a skeleton: where every joint is, and how every bone is turned. Nothing of it gets under the road */
 export function solve(T, floor = 0) {
@@ -44,11 +51,11 @@ export function solve(T, floor = 0) {
   const B = K.bones, put = (q, from, at) => B.push({ q, from, at }), half = (a, b) => Q().slerpQuaternions(a, b, 0.5);
   put(T.q, REST.root, T.p); put(half(T.q, T.c), REST.waist, K.waist); put(T.c, REST.waist, K.waist); put(half(T.c, T.h), REST.neck, K.neck); put(T.h, REST.neck, K.neck);
   /** a limb whose middle joint would lie in the road bends a little more upwards */
-  const held = (a, b, la, lb, h, r) => { let L = joint(a, b, la, lb, h); for (let i = 1; i < 7 && L.mid[1] < floor + r - 1e-3; i++) L = joint(a, b, la, lb, add(unit(h), [0, i * 0.45, 0])); return L; };
+  const held = (a, b, la, lb, h, r, go = [0, 0.45, 0]) => { let L = joint(a, b, la, lb, h); for (let i = 1; i < 7 && L.mid[1] < floor + r - 1e-3; i++) L = joint(a, b, la, lb, add(unit(h), go.map((v) => v * i))); return L; };
   for (let i = 0; i < 2; i++) {
-    const s = i * 2 - 1, H = hipOf(T, i), A = [T.a[i][0], Math.max(T.a[i][1], floor + under(T.f[i], s)), T.a[i][2]], L = held(H, A, BONES.thigh, BONES.shin, T.k[i], 0.062), hinge = L.axis, foot = T.f[i];
+    const s = i * 2 - 1, H = hipOf(T, i), A = [T.a[i][0], Math.max(T.a[i][1], floor + under(T.f[i], s)), T.a[i][2]], L = held(H, A, BONES.thigh, BONES.shin, kneeWay(T, i, H, A), 0.062, liftWay(T, i, H, A)), hinge = L.axis, foot = T.f[i];
     const th = bone(sub(L.mid, H), hinge).multiply(HOME['thigh' + s]), sh = bone(sub(L.end, L.mid), hinge).multiply(HOME['shin' + s]); K.leg.push({ hip: H, knee: L.mid, ankle: L.end, ball: add(L.end, spun(foot, sub(on(REST.ball, s), on(REST.ankle, s)))), axis: hinge, foot, toes: null }); const G = K.leg[i], tip = spun(foot, on(TIP, s)), need = floor + 0.004 - G.ball[1] - tip[1], toes = need > 0 ? foot.clone().multiply(turned(Math.min(1.25, Math.asin(clamp((floor + 0.004 - G.ball[1]) / len(TIP), -1, 1)) - Math.asin(clamp(tip[1] / len(TIP), -1, 1))), 0, 0)) : foot; G.toes = toes;
-    const S = shoulderOf(T, i), w = [T.w[i][0], Math.max(T.w[i][1], floor + 0.05), T.w[i][2]], M = held(S, w, BONES.upper, BONES.fore, T.e[i], 0.05), pin = [-M.axis[0], -M.axis[1], -M.axis[2]], up = bone(sub(M.mid, S), pin).multiply(HOME['upper' + s]), fo = bone(sub(M.end, M.mid), pin).multiply(HOME['fore' + s]);
+    const S = shoulderOf(T, i), w = [T.w[i][0], Math.max(T.w[i][1], floor + 0.05), T.w[i][2]]; let M, pin, up, fo; for (let g = 0; g < 4; g++) { M = held(S, w, BONES.upper, BONES.fore, T.e[i], 0.05); pin = [-M.axis[0], -M.axis[1], -M.axis[2]]; up = bone(sub(M.mid, S), pin).multiply(HOME['upper' + s]); fo = bone(sub(M.end, M.mid), pin).multiply(HOME['fore' + s]); const f = floor + 0.045 - M.end[1] - spun(fo, sub(on(REST.fist, s), on(REST.wrist, s)))[1]; if (f < 0.001) break; w[1] += f * 1.2; } // the fist hangs on beyond the wrist, and it stays over the road too
     K.arm.push({ shoulder: S, elbow: M.mid, wrist: M.end, axis: pin, fist: add(M.end, spun(fo, sub(on(REST.fist, s), on(REST.wrist, s)))), q: fo });
     put(th, on(REST.hip, s), H); put(half(th, sh), on(REST.knee, s), L.mid); put(sh, on(REST.knee, s), L.mid); put(half(sh, foot), on(REST.ankle, s), L.end); put(foot, on(REST.ankle, s), L.end); put(toes, on(REST.ball, s), G.ball);
     put(up, on(REST.shoulder, s), S); put(half(up, fo), on(REST.elbow, s), M.mid); put(fo, on(REST.elbow, s), M.mid);
@@ -100,7 +107,7 @@ function rising(s) {
   const off = key([0, 0.9, -0.06], turned(-0.2, 0, 0), turned(-0.06), turned(0), (T) => { T.a[L] = [s * 0.1, 0.13, 0.16]; T.k[L] = [0, 0, -1]; T.f[L] = turned(-0.5, 0, 0); T.a[F] = [-s * 0.09, 0.3, -0.22]; T.k[F] = [0, 0.3, -1]; T.f[F] = turned(-0.15, 0, 0); reachOf(T, L, 0.6, 0.2, 1.5); reachOf(T, F, -0.55, 0.25, 1.35); });
   return [[0, back], [0.27, sit], [0.58, kneel], [0.8, push], [1, off]];
 }
-const KEYS = {}, risen = (f, u) => { const s = f.side < 0 ? -1 : 1, K = (KEYS[s] ||= rising(s)); let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++; const [a, A] = K[i], [b, B] = K[i + 1], k = ss(0, 1, (u - a) / (b - a)), T = blend(A, B, k); if (i === 1) { const F = f.side < 0 ? 1 : 0; T.a[F][1] += 0.1 * Math.sin(PI * k); T.p[1] += 0.03 * Math.sin(PI * k); } /* the foot he tucks under him is lifted over the road */ return T; };
+const KEYS = {}, risen = (f, u) => { const s = f.side < 0 ? -1 : 1, K = (KEYS[s] ||= rising(s)); let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++; const [a, A] = K[i], [b, B] = K[i + 1], k = ss(0, 1, (u - a) / (b - a)), T = blend(A, B, k); if (i === 1) { const F = f.side < 0 ? 1 : 0; T.a[F][1] += 0.1 * Math.sin(PI * k); T.p[1] += 0.11 * Math.sin(PI * k); } /* the foot he tucks under him is lifted over the road */ return T; };
 
 // the run. L = metres from one print of a foot to the next of the same one · TREAD = how far he travels over a foot that stands
 export const strideLen = (v) => 0.75 + 0.5 * v; const TREAD = 0.84, FORE_ = 0.415, dutyOf = (v) => clamp(TREAD / strideLen(v), 0.18, 0.66);
@@ -124,7 +131,7 @@ function running(f, G, M, inv) {
       const up = Math.sin(PI * u ** 0.72) ** 1.25; ball = [mix(o[0], s * wide, ss(0, 0.6, u)), o[1] * (1 - u) + mix(0.07, 0.34, hard) * up, z]; tip = mix(o[3], 0.16, ss(0.12, 0.92, u)) - 0.42 * hard * Math.sin(PI * clamp(u / 0.75, 0, 1)) * (1 - u); if (u > 0.9) tip *= 1 - ss(0.9, 1, u);
     }
     T.f[i] = turned(tip, -s * 0.06, 0); T.a[i] = add(ball, spun(T.f[i], on(HOCKED, s))); T.k[i] = [s * 0.05, 0.12, -1];
-    const arm = -Math.cos(2 * PI * ph - d * PI + 0.35) * go; // each arm goes with the other leg
+    const arm = -Math.cos(2 * PI * ph - d * PI + 1.48) * go; // each arm goes with the other leg
     reachOf(T, i, 0.05 + arm * mix(0.4, 0.78, hard) * (arm > 0 ? 0.85 : 1), 0.17 + 0.1 * hard, mix(0.35, 1.55, hard) + 0.22 * arm * hard, 0.32 * hard + 0.12);
   }
   // as high as the leg he stands on allows
@@ -133,10 +140,10 @@ function running(f, G, M, inv) {
 }
 
 /** the moments of the lifting, as shares of the whole: down to it, the machine comes up, he turns to the front, the leg goes over, he sits */
-export const LIFT = { grip: 0.13, up: 0.47, turn: 0.58, over: 0.86 }, liftOf = (u) => ss(LIFT.grip, LIFT.up, u);
+export const LIFT = { grip: 0.1, up: 0.46, turn: 0.52, over: 0.95 }, liftOf = (u) => ss(LIFT.grip, LIFT.up, u);
 /** B = the machine: { J: the joints of its rider, at(p) => where a place on it is just now, in the frame of the machine on the road, side: the side it lies on } */
 function mounting(u, B) {
-  const { J, at, side: s } = B, L = s < 0 ? 0 : 1, F = 1 - L, k = liftOf(u), turn = ss(LIFT.up - 0.02, LIFT.turn + 0.03, u), over = clamp((u - LIFT.turn) / (LIFT.over - LIFT.turn), 0, 1), ov = ss(0, 1, over), home = ss(LIFT.over - 0.06, 1, u), hx = J.hips ?? 0.09, W_ = J.wrist || J.hand, seat = [0, J.hip[0], J.hip[1]], ride = Math.atan2(J.neck[1] - J.hip[1], J.neck[0] - J.hip[0]); // ride: how far his back leans forward in the saddle (minus)
+  const { J, at, side: s } = B, L = s < 0 ? 0 : 1, F = 1 - L, k = liftOf(u), turn = ss(LIFT.up - 0.2, LIFT.turn + 0.08, u) /* he comes round while it still comes up */, over = clamp((u - LIFT.turn) / (LIFT.over - LIFT.turn), 0, 1), ov = ss(0, 1, over), home = ss(LIFT.over - 0.06, 1, u), hx = J.hips ?? 0.09, W_ = J.wrist || J.hand, seat = [0, J.hip[0], J.hip[1]], ride = Math.atan2(J.neck[1] - J.hip[1], J.neck[0] - J.hip[0]); // ride: how far his back leans forward in the saddle (minus)
   const T = blank(), deep = ss(0, LIFT.grip, u) * (1 - ss(LIFT.grip, LIFT.up, u)), zc = mix((W_[2] + J.hip[1]) / 2 + 0.06, J.hip[1], turn), out = mix(mix(1.22, 0.6, k), 0.36, turn);
   // facing the machine, then facing the front beside it, then on it
   const yaw = s * (PI / 2) * (1 - turn), stand = [s * out, mix(0.9, 0.55, deep) , zc], over0 = [s * 0.27, Math.max(0.84, J.hip[0] + 0.0), J.hip[1] + 0.02]; T.p = to(to(stand, over0, ss(0, 0.45, over)), seat, ss(0.4, 1, over)); T.p[1] += 0.05 * Math.sin(PI * ss(0.1, 0.9, over));
@@ -146,11 +153,11 @@ function mounting(u, B) {
   const in1 = ss(0, 0.5, k), in2 = ss(0.45, 1, k), nearA = [s * mix(mix(1.2, 0.66, in1), 0.4, turn), 0.085 + 0.06 * Math.sin(PI * clamp(k * 2, 0, 1)) + 0.05 * Math.sin(PI * turn), mix(fz - spread, J.hip[1] + 0.02, turn)], farA = [s * mix(mix(1.26, 0.72, in2), 0.34, turn), 0.085 + 0.06 * Math.sin(PI * clamp(k * 2 - 1, 0, 1)) + 0.05 * Math.sin(PI * turn), mix(fz + spread, J.hip[1] + 0.24, turn)];
   const peg = (i) => { const e = i * 2 - 1; return [J.ankle[0] * e, J.ankle[1], J.ankle[2]]; }, toe = J.toe || [J.ankle[0], J.ankle[1] - 0.06, J.ankle[2] - 0.18], pegQ = turned(Math.atan2(toe[1] - J.ankle[1], -(toe[2] - J.ankle[2])) + 0.36, 0, 0), kneeOut = (e) => unit([J.knee[0] * e - hx * e, J.knee[1] - (J.hip[0] + J.ankle[1]) / 2, J.knee[2] - (J.hip[1] + J.ankle[2]) / 2]);
   { const i = L, e = s, A = to(nearA, peg(i), home); A[1] += 0.1 * Math.sin(PI * home); T.a[i] = A; T.k[i] = to(to([-s, 0.15, 0.0], [s * 0.15, 0.1, -1], turn), kneeOut(e), home); T.f[i] = turned(0, yaw, 0).slerp(pegQ, home); }
-  { const i = F, e = -s, hy = Math.max(J.hip[0] + 0.2, 0.86), pts = [farA, [s * 0.3, 0.52, J.hip[1] + 0.52], [s * 0.02, hy + 0.13, J.hip[1] + 0.62], [-s * 0.36, hy - 0.12, J.hip[1] + 0.4], peg(i)], g = ov * 4, j = Math.min(3, Math.floor(g)), r = g - j, c = (n) => pts[clamp(n, 0, 4)], A = [0, 1, 2].map((x) => { const p0 = c(j - 1)[x], p1 = c(j)[x], p2 = c(j + 1)[x], p3 = c(j + 2)[x]; return p1 + 0.5 * r * (p2 - p0 + r * (2 * p0 - 5 * p1 + 4 * p2 - p3 + r * (3 * (p1 - p2) + p3 - p0))); }); // round behind and over the tail in one curve
-    T.a[i] = over > 0 ? A : farA; T.k[i] = to(to([-s, 0.15, 0.0], [-s * 0.1, 0.1, -1], turn), to([-s * 0.75, 0.25, -0.7], kneeOut(e), ss(0.6, 1, over)), ss(0.05, 0.4, over)); T.f[i] = turned(-0.75 * Math.sin(PI * ov), yaw, 0).slerp(pegQ, ss(0.65, 1, over)); }
+  { const i = F, e = -s, hy = Math.max(J.hip[0] + 0.2, 0.86), pts = [farA, [s * 0.3, 0.52, J.hip[1] + 0.52], [s * 0.02, hy + 0.13, J.hip[1] + 0.62], J.ankle[2] < J.hip[1] - 0.2 ? [-s * 0.78, hy - 0.22, J.hip[1] + 0.05] /* feet in front: nearly straight and wide round the side */ : [-s * 0.36, hy - 0.12, J.hip[1] + 0.4], peg(i)], g = ov * 4, j = Math.min(3, Math.floor(g)), r = g - j, c = (n) => pts[clamp(n, 0, 4)], A = [0, 1, 2].map((x) => { const p0 = c(j - 1)[x], p1 = c(j)[x], p2 = c(j + 1)[x], p3 = c(j + 2)[x]; return p1 + 0.5 * r * (p2 - p0 + r * (2 * p0 - 5 * p1 + 4 * p2 - p3 + r * (3 * (p1 - p2) + p3 - p0))); }); // round behind and over the tail in one curve
+    T.a[i] = over > 0 ? A : farA; T.k[i] = to(to([-s, 0.15, 0.0], [-s * 0.1, 0.1, -1], turn), to([-s * 0.75, 0.25, -0.7], kneeOut(e), ss(0.3, 0.9, over)), ss(0.05, 0.4, over)); T.f[i] = turned(-0.75 * Math.sin(PI * ov), yaw, 0).slerp(pegQ, ss(0.65, 1, over)); }
   // the hands: one on the bar on the side it lies on, one on the tail; later both on the bars
   const bar = (e) => at([W_[0] * e, W_[1], W_[2]]), tail = at([s * 0.14, J.hip[0] - 0.06, J.hip[1] + 0.22]), reach = ss(0, LIFT.grip, u), iB = L, iT = F, hang = (i) => { const S = shoulderOf(T, i); return add(S, [0, -0.5, 0]); }; // he faces it: with the machine on its right side his right hand is the one towards the front
-  T.w[iB] = to(hang(iB), bar(s), reach); T.e[iB] = to([s * 0.7, 0.1, -0.5], [s, -0.35, 0.45], turn); T.w[iT] = to(to(hang(iT), tail, reach), bar(-s), ss(LIFT.up + 0.02, LIFT.turn + 0.1, u)); T.e[iT] = to([s * 0.7, 0.1, 0.5], [-s, -0.3, 0.45], turn);
+  T.w[iB] = to(hang(iB), bar(s), reach); T.e[iB] = to([s * 0.7, 0.1, -0.5], [s, -0.35, 0.45], turn); T.w[iT] = to(to(hang(iT), tail, reach), bar(-s), ss(LIFT.up - 0.04, LIFT.turn + 0.26, u)); T.e[iT] = to([s * 0.7, 0.1, 0.5], [-s, -0.3, 0.45], turn);
   if (home > 0) for (let i = 0; i < 2; i++) { const e = i * 2 - 1, S = J.shoulder, a = [S[0] * e, S[1], S[2]], b = [J.elbow[0] * e, J.elbow[1], J.elbow[2]], c = [W_[0] * e, W_[1], W_[2]], m = to(a, c, 0.5); T.e[i] = to(T.e[i], unit(sub(b, m)), home); }
   return T;
 }
@@ -159,18 +166,21 @@ function mounting(u, B) {
 export const TIMES = { up: 0.7, mount: 0.7 };
 /** one rider off his bike. step() is told where he is and hands back his skeleton; M = where his frame stands in the world (feet at 0, looking down -z), B = the machine, for the lifting */
 export function createBody() {
-  const G = { ph: 0, V: 0, push: 0, feet: [{ at: null, off: null }, { at: null, off: null }] }, inv = new THREE.Matrix4(), was = { M: new THREE.Matrix4(), T: null }, now = {}; let phase = '', since = 9, last = null, fast = true;
+  const G = { ph: 0, V: 0, push: 0, feet: [{ at: null, off: null }, { at: null, off: null }] }, inv = new THREE.Matrix4(), was = { T: null }, now = {}; let phase = '', since = 9, last = null, fast = true;
   return {
     gait: G, get pose() { return last; }, reset() { phase = ''; last = null; since = 9; G.feet.forEach((p) => { p.at = p.off = null; }); },
     step(f, dt, M, B = null) {
-      inv.copy(M).invert(); if (phase !== f.phase) { if (last && phase) { was.T = last; was.M.copy(now.M); since = 0; } if (f.phase === 'slide') fast = f.V > 7; if (f.phase === 'run') { G.feet.forEach((p) => { p.at = p.off = null; }); G.ph = f.side < 0 ? 0.02 : 0.52; G.V = f.V; } phase = f.phase; } else since += dt;
+      inv.copy(M).invert(); if (phase !== f.phase) { if (last && phase) { const other = f.phase === 'mount' || phase === 'mount'; was.T = other ? carry(last, now.M, inv) : last; was.off = null; since = 0; } /* on his own way he takes his old pose along with him; only at the bike the place it is counted from is another */ if (f.phase === 'slide') fast = f.V > 7; if (f.phase === 'run') { G.feet.forEach((p) => { p.at = p.off = null; }); G.ph = f.side < 0 ? 0.02 : 0.52; G.V = f.V; } phase = f.phase; } else since += dt;
       if (f.phase === 'run') { if (dt > 0) { G.push += ((f.V - G.V) / dt - G.push) * Math.min(1, dt * 6); G.V = f.V; } G.ph = (G.ph + (Math.max(0, f.V) * dt) / strideLen(Math.max(0, f.V))) % 1; }
       const D = f.dur || TIMES[f.phase]; let T = f.phase === 'fly' ? flying(f) : f.phase === 'slide' ? sliding(f, fast) : f.phase === 'up' ? risen(f, clamp(f.t / D, 0, 1)) : f.phase === 'mount' && B ? mounting(clamp(f.t / D, 0, 1), B) : running(f, G, M, inv);
-      const fade = f.phase === 'mount' ? 0.3 : f.phase === 'run' ? 0.16 : 0.2; if (was.T && since < fade) { T = blend(carry(was.T, was.M, inv), T, ss(0, fade, since)); if (f.phase === 'mount') for (const a of T.a) a[1] += 0.05 * Math.sin(PI * since / fade); } else was.T = null;
+      const fade = f.phase === 'mount' ? 0.3 : f.phase === 'run' ? 0.16 : 0.2; if (was.T && since < fade) { was.off ||= apart(was.T, T); T = nearer(T, was.off, 1 - ss(0, fade, since)); if (f.phase === 'mount') for (const a of T.a) a[1] += 0.05 * Math.sin(PI * since / fade); } else was.T = was.off = null;
       now.M = (now.M || new THREE.Matrix4()).copy(M); last = T; return solve(T);
     },
   };
 }
+/** how far the old pose is from the new one, limb by limb, and the new one with some of that left. What is left melts away while the new one already moves: a pose on its way between two others turned the long way round when he rolled fast */
+function apart(A, B) { const q = (a, b) => a.clone().multiply(b.clone().invert()), v = (k) => A[k].map((a, i) => sub(a, B[k][i])); return { p: sub(A.p, B.p), q: q(A.q, B.q), c: q(A.c, B.c), h: q(A.h, B.h), f: A.f.map((a, i) => q(a, B.f[i])), a: v('a'), w: v('w'), k: v('k'), e: v('e') }; }
+function nearer(T, D, k) { const o = blank(), q = (d, b) => Q().slerp(d, k).multiply(b), v = (n) => T[n].map((a, i) => to(a, add(a, D[n][i]), k)); o.p = to(T.p, add(T.p, D.p), k); o.q = q(D.q, T.q); o.c = q(D.c, T.c); o.h = q(D.h, T.h); o.f = T.f.map((a, i) => q(D.f[i], a)); o.a = v('a'); o.w = v('w'); o.k = v('k'); o.e = v('e'); return o; }
 /** a pose out of one frame into another: he has moved on since */
 function carry(T, from, inv) {
   MM.multiplyMatrices(inv, from); const q = Q().setFromRotationMatrix(MM), o = blank(), p = (a) => { V.set(...a).applyMatrix4(W_M); return [V.x, V.y, V.z]; }; W_M.copy(MM); o.p = p(T.p); o.q.copy(q).multiply(T.q); o.c.copy(q).multiply(T.c); o.h.copy(q).multiply(T.h);
@@ -190,7 +200,7 @@ export function buildMan(K, patrol = false, word = null) {
     m.surf((y, a) => body(y, a), ROWS.map((r) => r[0]).flatMap((y, i, A) => (hi && i < A.length - 1 ? [y, (y + A[i + 1]) / 2] : [y])), lin(0, 2 * PI, hi ? 30 : 16), C);
     if (!patrol) { tube([[0, 1.14, 0.1, 0.03, 0.012], [0, 1.24, 0.13, 0.062, 0.034], [0, 1.36, 0.145, 0.07, 0.046], [0, 1.44, 0.122, 0.046, 0.034], [0, 1.475, 0.095, 0.02, 0.014]], P, 10, 10); tube([[0, 1.0, 0.13, 0.008, 0.005], [0, 1.13, 0.114, 0.01, 0.006], [0, 1.25, 0.165, 0.011, 0.006], [0, 1.36, 0.19, 0.011, 0.006], [0, 1.45, 0.152, 0.008, 0.005]], SLOT.LINE, 12, 6);
       for (const s of [-1, 1]) laidOn(1.1, 1.36, s > 0 ? BACK - 0.62 : BACK + 0.62, s > 0 ? BACK - 1.12 : BACK + 1.12, D, 0.004); laidOn(1.2, 1.36, FRONT - 0.62, FRONT + 0.62, D, 0.004); laidOn(1.045, 1.075, 0, 2 * PI, D, 0.004, 2, 18); } // the hump in his colour, the light down his spine, stiff panels over ribs and chest, the belt
-    else { laidOn(1.045, 1.085, 0, 2 * PI, D, 0.009, 2, 20); laidOn(1.165, 1.2, 0, 2 * PI, SLOT.CALIPER, 0.004, 2, 22); laidOn(1.31, 1.43, FRONT - 0.4, FRONT + 0.4, D, 0.003); for (const s of [-1, 1]) K.sheet && tube([[s * 0.135, 1.05, -0.02, 0.022, 0.03], [s * 0.15, 0.96, -0.02, 0.024, 0.032]], D, 4, 7, 0.6); word?.(m, (u, w) => body(mix(1.255, 1.36, w), mix(BACK + 0.86, BACK - 0.86, u)), SLOT.CALIPER); } // belt, one pale band, a pouch, the word across his shoulders
+    else { laidOn(1.045, 1.085, 0, 2 * PI, D, 0.009, 2, 20); laidOn(1.165, 1.2, 0, 2 * PI, SLOT.CALIPER, 0.011, 2, 22); laidOn(1.31, 1.43, FRONT - 0.4, FRONT + 0.4, D, 0.003); for (const s of [-1, 1]) K.sheet && tube([[s * 0.135, 1.05, -0.02, 0.022, 0.03], [s * 0.15, 0.96, -0.02, 0.024, 0.032]], D, 4, 7, 0.6); word?.(m, (u, w) => body(mix(1.255, 1.36, w), mix(BACK + 0.86, BACK - 0.86, u)), SLOT.CALIPER); } // belt, one pale band, a pouch, the word across his shoulders
   });
   part('head', () => { if (patrol) { const n = m.s.length; helmet(m, { x: 0, y: REST.head[1], z: REST.head[2] }, 'bike', K.q); plain(m.s, n, SLOT); } else helmet(m, { x: 0, y: REST.head[1], z: REST.head[2] }, 'bike', K.q); });
   const J = REST, along = (a, b, t, x = 0, y = 0, z = 0) => [mix(a[0], b[0], t) + x, mix(a[1], b[1], t) + y, mix(a[2], b[2], t) + z];
@@ -204,7 +214,7 @@ export function buildMan(K, patrol = false, word = null) {
     tube([[0.106, 0.052, 0.086, 0.012, 0.016], [0.106, 0.055, 0.078, 0.033, 0.038], [0.106, 0.062, 0.045, 0.041, 0.052], [0.107, 0.066, 0.0, 0.043, 0.056], [0.112, 0.056, -0.06, 0.045, 0.045], [0.118, 0.043, -0.125, 0.049, 0.033], [0.12, 0.036, -0.185, 0.042, 0.026], [0.12, 0.032, -0.214, 0.022, 0.017], [0.12, 0.031, -0.222, 0.006, 0.006]], R, hi ? 18 : 10, hi ? 14 : 8, 0.85); tube([[0.106, 0.012, 0.09, 0.02, 0.0105], [0.106, 0.012, 0.075, 0.038, 0.0115], [0.107, 0.013, 0.0, 0.037, 0.0125], [0.116, 0.012, -0.1, 0.05, 0.0115], [0.12, 0.013, -0.18, 0.045, 0.0115], [0.12, 0.015, -0.224, 0.016, 0.009]], D, hi ? 12 : 7, 8, 0.6);
   }));
   part('arm', () => m.mirrorX(() => {
-    m.ball(J.shoulder[0] + 0.004, J.shoulder[1] - 0.002, J.shoulder[2], 0.076, 0.072, 0.08, C, hi ? 14 : 9, hi ? 10 : 6); m.ball(J.shoulder[0] + 0.026, J.shoulder[1] + 0.008, J.shoulder[2], 0.062, 0.066, 0.068, D, hi ? 12 : 8, hi ? 8 : 5);
+    m.ball(J.shoulder[0] - 0.002, J.shoulder[1] - 0.012, J.shoulder[2], 0.074, 0.062, 0.078, C, hi ? 14 : 9, hi ? 10 : 6); m.ball(J.shoulder[0] + 0.018, J.shoulder[1] - 0.02, J.shoulder[2], 0.06, 0.06, 0.064, D, hi ? 12 : 8, hi ? 8 : 5);
     tube([[J.shoulder[0], J.shoulder[1], J.shoulder[2], 0.066, 0.07], [...along(J.shoulder, J.elbow, 0.3), 0.061, 0.067], [...along(J.shoulder, J.elbow, 0.75), 0.049, 0.054], [...J.elbow, 0.046, 0.05], [...along(J.elbow, J.wrist, 0.22), 0.048, 0.053], [...along(J.elbow, J.wrist, 0.6), 0.041, 0.045], [...J.wrist, 0.03, 0.034]], C, hi ? 24 : 13, hi ? 14 : 9); m.ball(J.elbow[0] + 0.012, J.elbow[1], J.elbow[2] + 0.026, 0.036, 0.052, 0.034, D, 9, 7);
     tube(patrol ? [[J.shoulder[0] + 0.077, 1.33, 0.02, 0.006, 0.02], [J.elbow[0] + 0.052, 1.17, 0.026, 0.006, 0.016]] : [[J.shoulder[0] + 0.083, 1.41, J.shoulder[2], 0.005, 0.006], [J.shoulder[0] + 0.092, 1.3, 0.022, 0.005, 0.006], [J.elbow[0] + 0.05, J.elbow[1], J.elbow[2], 0.005, 0.006], [J.wrist[0] + 0.042, 0.95, 0.002, 0.005, 0.006]], patrol ? SLOT.CALIPER : SLOT.LINE, 10, 5);
     tube([[...along(J.elbow, J.wrist, 0.72), 0.042, 0.046], [...along(J.elbow, J.wrist, 0.74), 0.047, 0.051], [...J.wrist, 0.036, 0.041]], R, 5, 9); tube([[J.wrist[0], 0.875, -0.01, 0.031, 0.036], [0.317, 0.835, -0.013, 0.031, 0.044], [0.322, 0.79, -0.016, 0.034, 0.047], [0.319, 0.752, -0.018, 0.031, 0.044], [0.31, 0.738, -0.018, 0.018, 0.034], [0.302, 0.735, -0.018, 0.006, 0.012]], R, hi ? 12 : 8, hi ? 12 : 8, 0.8); tube([[0.3, 0.83, -0.045, 0.014, 0.015], [0.289, 0.79, -0.056, 0.015, 0.015], [0.287, 0.76, -0.046, 0.012, 0.012], [0.288, 0.75, -0.04, 0.004, 0.004]], R, 6, 7); if (hi) for (let i = 0; i < 4; i++) m.ball(0.343, 0.768, -0.05 + i * 0.022, 0.012, 0.014, 0.0105, D, 7, 5); // glove with a gauntlet, a loose fist, the thumb in front, knuckles
@@ -242,7 +252,9 @@ export function dressed(man, K, geo) {
 /** the outermost points of it, some hundreds: what can touch a flat road, whichever way it lies */
 export function shellPoints(list) {
   const pts = [], dirs = []; for (let i = 0; i < 26; i++) for (let j = 0; j < 13; j++) { const a = (i / 26) * 2 * PI, b = ((j + 0.5) / 13 - 0.5) * 1.5; dirs.push([Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)]); }
-  const best = dirs.map(() => -9), who = dirs.map(() => null); for (const [P, dx, dy, dz] of list) for (let i = 0; i < P.length; i += 3) { const x = P[i] + dx, y = P[i + 1] + dy, z = P[i + 2] + dz; for (let k = 0; k < dirs.length; k++) { const d = dirs[k], h = d[0] * x + d[1] * y + d[2] * z; if (h > best[k]) { best[k] = h; who[k] = [x, y, z]; } } }
+  const far = new Float32Array(80 * 60), few = []; // most points are inside: of every slice of its length and every fifth degree round it only the outermost is asked further. A fall must not cost a picture
+  for (const [P, dx, dy, dz] of list) for (let i = 0; i < P.length; i += 3) { const x = P[i] + dx, y = P[i + 1] + dy, z = P[i + 2] + dz, a = Math.atan2(y - 0.6, x), k = clamp(Math.floor((z + 1.4) / 0.035), 0, 79) * 60 + clamp(Math.floor((a / PI + 1) * 30), 0, 59), h = Math.hypot(x, y - 0.6); if (h > far[k] || !few[k]) { far[k] = h; few[k] = [x, y, z]; } }
+  const best = dirs.map(() => -9), who = dirs.map(() => null); for (const c of few) if (c) { const [x, y, z] = c; for (let k = 0; k < dirs.length; k++) { const d = dirs[k], h = d[0] * x + d[1] * y + d[2] * z; if (h > best[k]) { best[k] = h; who[k] = c; } } }
   const seen = new Set(); for (const p of who) { const k = p.map((v) => v.toFixed(3)).join(); if (!seen.has(k)) { seen.add(k); pts.push(...p); } } return Float32Array.from(pts);
 }
 /** how far the machine has to stand off the road so that its lowest point just touches it: turned by roll (towards +x) and then by pitch */
