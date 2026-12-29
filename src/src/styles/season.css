@@ -1,0 +1,30 @@
+/* =========================================================
+   REDLINE · the season of street fights (game/Season.jsx): its block in the garage menu, and the bill in the results.
+   The same glass, the same white for what is chosen, the same yellow for money and the one thing to press. Five columns run through it: five roads, and under them the money and the four things it buys
+   ========================================================= */
+.rl-season { display: flex; flex-direction: column; gap: inherit; }
+.rl-season .rl-seg button { padding: 0 6px; flex: 1 1 0; text-transform: none; white-space: nowrap; } .rl-season .rl-seg button:disabled { opacity: .5; cursor: default; background: none; }
+.rl-season .rl-seg svg { width: 11px; height: 13px; margin-left: 6px; fill: currentColor; vertical-align: -1px; }
+.rl-roads, .rl-shop { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.rl-roads button { display: grid; grid-template-rows: 46px auto auto; justify-items: center; gap: 5px; padding: 11px 4px 9px; text-align: center; background: rgba(255, 255, 255, .07); border-radius: 3px; transition: background 140ms; }
+.rl-roads button:hover, .rl-shop button:not(.have, .no, [aria-pressed='true']):hover { background: rgba(255, 255, 255, .14); }
+.rl-roads .rl-map { width: 100%; height: 46px; overflow: hidden; } .rl-roads .rl-route__case { display: none; } .rl-roads .rl-route__road { stroke-width: calc(74 * var(--k, 1)); }
+.rl-roads b { font: 700 1.02rem / 1 var(--f-display); white-space: nowrap; } .rl-roads i { font: 600 .92rem / 1 var(--f-display); font-style: normal; color: #b9bac4; }
+.rl-roads .done i { color: var(--signal); }
+.rl-roads button[aria-checked='true'] { background: #f3f1ea; color: #0d0d0d; } .rl-roads [aria-checked='true'] i { color: #0d0d0d; } .rl-roads [aria-checked='true'] :is(.rl-route__road, .rl-route__start, .rl-route__end) { stroke: #0d0d0d; }
+.rl-season .rl-mode { margin: 0; line-height: 1.35; min-height: 2.7em; } .rl-anew { font: inherit; color: var(--signal) !important; text-decoration: underline; text-underline-offset: 3px; }
+.rl-shop > * { margin: 0; min-height: 52px; min-width: 0; padding: 0 0 0 9px !important; display: grid; align-content: center; gap: 5px; text-align: left; border-radius: 3px; font-family: var(--f-display); }
+.rl-shop > p { padding-left: 2px !important; }
+.rl-shop button { background: rgba(255, 255, 255, .07); transition: background 140ms; }
+.rl-shop span { display: flex; align-items: center; gap: 6px; font: 600 .92rem / 1 var(--f-display); opacity: .9; white-space: nowrap; } .rl-shop b { font: 700 1.02rem / 1 var(--f-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rl-shop > p b { color: var(--signal); }
+.rl-shop .no { color: #9b9ca8; } .rl-shop .have { background: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); cursor: default; }
+.rl-shop [aria-pressed='true']:not(.no) { background: var(--signal); color: #0d0d0d; }
+.rl-shop em { display: inline-flex; gap: 3px; } .rl-shop u { width: 5px; height: 11px; border-radius: 1px; background: currentColor; opacity: .3; } .rl-shop u.on { opacity: 1; background: var(--signal); }
+.rl--season .rl-panel > .rl-story { display: none; }
+@media (min-aspect-ratio: 9/10) and (min-height: 521px) { .rl--season.rl--garage .rl-panel > .rl-cars { grid-template-columns: repeat(5, minmax(0, 1fr)); } .rl--season .rl-panel > .rl-cars button { padding: 0; text-align: center; } .rl--season .rl-panel > .rl-cars b { font-size: 1.02rem; white-space: nowrap; } } /* five bikes over five roads */
+
+/* ---- the results: the bill */
+.rl-bill { margin: 0; display: grid; font: 500 1.08rem / 1.2 var(--f-display); font-variant-numeric: tabular-nums; }
+.rl-bill div { display: flex; justify-content: space-between; gap: 18px; padding: 4px 0; } .rl-bill dd { margin: 0; font-weight: 600; } .rl-bill .out dd { color: #ff9a8a; }
+.rl-bill .sum { margin-top: 5px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, .22); font-weight: 700; font-size: 1.3rem; } .rl-bill .sum dd { font-weight: 700; color: var(--signal); }
