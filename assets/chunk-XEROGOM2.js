@@ -1,11 +1,11 @@
-import{J as E,K as z,T as D,Y as A,Z as C,_ as P,ba as w,d as R,ha as q,p as d,w as g,x as b}from"./chunk-AWNQVMUF.js";import{e as f,g as m,i as c,k as v}from"./chunk-RXMKJ3YR.js";f();m();c();v();var M=class{constructor(){this.isPass=!0,this.enabled=!0,this.needsSwap=!0,this.clear=!1,this.renderToScreen=!1}setSize(){}render(){console.error("THREE.Pass: .render() must be implemented in derived pass.")}dispose(){}},O=new q(-1,1,1,-1,0,1),k=class extends C{constructor(){super(),this.setAttribute("position",new A([-1,3,0,-1,-1,0,3,-1,0],3)),this.setAttribute("uv",new A([0,2,0,0,2,0],2))}},Y=new k,B=class{constructor(a){this._mesh=new P(Y,a)}dispose(){this._mesh.geometry.dispose()}render(a){a.render(this._mesh,O)}get material(){return this._mesh.material}set material(a){this._mesh.material=a}};f();m();c();v();var F={k:0,wide:.62},se=`
+import{J as E,K as z,T as D,Y as k,Z as C,_ as P,ba as w,d as R,ha as q,p as d,w as g,x as b}from"./chunk-AWNQVMUF.js";import{e as f,g as m,i as c,k as v}from"./chunk-RXMKJ3YR.js";f();m();c();v();var M=class{constructor(){this.isPass=!0,this.enabled=!0,this.needsSwap=!0,this.clear=!1,this.renderToScreen=!1}setSize(){}render(){console.error("THREE.Pass: .render() must be implemented in derived pass.")}dispose(){}},O=new q(-1,1,1,-1,0,1),A=class extends C{constructor(){super(),this.setAttribute("position",new k([-1,3,0,-1,-1,0,3,-1,0],3)),this.setAttribute("uv",new k([0,2,0,0,2,0],2))}},Y=new A,B=class{constructor(a){this._mesh=new P(Y,a)}dispose(){this._mesh.geometry.dispose()}render(a){a.render(this._mesh,O)}get material(){return this._mesh.material}set material(a){this._mesh.material=a}};f();m();c();v();var F={k:0,wide:.62},se=`
 vec3 airBeams(vec2 uv, vec3 c){
   if (uFxBeam <= 0.) return c;
   vec2 n = vec2(textureSize(tBeam, 0)), p = uv * n - .5, b = floor(p), f = p - b; float z = metres(uv), sum = 0.; vec3 a = vec3(0.);
   for (int i = 0; i < 4; i++) { vec2 o = vec2(i & 1, i >> 1); vec4 q = texelFetch(tBeam, ivec2(clamp(b + o, vec2(0.), n - 1.)), 0); vec2 e = mix(1. - f, f, o); float w = (e.x * e.y + .003) / (.02 + abs(q.a - z) / z); a += q.rgb * w; sum += w; } // of the four round it, those that lie as deep as this point
   a /= sum; return c + a / (1. + .8 * max(a.r, max(a.g, a.b))) * (1. - .55 * min(1., max(c.r, max(c.g, c.b)))); // what is bright already hides it
 }
-`,j="varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",T=8,G=`
+`,j="varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",S=8,G=`
 uniform vec3 uHeadP, uHeadD; uniform float uHeadI, uHigh, uTime, uBeamK, uBeamW; varying vec2 vUv;
 float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float drift(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec4 a = vec4(h31(i), h31(i + vec3(1., 0., 0.)), h31(i + vec3(0., 1., 0.)), h31(i + vec3(1., 1., 0.))), b = vec4(h31(i + vec3(0., 0., 1.)), h31(i + vec3(1., 0., 1.)), h31(i + vec3(0., 1., 1.)), h31(i + vec3(1.)));
@@ -20,10 +20,10 @@ void main(){
   float lo = .3, hi = min(far, 60.); cut(o.z - .02, w.z, lo, hi); cut(1.1 + .62 * o.z - o.x, .62 * w.z - w.x, lo, hi); cut(1.1 + .62 * o.z + o.x, .62 * w.z + w.x, lo, hi); cut(.3 + .26 * o.z - o.y, .26 * w.z - w.y, lo, hi); cut(.3 + .36 * o.z + o.y, .36 * w.z + w.y, lo, hi);
   if (hi > lo) {
     float mid = -dot(o, w), D = max(length(o + w * mid), .5), a0 = atan((lo - mid) / D), a1 = atan((hi - mid) / D);
-    for (int i = 0; i < ${T}; i++) { float t = D * tan(mix(a0, a1, (float(i) + .5) / ${T}.)), s = mid + t; vec3 q = o + w * s, p = at + way * s;
+    for (int i = 0; i < ${S}; i++) { float t = D * tan(mix(a0, a1, (float(i) + .5) / ${S}.)), s = mid + t; vec3 q = o + w * s, p = at + way * s;
       float n = drift(p * vec3(.42, .75, .42) + vec3(uTime * .16, -uTime * .1, uTime * .11)); n = .35 + 1.3 * n * n * (1.6 - .6 * n);
       lit += (lamp(q.x - uBeamW, q.y, q.z) + lamp(q.x + uBeamW, q.y, q.z)) * n * exp(-s * .012) * (t * t + D * D) / D; }
-    lit *= (a1 - a0) / ${T}. * (1. - .74 * smoothstep(.93, .998, w.z)); // straight along the beam there would be thirty metres of it on top of each other, a white ball just where the driver looks
+    lit *= (a1 - a0) / ${S}. * (1. - .74 * smoothstep(.93, .998, w.z)) * (1. - .93 * smoothstep(.1, .92, -w.z)); // whoever stands before the lamps and looks at the car (photo mode) looks through all of it: that laid milk over the whole front, and in the rain a white wall. A breath of it is left. Straight along the beam there would be thirty metres of it on top of each other, a white ball just where the driver looks
   }
   gl_FragColor = vec4(vec3(1., .95, .86) * min(lit * .68 * uBeamK * uHeadI, 4.), z);
 }`;function ne(e,a){let r=new z(1,1,{type:g,format:b,depthBuffer:!1,minFilter:d,magFilter:d}),{U:o,u:t}=e,u={value:0},l={value:.62},n=new w({vertexShader:j,fragmentShader:a+G,depthTest:!1,depthWrite:!1,blending:R,uniforms:{tDepth:t.tDepth,uDots:t.uDots,uNearFar:t.uNearFar,uInvP:t.uInvP,uCamW:t.uCamW,uTick:t.uTick,uHeadP:o.uHeadP,uHeadD:o.uHeadD,uHeadI:o.uHeadI,uHigh:o.uHigh,uTime:o.uTime,uBeamK:u,uBeamW:l}});return{get texture(){return r.texture},materials:()=>[n],setSize(s,i){r.setSize(Math.max(1,Math.ceil(s/2)),Math.max(1,Math.ceil(i/2)))},render(s,i=!1){if(u.value=s*F.k,l.value=F.wide,!i&&u.value*o.uHeadI.value<.004){t.uFxBeam.value=0;return}e.draw(n,r)},dispose(){r.dispose(),n.dispose()}}}f();m();c();v();var V=(e,a,r)=>e+(a-e)*r,y={uAirS:{value:0},uFxFog:{value:0},uAirY:{value:0},uAirK:{value:new E(0,8,1,0)},uAirC:{value:new D(0,0,0)}},ve=`
@@ -66,14 +66,14 @@ vec3 airRays(vec2 uv, vec3 c){
   a /= sum; float less = min(0., dot(a, vec3(.33)));                // what is taken away is taken from all colours alike: grey stays grey
   return c * max(.6, 1. + less * 1.7) + max(a, vec3(0.));
 }
-`,J="varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",H=16,X=220,Z=`
+`,J="varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",T=16,X=220,Z=`
 varying vec2 vUv;
 float bay(vec2 p){ vec2 a = mod(p, 2.), b = mod(floor(p * .5), 2.); return ((mod(a.x * 2. + a.y * 3., 4.)) * 4. + mod(b.x * 2. + b.y * 3., 4.) + .5) / 16.; }
 void main(){
   float z = metres(vUv); vec3 e = eyeAt(vUv), at = uCamW[3].xyz, way = mat3(uCamW) * e; float d = length(way); way /= max(d, .01);
   float s = max(0., dot(way, uSunD)), L = min(d, ${X}.), j = bay(floor(gl_FragCoord.xy)), lit = 0., all = 0.;
-  for (int i = 0; i < ${H}; i++) {
-    float a = (float(i) + j) / ${H}.; vec3 p = at + way * (L * a * (.35 + .65 * a)); float ds = (.35 + 1.3 * a) * smoothstep(2., 14., L * a);  // closer steps near the lens, where a beam is wide
+  for (int i = 0; i < ${T}; i++) {
+    float a = (float(i) + j) / ${T}.; vec3 p = at + way * (L * a * (.35 + .65 * a)); float ds = (.35 + 1.3 * a) * smoothstep(2., 14., L * a);  // closer steps near the lens, where a beam is wide
     float r = ds * (.55 + .9 / (1. + exp(clamp((p.y - uAirK.x) / (uAirK.y * 2.), -20., 20.))));                    // more of it down in the mist
     lit += r * sunSeenFast(p); all += r;
   }
@@ -83,7 +83,7 @@ void main(){
     vec2 to = (q.xy / -q.z - uInvP[3].xy) / vec2(uInvP[0][0], uInvP[1][1]) * .5 + .5 - vUv; float far = length(to * vec2(uDots.z / uDots.w, 1.)); to *= min(1., .5 / max(far, .001)); near = exp(-far * far * 2.2) * smoothstep(.05, .4, -q.z);
     for (int i = 0; i < 10; i++) { float a = (float(i) + j) * .1, g = 1. - .6 * a; vec2 u = vUv + to * a; if (abs(u.x - .5) < .5 && abs(u.y - .5) < .5) { open += g * step(2500., metres(u)); of += g; } }
   }
-  float share = lit / max(all, .001), k = 1. - exp(-uFogD * L * 5. * all / ${H}.), s4 = s * s * s * s;
+  float share = lit / max(all, .001), k = 1. - exp(-uFogD * L * 5. * all / ${T}.), s4 = s * s * s * s;
   gl_FragColor = vec4(share, k * (.12 + 1.1 * s4 + s4 * s4 * s4) * (.35 + .65 * smoothstep(-.09, .015, way.y)), open / of * near, z);   // less of it over the ground in front of you, that is the road, and SMOOTH leaves next to none of the shafts there
 }`,Q=`
 uniform highp sampler2D t; uniform vec3 uSunC; uniform float uFxRays, uAirS; uniform mat4 uInvP, uCamW;
@@ -95,4 +95,4 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy), top = textureSize(t, 0) - 1; vec4
   // in front of a slope or a tree beside the road there are only a few metres of air, and a shaft on it stood there like smoke over a fire
   float cut = 2.4 * (a.r - wide.x) + .4 * (a.r - .85); if (cut > 0.) cut *= mix(1., smoothstep(50., 320., z), uAirS);   // along the mountain the sun that comes through a gap lay on the slope as a warm stripe
   float beam = (a.g * cut + 1.15 * (a.b - wide.y) * (.05 + .95 * smoothstep(-.03, .04, up)) * smoothstep(50., 320., z)) * (z > 1500. ? .6 : 1.); beam /= 1. + 1.6 * max(beam, 0.); // never so much that what stands behind it is gone, and less of it on the bare sky
-  gl_FragColor = vec4(uSunC * uFxRays * beam, z); }`;function xe(e,a){let r=()=>new z(1,1,{type:g,format:b,depthBuffer:!1,minFilter:d,magFilter:d}),o=r(),t=r(),u={vertexShader:J,depthTest:!1,depthWrite:!1},l=!1,n=new w({...u,uniforms:{...e.U,...e.u},fragmentShader:a+Z}),s=new w({...u,uniforms:{t:{value:o.texture},uSunC:e.U.uSunC,uFxRays:e.u.uFxRays,uAirS:y.uAirS,uInvP:e.u.uInvP,uCamW:e.u.uCamW},fragmentShader:Q});return{get texture(){return l?t.texture:null},materials:()=>[n,s],setSize(i,x){let h=Math.max(1,Math.ceil(i/4)),S=Math.max(1,Math.ceil(x/4));o.setSize(h,S),t.setSize(h,S),l=!1},render(i,x=!1){let h=e.U.uSunC.value;if(l=e.U.uFxSun.value>0&&Math.max(h.r,h.g,h.b)>.01,!l&&!x){e.u.uFxRays.value=0;return}e.draw(n,o),e.draw(s,t)},dispose(){for(let i of[o,t,n,s])i.dispose()}}}export{M as a,B as b,F as c,se as d,ne as e,y as f,ve as g,de as h,pe as i,xe as j};
+  gl_FragColor = vec4(uSunC * uFxRays * beam, z); }`;function xe(e,a){let r=()=>new z(1,1,{type:g,format:b,depthBuffer:!1,minFilter:d,magFilter:d}),o=r(),t=r(),u={vertexShader:J,depthTest:!1,depthWrite:!1},l=!1,n=new w({...u,uniforms:{...e.U,...e.u},fragmentShader:a+Z}),s=new w({...u,uniforms:{t:{value:o.texture},uSunC:e.U.uSunC,uFxRays:e.u.uFxRays,uAirS:y.uAirS,uInvP:e.u.uInvP,uCamW:e.u.uCamW},fragmentShader:Q});return{get texture(){return l?t.texture:null},materials:()=>[n,s],setSize(i,x){let h=Math.max(1,Math.ceil(i/4)),H=Math.max(1,Math.ceil(x/4));o.setSize(h,H),t.setSize(h,H),l=!1},render(i,x=!1){let h=e.U.uSunC.value;if(l=e.U.uFxSun.value>0&&Math.max(h.r,h.g,h.b)>.01,!l&&!x){e.u.uFxRays.value=0;return}e.draw(n,o),e.draw(s,t)},dispose(){for(let i of[o,t,n,s])i.dispose()}}}export{M as a,B as b,F as c,se as d,ne as e,y as f,ve as g,de as h,pe as i,xe as j};
