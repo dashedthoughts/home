@@ -5,7 +5,7 @@ import { ON_FOOT } from '../src/game/foot.js';
 import * as T from '../src/game/track/circuit.js';
 
 let n = 0, failed = 0; const say = (...a) => process.env.VERBOSE && console.log('   ', ...a), check = (name, f) => { try { f(); n++; console.log('ok', name); } catch (e) { failed++; console.log('FAILED', name, '\n   ', (e.stack || e.message).split('\n').slice(0, 4).join('\n    ')); } };
-const RACE = [1.142, 17, 14.694, 0.968]; // seconds down, m/s after it, metres, what is left of the machine: as they were before there was a foot.js
+const RACE = [1.142, 17, 14.896, 0.968]; // seconds down, m/s after it, metres, what is left of the machine: with the first bike (FALCE V4) as it falls without any of the street fight
 const SPEEDS = [8, 22, 38, 52, 78], Q = {}, all = (process.env.MAPS || 'tokyo,suzuka,kite,pass').split(',');
 function start(map, o = {}) { T.useMap(map); const ev = [], out = { ev, end: null }; const sim = createSim({ mode: 'play', seed: o.seed || 3, config: { mode: o.mode || 'brawl', map, car: o.car || 'bike', difficulty: o.difficulty || 'street', police: false, raced: 9 }, onEvent: (e) => { ev.push(e); if (e.type === 'over' || e.type === 'complete') out.end = e; } }); for (let i = 0; i < 500; i++) sim.step(STEP); return Object.assign(out, { sim, S: sim.S }); }
 /** put there, riding: d metres from the line, x across, V m/s */
