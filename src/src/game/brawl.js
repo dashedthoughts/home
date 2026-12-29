@@ -20,8 +20,8 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), Q = {};
  *  finds = how likely somebody you beat comes back with something · tough = what is added to their strength · sprint = how hard they ride the last stretch · form = how well you have to ride to keep your place without a fight (share of the best there is) · feuds = quarrels of their own at a time */
 export const FIGHT = {
   chill: { crowd: 1, rest: 1.6, hold: 1.25, hurt: 0.16, armed: 2, finds: 0.2, tough: 0, sprint: 0.88, form: 0.79, feuds: 1 },
-  street: { crowd: 2, rest: 1.6, hold: 0.9, hurt: 0.22, armed: 3, finds: 0.4, tough: 0.2, sprint: 0.97, form: 0.87, feuds: 1 },
-  redline: { crowd: 2, rest: 0.9, hold: 0.65, hurt: 0.28, armed: 5, finds: 0.6, tough: 0.35, sprint: 1, form: 0.905, feuds: 2 },
+  street: { crowd: 2, rest: 1.6, hold: 0.9, hurt: 0.22, armed: 3, finds: 0.4, tough: 0.2, sprint: 0.95, form: 0.835, feuds: 1 },
+  redline: { crowd: 2, rest: 0.9, hold: 0.65, hurt: 0.28, armed: 5, finds: 0.6, tough: 0.35, sprint: 0.985, form: 0.88, feuds: 2 },
 };
 const STEPS = ['chill', 'street', 'redline']; // the three levels of a season, in the same order
 /** dur = seconds of the swing · land = when in it the blow lands · side, along = how far it reaches, metres between the two bikes · hurt = share of a rider's strength · cd = before the next · shove = how hard it sends him sideways, m/s, and for how long
@@ -200,7 +200,7 @@ export function createBrawl(ctx) {
       if (R.d < S.d - 38 && !R.brawl.down && R.loose > 0) { R.loose = R.hit = R.yaw = R.yawR = R.vx = 0; R.V = Math.max(R.V, Math.min(V(), 0.8 * (ctx.speed ? ctx.speed(R) : 30))); } // and a knock he takes back there costs him a moment, not the race
       const to = S.d - 88 - i * 7; if (R.d < S.d - 125 && !R.brawl.down && !ctx.others().some((o) => o !== R && Math.abs(o.d - to) < 9)) { R.d = to; R.x = R.tx = clamp(TRACK.lineAt(to), -3, 3); R.vx = R.think = R.loose = R.hit = R.yaw = R.yawR = 0; R.V = Math.max(R.V, Math.min(V(), 45)); }
     });
-    if (lonely > 4 && left > RUN + 200) { let N = null; for (const R of S.rivals) if (!R.brawl.down && !(R.loose > 0) && (!N || Math.abs(R.d - S.d) < Math.abs(N.d - S.d))) N = R; const to = S.d - 58; if (N && N !== late && N.d < to - 6 && !ctx.others().some((o) => o !== N && Math.abs(o.d - to) < 7)) { late = N; N.d = to; N.x = N.tx = clamp(TRACK.lineAt(to), -3, 3); N.vx = N.think = N.hit = N.yaw = N.yawR = 0; N.V = Math.max(N.V, Math.min(V() + 4, 50)); N.brawl.cd = 0; } } else if (!lonely) late = null; // still nobody: one of them is nearer than you thought, once
+    if (lonely > 3 && left > RUN + 200) { let N = null; for (const R of S.rivals) if (!R.brawl.down && !(R.loose > 0) && (!N || Math.abs(R.d - S.d) < Math.abs(N.d - S.d))) N = R; const to = S.d - 48; if (N && (N !== late || lonely > 7) && N.d < to - 6 && !ctx.others().some((o) => o !== N && Math.abs(o.d - to) < 7)) { late = N; N.d = to; N.x = N.tx = clamp(TRACK.lineAt(to), -3, 3); N.vx = N.think = N.hit = N.yaw = N.yawR = 0; N.V = Math.max(N.V, Math.min(V() + 4, 50)); N.brawl.cd = 0; } } else if (!lonely) late = null; // still nobody: one of them is nearer than you thought
     const quiet = !racing || S.pi || S.down || grace > 0 || left < RUN; next -= dt; let busy = 0, by = false;
     for (const R of all) {
       const w = R.brawl; w.cd -= dt * (lonely > 3 ? 3 : 1); if (w.down) { if (!w.lay) { w.lay = true; w.weapon = null; w.uses = 0; w.phase = 'far'; w.mark = null; w.ripe = false; w.push = null; R.aim = null; } continue; } if (w.lay) up(R);
@@ -209,18 +209,19 @@ export function createBrawl(ctx) {
     }
     if (racing) { places(dt, left); if (left > RUN) quarrel(dt, quiet); speak(); } foe();
     lonely = by || quiet ? 0 : lonely + dt; if (lonely > 3) next = Math.min(next, 0.2); // nobody at your elbow for a while: the next one does not wait his turn
-    if (quiet || next > 0 || busy >= L.crowd) return;
-    let pick = null, best = 1e9; const open = lonely > 3 ? 30 : 0; for (const R of all) { const w = R.brawl, g = R.d - S.d, a = Math.abs(g); if (w.down || w.phase !== 'far' || w.cd > 0 || w.truce > S.time || R.loose > 0 || a > (g > 0 ? 26 - 18 * w.grudge : 48) + open) continue; const c = a + 22 * w.grudge + (R === last ? 40 : 0) - (R.cop ? 8 : 0); if (c < best) { best = c; pick = R; } }
+    if (quiet || next > 0 || busy >= L.crowd + (lonely > 6 ? 1 : 0)) return; // the ones on their way stand in each other's way: one more may come
+    let pick = null, best = 1e9; const open = lonely > 3 ? 30 : 0; for (const R of all) { const w = R.brawl, g = R.d - S.d, a = Math.abs(g); if (w.down || w.phase !== 'far' || (w.cd > 0 && lonely < 5) || (w.truce > S.time && lonely < 8) || R.loose > 0 || a > (g > 0 ? 26 - 18 * w.grudge : 48) + open) continue; const c = a + 22 * w.grudge + (R === last && lonely < 5 ? 40 : 0) - (R.cop ? 8 : 0); if (c < best) { best = c; pick = R; } }
     if (!pick || !goFor(pick, you)) return; last = pick; next = L.rest;
   }
   /** the most he may do now: in the field he keeps his distance from you, at somebody's elbow he keeps that one's pace, on the last stretch he rides for himself. Nobody up the road stops to wait for you: he only takes it easy */
+  const ahead = (R) => { let n = 0; for (const o of S.rivals) if (o !== R && !o.brawl.down && o.d > S.d - 60 && o.d < R.d) n++; return n < 2; }; // one of the two nearest up the road, when you are far behind them all
   function cap(R) {
     const w = R.brawl, g = R.d - S.d, v = V(); if (S.end - S.d < RUN || S.done || S.over) { R.chase = false; return 999; } R.chase = R.chase ? g < -16 : g < -30; /* left behind: he comes after you with all he has */
-    if (w.phase !== 'far') { const T = who(w.mark), q = T ? R.d - T.d : 0, u = T ? T.V : v; return w.phase === 'blow' ? Math.max(8, u - q) : Math.max(8, u + clamp(-q * 0.9, -13, 16)); }
-    const easy = g > 6 || v < 15 ? (lonely > 3 && g < 70 ? 0.6 : 0.7) * (ctx.speed ? ctx.speed(R) : 0) : 12; return Math.max(12, easy, v + clamp((w.slot * clamp(v / 45, 0.5, 1.3) - g) * 0.25, -12, 18)); // a distance on the road is a time: in a hairpin it is a few lengths, flat out it is a hundred metres
+    if (w.phase !== 'far') { const T = who(w.mark), q = T ? R.d - T.d : 0, u = T ? T.V : v; return w.phase === 'blow' ? Math.max(8, u - q) : Math.max(8, u + clamp(-q * 0.9, -13, T?.you && lonely > 3 ? 21 : 16)); }
+    const easy = g > 6 || v < 15 ? (lonely > 3 || S.down || grace > 0 ? (g < 70 ? 0.56 : ahead(R) ? 0.38 : 0.62) : 0.7) * (ctx.speed ? ctx.speed(R) : 0) : 12; return Math.max(12, easy, v + clamp((w.slot * clamp(v / 45, 0.5, 1.3) - g) * 0.25, -12, 18)); // a distance on the road is a time: in a hairpin it is a few lengths, flat out it is a hundred metres
   }
   /** how hard he rides: to stay with you he may use all the bike has, and a breath more when he is out of your sight */
-  const pace = (R, own) => (S.end - S.d < RUN ? Math.max(own, L.sprint + ((R.pace || 0.955) - 0.955) * 0.5) : R.d - S.d < -90 || (lonely > 2 && R.d - S.d < -25) ? (lonely > 4 ? 1.18 : 1.1) : 1.02);
+  const pace = (R, own) => (S.end - S.d < RUN ? Math.max(own, L.sprint + ((R.pace || 0.955) - 0.955) * 0.5) : R.d - S.d < -90 || (lonely > 2 && R.d - S.d < -25) ? (lonely > 3 ? 1.2 : 1.1) : 1.02);
   /** what the end of a race is told besides: the purse, and who thinks what of you now */
   const tally = () => ({ cash: S.brawl.cash, snatches: S.brawl.snatches, grudges: Object.fromEntries(S.rivals.map((R) => [R.id, +R.brawl.grudge.toFixed(2)])) });
   return { reset, join, step, slide, cap, pace, clear, tally };
