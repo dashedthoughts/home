@@ -1,0 +1,38 @@
+/* ---------- the hall's finish (after the tricks): ivory letters, one thin line, light from the picture itself. A game's own colour comes on with it ---------- */
+html:has(.arcade) body::before, html:has(.arcade) body::after { background-image: none; } /* no screen lines over the pictures */
+.arcade { --ivory: #f3eee3; background: #07060a; padding-top: calc(var(--bar, 61px) + clamp(36px, 7vh, 84px)); }
+.arcade__head { align-items: end; }
+.arcade__title { width: auto; font-size: clamp(3.4rem, 9.4vw, 11rem); color: var(--ivory); text-shadow: none; }
+.arcade__title i:hover { color: var(--signal); }
+.arcade__lede { max-width: 26ch; margin: 0 0 0 auto; color: #bdb6ab; font-size: clamp(1.0625rem, 1.15vw, 1.35rem); text-align: right; text-wrap: balance; }
+.arcade__head { margin-bottom: clamp(24px, 4.4vh, 48px); }
+.hall { row-gap: 0; gap: 3px 0; background: #07060a; } .hall { --seam: 2px; }
+.poster__pic img { filter: saturate(.88) contrast(1.06) brightness(.82); transition: filter .5s; } .poster.on .poster__pic img { filter: none; }
+.poster[data-game='kaze'] .poster__pic img { filter: none; }
+.poster__name { font-size: calc(var(--large, 7vw) * .74); color: var(--ivory); } .poster[data-game='kaze'] .poster__name { color: #15120f; }
+.poster__name i { transition: transform .45s var(--ease-snap), color .3s calc(var(--n) * 26ms); } .poster.on .poster__name i { color: var(--hue); } .poster[data-game='kaze'].on .poster__name i { color: #b3121f; }
+.poster__line { color: #ddd6ca; font-weight: 400; font-size: clamp(1.0625rem, 1.15vw, 1.4rem); } .poster[data-game='kaze'] .poster__line { color: #37312a; }
+/* Play: a ring that fills */
+.poster__go { position: relative; isolation: isolate; min-width: 0; padding: 0 clamp(22px, 1.9vw, 36px); min-height: clamp(48px, 3.5vw, 66px); font: 600 clamp(1.0625rem, 1.15vw, 1.4rem) / 1 var(--f-display); letter-spacing: .08em; color: var(--ivory); background: rgba(10, 8, 14, .4); clip-path: none; border-radius: 99px; box-shadow: inset 0 0 0 1.5px currentColor; overflow: hidden; transition: color .25s, transform .35s var(--ease-snap); }
+.poster__go::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--hue); transform: translateX(-101%); transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
+.poster.on .poster__go { color: var(--on); } .poster.on .poster__go::before { transform: none; } .poster[data-game='kaze'] .poster__go { color: #15120f; background: none; } .poster[data-game='kaze'].on .poster__go { color: var(--on); }
+.poster:hover .poster__go { transform: none; } .poster:focus-visible .poster__go { transform: none; color: #0b0910; background: #fff; box-shadow: 0 0 0 3px #0b0910, 0 0 0 6px #fff; } .poster:focus-visible .poster__go::before { transform: translateX(-101%); }
+/* the letters rise once, quietly */
+@keyframes hop { 0%, 100% { transform: none; } 40% { transform: translateY(-.09em); } }
+@keyframes drop { 0% { transform: translateY(.5em); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.arcade__title i { animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+/* finer light on the road, a smaller dial; the blow is light and cracks, no star */
+.poster[data-game='redline'] .ray { height: calc(var(--w) * .3); top: calc(var(--w) * -.15); opacity: .85; } .poster[data-game='redline'] :is(.ray--b, .ray--d, .ray--h, .ray--k) { display: none; }
+.poster[data-game='redline'] .rev { width: clamp(92px, 12%, 190px); top: 7%; } .poster[data-game='redline'] .rev__face { fill: rgba(9, 6, 16, .62); } .poster[data-game='redline'] :is(.rev__arc, .rev__ticks) { stroke: var(--ivory); stroke-width: 2.5; } .poster[data-game='redline'] .rev__red { stroke-width: 5; }
+.poster[data-game='kumite'] .ku-star { display: none; } .poster[data-game='kumite'] .ku-lines { fill-opacity: .45; } .poster[data-game='kumite'] .ku-hit .ku-core { transform-box: fill-box; }
+.poster[data-game='kumite'] .ku-bar { height: clamp(8px, .75vw, 14px); border: 0; background: rgba(255, 255, 255, .22); } .poster[data-game='kumite'] .ku-ko { font-size: clamp(64px, 7vw, 150px); color: var(--ivory); text-shadow: none; } .poster[data-game='kumite'] .ku-bar--b .ku-life { background: var(--ivory); }
+/* the roll and the bar at the foot */
+.roll { min-height: 50px; padding: 0 24px 0 10px; gap: 12px; font: 600 1.0625rem / 1 var(--f-display); letter-spacing: .06em; color: var(--ivory); background: none; clip-path: none; border-radius: 99px; box-shadow: inset 0 0 0 1.5px var(--ivory); transition: color .2s, background .2s; }
+.roll:hover, .roll:disabled { transform: none; color: #0b0910; background: var(--ivory); } .roll:focus-visible { color: #0b0910; background: #fff; outline: 3px solid var(--signal); outline-offset: 3px; } .roll__coin { color: #0b0910; background: var(--signal); }
+.footbar { margin-top: 3px; min-height: 72px; color: var(--ivory); background: #0d0b14; } .footbar b { color: #ffb54d; } .footbar > span { color: #bdb6ab; } .footbar em { font-size: 1.0625rem; font-weight: 600; letter-spacing: .08em; } .footbar:hover { background: #171226; }
+@media (min-width: 761px), (orientation: landscape) { .roll { margin: 0; float: none; position: absolute; right: var(--gutter); top: calc(var(--bar, 61px) + clamp(28px, 5vh, 60px)); } }
+@media (max-width: 760px) and (orientation: portrait) { .arcade { padding-top: calc(var(--bar, 61px) + 26px); } .arcade__title { font-size: calc((100vw - 2 * var(--gutter)) / 6.6); } .arcade__head { margin-bottom: 14px; } .arcade__lede { margin: 12px 0 0; max-width: none; text-align: left; } .poster__name { font-size: calc(var(--large, 7vw) * .84); } .roll { margin-bottom: 22px; } }
+@media (max-height: 500px) and (orientation: landscape) { .arcade { padding-top: 76px; } .arcade__title { font-size: 20vh; } .arcade__head { margin-bottom: 14px; } .roll { top: 66px; min-height: 44px; } .arcade__lede { margin: 0 0 0 20px; text-align: left; } }
+@media (prefers-reduced-motion: reduce) { .poster__go::before, .poster__pic img, .poster__name i { transition: none; } }
+.poster .trick.trick { z-index: -2; } .poster[data-game='kumite'] .trick.trick { z-index: 0; } /* under the dark the words stand on; only the blow lies over it */
+.hall:hover .poster:not(:hover) .poster__pic { opacity: .72; }
