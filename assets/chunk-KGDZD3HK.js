@@ -1,19 +1,19 @@
-import{f as _}from"./chunk-CYRGM3MB.js";import{A as C,H as F,J as R,K as L,N as b,Q as n,ba as j,d as B,p as q,pa as $,w as V}from"./chunk-4NF7WEB3.js";import{e as I,g as P,i as W,k as S}from"./chunk-KZHOF5HN.js";I();P();W();S();var O=u=>{let a=new $(new Uint8Array(u),1,1);return a.needsUpdate=!0,a},U=u=>Array.from({length:u},()=>new n),p=12,re={uFxAo:{value:0},uFxRays:{value:0},uFxBlur:{value:0},uLaid:{value:1},tAo:{value:O([255,255,255,255])},tRays:{value:O([0,0,0,0])},tDepth:{value:null},uDots:{value:new R(1,1,1,1)},uNearFar:{value:new F(.12,4200)},uInvP:{value:new n},uCamW:{value:new n},uBack:{value:new n},uCut:{value:1},uShut:{value:0},uTick:{value:0},uMoverN:{value:0},uMoverIn:{value:U(p)},uMoverBack:{value:U(p)},uMoverAt:{value:Array.from({length:p},()=>new R)}},G=`
+import{d as O,i as U}from"./chunk-552CJZCX.js";import{A as j,H as q,J as R,K as L,N as b,Q as n,ba as $,d as V,p as T,qa as _,w as C}from"./chunk-AI7WGAFC.js";import{e as B,g as P,i as W,k as S}from"./chunk-KZHOF5HN.js";B();P();W();S();var H=u=>{let a=new _(new Uint8Array(u),1,1);return a.needsUpdate=!0,a},G=u=>Array.from({length:u},()=>new n),p=12,ie={uFxAo:{value:0},uFxRays:{value:0},uFxBlur:{value:0},uFxBeam:{value:0},uLaid:{value:1},tAo:{value:H([255,255,255,255])},tRays:{value:H([0,0,0,0])},tBeam:{value:H([0,0,0,0])},tDepth:{value:null},uDots:{value:new R(1,1,1,1)},uNearFar:{value:new q(.12,4200)},uInvP:{value:new n},uCamW:{value:new n},uBack:{value:new n},uCut:{value:1},uShut:{value:0},uTick:{value:0},uMoverN:{value:0},uMoverIn:{value:G(p)},uMoverBack:{value:G(p)},uMoverAt:{value:Array.from({length:p},()=>new R)}},Y=`
 uniform highp sampler2D tDepth; uniform vec4 uDots; uniform vec2 uNearFar; uniform mat4 uInvP, uCamW; uniform float uTick;
 float deep(vec2 uv){ return textureLod(tDepth, uv, 0.).x; }
 float metres(vec2 uv){ return uNearFar.x * uNearFar.y / (uNearFar.y - deep(uv) * (uNearFar.y - uNearFar.x)); }
 vec3 eyeAt(vec2 uv){ vec4 p = uInvP * vec4(vec3(uv, deep(uv)) * 2. - 1., 1.); return p.xyz / p.w; }
-`,J="1.1",z="70.",ne=`
+`,K="1.1",F="70.",le=`
 #ifdef BARE
 #define uFxBlur 0.
 #define uLaid 0.
 vec3 screen(vec2 uv, vec3 c){ return c; }
 #else
-${G}
-uniform float uFxAo, uFxRays, uFxBlur, uLaid, uCut, uShut; uniform highp sampler2D tAo; uniform sampler2D tRays; uniform mat4 uBack;
-${_}
+${Y}
+uniform float uFxAo, uFxRays, uFxBlur, uFxBeam, uLaid, uCut, uShut; uniform highp sampler2D tAo; uniform sampler2D tRays, tBeam; uniform mat4 uBack;
+${U}${O}
 // The corners are half the size. Each point takes from the four round it only what lies as deep as itself: the edge of a car never gets the shade of the wall behind it
-float corners(vec2 uv){ float d = deep(uv); if (d >= 1.) return 1.; float z = uNearFar.x * uNearFar.y / (uNearFar.y - d * (uNearFar.y - uNearFar.x)); if (z > ${z}) return 1.;
+float corners(vec2 uv){ float d = deep(uv); if (d >= 1.) return 1.; float z = uNearFar.x * uNearFar.y / (uNearFar.y - d * (uNearFar.y - uNearFar.x)); if (z > ${F}) return 1.;
   vec2 q = (uv * uDots.zw - .5) * .5, f = fract(q); ivec2 i = ivec2(floor(q)), m = textureSize(tAo, 0) - 1; float s = 0., n = 0.;
   for (int k = 0; k < 4; k++) { ivec2 o = ivec2(k & 1, k >> 1); vec2 a = texelFetch(tAo, clamp(i + o, ivec2(0), m), 0).xy; float w = ((o.x == 1 ? f.x : 1. - f.x) * (o.y == 1 ? f.y : 1. - f.y) + .02) / (.004 + abs(a.y - z) / z); s += a.x * w; n += w; }
   return s / n; }
@@ -48,17 +48,18 @@ vec3 screen(vec2 uv, vec3 c){
   if (uFxBlur > 0. && uCut < .5) c = smear(uv, c);
   if (uFxAo > 0.) { float hot = max(c.r, max(c.g, c.b)); if (hot < 1.) { float a = corners(uv); c *= mix(1., a * (.5 + .5 * a), uFxAo * .92 * (1. - smoothstep(.35, 1., hot))); } } // a tube, a lamp or a flame has no dark corners
   c = airRays(uv, c); // the light in the air lies over everything, the dark corners too
+  c = airBeams(uv, c); // and that of your own lamps (beam.js)
   return c; }
 #endif
-`,K="void main(){ gl_Position = vec4(position.xy, 0., 1.); }";function ie(u){let{u:a,draw:f}=u,d=()=>new L(4,4,{type:V,format:C,minFilter:q,magFilter:q,depthBuffer:!1}),v=d(),s=d(),m=(h,y)=>new j({uniforms:h,vertexShader:K,fragmentShader:y,depthTest:!1,depthWrite:!1,blending:B}),w=m({tDepth:a.tDepth,uDots:a.uDots,uNearFar:a.uNearFar,uInvP:a.uInvP,uCamW:a.uCamW,uTick:a.uTick},`precision highp float; precision highp int;
-    ${G}
-    const float R = ${J}, PI = 3.14159265;
+`,Q="void main(){ gl_Position = vec4(position.xy, 0., 1.); }";function se(u){let{u:a,draw:f}=u,d=()=>new L(4,4,{type:C,format:j,minFilter:T,magFilter:T,depthBuffer:!1}),v=d(),s=d(),m=(h,y)=>new $({uniforms:h,vertexShader:Q,fragmentShader:y,depthTest:!1,depthWrite:!1,blending:V}),w=m({tDepth:a.tDepth,uDots:a.uDots,uNearFar:a.uNearFar,uInvP:a.uInvP,uCamW:a.uCamW,uTick:a.uTick},`precision highp float; precision highp int;
+    ${Y}
+    const float R = ${K}, PI = 3.14159265;
     vec3 at(ivec2 p){ p = clamp(p, ivec2(0), ivec2(uDots.zw) - 1); float d = texelFetch(tDepth, p, 0).x; vec4 q = uInvP * vec4((vec3((vec2(p) + .5) * uDots.xy, d)) * 2. - 1., 1.); return q.xyz / q.w; }
     float bow(float x){ x = clamp(x, -1., 1.); float a = abs(x), r = (1.5707288 + a * (-.2121144 + a * (.074261 - a * .0187293))) * sqrt(1. - a); return x < 0. ? PI - r : r; } // acos, and never out of its range
     float raw(ivec2 p){ return texelFetch(tDepth, clamp(p, ivec2(0), ivec2(uDots.zw) - 1), 0).x; } // on a flat wall this number runs in a straight line over the screen, metres do not
     float off(ivec2 c, ivec2 o){ return abs(raw(c) - 2. * raw(c + o) + raw(c + o * 2)); }
     void main(){
-      ivec2 c = ivec2(gl_FragCoord.xy) * 2; vec3 p = at(c); float z = -p.z; if (z > ${z}) { gl_FragColor = vec4(1., min(z, 6e4), 0., 1.); return; }
+      ivec2 c = ivec2(gl_FragCoord.xy) * 2; vec3 p = at(c); float z = -p.z; if (z > ${F}) { gl_FragColor = vec4(1., min(z, 6e4), 0., 1.); return; }
       // which way the ground faces: from the neighbours on the side where the slope goes on as it is. Not simply from the nearer one: paint on the road lies a little nearer in the depth than it is, and would bend it
       vec3 l = p - at(c - ivec2(1, 0)), r = at(c + ivec2(1, 0)) - p, d = p - at(c - ivec2(0, 1)), t = at(c + ivec2(0, 1)) - p; ivec2 e = ivec2(uDots.zw) - 3;
       bool lf = c.x > 1 && (c.x > e.x || off(c, ivec2(-1, 0)) < off(c, ivec2(1, 0))), dn = c.y > 1 && (c.y > e.y || off(c, ivec2(0, -1)) < off(c, ivec2(0, 1)));
@@ -79,8 +80,8 @@ vec3 screen(vec2 uv, vec3 c){
         }
         open = clamp(open * .5, 0., 1.);
       } else open = 1.;
-      gl_FragColor = vec4(mix(open, 1., smoothstep(${z} * .45, ${z}, z)), z, 0., 1.);
-    }`),o=m({t:{value:null},uWay:{value:new F(1,0)}},`precision highp float; precision highp int; uniform highp sampler2D t; uniform vec2 uWay;
+      gl_FragColor = vec4(mix(open, 1., smoothstep(${F} * .45, ${F}, z)), z, 0., 1.);
+    }`),o=m({t:{value:null},uWay:{value:new q(1,0)}},`precision highp float; precision highp int; uniform highp sampler2D t; uniform vec2 uWay;
     void main(){ ivec2 c = ivec2(gl_FragCoord.xy), m = textureSize(t, 0) - 1, w = ivec2(uWay); vec2 o = texelFetch(t, c, 0).xy; float s = o.x * 2., n = 2.;
       for (int i = -2; i <= 2; i++) { if (i == 0) continue; vec2 q = texelFetch(t, clamp(c + w * i, ivec2(0), m), 0).xy; float k = (abs(i) == 2 ? 1. : 2.) * clamp(2. - abs(q.y - o.y) / (.03 * o.y + .02), 0., 1.); s += q.x * k; n += k; }
-      gl_FragColor = vec4(s / n, o.y, 0., 1.); }`);return{get texture(){return v.texture},materials:()=>[w,o],setSize(h,y){let E=Math.max(1,Math.ceil(h/2)),k=Math.max(1,Math.ceil(y/2));v.setSize(E,k),s.setSize(E,k)},render(){f(w,v),o.uniforms.t.value=v.texture,o.uniforms.uWay.value.set(1,0),f(o,s),o.uniforms.t.value=s.texture,o.uniforms.uWay.value.set(0,1),f(o,v)},dispose(){v.dispose(),s.dispose(),w.dispose(),o.dispose()}}}var Q=.25/60,le=(u,a)=>a>0?Math.min(4,Q*u/a):0;function se(u=40){let a=Array.from({length:u},()=>({key:null,now:new n,was:new n,mine:!1,W:1,H:1,L:1,d:0,on:!1,old:!1})),f=[],d=0,v=new n,s=new n,m=new n,w=new n,o=new b,h=new b,y=new b,E=new n,k=(t,c)=>t.d-c.d;return{begin(){for(let t of a)t.on=!1},add(t,c,g,T,M,r=!1){let e=null,i=null;for(let x of a){if(x.key===t){e=x;break}!i&&!x.key&&(i=x)}if(!e){if(!i)return;e=i,e.key=t,e.old=!1}e.now.copy(c),e.W=g,e.H=T,e.L=M,e.mine=r,e.on=!0},fill(t,c,g,T){f.length=0;let M=c.matrixWorldInverse;for(let r of a)r.on&&(o.setFromMatrixPosition(r.now).applyMatrix4(M),r.d=o.length(),r.d<60&&o.z<r.L+1&&f.push(r));f.sort(k),d=Math.min(p,f.length),t.uMoverN.value=d;for(let r=0;r<d;r++){let e=f[r];s.makeScale(e.W+.12,e.H/2+.04,e.L+.15),s.elements[13]=e.H/2+.08,s.premultiply(e.now),t.uMoverIn.value[r].copy(s).invert().multiply(c.matrixWorld),E.multiplyMatrices(M,s);let i=t.uMoverAt.value[r].set(9,9,-9,-9);for(let l=0;l<8;l++){if(o.set(l&1?1:-1,l&2?1:-1,l&4?1:-1).applyMatrix4(E),o.z>-.2){i.set(-9,-9,9,9);break}o.applyMatrix4(c.projectionMatrix);let A=o.x*.5+.5,N=o.y*.5+.5;i.set(Math.min(i.x,A),Math.min(i.y,N),Math.max(i.z,A),Math.max(i.w,N))}o.setFromMatrixPosition(e.now).applyMatrix4(M),h.setFromMatrixPosition(e.old?e.was:e.now),y.copy(h).applyMatrix4(g.eye),h.applyMatrix4(g.turned);let x=o.distanceTo(h),H=o.distanceTo(y),Y=Math.min(x,H)/Math.max(T,.001),D=e.mine||!e.old?0:Math.min(1,Math.max(0,(Y-6)/10));if(m.copy(c.projectionMatrix),D>0){w.copy(c.projectionMatrix).multiply(x<H?g.turned:g.eye).multiply(e.was).multiply(v.copy(e.now).invert()).multiply(c.matrixWorld);for(let l=0;l<16;l++)m.elements[l]+=(w.elements[l]-m.elements[l])*D}t.uMoverBack.value[r].copy(m)}},turn(){for(let t of a)t.on?(t.was.copy(t.now),t.old=!0):(t.old=!1,t.key=null)},clear(){for(let t of a)t.key=null,t.on=t.old=!1},get count(){return d}}}export{re as a,G as b,ne as c,ie as d,le as e,se as f};
+      gl_FragColor = vec4(s / n, o.y, 0., 1.); }`);return{get texture(){return v.texture},materials:()=>[w,o],setSize(h,y){let E=Math.max(1,Math.ceil(h/2)),k=Math.max(1,Math.ceil(y/2));v.setSize(E,k),s.setSize(E,k)},render(){f(w,v),o.uniforms.t.value=v.texture,o.uniforms.uWay.value.set(1,0),f(o,s),o.uniforms.t.value=s.texture,o.uniforms.uWay.value.set(0,1),f(o,v)},dispose(){v.dispose(),s.dispose(),w.dispose(),o.dispose()}}}var X=.25/60,ce=(u,a)=>a>0?Math.min(4,X*u/a):0;function ue(u=40){let a=Array.from({length:u},()=>({key:null,now:new n,was:new n,mine:!1,W:1,H:1,L:1,d:0,on:!1,old:!1})),f=[],d=0,v=new n,s=new n,m=new n,w=new n,o=new b,h=new b,y=new b,E=new n,k=(t,c)=>t.d-c.d;return{begin(){for(let t of a)t.on=!1},add(t,c,g,z,M,r=!1){let e=null,i=null;for(let x of a){if(x.key===t){e=x;break}!i&&!x.key&&(i=x)}if(!e){if(!i)return;e=i,e.key=t,e.old=!1}e.now.copy(c),e.W=g,e.H=z,e.L=M,e.mine=r,e.on=!0},fill(t,c,g,z){f.length=0;let M=c.matrixWorldInverse;for(let r of a)r.on&&(o.setFromMatrixPosition(r.now).applyMatrix4(M),r.d=o.length(),r.d<60&&o.z<r.L+1&&f.push(r));f.sort(k),d=Math.min(p,f.length),t.uMoverN.value=d;for(let r=0;r<d;r++){let e=f[r];s.makeScale(e.W+.12,e.H/2+.04,e.L+.15),s.elements[13]=e.H/2+.08,s.premultiply(e.now),t.uMoverIn.value[r].copy(s).invert().multiply(c.matrixWorld),E.multiplyMatrices(M,s);let i=t.uMoverAt.value[r].set(9,9,-9,-9);for(let l=0;l<8;l++){if(o.set(l&1?1:-1,l&2?1:-1,l&4?1:-1).applyMatrix4(E),o.z>-.2){i.set(-9,-9,9,9);break}o.applyMatrix4(c.projectionMatrix);let N=o.x*.5+.5,I=o.y*.5+.5;i.set(Math.min(i.x,N),Math.min(i.y,I),Math.max(i.z,N),Math.max(i.w,I))}o.setFromMatrixPosition(e.now).applyMatrix4(M),h.setFromMatrixPosition(e.old?e.was:e.now),y.copy(h).applyMatrix4(g.eye),h.applyMatrix4(g.turned);let x=o.distanceTo(h),A=o.distanceTo(y),J=Math.min(x,A)/Math.max(z,.001),D=e.mine||!e.old?0:Math.min(1,Math.max(0,(J-6)/10));if(m.copy(c.projectionMatrix),D>0){w.copy(c.projectionMatrix).multiply(x<A?g.turned:g.eye).multiply(e.was).multiply(v.copy(e.now).invert()).multiply(c.matrixWorld);for(let l=0;l<16;l++)m.elements[l]+=(w.elements[l]-m.elements[l])*D}t.uMoverBack.value[r].copy(m)}},turn(){for(let t of a)t.on?(t.was.copy(t.now),t.old=!0):(t.old=!1,t.key=null)},clear(){for(let t of a)t.key=null,t.on=t.old=!1},get count(){return d}}}export{ie as a,Y as b,le as c,se as d,ce as e,ue as f};
