@@ -21,14 +21,15 @@ function createDock(renderer) {
   // three.js reads five settings back before every strip of a drawing, and each of those answers is a wait for the card: more than half of the time that handing drawings over took.
   // Nobody but three.js touches them, and it always puts back what it found, so they are what they are at the start: nought
   if (gl.getParameter) { const N = new Set([gl.UNPACK_ROW_LENGTH, gl.UNPACK_IMAGE_HEIGHT, gl.UNPACK_SKIP_PIXELS, gl.UNPACK_SKIP_ROWS, gl.UNPACK_SKIP_IMAGES]), ask = gl.getParameter; gl.getParameter = (n) => (N.has(n) ? 0 : ask.call(gl, n)); }
-  let rt = null, samples = 4, sent = 0, piece = PIECE; const under = new WeakMap(), room = new WeakMap(), whole = new WeakSet(); // for tiles that share their arrays (bundle.js). room: array -> the buffer made for it. whole: an array that went over with a picture, all at once
+  let rt = null, samples = 4, sent = 0, piece = PIECE; const under = new WeakMap(), room = new WeakMap(), whole = new WeakSet(), owing = new WeakMap(); /* owing: array -> its buffer, while there is only room for it on the card and not all of its numbers */ // for tiles that share their arrays (bundle.js). room: array -> the buffer made for it. whole: an array that went over with a picture, all at once
   const has = (o) => { if (o.userData.bundle) return true; if (!across.has(o.geometry)) return false; for (const m of matsOf(o)) for (const t of texturesOf(m)) if (t.image && t.version > 0 && !across.has(t)) return false; return true; };
   /** one triangle of a thing is drawn where nobody sees it, with material m. The card makes room for all of its points, and the driver finishes its own
-   *  part of the shader. Big arrays are not handed over here: they come back as [buffer, array], to be filled */
-  function put(o, m) {
-    const big = [], t = renderer.getRenderTarget(), G = o.geometry, r = G.drawRange, part = [r.start, r.count], many = o.count, was = [o.material, o.children, o.visible, o.frustumCulled, o.layers.mask];
+   *  part of the shader. later: whoever asks will fill the big arrays himself; they come back as [buffer, array] and have only room so far. Everybody else gets a thing that is wholly there: an empty array
+   *  that nobody filled once kept the steel of the Tower and the street lamps out of the picture for good */
+  function put(o, m, later = false) {
+    const big = [], t = renderer.getRenderTarget(), G = o.geometry, r = G.drawRange, part = [r.start, r.count], many = o.count, many_ = o.isInstancedMesh || G.isInstancedBufferGeometry, /* where many of one stand: a few numbers each, so they go at once */ was = [o.material, o.children, o.visible, o.frustumCulled, o.layers.mask];
     rt ||= new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, resolveDepthBuffer: false });
-    gl.bufferData = (where, a, use) => { const P = WebGL2RenderingContext.prototype.bufferData; if (!ArrayBuffer.isView(a)) return P.call(gl, where, a, use); if (a.byteLength <= SMALL) { sent += a.byteLength; return P.call(gl, where, a, use); } P.call(gl, where, a.byteLength, use); return big.push([gl.getParameter(where === gl.ELEMENT_ARRAY_BUFFER ? gl.ELEMENT_ARRAY_BUFFER_BINDING : gl.ARRAY_BUFFER_BINDING), a]); };
+    gl.bufferData = (where, a, use) => { const P = WebGL2RenderingContext.prototype.bufferData; if (!ArrayBuffer.isView(a)) return P.call(gl, where, a, use); if (!later || a.byteLength <= SMALL || (many_ && a.byteLength <= PIECE)) { sent += a.byteLength; return P.call(gl, where, a, use); } P.call(gl, where, a.byteLength, use); const b = gl.getParameter(where === gl.ELEMENT_ARRAY_BUFFER ? gl.ELEMENT_ARRAY_BUFFER_BINDING : gl.ARRAY_BUFFER_BINDING); owing.set(a, b); return big.push([b, a]); };
     o.material = m; o.children = []; o.visible = true; o.frustumCulled = false; o.layers.mask = 1; stage.children = [o]; G.setDrawRange(0, 3); if (o.isInstancedMesh) o.count = Math.min(1, many);
     try { renderer.setRenderTarget(rt); renderer.render(stage, lens); } finally { delete gl.bufferData; renderer.setRenderTarget(t); stage.children = []; G.setDrawRange(...part); if (o.isInstancedMesh) o.count = many; [o.material, o.children, o.visible, o.frustumCulled, o.layers.mask] = was; }
     return big;
@@ -61,10 +62,11 @@ function createDock(renderer) {
   /** a thing with its drawings and all its points, piece by piece. m: a material whose shader is ready. still(o): does anybody want it still? */
   function* load(o, m, still = () => true) {
     for (const k of matsOf(o)) for (const t of texturesOf(k)) { yield* picture(t); if (!still(o)) return; }
-    if (o.userData.bundle) return; const big = put(o, m), part = o.geometry.userData.part; yield;
+    if (o.userData.bundle) return; const G0 = o.geometry, big = put(o, m, true), part = o.geometry.userData.part; yield;
+    if (!part) for (const x of [...Object.values(o.geometry.attributes), o.geometry.index, o.instanceMatrix, o.instanceColor]) if (x && owing.has(x.array) && !big.some((q) => q[1] === x.array)) big.push([owing.get(x.array), x.array]); // begun for somebody who left before all of it was across
     if (part) { const G = o.geometry; for (const [buffer, a] of big) room.set(a, buffer); if (!whole.has(G.index.array)) { big.length = 0; for (const x of [...Object.values(G.attributes), G.index]) if (room.has(x.array)) big.push([room.get(x.array), x.array, ...(x === G.index ? [part.i, part.m] : [part.v * x.itemSize, part.n * x.itemSize])]); } }
     for (const [buffer, a, i0 = 0, all = a.length] of big) for (const [i, n] of pieces(all, a.BYTES_PER_ELEMENT, piece)) { if (!still(o)) return; if (part) pour(buffer, a, i0 + i, n, a === o.geometry.index.array); else { gl.bindBuffer(gl.COPY_WRITE_BUFFER, buffer); gl.bufferSubData(gl.COPY_WRITE_BUFFER, (i0 + i) * a.BYTES_PER_ELEMENT, a, i0 + i, n); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null); } sent += n * a.BYTES_PER_ELEMENT; yield; }
-    across.add(o.geometry);
+    if (!part) for (const [, a] of big) owing.delete(a); across.add(G0);
   }
   return { has, painted: (t) => across.has(t), put, picture, load, /** the next picture may hand over its points itself, all at once */ trust(o) { across.add(o.geometry); if (o.geometry.userData.part) whole.add(o.geometry.index.array); }, /** bytes handed over so far */ get sent() { return sent; }, /** while nothing moves the pieces may be bigger: fewer of them, less time in all */ size(n = PIECE) { piece = n; }, /** the trial picture is made the way the real one is, with as many samples to a dot: many cards finish a shader for one kind of picture only, and would do it again in the drive */ like(n = 4) { if (n !== samples) { rt?.dispose(); rt = null; } samples = n; }, dispose() { rt?.dispose(); rt = null; docks.delete(renderer); } };
 }

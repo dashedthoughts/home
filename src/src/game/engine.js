@@ -483,7 +483,7 @@ export function createRedline(canvas, opts = {}) {
     const pace = Math.max(12, B.V);
     Object.assign(T, {
       kmh: Math.round(Math.abs(B.V) * 3.6), heat: Math.round(Math.min(100, S.boost * 100)), gear: B.V < -0.3 ? 'R' : B.gear, rpm: B.rpm, boost: S.boost, boosting: B.boosting, drift: B.drift ? B.driftT : 0, draft: S.draft,
-      hp: S.hp, damage: !!(MODES[S.mode] || {}).damage, count: S.count, over: S.over, done: S.done, time: S.raceT, lapT: S.lapT, lap: S.lap, laps: S.laps, pos: S.pos, field: S.field, sector: S.sector,
+      hp: S.hp, dented: world.dented, damage: !!(MODES[S.mode] || {}).damage, count: S.count, over: S.over, done: S.done, time: S.raceT, lapT: S.lapT, lap: S.lap, laps: S.laps, pos: S.pos, field: S.field, sector: S.sector,
       nearMisses: S.nearMisses, wheelie: B.up && B.wheelie > 0.35 ? B.upT : 0, tipping: !!S.tipping, roll: S.roll, files: S.files, found: S.found, pi: S.pi, s: S.pi ? S.bs : wrap(S.d), x: S.x, district: S.district, tunnel: S.tunnel, wet: S.wet, corner: S.corner, fork: S.fork,
       rivals: near, police: policeHud(S, sim.police), bust: S.bust, ahead: ahead && { name: ahead.name, t: ahead.g / pace }, behind: behind && { name: behind.name, t: -behind.g / pace }, cam: fx.cam, top: S.top, mode: S.mode,
       chain: S.chain.live ? { pts: Math.round(S.chain.pts), mult: S.chain.mult, held: S.chain.gap } : null, score: S.score, temp: B.temp, revs: S.count > 0 ? S.revs : 0, roam: S.roam, map: mapId, next: S.next, prompt: S.prompt, zone: S.zone, run: S.run, onto: !S.next && S.pi && ways[S.pi - 1].link ? map.place.name : '', manual: cfg.gears === 'manual', wrong: S.wrong, stuck: S.tryT > 1.3,
@@ -537,6 +537,8 @@ export function createRedline(canvas, opts = {}) {
       if (stillNow()) { running = false; cancelAnimationFrame(raf); still(); return; }
       if (!running) start(); emitTick();
     },
+    /** whole again, on the move (sim.js, fix) */
+    fix() { if (!sim.fix()) return false; world.mend(); audio?.sfx('fixed'); rumble(0.3, 90); return true; },
     cycleCam() { fx.cam = CAMS[(CAMS.indexOf(fx.cam) + 1) % CAMS.length]; world.recut(); return fx.cam; },
     setCam(c) { if (CAMS.includes(c)) { fx.cam = c; world.recut(); } },
     orbit(a) { fx.orbit = a; if (stillNow() && !running) still(); },

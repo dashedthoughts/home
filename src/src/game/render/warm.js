@@ -40,7 +40,7 @@ export function createWarm(renderer, scene, camera) {
     gate(o, r);
   }
   let round = 0, art = null;
-  function walk(o, all) { if (!all && !o.visible) return; if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { const r = recs.get(o); if (!r || r.g !== o.geometry || (r.m !== o.material && r.p !== o.material)) meet(o); } const c = o.children; for (let i = 0; i < c.length; i++) walk(c[i], all); }
+  function walk(o, all) { if (!all && !o.visible) return; if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { const r = recs.get(o); if (!r || r.g !== o.geometry || (r.m !== o.material && r.p !== o.material)) meet(o); else if (!r.on && !late.has(o)) { late.add(o); fresh = true; } /* it had left while its points were on the way, and is back */ } const c = o.children; for (let i = 0; i < c.length; i++) walk(c[i], all); }
   const meetAll = () => walk(scene, true);
   // What stands in the picture is drawn material by material. Many materials share one shader, and between two of them came others: the same shader was taken up again and again, and each time
   // three.js tells it anew where the lens is. So the materials of one shader follow each other, in the place of the first of them, and nearest first within each as ever
@@ -61,9 +61,10 @@ export function createWarm(renderer, scene, camera) {
   }
   /** THE RICH ONES, behind the picture. most: how many the card may have in hand. passes: only the last ones of all, nothing that stands in the world. A material changes over when every kind of it is ready, and nobody sees it, for the
    *  effects stand at nought until all are there (engine.js, rise). 0 = more to come, 1 = the passes have theirs, 2 = nothing left. No time limit (ms = Infinity) waits for the card: for tests and for whoever takes a picture by hand */
-  let brisk = 999; const tried = new WeakSet(), pass = (m) => !!m.userData.pass, richly = () => (behind.length || waiting.length || [...poor.keys()].some(pass) ? 0 : poor.size ? 1 : 2);
+  let brisk = 999; const tried = new WeakSet(), refused = new Set(), pass = (m) => !!m.userData.pass, richly = () => (behind.length || waiting.length || [...poor.keys()].some(pass) ? 0 : poor.size ? 1 : 2);
   function change(m, progs) {
-    const l = poor.get(m); poor.delete(m); makes.wear(m, true); makes.done(m);
+    const l = poor.get(m), gl = renderer.getContext(); if (progs.some((p) => p.program && gl.getProgramParameter?.(p.program, gl.LINK_STATUS) === false)) { refused.add(m); poor.delete(m); makes.wear(m, false); for (const [, o] of l) ask(o, m); return; } // the card would not have the rich one: the plain one, which draws, stays
+    poor.delete(m); makes.wear(m, true); makes.done(m);
     l.forEach(([k, o], i) => { ask(o, m); const p = progs[i]; if (p.program) { p.getUniforms(); p.getAttributes(); } if (k.state === 2) { k.prog = p; kin(m, p); } if (!tried.has(p) && !o.userData.post && dock.has(o) && here(o)) { tried.add(p); dock.put(o, m); } }); // put: the driver finishes a shader with the first thing it draws. Not in the picture
   }
   function lift(most = 2, ms = 3, passes = false) {
@@ -109,7 +110,7 @@ export function createWarm(renderer, scene, camera) {
     for (let i = line.length - 1; i >= 0; i--) { const [d, o] = line[i], r = recs.get(o); if (!late.has(o) || !r) { line.splice(i, 1); continue; } if (!here(o)) { late.delete(o); line.splice(i, 1); continue; } if (wished && d > -1e5) return null; const m = vessel(o, r); if (!m) continue; line.splice(i, 1); return [o, r, m]; }
     return null;
   }
-  const across = (o, r) => { late.delete(o); if (recs.get(o) !== r) return; r.on = true; if (r.k.some((k) => !k.put)) owed.push([o, r]); gate(o, r); };
+  const across = (o, r) => { if (recs.get(o) !== r) return; /* it has another form by now, and that one still waits */ late.delete(o); r.on = true; if (r.k.some((k) => !k.put)) owed.push([o, r]); gate(o, r); };
   /** next piece of the thing in hand, or of the next one in line. False when there is nothing to do */
   function piece(wished) {
     for (let i = 0; !cur && i < owed.length; i++) { const [o, r] = owed[i], done = r.k.every((k) => k.put); if (!done && !r.k.every((k) => k.state === 2)) continue; owed.splice(i--, 1); if (done || !here(o)) continue; dock.put(o, r.m); for (const k of r.k) k.put = true; return true; }
@@ -179,7 +180,7 @@ export function createWarm(renderer, scene, camera) {
     more(all, ms = 3) { settle(all ? Infinity : ms); const r = rest(); if (r.length) { const t0 = performance.now(); while (r.length && (all || (waiting.length < 24 && performance.now() - t0 < ms))) send(r.splice(0, 1)); } else if (!waiting.length) eager = true; return eager; },
     /** before every picture: whoever is new on the scene, and whoever has come near before his turn */
     look(ms, bytes = Infinity) { walk(scene, ms === Infinity || round++ % 20 === 0); /* the hidden ones can wait a little */ settle(ms); worn(); urgent(bytes); },
-    counts() { return { kinds: kinds.size, waiting: waiting.length, rest: rest().length, late: late.size, poor: poor.size, first: this.part() }; }, // first: how much of the first picture is there, 0..1
+    counts() { return { kinds: kinds.size, waiting: waiting.length, rest: rest().length, late: late.size, poor: poor.size, refused: refused.size, first: this.part() }; }, // first: how much of the first picture is there, 0..1
     dispose() { quad.dispose(); dock.dispose(); kinds.clear(); poor.clear(); rising.clear(); late.clear(); sore.clear(); wishes.clear(); },
   };
 }

@@ -101,7 +101,7 @@ function drive(t, put, cls, metric) {
 const gapTo = (t) => (t.field > 1 && t.ahead ? `${cap(t.ahead.name)} ${t.ahead.t < 9.9 ? `+${t.ahead.t.toFixed(1)}s` : 'far ahead'}` : t.field > 1 && t.behind ? `${cap(t.behind.name)} ${t.behind.t < 9.9 ? `-${t.behind.t.toFixed(1)}s` : 'far behind'}` : '');
 // ---------------------------------------------------------------- HUD: written to directly, sixty numbers a second never touch React
 const TURN = ['', 'M6 22V13C6 9 9 7 13 7H22M17 2l5 5-5 5', 'M6 22V12C6 8 9 6 13 6H22M17 1l5 5-5 5', 'M5 22V11C5 6 9 3 13 3S20 6 20 11V20M15 15l5 5 5-5'];
-const Hud = forwardRef(function Hud({ touch, metric, map, race: way, duel, roam, hold, brawl, pad }, ref) { // way = the race, if it is not the full lap. duel = the head to head of free drive you are in: its route takes the place of the small map
+const Hud = forwardRef(function Hud({ touch, metric, map, race: way, duel, roam, hold, brawl, pad, onFix }, ref) { // way = the race, if it is not the full lap. duel = the head to head of free drive you are in: its route takes the place of the small map
   const el = useRef({}), r = (k) => (n) => { el.current[k] = n; }, was = useRef({}), police = useRef(null), dots = useRef(null), mini = useRef(null), lead = useRef(null), fight = useRef(null), fileAt = art(map).FILES, Frame = way ? RouteMap : CircuitMap, frameOf = way ? { route: way } : { id: map };
   useImperativeHandle(ref, () => ({
     hear(e) { fight.current?.hear(e); }, quiet(name) { fight.current?.quiet(name); }, fresh() { fight.current?.reset(); },
@@ -116,7 +116,7 @@ const Hud = forwardRef(function Hud({ touch, metric, map, race: way, duel, roam,
       } else if (way && t.laps && !way.loop) { const G = t.goal, D = t.duel, up = G && [...G.marks].reverse().find((m) => m.v >= G.value); put('lap', D ? way.name : t.roll ? 'Rolling start' : t.left > 950 ? `${(t.left / 1000).toFixed(1)} km to go` : `${Math.ceil(t.left / 50) * 50} m to go`); put('time', G ? figure(G.kind, G.value, metric) : t.time ? clock(t.time, 1) : '0:00.0');
         put('gap', G ? (up ? `${cap(up.name)} ${figure(G.kind, up.v, metric)}` : 'Best so far') : D ? '' : gapTo(t)); } else { put('lap', t.laps > 1 ? `Lap ${Math.min(t.lap, t.laps)}/${t.laps}` : t.laps === 0 ? 'Free run' : t.mode === 'zen' ? 'Zen' : t.brawl ? 'Street fight' : t.roll ? 'Rolling start' : 'Time trial'); put('time', t.time ? clock(t.time, 1) : '0:00.0');
       put('gap', gapTo(t)); }
-      cls('hp', 'hide', !t.damage); const hp = t.brawl ? Math.max(0, t.brawl.hp) : t.hp; put('hpT', t.brawl ? 'You' : 'Car'); sty('hp', '--v', hp.toFixed(2)); if (t.brawl) sty('hp', '--size', (t.brawl.size || 1).toFixed(2)); cls('hp', 'low', hp < 0.35); cls('hp', 'hurt', hp < 0.8 || !!t.brawl); { const M = t.brawl?.marks; cls('foe', 'on', !!M); if (M) e.foe.style.transform = `translate(${(M[0] * window.innerWidth).toFixed(0)}px, ${(M[1] * window.innerHeight).toFixed(0)}px)`; } if (w.seen !== t.files) { if (w.seen != null && t.files > w.seen) w.found = performance.now() + 3000; w.seen = t.files; } cls('files', 'new', performance.now() < (w.found || 0)); cls('files', 'hide', t.mode === 'trial' || !!way); put('filesN', `${t.files}/10`);
+      cls('hp', 'hide', !t.damage); const hp = t.brawl ? Math.max(0, t.brawl.hp) : t.hp; put('hpT', t.brawl ? 'You' : 'Car'); sty('hp', '--v', hp.toFixed(2)); if (t.brawl) sty('hp', '--size', (t.brawl.size || 1).toFixed(2)); cls('hp', 'low', hp < 0.35); cls('hp', 'hurt', hp < 0.8 || !!t.brawl); cls('fix', 'on', !t.brawl && !t.over && !t.done && !t.count && (!!t.dented || (t.damage && hp < 0.8))); { const M = t.brawl?.marks; cls('foe', 'on', !!M); if (M) e.foe.style.transform = `translate(${(M[0] * window.innerWidth).toFixed(0)}px, ${(M[1] * window.innerHeight).toFixed(0)}px)`; } if (w.seen !== t.files) { if (w.seen != null && t.files > w.seen) w.found = performance.now() + 3000; w.seen = t.files; } cls('files', 'new', performance.now() < (w.found || 0)); cls('files', 'hide', t.mode === 'trial' || !!way); put('filesN', `${t.files}/10`);
       // what is coming: one sign, the most urgent thing
       const c = t.corner && !(t.duel?.phase === 'race' && t.left > 0 && t.corner.dist > t.left) ? t.corner : null, /* a bend beyond the finish is no news */ f = t.fork, sign = t.count > 0 || t.over || t.done || t.police?.house || t.brawl?.run ? '' /* on the way into a safe house and out of it the car drives itself */ : t.wrong > 0.7 ? 'wrong' : t.stuck ? 'stuck' : t.bust > 0.04 || t.police?.closure?.near ? '' : f && !(c && c.brake) && !(!f.in && (t.duel?.phase === 'line' || t.duel?.phase === 'race')) ? 'fork' : c && (c.level > 1 || c.brake || c.call) ? 'turn' : '';
       cls('sign', 'show', !!sign); cls('sign', 'brake', sign === 'wrong' || sign === 'stuck' || (sign === 'turn' && c.brake));
@@ -153,6 +153,7 @@ const Hud = forwardRef(function Hud({ touch, metric, map, race: way, duel, roam,
       <div className="rl-bl">
         <div className="rl-files" ref={r('files')}><svg viewBox="0 0 24 20"><path d="M1 2h8l2 3h12v14H1z" /></svg><b ref={r('filesN')}>0/10</b><span>files</span></div>
         <div className="rl-hp" ref={r('hp')}><span ref={r('hpT')}>Car</span><i /></div>
+        <button type="button" className="rl-fix" ref={r('fix')} tabIndex={-1} onPointerDown={(e) => { e.stopPropagation(); if (touch) { e.preventDefault(); onFix?.(); } }} onClick={() => { if (!touch) onFix?.(); }}>{!touch && !pad && <kbd>H</kbd>}Fix</button>
       </div>
     </div>
   );
@@ -374,6 +375,7 @@ export default function Shell({ front }) {
   useEffect(() => { front.use(cfg); }, [front, songs, cfg.radio, cfg.radioLink, cfg.artist]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { songs?.volume(cfg.volume); }, [songs, cfg.volume]);
   useEffect(() => { if (!songs) return; if (!yt || !cfg.music) { if (songs.wanted()) songs.pause(); } else if (live.current.phase === 'race' && !songs.wanted()) songs.play(); }, [songs, yt, cfg.music]);
+  const fixUp = useCallback(() => { const bike = !!CARS[live.current.cfg.car]?.bike; if (eng()?.fix()) say(bike ? 'Bike as new' : 'Car as new', '', 'good', 900); }, [say]);
   const nextCam = useCallback(() => { const c = eng()?.cycleCam(); if (!c) return; update({ cam: c }); say(VIEWS[c], '', '', 900); }, [say, update]);
   const setRadio = useCallback((patch, quiet) => { const c = live.current.cfg; if (quiet && c.track === patch.track) return; if (patch.radio && onYT(c)) patch = { music: true }; /* they only fill in */ update(patch); }, [update]);
   // ---------------------------------------------------------------- flow
@@ -446,6 +448,7 @@ export default function Shell({ front }) {
         const fist = live.current.cfg.mode === 'brawl' && FISTS[e.code]; if (fist) { const i = input(); if (i && !e.repeat) { i[fist] = true; release(i, fist); } e.preventDefault(); return; }
         if (KEYS[e.code]) { const i = input(); if (i) i[KEYS[e.code]] = true; e.preventDefault(); return; }
         if (e.code === 'KeyC' && !e.repeat) nextCam();
+        if (e.code === 'KeyH') { if (!e.repeat) fixUp(); return; }
         if (e.code === 'KeyG' && live.current.duel) { if (!e.repeat) refuse(); return; }
       }
       if (e.repeat) return;
@@ -467,7 +470,7 @@ export default function Shell({ front }) {
     const left = () => { keys.clear(); setTimeout(() => { const f = document.activeElement; if (f?.tagName === 'IFRAME' && f.closest('.rl-slit') && document.hasFocus()) { f.blur(); window.focus(); Object.keys(input() || {}).forEach((k) => { const i = input(); i[k] = typeof i[k] === 'boolean' ? false : 0; }); } else away(); }, 0); };
     window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', left); document.addEventListener('visibilitychange', vis);
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', left); document.removeEventListener('visibilitychange', vis); clearTimeout(toastT.current); clearTimeout(shownT.current); };
-  }, [begin, input, nextCam, togglePause, update, drop, toggleMap, refuse, garage, photo]);
+  }, [begin, input, fixUp, nextCam, togglePause, update, drop, toggleMap, refuse, garage, photo]);
   const pickRace = useCallback((r, go) => { const patch = { map: r.map, route: r.id, ...(live.current.cfg.map === r.map ? {} : { start: null }) }; eng()?.uiSound('ui'); if (go) begin({ mode: live.current.cfg.mode === 'trial' ? 'trial' : 'race', ...patch }); else { update(patch); setPanel(null); live.current.panel = null; } }, [begin, update]);
   useEffect(() => { if (shown || paused) mainBtn.current?.focus({ preventScroll: true }); }, [shown, paused]);
 
@@ -533,7 +536,7 @@ export default function Shell({ front }) {
     <main className={`rl rl--${phase} ${roam ? 'rl--roam' : ''} ${panel ? 'rl--panel' : ''} ${panel === 'photo' ? 'rl--photo' : ''} ${intro ? 'rl--intro' : ''} ${street ? 'rl--season' : ''} ${paused ? 'rl--paused' : ''} ${final ? 'rl--over' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 && !duel ? 'rl--grid' : ''} ${duel ? `rl--duel rl--duel-${duel.phase}` : phase === 'race' && way?.kind === 'duel' ? 'rl--duel rl--duel-race' : ''} ${cfg.effects === 'reduced' ? 'rl--calm' : ''} ${cfg.mode === 'brawl' ? 'rl--brawl' : ''} ${nab ? 'rl--nabbed' : ''}`} ref={rootRef} onPointerDown={skip}>
       <GameCanvas ref={game} mode="attract" view="showroom" frame={() => lensFor(window.innerWidth, window.innerHeight)} config={engineCfg} autoPause={false} label="REDLINE, a night racing game" onReady={() => setReady(true)} onState={(s) => { const o = s === 'lost' || s === 'failed'; setOff(o); if (o) { setWant(false); broke.current = false; } }} onStep={(v) => { bar.current?.style.setProperty('--p', v); lamps.current?.step(v); front.step(v); }} onTick={onTick} onEvent={onEvent} />
 
-      {phase === 'race' && <Hud ref={hud} touch={touch} metric={metric} map={mapOf(cfg.map)} race={way} duel={duel && duel.phase !== 'offer' ? duel.route : null} roam={roam} hold={hold} brawl={cfg.mode === 'brawl'} pad={pads} />}
+      {phase === 'race' && <Hud ref={hud} touch={touch} metric={metric} map={mapOf(cfg.map)} race={way} duel={duel && duel.phase !== 'offer' ? duel.route : null} roam={roam} hold={hold} brawl={cfg.mode === 'brawl'} pad={pads} onFix={fixUp} />}
       {phase === 'race' && roam && !paused && !panel && !final && duel?.phase === 'offer' && <Offer ref={ask} key={duel.id} duel={duel} touch={touch} pad={pads} hold={hold} onNo={refuse} />}
       {phase === 'race' && roam && !paused && !panel && !final && duel?.result && <Verdict duel={duel} touch={touch} pad={pads} hold={hold} onNo={refuse} />}
       {phase === 'race' && <Dials ref={dials} touch={touch} metric={metric} gears={cfg.gears === 'manual' && cfg.mode !== 'brawl'} />}
@@ -594,6 +597,7 @@ export default function Shell({ front }) {
               {duel && (duel.phase === 'line' || duel.phase === 'race') && <button type="button" className="rl-btn" onClick={leave}>{DUEL.leave}</button>}
               {roam && <button type="button" className="rl-btn" onClick={() => { togglePause(false); eng()?.park(); }}>Park here</button>}
               {origin.current && !roam && <button type="button" className="rl-btn" onClick={driveOn}>Free drive</button>}
+              {cfg.mode !== 'brawl' && <button type="button" className="rl-btn" onClick={() => { togglePause(false); fixUp(); }}>{CARS[cfg.car]?.bike ? 'Fix the bike' : 'Fix the car'}</button>}
               <button type="button" className="rl-btn" onClick={photo}>Photo</button>
               <button type="button" className="rl-btn" onClick={garage}>Garage</button>
               {touch && <button type="button" className="rl-btn rl-pause__view" onClick={() => { togglePause(false); nextCam(); }}>Change view</button>}
@@ -602,7 +606,7 @@ export default function Shell({ front }) {
             </div>
             {touch && <div className="rl-switches"><TiltSwitch tilt={tilt} checked={cfg.tilt} /></div>}
             {touch && cfg.mode === 'brawl' && <ul className="rl-pause__fight">{FIGHT.touch.map((q) => <li key={q}>{q}</li>)}</ul>}
-            {!touch && <dl className="rl-keys">{(pads ? PAD.help(cfg, !!CARS[cfg.car]?.bike) : [['↑ ↓ ← →', cfg.mode === 'brawl' ? 'Ride (or WASD)' : 'Drive (or WASD)'], ...(cfg.mode === 'brawl' ? FIGHT.help : []), ['Space', 'Handbrake: turn and tap to drift'], ['Shift', 'Nitrous'], ...(CARS[cfg.car]?.bike ? [['Z', 'Hold for a wheelie. Let go or brake to come down']] : []), ...(cfg.mode === 'trial' ? [] : [['V', 'Slow time, while the meter lasts']]), ...(cfg.mode === 'brawl' ? [] : cfg.gears === 'manual' ? [['E and Q', 'Gear up, gear down']] : []), ['Tab', 'Change the view (or C)'], ['P', 'Take a photo'], ['T', 'Back on the road'], ...(roam ? [['F', 'Say yes: race, garage, photo'], ['G', 'Say no to a race'], ['M', 'Map']] : [['R', 'Restart'], ['M', 'Music on or off']]), ['N', 'Next track'], ['B', 'Sound on or off']]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+            {!touch && <dl className="rl-keys">{(pads ? PAD.help(cfg, !!CARS[cfg.car]?.bike) : [['↑ ↓ ← →', cfg.mode === 'brawl' ? 'Ride (or WASD)' : 'Drive (or WASD)'], ...(cfg.mode === 'brawl' ? FIGHT.help : []), ['Space', 'Handbrake: turn and tap to drift'], ['Shift', 'Nitrous'], ...(CARS[cfg.car]?.bike ? [['Z', 'Hold for a wheelie. Let go or brake to come down']] : []), ...(cfg.mode === 'trial' ? [] : [['V', 'Slow time, while the meter lasts']]), ...(cfg.mode === 'brawl' ? [] : cfg.gears === 'manual' ? [['E and Q', 'Gear up, gear down']] : []), ['Tab', 'Change the view (or C)'], ['P', 'Take a photo'], ['T', 'Back on the road'], ...(cfg.mode === 'brawl' ? [] : [['H', CARS[cfg.car]?.bike ? 'Fix the bike' : 'Fix the car']]), ...(roam ? [['F', 'Say yes: race, garage, photo'], ['G', 'Say no to a race'], ['M', 'Map']] : [['R', 'Restart'], ['M', 'Music on or off']]), ['N', 'Next track'], ['B', 'Sound on or off']]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
           </section>
           {(duel || way) && <aside className="rl-pause__map"><p><b>{(duel ? duel.route : way).name}</b><span>{about(duel ? duel.route : way)}</span></p><DuelMap ref={(c) => { chart.current = c; if (c && ticked.current) c.tick(ticked.current); }} route={duel ? duel.route : way} whole /></aside>}
         </div>
