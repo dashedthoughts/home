@@ -265,11 +265,11 @@ export const BRAWLERS = [
   { id: 'sable', name: 'SABLE', car: 'bike', body: '#23262e', stripe: '#8fd3ff', pace: 0.95, bold: 0.7, manner: 'mira' },
   { id: 'juno', name: 'JUNO', car: 'veleno', body: '#d9a514', stripe: '#15161a', pace: 0.94, bold: 0.5, manner: 'otto' },
 ];
-/** what somebody in a street fight may have in his hand. side, along = how far it reaches, metres between the two bikes · hurt = share of a rider's strength · uses = blows before it is gone · dur, land, cd = as in BLOWS (brawl.js) */
+/** what somebody in a street fight may have in his hand. side, along = how far it really reaches, metres between the two bikes · from = as far off as he may be when the swing begins: the two are drawn together on the way (brawl.js, draw) · hurt = share of a rider's strength · uses = blows before it is gone · dur, land, cd = as in BLOWS (brawl.js) */
 export const WEAPONS = {
-  bat: { name: 'BAT', dur: 0.46, land: 0.17, side: 2.35, along: 2.1, hurt: 0.6, cd: 0.62, uses: 7 },
-  chain: { name: 'CHAIN', dur: 0.56, land: 0.2, side: 3.0, along: 2.5, hurt: 0.5, cd: 0.78, uses: 9 },
-  baton: { name: 'BATON', dur: 0.4, land: 0.13, side: 2.15, along: 2.0, hurt: 0.52, cd: 0.5, uses: 12 }, // only the police carry one, until you take it off them
+  bat: { name: 'BAT', dur: 0.46, land: 0.19, side: 1.85, along: 1.3, from: 2.35, hurt: 0.6, cd: 0.62, uses: 7 },
+  chain: { name: 'CHAIN', dur: 0.56, land: 0.235, side: 2.05, along: 1.5, from: 3, hurt: 0.5, cd: 0.78, uses: 9 },
+  baton: { name: 'BATON', dur: 0.4, land: 0.16, side: 1.6, along: 1.2, from: 2.15, hurt: 0.52, cd: 0.5, uses: 12 }, // only the police carry one, until you take it off them
 };
 /** The season of street fights (season.js): five roads that are already there, each longer, later and busier from level to level. legs = the three of them: from and to in metres along the lap,
  *  as in track/routes.js, which makes races of them. back = driven against the lap · traffic = times what the mode and the level put on the road · ways = the shortcuts that are open */
@@ -282,7 +282,7 @@ export const STREETS = [
 ];
 /** the money of it, in yen. Everything with three figures is one for each level. purse = by place, first to last · knock = for everybody you put on the road, most = as often as that is paid
  *  repair = what a bike costs that is all broken, a share of it for a share of the damage, and never more than share of what the race paid if you came home · fine = an arrest · start = what you begin with · through = the last place that counts */
-export const STAKES = { start: 10000, through: 3, purse: [50000, 35000, 25000, 12000, 8000, 4000, 2000], times: [1, 1.8, 3], knock: [1500, 2500, 4000], most: 8, repair: [18000, 30000, 48000], share: 0.5, fine: [15000, 30000, 50000] };
+export const STAKES = { start: 10000, through: 3, purse: [50000, 35000, 25000, 12000, 8000, 4000, 2000], times: [1, 1.8, 3], knock: [1500, 2500, 4000], most: 12, repair: [18000, 30000, 48000], share: 0.5, fine: [15000, 30000, 50000] };
 /** what money buys. A weapon is for one race, whatever is left of it. Armour and tune are bolted on and stay: a price for each step */
 export const SHOP = { bat: { name: 'Bat', weapon: true, price: [12000], note: 'For one race' }, chain: { name: 'Chain', weapon: true, price: [18000], note: 'For one race' }, armour: { name: 'Armour', price: [80000, 220000], note: 'You take more' }, tune: { name: 'Engine', price: [110000, 300000], note: 'A little quicker' } };
 /** the bike with the engine work you have paid for, 0 to 2 steps of it: a hand's breadth, never a different machine */
