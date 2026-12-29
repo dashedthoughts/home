@@ -23,7 +23,7 @@ export const SEATS = {
   yoru: { eye: [0.36, 1.085, 0.35], tip: 0.135, base: [0.872, -0.72], head: [1.225, -0.02], wb: 0.73, wt: 0.62, wheel: [0.36, 0.732, -0.13], tilt: 0.36, rim: 0.176, dy: 0.108, style: 'box', cut: -0.7, roof: 1 },
   ...BIKE_SEATS, // the bikes in bikes/. clear = all of the body ahead of the cut is drawn as it is, but for its own bars (userData.bars)
   bike: { ...BIKE_SEATS.bike, eye: [0, 1.36, 0.15], tip: 0.24 }, // FALCE V4: sat up a little, so that the lock on its yoke does not stand in front of the clocks and both hands are seen
-  diva: { ...BIKE_SEATS.diva, eye: [0, 1.335, 0.15], tip: 0.31 }, // DIVA 4: its mirrors, clocks and bars lie low, so you look further down on them
+  diva: { ...BIKE_SEATS.diva, eye: [0, 1.325, 0.11], tip: 0.325 }, // DIVA 4: its mirrors, clocks and bars lie low, so you look further down on them
   ...COCKPITS, // the four from marques.js measure their own
 };
 
