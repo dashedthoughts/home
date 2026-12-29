@@ -33,7 +33,7 @@ const Dials = forwardRef(function Dials({ touch, metric }, ref) {
       cls('slow', 'hide', t.calm == null); if (t.calm != null) { sty('slow', '--v', t.calm.toFixed(2)); cls('slow', 'on', !!t.calmOn); cls('slow', 'full', t.calm > 0.98); }
       const d = t.draft || 0; cls('tow', 'show', d > 0.08 && !t.over && !t.done); sty('tow', '--v', d.toFixed(1));
       // the drift score: big while the slide lives, with how long you have to start the next one
-      const c = t.chain && !t.over && !t.done ? t.chain : null; cls('chain', 'show', !!(c && c.pts > 20)); if (c) { put('link', WORDS[c.word] || ''); put('pts', Math.round(c.pts).toLocaleString('en-US')); const m = `×${Number(c.mult).toFixed(c.mult % 1 ? 1 : 0)}`; if (w.mult !== m) { put('mult', m); const n = e.mult; if (n && n.animate && !CALM) n.animate([{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' }); } sty('chain', '--held', (c.left ?? 1).toFixed(2)); }
+      const c = t.chain && !t.brawl && !t.over && !t.done ? t.chain : null; /* nobody counts points in a street fight */ cls('chain', 'show', !!(c && c.pts > 20)); if (c) { put('link', WORDS[c.word] || ''); put('pts', Math.round(c.pts).toLocaleString('en-US')); const m = `×${Number(c.mult).toFixed(c.mult % 1 ? 1 : 0)}`; if (w.mult !== m) { put('mult', m); const n = e.mult; if (n && n.animate && !CALM) n.animate([{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' }); } sty('chain', '--held', (c.left ?? 1).toFixed(2)); }
     },
   }), [metric]);
   return (
