@@ -102,9 +102,9 @@ export function kitOf(base, q) {
     return { rider: made, parts, swing, joints: P };
   }
   /** put it together. wheels = [front, rear] as { geo: a Mesh, z, R, w }. bars = what the hands hold and the dash: drawn by itself so that the view from the saddle can leave it out and draw its own */
-  function whole({ m, bars, glass, wheels, man, lamps, L, W, view, trail = null, turn, broad }) { // turn = how much of the steering its front wheel shows · broad = [half width, height] of the edge a wide one lies on when it leans: it rolls up on that instead of sinking in
+  function whole({ m, bars, glass, wheels, man, lamps, L, W, view, trail = null, turn, broad, heel }) { // heel = how far the bodywork behind the back wheel hangs under the tyre when it stands up on it (m) · turn = how much of the steering its front wheel shows · broad = [half width, height] of the edge a wide one lies on when it leans: it rolls up on that instead of sinking in
     const from = m.c; bars?.(m); const g = m.build(); g.userData.bars = [from, m.c];
-    return { body: g, glass: glass.build(), ...man, wheelGeos: wheels.map((w) => w.geo.build()), wheels: wheels.map((w) => [0, w.R, w.z, 1, w.w]), wr: Math.max(...wheels.map((w) => w.R)), tw: wheels[1].w, lamps, L, W, view, trail, turn, broad };
+    return { body: g, glass: glass.build(), ...man, wheelGeos: wheels.map((w) => w.geo.build()), wheels: wheels.map((w) => [0, w.R, w.z, 1, w.w]), wr: Math.max(...wheels.map((w) => w.R)), tw: wheels[1].w, lamps, L, W, view, trail, turn, broad, heel };
   }
   return { ...base, ...SLOT, q, hi, TAU, clamp, mix, pipe, tube, body, pair, plate, sheet, tyre, spoked, covered, arc, guard, rider, whole };
 }

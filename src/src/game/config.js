@@ -264,6 +264,12 @@ export const BRAWLERS = [
   { id: 'sable', name: 'SABLE', car: 'bike', body: '#23262e', stripe: '#8fd3ff', pace: 0.95, bold: 0.7, manner: 'mira' },
   { id: 'juno', name: 'JUNO', car: 'veleno', body: '#d9a514', stripe: '#15161a', pace: 0.94, bold: 0.5, manner: 'otto' },
 ];
+/** what somebody in a street fight may have in his hand. side, along = how far it reaches, metres between the two bikes · hurt = share of a rider's strength · uses = blows before it is gone · dur, land, cd = as in BLOWS (brawl.js) */
+export const WEAPONS = {
+  bat: { name: 'BAT', dur: 0.46, land: 0.17, side: 2.35, along: 2.1, hurt: 0.6, cd: 0.62, uses: 7 },
+  chain: { name: 'CHAIN', dur: 0.56, land: 0.2, side: 3.0, along: 2.5, hurt: 0.5, cd: 0.78, uses: 9 },
+  baton: { name: 'BATON', dur: 0.4, land: 0.13, side: 2.15, along: 2.0, hurt: 0.52, cd: 0.5, uses: 12 }, // only the police carry one, until you take it off them
+};
 /** what you ride in this mode: whoever comes to a street fight with a car gets a bike, the one used last if there is one */
 export const rideIn = (mode, car, last) => (!MODES[mode]?.bikes || CARS[car]?.bike ? car : CARS[last]?.bike ? last : 'bike');
 

@@ -310,7 +310,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     cam.dist += (distW - cam.dist) * (cam.first ? 1 : ease(5, dt));
     const fovW = (fx.full ? lens.fov + (B.boosting ? thrown(lens.fov) : 0) : 60 + 8 * Math.min(1, V / FLAT)) + (mode === 'bonnet' ? 4 : 0) - (fx.full ? 7 * (S.deep || 0) : 0); // slow time: the lens closes in a little
     cam.fov += (fovW - cam.fov) * (cam.first ? 1 : ease(4, dt));
-    const hW = lens.h + (bike ? me.view.up : 0) + 0.75 * (S.tail || 0); cam.h += (hW - cam.h) * (cam.first ? 1 : ease(4, dt)); // the lens sinks as you go faster, and the road rushes up
+    const lifted = bike ? clamp((B.wheelie - 0.2) / 0.5, 0, 1) : 0, hW = (lens.h + (bike ? me.view.up : 0)) * (1 - 0.42 * lifted) + 0.75 * (S.tail || 0); /* on one wheel: from low down the road is seen under the front */ cam.h += (hW - cam.h) * (cam.first ? 1 : ease(4, dt)); // the lens sinks as you go faster, and the road rushes up
     cam.roll += (clamp(-B.lat / 17, -1, 1) * 0.038 - cam.roll) * ease(lite ? 5 : 3.2, dt);
     cam.shake = fx.full ? S.shake : 0;
     const buzz = fx.full ? (S.kerb && V > 12 ? 0.006 : 0) + shiver(V, lite ? 0.75 : 0.3) : 0, t = clock;
@@ -324,8 +324,8 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     } else {
       const tall = lite && fx.frame, D = cam.dist + 0.9 * push * far, h = tall ? 1.35 : cam.h * (far > 1 ? 1.35 : 1); // on a phone the home page has a letterbox of sky to fill: low camera, the Tower over the roof
       let cy0 = py + h - tp * D * 0.8 + jy + cam.bob; if (S.tunnel) cy0 = Math.min(cy0, py + 4.4);
-      camera.position.set(px - sy * D + jx * -cy, cy0, pz - cy * D + jx * sy);
-      const ya = y + cam.look * (lite ? 1 : GLANCE), L = 14; camera.up.set(0, 1, 0); camera.lookAt(px + Math.sin(ya) * L * 1.0 - sy * 2, py + (tall ? 1.35 : 1.1) + tp * L + jy * 0.5 + cam.bob * 0.6, pz - Math.cos(ya) * L - cy * 2); camera.rotateZ(cam.roll);
+      cam.lift = cam.first ? lifted : (cam.lift || 0) + (lifted - (cam.lift || 0)) * ease(3, dt); const by = 1.5 * cam.lift * to; /* and a step to the side with more room: from straight behind the rider hides the wheel that is up */ camera.position.set(px - sy * D + (jx - by) * -cy, cy0, pz - cy * D + (jx - by) * sy);
+      const ya = y + cam.look * (lite ? 1 : GLANCE), L = 14; camera.up.set(0, 1, 0); camera.lookAt(px + Math.sin(ya) * L * 1.0 - sy * 2 - by * 0.75 * cy, py + (tall ? 1.35 : 1.1) + tp * L + jy * 0.5 + cam.bob * 0.6, pz - Math.cos(ya) * L - cy * 2 + by * 0.75 * sy); camera.rotateZ(cam.roll);
     }
     if (!lite && fx.road && mode !== 'bonnet') shift.y = fx.road; shaken(S, V, dt, fx, bike ? 0.8 : 1, push); knocked(dt, fx, mode === 'bonnet' ? 0.3 : 1); punched(fx); cam.first = false; camera.fov = fovFor(cam.fov); if (lite && fx.frame) { camera.fov /= fx.frame.zoom; shift.x = fx.frame.x; shift.y = fx.frame.y; } else if (lite && aspect > 1.1) { shift.x = 0.21; shift.y = 0.02; } // the home page keeps its words on the left, so the car drives on the right (tall screens send their own frame)
   }
@@ -385,10 +385,10 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     seat(me.root, path, comes ? s - enter.behind() : s, S.x, B.phi + B.beta, me.bike ? me.leanNow : 0); const pit = me.root.rotation.x; seam.x = seam.pi === S.pi ? seam.x * Math.exp(-dt * 12) : clamp(seam.at + seam.x - pit, -0.05, 0.05); seam.pi = S.pi; seam.at = pit; me.root.rotation.x += seam.x; if (S.house) houses.level(me.root, S); else if (fx.full || S.down) tip(me.root, S, me.W * 0.8, me.L * 0.3, seated ? 0.3 : 1);
     const most = Math.max(0.62, B.car?.lock || 0), steer = clamp(B.delta * (me.bike ? 1 : 1.1), -most, most); // the real angle of the front wheels, slides and all
     me.pose(B.pitch * (me.bike ? 0.8 : 1.25), B.roll * 1.35, B.heave + (fx.full ? B.bump : 0), steer, B.wf * dt * slowed, B.wr * dt * slowed, B.wheelie); me.air(Math.abs(B.V), B.brake || 0, dt);
-    me.ride(me.leanNow, me.bike ? pose(me, S.brawl) : null);
+    me.ride(me.leanNow, B.up || S.looped ? B.wheelie : 0, me.bike ? pose(me, S.brawl) : null);
     light(me, path, s, S.x, S); if (S.house) houses.light(me.mat.uniforms, S); me.brake(S.brakeLight ? 1 : 0); const lit = S.house ? houses.lamps(S) : 1; if (lit < 1 || out) douse(lit); if (comes && enter.step(dt, me, !fine, -me.root.rotation.y)); /* it is on its way in, and shows its own lamps */ else if (!me.root.visible) me.root.updateMatrixWorld(); else if (lit > 0.5) tails(me, S.brakeLight ? 1 : 0.12, true); else plant(me);
     // its headlights
-    const R = me.root; W3.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(W3); v1.set(0, 0, -1).transformDirection(R.matrixWorld); U.uHeadD.value.copy(v1); beamAir.wide = me.bike ? 0.05 : 0.62; U.uHeadI.value = (1 - U.uDay.value * 0.7) * lit * (comes ? enter.lamp : 1);
+    const R = me.root; W3.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(W3); v1.set(0, 0, -1); if (me.bike && B.wheelie > 0.25) v1.set(0, Math.sin(B.wheelie - 0.25), -Math.cos(B.wheelie - 0.25)); /* the lamp goes up with the front */ v1.transformDirection(R.matrixWorld); U.uHeadD.value.copy(v1); beamAir.wide = me.bike ? 0.05 : 0.62; U.uHeadI.value = (1 - U.uDay.value * 0.7) * lit * (comes ? enter.lamp : 1);
     const gl = GLOWS[cfg.glow]; if (gl && gl.color && !(comes && enter.lamp < 1)) pools.add(R.position.x, R.position.y + 0.05, R.position.z, me.W * 4.4, tc.set(gl.color), 0.5, me.L * 1.5, -R.rotation.y, R.rotation.x, R.userData.roll || 0);
     if (me.root.visible && (B.boosting || B.kick > 0.02)) flame(me, B.boosting ? 1 + (fx.full ? 0.8 * Math.max(0, 1 - (clock - cam.kickT) / 0.55) : 0) : 0.6, fx.full, !me.trail && !(ink?.on && B.boosting), B.boosting ? 1 : 0.15);
     fade(dt); if (me.trail) trail(me, (B.boosting || (enter?.rush && B.V > 1.5)) && me.root.visible && !(comes && enter.lamp < 1), dt, !fx.full, B.V); // no band behind a machine that is not there yet
@@ -414,7 +414,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
 
     sprayK = S.tunnel ? 0 : S.wetNow ? 1 : 0.22 * U.uWet.value; if (!seated) rain.fan(R.position, -R.rotation.y, B.V, me.bike ? 0.1 : me.W, me.bike ? 0.75 : 1.4, 0.5 + 0.5 * !!S.brakeLight, sprayK * 0.8, R.rotation.x);
     // the others
-    for (let i = 0; i < rivals.length; i++) { const r = S.roam || S.duel ? S.rivals.find((q) => q.idx === i) : S.rivals[i], v = rivals[i]; v.root.visible = !!r && Math.abs(r.d - S.d) < 420; if (v.root.visible) { seat(v.root, main, r.d, r.x, Math.atan2(r.vx, r.dir < 0 ? Math.min(-8, r.V) : Math.max(8, r.V)) + r.beta + r.yaw + (r.nose || 0), v.bike ? leanOf(v, r, dt) + wobble(v) : 0); if (v.bike) { v.ride(v.leanNow, pose(v, r.brawl)); fall(v, r, dt); } tip(v.root, r, v.W * 0.8, v.L * 0.3); v.pose(r.brake ? -0.02 : 0.008, r.roll * 1.3, 0, v.bike ? v.leanNow * 0.06 : 0.1, r.V * dt); v.air(r.V, r.brake ? 1 : 0, dt); light(v, main, r.d, r.x, S); v.brake(r.brake ? 1 : 0); tails(v, r.brake ? 1 : 0.12, Math.abs(r.d - S.d) < 60); if (r.boost > 0) flame(v, 0.9, fx.full, !v.trail); if (r.flash) hail(v, !fx.full); if (Math.abs(r.d - S.d) < 110) rain.fan(v.root.position, -v.root.rotation.y, r.V, v.bike ? 0.1 : v.W, v.bike ? 0.75 : 1.4, r.brake ? 1 : 0.5, sprayK, v.root.rotation.x); } }
+    for (let i = 0; i < rivals.length; i++) { const r = S.roam || S.duel ? S.rivals.find((q) => q.idx === i) : S.rivals[i], v = rivals[i]; v.root.visible = !!r && Math.abs(r.d - S.d) < 420; if (v.root.visible) { seat(v.root, main, r.d, r.x, Math.atan2(r.vx, r.dir < 0 ? Math.min(-8, r.V) : Math.max(8, r.V)) + r.beta + r.yaw + (r.nose || 0), v.bike ? leanOf(v, r, dt) + wobble(v) : 0); if (v.bike) { v.ride(v.leanNow, 0, pose(v, r.brawl)); fall(v, r, dt); } tip(v.root, r, v.W * 0.8, v.L * 0.3); v.pose(r.brake ? -0.02 : 0.008, r.roll * 1.3, 0, v.bike ? v.leanNow * 0.06 : 0.1, r.V * dt); v.air(r.V, r.brake ? 1 : 0, dt); light(v, main, r.d, r.x, S); v.brake(r.brake ? 1 : 0); tails(v, r.brake ? 1 : 0.12, Math.abs(r.d - S.d) < 60); if (r.boost > 0) flame(v, 0.9, fx.full, !v.trail); if (r.flash) hail(v, !fx.full); if (Math.abs(r.d - S.d) < 110) rain.fan(v.root.position, -v.root.rotation.y, r.V, v.bike ? 0.1 : v.W, v.bike ? 0.75 : 1.4, r.brake ? 1 : 0.5, sprayK, v.root.rotation.x); } }
     if (S.house) police?.guest(houses.passing(S)); police?.update(S, dt, { play, still: !fx.full, on: cfg.police !== false && sim.config.mode !== 'trial' && sim.config.mode !== 'zen' });
     if (!fx.peek) for (const k of KINDS) fleet[k].n = 0;
     for (const c of fx.peek ? [] : S.through.length ? [...S.cars, ...S.through] : S.cars) {
@@ -622,6 +622,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     else if (type === 'police') { if (ev.ds != null) impact(ev, S); if (ev.ds == null || ev.type === 'takedown') police?.burst(ev, S); }
     else if (type === 'near') ink?.pass(x);
     else if (type === 'smash') { const R = me.root.position; for (let i = 0; i < 10; i++) smoke.emit(R.x, R.y + 0.8, R.z, (Math.random() - 0.5) * 6 + V * 0.3 * Math.sin(cam.yaw), Math.random() * 2, (Math.random() - 0.5) * 6 - V * 0.3 * Math.cos(cam.yaw), 0.4, 2, 0.3, 0.8, 0.2, 0.14, 0.09); }
+    else if (type === 'chirp') { const f = me.wheels[0].hub.position; W3.set(f.x, 0.1, f.z).applyMatrix4(me.root.matrixWorld); for (let i = 0; i < 9; i++) smoke.emit(W3.x + (Math.random() - 0.5) * 0.3, W3.y, W3.z + (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 2.4 + V * 0.35 * Math.sin(cam.yaw), 0.4 + Math.random() * 0.6, (Math.random() - 0.5) * 2.4 - V * 0.35 * Math.cos(cam.yaw), 0.3, 1.5, 0.3 * (ev.hard || 0.5), 0.7, 0.2, 0.2, 0.215); }
     else if (type === 'file') { const R = me.root.position; for (let i = 0; i < 24; i++) sparks.emit(R.x, R.y + 1, R.z, (Math.random() - 0.5) * 8 + V * Math.sin(cam.yaw), 2 + Math.random() * 5, (Math.random() - 0.5) * 8 - V * Math.cos(cam.yaw), 0.5 + Math.random() * 0.3, R.y); }
   }
 

@@ -28,7 +28,7 @@ export function freshBody(car) {
     gear: 1, rpm: 0.15, shift: 0, limT: 0, grade: '', throttle: 0, brake: 0, rev: false,
     drift: 0, driftT: 0, driftIn: 0, driftOut: 0, liftT: 9, clutch: 0, spin: 0, bog: 0, kick: 0,
     boosting: false, purge: 0, boostOff: 9, temp: TYRES.start, af: 0, ar: 0, loadX: 0, loadY: 0,
-    spool: 0, held: 0, lean: 0, leanR: 0, wheelie: 0, wob: 0, touch: 0, rub: 0, wf: 0, wr: 0, rubF: 0, rubR: 0, // wf, wr = how fast the front and rear wheels go round (m/s at the tread); rubF, rubR = how hard they are being dragged, 0..1
+    spool: 0, held: 0, lean: 0, leanR: 0, wheelie: 0, up: 0, upR: 0, upT: 0, upMost: 0, upWas: false, wob: 0, touch: 0, rub: 0, wf: 0, wr: 0, rubF: 0, rubR: 0, // wf, wr = how fast the front and rear wheels go round (m/s at the tread); rubF, rubR = how hard they are being dragged, 0..1
     pitch: 0, pRate: 0, roll: 0, rRate: 0, heave: 0, hRate: 0, bump: 0, load: 1, free: 0, stab: 0, gasT: 0, sing: 0, ask: 0, over: 0, ease: 0, off: 9, road: 0, slip: 0, under: 0, car,
   };
 }
@@ -308,6 +308,28 @@ function carStep(B, inp, env, h, drive, air, coast, shove) {
 
 // ------------------------------------------------------------------ two wheels: it goes where it leans
 const HANG = 1.02;
+/**
+ * The front wheel in the air because the rider wants it there. B.up: 0 = he does not, 1 = he does; B.wheelie is the angle. Holding the key pulls it up to HOLD and keeps it there by itself for EASY seconds.
+ * After that the hand has to do it: held, the front goes on rising a little at a time, let go, it sinks. Past BACK it falls backwards by itself and only the back brake brings it home; at OVER it is too late
+ */
+export const WHEELIE = { from: 5.5, to: 56, hold: 0.84, easy: 2.8, back: 1.06, over: 1.42, counts: 0.35 };
+const upTo = (car) => WHEELIE.hold + 0.05 * clamp(((car.pop ?? 1) - 1) * 2, -1, 1);
+function wheelie(B, inp, env, dt, ev, V) {
+  const W = WHEELIE, pop = clamp(B.car.pop ?? 1, 0.7, 1.3), pull = !!inp.wheel, gas = inp.throttle, brake = inp.brake > 0.1 ? inp.brake : inp.hand ? 0.8 : 0;
+  if (!B.up) { if (!pull || B.upWas || gas < 0.25 || brake || V < W.from || V > W.to || B.V < 0 || B.wob > 0 || env.locked || Math.abs(B.lean) > 0.4) { B.upWas = pull && B.upWas; return false; } B.up = 1; B.upWas = true; B.upR = 1.1 * pop; B.upT = B.upMost = 0; B.wheelie = Math.max(0, B.wheelie); ev.wheelUp = true; }
+  if (!pull) B.upWas = false;
+  const a = B.wheelie, hold = upTo(B.car), tired = clamp((B.upT - W.easy) / 2.5, 0, 1), late = clamp((a - W.back) / (W.over - W.back), 0, 1); let want;
+  if (brake) want = -0.9 - 2.4 * brake;
+  else if (pull && gas > 0.2 && V < W.to + 5) want = a < hold - 0.12 ? 1.7 * pop * (0.55 + 0.45 * gas) : (hold - a) * 4 * (1 - tired) + tired * 0.17 * pop * (0.5 + 0.5 * gas + (B.boosting ? 0.5 : 0));
+  else want = -(gas > 0.2 ? 0.34 : 1.1) - 0.5 * clamp((hold - a) / hold, 0, 1);
+  if (a > W.back && !brake) want = Math.max(want, 0) * 0.5 + 0.1 + 0.55 * late; // past the balance: it goes on by itself, slowly at first
+  if (V < 3.5 || B.wob > 0) want = Math.min(want, -1.2);
+  B.upR += (want - B.upR) * (1 - Math.exp(-dt * (brake ? 11 : 7))); B.wheelie = a + B.upR * dt; B.upMost = Math.max(B.upMost, B.wheelie);
+  if (B.wheelie > W.counts) B.upT += dt;
+  if (B.wheelie >= W.over) { ev.wheelOver = true; B.wheelie = W.over; }
+  else if (B.wheelie <= 0) { ev.wheelDown = B.upT; ev.wheelHard = clamp(-B.upR / 2, 0.2, 1); B.wheelie = 0; B.up = 0; B.pRate -= 0.5 * ev.wheelHard; B.hRate -= 0.35 * ev.wheelHard; B.wf *= 0.35; B.upR = 0; } // the wheel had nearly stopped: it chirps as the road takes it, and the fork goes down
+  return true;
+}
 function bike(B, inp, env, dt, ev, want, drive, air, coast, shove) {
   const car = B.car, V = Math.abs(B.V), g = gripAt(car, V, env) * tempGrip(B.temp) * (1 + TYRES.sink * (B.load - 1)), rev = B.V < 0 ? -1 : 1, up = 1 - Math.min(1, Math.abs(B.lean) * 1.3);
   let stop = stopAt(car, V) * env.brake * B.brake;
@@ -317,14 +339,15 @@ function bike(B, inp, env, dt, ev, want, drive, air, coast, shove) {
   const along = g * TYRES.long * (B.throttle > B.brake ? car.bite || 1 : 1), most = along * 0.98; if (drive > most) { drive = most; B.spin = Math.max(B.spin, 0.35); }
   drive = grab(Math.min(drive, along * Math.sqrt(Math.max(0.05, 1 - Math.min(1, B.lat / g) ** 2))), along) + shove;
   // along: the front wheel lifts under power and the rear under hard brakes, and the rider keeps both close to the road
+  const mono = wheelie(B, inp, env, dt, ev, V), high = mono ? clamp(B.wheelie / 0.5, 0, 1) : 0; if (high) { drive *= 1 - 0.5 * high; stop *= 1 - 0.55 * high; } // on one wheel the engine holds the bike up as well as pushing it, and there is only the back brake
   const lift = clamp((drive - 8) / 7, 0, 1) * clamp((46 - V) / 18, 0, 1) * clamp(V / 5, 0, 1) * B.throttle * up, stoppie = clamp((stop / car.brake - 0.72) / 0.28, 0, 1) * clamp((V - 4) / 10, 0, 1) * up;
-  B.wheelie += ((lift * 0.2 - stoppie * 0.075) * (car.pop ?? 1) - B.wheelie) * (1 - Math.exp(-dt * 4.5));
+  if (!mono) B.wheelie += ((lift * 0.2 - stoppie * 0.075) * (car.pop ?? 1) - B.wheelie) * (1 - Math.exp(-dt * 4.5));
   // hard brakes stand it up: whatever the front tyre spends on stopping is not there to turn with, so it runs wide until you let go
   const heavy = clamp((stop / car.brake - 0.28) / 0.72, 0, 1);
   const q = Math.min(0.92, Math.hypot(Math.max(drive * 0.6, stop) / along, inp.hand ? 0.35 : 0)), hold = Math.sqrt(1 - q * q);
   // the hands ask for a lean. Getting there takes time, more of it at speed: the wheels are gyroscopes. A bend at a given pace needs one lean and
   // no other: the one that balances it against its weight. The rider hanging off the inside saves it a few degrees
-  const ask = want * Math.min(g * 0.99, (V * V) / 5.2) * (1 - 0.55 * heavy), target = Math.atan(ask / (G * HANG));
+  const ask = want * Math.min(g * 0.99, (V * V) / 5.2) * (1 - 0.55 * heavy), target = high ? clamp(Math.atan(ask / (G * HANG)), -0.34 - 0.78 * (1 - high), 0.34 + 0.78 * (1 - high)) : Math.atan(ask / (G * HANG)); // on the back wheel it steers a little, by leaning
   const tip = car.tip || 1, w = (15 - 3.8 * clamp(V / 80, 0, 1)) * (inp.hand ? 1.12 : 1) * tip, quick = (6 - 1.4 * clamp(V / 80, 0, 1)) * tip * (1 - 1.3 * clamp(B.wheelie, 0, 0.4));
   const pull = clamp(w * w * (target - B.lean) - 1.75 * w * B.leanR, -80, 80);
   B.leanR = clamp(B.leanR + pull * dt, -quick, quick); B.lean = clamp(B.lean + B.leanR * dt, -1.12, 1.12);
