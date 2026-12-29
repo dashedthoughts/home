@@ -1,8 +1,51 @@
 /* ---------- arcade hub + game host ---------- */
-.arcade { min-height: 100dvh; padding: calc(var(--sp-9) + var(--sp-4)) var(--gutter) var(--sp-9); max-width: var(--container); margin: 0 auto; }
-.arcade__title { font: 400 var(--fs-hero) / 0.9 var(--f-name); margin: var(--sp-2) 0 var(--sp-3); color: var(--signal); text-shadow: 6px 6px 0 var(--alert), -2px 0 var(--data); }
-.arcade__lede { max-width: 56ch; color: var(--ink-muted); font-size: var(--fs-body); }
-.arcade__note { margin-top: var(--sp-6); font: 400 var(--fs-hud) / 1.5 var(--f-mono); letter-spacing: 0.06em; color: var(--ink-dim); }
+/* The whole floor on one screen: a line of words, REDLINE large, the others two by two beside it, one bar at the foot. */
+.arcade { --ivory: #f3eee3; --top: var(--bar, 61px); display: flex; flex-direction: column; gap: 14px; height: 100dvh; min-height: 600px; box-sizing: border-box; padding: calc(var(--top) + 18px) var(--gutter) calc(14px + var(--sb, 0px)); background: #08070b; }
+.arcade__head { flex: none; display: flex; align-items: end; justify-content: space-between; gap: 24px; }
+.arcade__title { margin: 0; font: 400 clamp(2.4rem, 4.6vw, 5.4rem) / 1 var(--f-name); color: var(--ivory); }
+.arcade__lede { margin: 0; font-size: clamp(1rem, 1.05vw, 1.25rem); line-height: 1.35; color: #bdb6ab; }
+.hall { flex: 1; min-height: 0; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1.28fr) repeat(2, minmax(0, .72fr)); gap: 10px; }
+.poster { --shade: 7, 5, 11; position: relative; isolation: isolate; display: block; min-width: 0; overflow: hidden; color: var(--ivory); background: rgb(var(--shade)); text-decoration: none; border-radius: 4px; }
+.poster:first-child { grid-row: 1 / -1; }
+.poster__pic { position: absolute; inset: 0; z-index: -2; } .poster__pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--at, 50% 50%); transition: transform .9s cubic-bezier(.2, .7, .2, 1); }
+/* the dark the words stand on */
+.poster::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(var(--shade), .94) 0, rgba(var(--shade), .82) 24%, rgba(var(--shade), .3) 46%, rgba(var(--shade), 0) 62%); }
+.poster__words { position: absolute; inset: auto clamp(14px, 1.3vw, 26px) clamp(14px, 1.3vw, 24px); display: grid; gap: 8px; }
+.poster__name { font: 400 clamp(1.5rem, 2.15vw, 2.7rem) / .9 var(--f-name); white-space: nowrap; }
+.poster__line { font: 400 clamp(.9375rem, .98vw, 1.2rem) / 1.35 var(--f-body); color: #d8d1c5; text-wrap: pretty; }
+.poster__go { justify-self: start; font: 600 1rem / 1 var(--f-display); letter-spacing: .08em; color: var(--ivory); transition: color .2s; }
+.poster:first-child .poster__words { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px 24px; } .poster:first-child .poster__name { grid-column: 1 / -1; font-size: clamp(2.8rem, 5.6vw, 7rem); } .poster:first-child .poster__line { max-width: 36ch; font-size: clamp(1.0625rem, 1.2vw, 1.45rem); }
+.poster:first-child .poster__go { display: grid; place-items: center; min-height: 50px; padding: 0 28px; color: #0b0910; background: var(--ivory); border-radius: 99px; transition: background .2s; }
+.poster[data-game='redline'] { --at: 38% 60%; } .poster[data-game='ito'] { --at: 50% 40%; } .poster[data-game='machi'] { --at: 40% 40%; } .poster[data-game='records'] { --at: 74% 20%; }
+@media (min-width: 761px) and (min-height: 501px) and (orientation: landscape) { .poster:first-child::before { background: linear-gradient(0deg, rgba(var(--shade), .92) 0, rgba(var(--shade), .66) 17%, rgba(var(--shade), .16) 34%, rgba(var(--shade), 0) 46%); } }
+/* ink on paper: its words stand on the empty paper above the swords */
+.poster[data-game='kaze'] { --shade: 244, 241, 230; --at: 50% 100%; color: #15120f; } .poster[data-game='kaze']::before { background: linear-gradient(180deg, rgba(var(--shade), .9) 0, rgba(var(--shade), .6) 36%, rgba(var(--shade), 0) 58%); }
+.poster[data-game='kaze'] .poster__words { bottom: auto; top: clamp(14px, 1.3vw, 24px); } .poster[data-game='kaze'] .poster__line { color: #37312a; } .poster[data-game='kaze'] .poster__go { color: #15120f; }
+html:has(.arcade) body::before { background: none; } /* no screen lines over the pictures */
+@media (hover: hover) { .poster:hover .poster__pic img { transform: scale(1.03); } .poster:hover .poster__go { color: var(--signal); } .poster[data-game='kaze']:hover .poster__go { color: #b3121f; } .poster:first-child:hover .poster__go { color: #0b0910; background: var(--signal); } }
+.poster:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
+.footbar { flex: none; display: flex; align-items: center; gap: 4px clamp(14px, 2vw, 32px); min-height: 48px; padding: 0 clamp(14px, 1.3vw, 26px); color: var(--ivory); background: #14111c; border-radius: 4px; text-decoration: none; font: 400 1rem / 1.3 var(--f-body); transition: background .2s; }
+.footbar b { font: 700 1.25rem / 1 var(--f-display); white-space: nowrap; color: #ffb54d; } .footbar > span { color: #bdb6ab; } .footbar em { margin-left: auto; font: 600 1rem / 1 var(--f-display); letter-spacing: .08em; white-space: nowrap; }
+.footbar:hover { background: #1e1929; } .footbar:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
+@media (max-width: 1500px) { .poster:not(:first-child) .poster__line { font-size: .9375rem; } }
+/* an upright screen: REDLINE across, the others two by two under it. A phone: names and pictures, the words wait in the games */
+@media (max-width: 760px), (orientation: portrait) {
+  .arcade { gap: 10px; min-height: 560px; padding-bottom: calc(var(--dock, 60px) + 12px + var(--sb, 0px)); } .arcade__head { display: block; } .arcade__title { font-size: clamp(2.2rem, 11.6vw, 6rem); } .arcade__lede { margin-top: 8px; font-size: 1rem; }
+  .hall { grid-template: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: 8px; } .poster:first-child { grid-area: 1 / 1 / 2 / -1; }
+  .poster__name { font-size: clamp(1.35rem, 6vw, 3rem); } .poster:first-child .poster__name { font-size: clamp(2.2rem, 11.4vw, 6rem); }
+  .footbar > span { display: none; }
+}
+@media (max-width: 760px) { .poster:not(:first-child) .poster__line { display: none; } .poster:first-child .poster__line { font-size: .9375rem; } .poster:first-child .poster__go { min-height: 44px; padding: 0 20px; } }
+@media (min-width: 761px) and (orientation: portrait) { .arcade { padding-top: calc(var(--top) + 52px); padding-bottom: 14px; } }
+/* a phone on its side: everything in one row of three by two */
+@media (max-height: 500px) and (orientation: landscape) {
+  .arcade { min-height: 0; gap: 8px; padding-inline: max(var(--gutter), var(--sl, 0px), var(--sr, 0px)); padding-top: calc(var(--top) + 8px); padding-bottom: calc(8px + var(--sb, 0px)); } .arcade__title { font-size: 1.5rem; } .arcade__lede { font-size: .9375rem; } .arcade__head { display: flex; align-items: center; }
+  .hall { grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1.28fr) repeat(2, minmax(0, .72fr)); gap: 6px; } .poster:first-child { grid-area: 1 / 1 / -1 / 2; } .poster:not(:first-child) .poster__line, .poster:not(:first-child) .poster__go { display: none; }
+  .poster__name { font-size: 1.35rem; } .poster:first-child .poster__name { font-size: 2.4rem; } .footbar { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .poster__pic img { transition: none; } .poster:hover .poster__pic img { transform: none; } }
+
+/* ---------- the row of cabinets on the home page (Cabinets.jsx) ---------- */
 .cabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4); margin-top: var(--sp-6); }
 .cab { position: relative; display: grid; grid-template-rows: auto 1fr; text-decoration: none; color: var(--ink); background: var(--bg-panel); border: 1px solid color-mix(in srgb, var(--accent) 28%, #2a2738); overflow: hidden; transition: transform var(--t-move) var(--ease-snap), box-shadow var(--t-move), border-color var(--t-move); }
 .cab--lead { grid-column: span 2; grid-row: span 2; grid-template-rows: 1fr auto; }
@@ -61,38 +104,3 @@ html.is-gaming, html.is-gaming body { overflow: hidden; overscroll-behavior: non
 .turnhint { display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; box-sizing: border-box; margin: 0; padding-left: 12px; font: 600 .875rem / 1.25 var(--f-display); color: var(--bar-ink, inherit); background: var(--bar-bg, color-mix(in srgb, currentColor 9%, transparent)); }
 .turnhint button { flex: none; width: 44px; height: 44px; padding: 0; font: 400 1.25rem / 1 var(--f-body); color: inherit; background: none; border: 0; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .cover { transition: none; } .cover__line i { animation: none; transform: scaleX(.34); } .cover__line--known i { transform: scaleX(var(--p)); transition: none; } }
-
-/* ---------- the hall on a phone: a line of words, then the games. Upright one large and two by two, the record player across the foot; on its side three
-   across, two rows ---------- */
-.arcade__lede--short { display: none; }
-@media (max-width: 760px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
-  .arcade { --edge: max(var(--gutter), var(--sl), var(--sr)); padding-inline: var(--edge); }
-  .arcade__head .hud-label, .arcade__lede--long { display: none; } .arcade__lede--short { display: block; }
-  .arcade__title { margin: 0; text-shadow: 4px 4px 0 var(--alert), -1px 0 var(--data); }
-  .arcade .cabs { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-top: var(--sp-4); }
-  .arcade .cab { grid-row: auto; grid-template-rows: auto 1fr; -webkit-tap-highlight-color: transparent; }
-  .arcade .cab__screen, .arcade .cab--lead .cab__screen { aspect-ratio: 16 / 9; min-height: 0; }
-  .arcade .cab__foot, .arcade .piece__go { font-size: .75rem; letter-spacing: 0; } .arcade .piece__k { letter-spacing: .04em; white-space: nowrap; }
-  .arcade .cab:not(.cab--lead) .cab__body { grid-template-rows: auto auto 1fr; padding: 12px; }
-  .arcade .cab:not(.cab--lead) .cab__title { font-size: 1.3rem; }
-  .arcade .cab:not(.cab--lead) :is(.cab__foot, .cab__genre em) { display: none; }
-  .arcade .cab__genre { letter-spacing: .06em; white-space: nowrap; }
-  .arcade .cab__tag { line-height: 1.4; }
-}
-@media (max-width: 760px) and (orientation: portrait) {
-  .arcade { padding-top: calc(var(--bar, 61px) + 20px); }
-  .arcade__title { font-size: min(13.4vw, 5rem); }
-  .arcade__lede--short { margin: var(--sp-3) 0 0; font-size: 1rem; line-height: 1.45; }
-  .arcade .cab { grid-column: span 3; } .arcade .cab:nth-child(4):nth-last-child(2) { grid-column: 1 / -1; } .arcade .cab--lead { grid-column: 1 / -1; } .arcade .cab.cab--wide { grid-column: 1 / -1; grid-template: auto / 1fr 1fr; } .arcade .cab--wide .cab__screen { aspect-ratio: auto; min-height: 124px; }
-  .arcade .cab--lead .cab__title { font-size: 1.8rem; }
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  .arcade { padding-top: 58px; padding-bottom: var(--sb); }
-  .arcade__head { display: flex; align-items: center; gap: var(--sp-5); min-height: 40px; }
-  .arcade__title { flex: none; font-size: 2rem; text-shadow: 3px 3px 0 var(--alert), -1px 0 var(--data); }
-  .arcade__lede--short { max-width: none; margin: 0; font-size: .95rem; line-height: 1.35; }
-  .arcade .cabs { margin-top: 10px; }
-  .arcade .cab, .arcade .cab:nth-child(4):nth-last-child(2) { grid-column: span 2; } .arcade .cab.cab--wide { grid-column: span 2; grid-template: auto 1fr / 1fr; } .arcade .cab--wide .cab__screen { aspect-ratio: 16 / 9; }
-  .arcade .cab--lead .cab__body { grid-template-rows: auto auto 1fr; padding: 12px; } .arcade .cab--lead .cab__title { font-size: 1.3rem; } .arcade .cab--lead :is(.cab__foot, .cab__genre em) { display: none; }
-  .arcade .pieces { margin-top: var(--sp-6); }
-}

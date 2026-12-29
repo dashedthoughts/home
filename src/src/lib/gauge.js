@@ -30,7 +30,7 @@ export async function home(frame, on, alive) {
   const z = q(); if (a && z && out.film > 0 && z.totalVideoFrames > a.totalVideoFrames) out.lost = Math.round((100 * (z.droppedVideoFrames - a.droppedVideoFrames)) / (z.totalVideoFrames - a.totalVideoFrames));
   return out;
 }
-const WAY = [['Arcade', '#/arcade', '.arcade .cab'], ['A case file', '#/p/ferrari', '.cf__title'], ['The system', '#/system', '.system h1'], ['Back home', '#/', '.home .hero']];
+const WAY = [['Arcade', '#/arcade', '.arcade .poster'], ['A case file', '#/p/ferrari', '.cf__title'], ['The system', '#/system', '.system h1'], ['Back home', '#/', '.home .hero']];
 /** from the change of address to the new page on the screen, for each page of a little walk */
 export async function walk(frame, on, alive) {
   const w = frame.contentWindow, out = [];
