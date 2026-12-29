@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { getMap, main, mapId, sample, wrap, WALL, SCENE, DISTRICTS, corners, districtAt, gap, flipped, LAP_LENGTH, shutStretch, shutNow } from '../track/circuit.js';
 import { GATES, DUELS, planOf, KINDS } from '../track/routes.js';
+import { STREETS } from '../config.js';
 import { signMaterial, structMaterial } from './lib.js';
 import { box, mat, beam, quad, rgb, panel, signBatch, structBatch, finish } from './batch.js';
 
@@ -21,7 +22,7 @@ export function sheet(list, W = 1024) {
   let H = 512; while (H < y + row) H *= 2; return { H, at };
 }
 /** every start of this map that has a board: the races of the menu, and the head to heads of free drive */
-const starts = (id) => [...GATES[id].map((p) => ({ id: p.route, name: p.name })), ...DUELS.filter((r) => r.map === id && !GATES[id].some((p) => p.route === r.id))]; // (the last ones have half a board: it stands twice as high)
+const starts = (id) => [...GATES[id].map((p) => ({ id: p.route, name: p.name })), ...DUELS.filter((r) => r.map === id && !GATES[id].some((p) => p.route === r.id)), ...STREETS.filter((r) => r.map === id)]; // (the last ones have half a board: it stands twice as high)
 /** every board one map needs */
 export const boardsOf = (id) => [['right', 198, 104], ['left', 198, 104], ['closed', 400, 104], ['finish', 1000, 190], ...starts(id).map((p) => [`start-${p.id}`, p.map ? 500 : 1000, 96]), ...GATES[id].map((p) => [`gate-${p.route}`, 500, 120])];
 /** the boards: arrows either way, start, finish, closed, and the names of this map's races */
@@ -103,7 +104,7 @@ export function createRaces(scene) {
       if (r?.loop) looped(Q, T, uv, M, r); else shutEdges(M, M.widths(M.branches.map((b) => b.id)), M.widths(r ? r.ways || [] : M.branches.filter((b) => !b.back).map((b) => b.id)), dir, (pts, sd) => barrier(Q, T, uv, pts, sd));
       if (r) {
         const p = planOf(r), from = r.loop ? 0 : p.from;
-        arch(Q, T, main, from, uv[`start-${r.id}`], { color: '#ffffff', both: true }); across(Q, main, from, true);
+        arch(Q, T, main, from, uv[`start-${r.road || r.id}`], { color: '#ffffff', both: true, ...(r.road ? { board: 1 } : null) }); across(Q, main, from, true);
         if (!r.loop) { arch(Q, T, main, from + p.len, uv.finish, { color: GO, high: 7, board: 1, mast: 9 }); across(Q, main, from + p.len, true); }
         if (S.shutBehind) { const f = frame(main, from - S.shutBehind - 3), pts = []; for (let i = 0; i <= 8; i++) { const x = -f.wl - 0.3 + ((f.wl + f.wr + 0.6) * i) / 8; pts.push({ p: f.at(x), h: f.h + Math.PI }); } barrier(Q, T, uv, pts, -1, { arrows: false, word: true }); } // read by whoever turns round
         if (r.back || r.loop) bends(Q, T, uv, p, r);

@@ -1,0 +1,41 @@
+/* =========================================================
+   REDLINE · the season of street fights (game/Season.jsx): its block in the garage menu, and the bill in the results.
+   The same glass, the same white for what is chosen, the same yellow for money and the one thing to press. Five columns run through it: five roads, and under them the money and the four things it buys
+   ========================================================= */
+.rl-season { display: flex; flex-direction: column; gap: inherit; }
+.rl-season .rl-seg button { padding: 0 6px; flex: 1 1 0; text-transform: none; white-space: nowrap; } .rl-season .rl-seg button:disabled { opacity: .5; cursor: default; background: none; }
+.rl-season .rl-seg svg { width: 11px; height: 13px; margin-left: 6px; fill: currentColor; vertical-align: -1px; }
+.rl-roads, .rl-shop { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.rl-roads button { display: grid; grid-template-rows: 46px auto auto; justify-items: center; gap: 5px; padding: 11px 4px 9px; text-align: center; background: rgba(255, 255, 255, .07); border-radius: 3px; transition: background 140ms; }
+.rl-roads button:hover, .rl-shop button:not(.have, .no, [aria-pressed='true']):hover { background: rgba(255, 255, 255, .14); }
+.rl-roads .rl-map { width: 100%; height: 46px; overflow: hidden; } .rl-roads .rl-route__case { display: none; } .rl-roads .rl-route__road { stroke-width: calc(74 * var(--k, 1)); }
+.rl-roads b { font: 700 1.02rem / 1 var(--f-display); white-space: nowrap; } .rl-roads i { font: 600 .92rem / 1 var(--f-display); font-style: normal; color: #b9bac4; }
+.rl-roads .done i { color: var(--signal); }
+.rl-roads button[aria-checked='true'] { background: #f3f1ea; color: #0d0d0d; } .rl-roads [aria-checked='true'] i { color: #0d0d0d; } .rl-roads [aria-checked='true'] :is(.rl-route__road, .rl-route__start, .rl-route__end) { stroke: #0d0d0d; }
+.rl-season > .rl-seg { order: 0; } .rl-season .rl-roads { order: 1; } .rl-season .rl-mode { order: 2; } .rl-season .rl-shop { order: 3; } .rl-season .rl-pair { order: 4; }
+.rl-season .rl-mode { margin: 0; line-height: 1.35; min-height: 2.7em; } .rl-anew { font: inherit; color: var(--signal) !important; text-decoration: underline; text-underline-offset: 3px; }
+.rl-shop > * { margin: 0; min-height: 52px; min-width: 0; padding: 0 0 0 9px !important; display: grid; align-content: center; gap: 5px; text-align: left; border-radius: 3px; font-family: var(--f-display); }
+.rl-shop > p { padding-left: 2px !important; }
+.rl-shop button { background: rgba(255, 255, 255, .07); transition: background 140ms; }
+.rl-shop span { display: flex; align-items: center; gap: 6px; font: 600 .92rem / 1 var(--f-display); opacity: .9; white-space: nowrap; } .rl-shop b { font: 700 1.02rem / 1 var(--f-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rl-shop > p b { color: var(--signal); }
+.rl-shop .no { color: #9b9ca8; } .rl-shop .have { background: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); cursor: default; }
+.rl-shop [aria-pressed='true']:not(.no) { background: var(--signal); color: #0d0d0d; }
+.rl-shop button { position: relative; } .rl-shop em { position: absolute; inset: auto 0 0; display: flex; gap: 2px; } .rl-shop u { flex: 1; height: 3px; background: rgba(255, 255, 255, .16); } .rl-shop u.on { background: var(--signal); } .rl-shop [aria-pressed='true']:not(.no) u { background: rgba(0, 0, 0, .3); } .rl-shop [aria-pressed='true']:not(.no) u.on { background: #0d0d0d; } /* the steps you have, along the foot of it */
+.rl--brawl .rl-panel > .rl-story { display: none; }
+@media (min-aspect-ratio: 9/10) and (min-height: 521px) { .rl--brawl.rl--garage .rl-panel > .rl-cars { grid-template-columns: repeat(5, minmax(0, 1fr)); } .rl--brawl .rl-panel > .rl-cars button { padding: 0; text-align: center; } .rl--brawl .rl-panel > .rl-cars b { font-size: 1.02rem; white-space: nowrap; } } /* five bikes over five roads */
+@media (max-aspect-ratio: 9/10), (max-height: 520px) { /* phones: the roads by their first name, the line about the road beside the paint */
+  .rl-roads, .rl-shop { gap: 5px; } .rl-roads b span { display: none; } .rl-roads button { padding: 9px 3px 8px; grid-template-rows: 34px auto auto; } .rl-roads .rl-map { height: 34px; }
+  .rl-shop > * { min-height: 46px; padding-left: 6px !important; } .rl-shop b { font-size: .92rem; } .rl-shop span { font-size: .88rem; }
+  .rl-season .rl-mode { min-height: 0; font-size: .9rem; line-height: 1.25; align-self: center; } .rl--season .rl-panel > .rl-line { display: none; }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl-roads button { grid-template-rows: auto auto; padding: 4px 0 0; min-height: 44px; align-content: center; gap: 4px; } .rl-roads .rl-map { display: none; } .rl--brawl .rl-panel.rl-panel { gap: 6px; }
+  .rl-season .rl-pair { position: absolute; left: calc(100% + 12px); top: 0; width: min(312px, calc(100vw - var(--gl) - var(--gr) - min(390px, 50vw) - 110px)); grid-template-columns: 128px minmax(0, 1fr); gap: 12px; } .rl-season .rl-pair .rl-mode { text-shadow: 0 1px 4px rgba(0, 0, 0, .8); } .rl.rl--season button.rl-coat { min-height: 46px; background: rgba(12, 13, 20, .72) !important; } .rl--season .rl-coat span { display: none; } .rl--season .rl-coat b { grid-row: 1 / 3; } } /* on its side there is no row left for them: they stand in the sky beside the menu */
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) and (max-width: 800px) { .rl-season .rl-pair { grid-template-columns: minmax(0, 1fr); gap: 8px; } .rl-season .rl-pair .rl-mode { font-size: .86rem; line-height: 1.2; } .rl.rl--season button.rl-coat { justify-self: start; } } /* small ones: one under the other */
+@media (max-height: 380px) and (min-aspect-ratio: 9/10) { .rl--season .rl-panel > h1 { display: none; } }
+
+/* ---- the results: the bill */
+.rl-bill { margin: 0; display: grid; font: 500 1.08rem / 1.2 var(--f-display); font-variant-numeric: tabular-nums; }
+.rl-bill div { display: flex; justify-content: space-between; gap: 18px; padding: 4px 0; } .rl-bill dd { margin: 0; font-weight: 600; } .rl-bill .out dd { color: #ff9a8a; }
+.rl-bill .sum { margin-top: 5px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, .22); font-weight: 700; font-size: 1.3rem; } .rl-bill .sum dd { font-weight: 700; color: var(--signal); }
+.rl-end--season .rl-table li { padding: 2px 0; }

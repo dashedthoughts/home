@@ -270,6 +270,22 @@ export const WEAPONS = {
   chain: { name: 'CHAIN', dur: 0.56, land: 0.2, side: 3.0, along: 2.5, hurt: 0.5, cd: 0.78, uses: 9 },
   baton: { name: 'BATON', dur: 0.4, land: 0.13, side: 2.15, along: 2.0, hurt: 0.52, cd: 0.5, uses: 12 }, // only the police carry one, until you take it off them
 };
+/** The season of street fights (season.js): five roads that are already there, each longer, later and busier from level to level. legs = the three of them: from and to in metres along the lap,
+ *  as in track/routes.js, which makes races of them. back = driven against the lap · traffic = times what the mode and the level put on the road · ways = the shortcuts that are open */
+export const STREETS = [
+  { id: 'high', map: 'kite', name: 'High Road', line: 'Skyway, lantern market, river tunnel.', ways: ['alley'], legs: [{ from: 900, to: 4600, time: 'dusk' }, { from: 100, to: 5200, time: 'tokyo' }, { from: 5000, to: 10550, time: 'tokyo', rain: true }] },
+  { id: 'river', map: 'tokyo', name: 'River Road', line: 'Round the Tower, down to the river, up to the bridge.', ways: ['lower'], legs: [{ from: 2150, to: 6000, time: 'dusk' }, { from: 995, to: 6200, time: 'midnight' }, { from: 160, to: 6420, time: 'tokyo', rain: true }] },
+  { id: 'fox', map: 'pass', name: 'Fox Road', line: 'A mountain, two lanes, no lamps in the wood.', ways: [], traffic: 1.8, legs: [{ from: 2250, to: 5650, time: 'dusk' }, { from: 100, to: 4700, time: 'midnight' }, { from: 100, to: 5650, time: 'tokyo' }] },
+  { id: 'dock', map: 'kite', name: 'Dock Road', line: 'Past the cranes, under the river, home by the skyway.', back: true, ways: [], legs: [{ from: 4420, to: 860, time: 'midnight' }, { from: 4900, to: 80, time: 'tokyo' }, { from: 5280, to: 5890, time: 'tokyo', rain: true }] },
+  { id: 'bay', map: 'tokyo', name: 'Bay Road', line: 'Under the harbour, along the bay, over the bridge.', back: true, ways: [], legs: [{ from: 200, to: 6150, time: 'midnight' }, { from: 1010, to: 5700, time: 'tokyo', rain: true }, { from: 2300, to: 5700, time: 'dawn' }] },
+];
+/** the money of it, in yen. Everything with three figures is one for each level. purse = by place, first to last · knock = for everybody you put on the road, most = as often as that is paid
+ *  repair = what a bike costs that is all broken, a share of it for a share of the damage, and never more than share of what the race paid if you came home · fine = an arrest · start = what you begin with · through = the last place that counts */
+export const STAKES = { start: 10000, through: 3, purse: [50000, 35000, 25000, 12000, 8000, 4000, 2000], times: [1, 1.8, 3], knock: [1500, 2500, 4000], most: 8, repair: [18000, 30000, 48000], share: 0.5, fine: [15000, 30000, 50000] };
+/** what money buys. A weapon is for one race, whatever is left of it. Armour and tune are bolted on and stay: a price for each step */
+export const SHOP = { bat: { name: 'Bat', weapon: true, price: [12000], note: 'For one race' }, chain: { name: 'Chain', weapon: true, price: [18000], note: 'For one race' }, armour: { name: 'Armour', price: [80000, 220000], note: 'You take more' }, tune: { name: 'Engine', price: [110000, 300000], note: 'A little quicker' } };
+/** the bike with the engine work you have paid for, 0 to 2 steps of it: a hand's breadth, never a different machine */
+export const worked = (car, n = 0) => { const k = Math.max(0, Math.min(2, n | 0)); return !k || !car.bike ? car : { ...car, top: car.top * (1 + 0.01 * k), kw: car.kw * (1 + 0.025 * k), ...(car.electric ? { electric: car.electric * (1 + 0.02 * k) } : null), brake: car.brake * (1 + 0.015 * k), grip: car.grip * (1 + 0.01 * k) }; };
 /** what you ride in this mode: whoever comes to a street fight with a car gets a bike, the one used last if there is one */
 export const rideIn = (mode, car, last) => (!MODES[mode]?.bikes || CARS[car]?.bike ? car : CARS[last]?.bike ? last : 'bike');
 
