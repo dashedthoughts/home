@@ -1,5 +1,5 @@
-// REDLINE on eight phones in a real browser: while you drive, nothing on the glass overlaps anything else, nothing lies on the car or on the road ahead of it, nothing is cut off
-// by the edge or by the notch, and whatever is pressed is 44 px or more. The real game is brought into every state and measured at every size; then every place is filled with its
+// REDLINE on ten phones in a real browser: while you drive, nothing on the glass overlaps anything else, nothing lies on the car or on the road ahead of it, nothing is cut off
+// by the edge or by the notch, and whatever is pressed is 44 px or more, and the dial takes 90 x 44 px at most. The real game is brought into every state and measured at every size; then every place is filled with its
 // longest words and measured again.
 //   OUT_DIR=<dir> npm run build && node test/redline-phone.cjs <dir> [pictures dir] [only: part of a state's name]      WAIT=<ms> before it, on a machine with other work
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
@@ -7,7 +7,7 @@ const [root, shots, only = ''] = process.argv.slice(2); if (shots) fs.mkdirSync(
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const sv = http.createServer((q, r) => { let p = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (p.endsWith('/')) p += 'index.html'; fs.readFile(p, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(d); }); });
 // width, height, and what the phone keeps for itself: top, right, bottom, left
-const SIZES = [[320, 568], [375, 553], [375, 667], [390, 844, 47, 0, 34, 0], [430, 932, 59, 0, 34, 0], [667, 375], [844, 390, 0, 47, 21, 47], [932, 430, 0, 59, 21, 59]];
+const SIZES = [[320, 568], [375, 553], [375, 667], [390, 844, 47, 0, 34, 0], [430, 932, 59, 0, 34, 0], [667, 375], [844, 390, 0, 47, 21, 47], [932, 430, 0, 59, 21, 59], [360, 640], [640, 360]];
 
 /** runs in the page: what is wrong with what is on the glass now */
 function look([safe, name]) {
@@ -17,13 +17,14 @@ function look([safe, name]) {
   const text = (e) => e.textContent.trim().slice(0, 34), px = (b) => b.map(Math.round).join(' ');
   const [t, r, b, l] = safe;
   if (race) {
-    const SEL = ['.rl-pos', '.rl-lap', '.rl-lead', '.rl-heat', '.rl-tr > svg', '.rl-pausebtn', '.rl-viewbtn', '.rl-sign', '.rl-bust', '.rl-gap', '.rl-chain', '.rl-toast', '.rl-how', '.rl-count', '.rl-call', '.rl-fm', '.rl-duel__txt', '.rl-duel__btns', '.rl-ask', '.rl-speed', '.rl-revs', '.rl-hp i', '.rl-files', '.rl-stick', '.rl-lean', '.rl-stick__note', '.rl-tb--drift', '.rl-tb--brake', '.rl-tb--boost', '.rl-tb--slow', '.rl-tb--fist', '.rl-rival', '.rl-run', '.rl-taunt', '.rl-draw', '.rl-arm', '.rl-rear b'];
-    const list = SEL.flatMap((s) => [...document.querySelectorAll(s)].filter((e) => seen(e) && (e.matches('.rl-revs, .rl-tr > svg, .rl-hp i, .rl-stick, .rl-lean, .rl-pausebtn, .rl-viewbtn, .rl-arm') || e.textContent.trim())).map((e) => { const q = box(e); if (s === '.rl-revs') q[3] -= (q[3] - q[1]) * 0.35; return { s, e, q }; }));
+    const SEL = ['.rl-pos', '.rl-lap', '.rl-lead', '.rl-heat', '.rl-tr > svg', '.rl-pausebtn', '.rl-viewbtn', '.rl-sign', '.rl-bust', '.rl-gap', '.rl-chain', '.rl-toast', '.rl-how', '.rl-count', '.rl-call', '.rl-fm', '.rl-duel__txt', '.rl-duel__btns', '.rl-ask', '.rl-speed', '.rl-revs', '.rl-hp i', '.rl-files', '.rl-stick', '.rl-lean', '.rl-stick__note', '.rl-tb--drift', '.rl-tb--brake', '.rl-tb--boost', '.rl-tb--slow', '.rl-tb--gear', '.rl-tb--fist', '.rl-rival', '.rl-run', '.rl-taunt', '.rl-draw', '.rl-arm', '.rl-rear b'];
+    const list = SEL.flatMap((s) => [...document.querySelectorAll(s)].filter((e) => seen(e) && (e.matches('.rl-revs, .rl-tr > svg, .rl-hp i, .rl-stick, .rl-lean, .rl-pausebtn, .rl-viewbtn, .rl-arm, .rl-tb--gear') || e.textContent.trim())).map((e) => { const q = box(e); if (s === '.rl-revs') q[3] -= (q[3] - q[1]) * 0.35; return { s, e, q }; }));
     const main = list.filter((o) => ['.rl-lead', '.rl-heat', '.rl-sign', '.rl-bust', '.rl-gap', '.rl-chain', '.rl-toast', '.rl-how', '.rl-count', '.rl-call', '.rl-fm', '.rl-duel__txt'].includes(o.s) || (o.s === '.rl-lap' && !list.some((k) => k.s === '.rl-pos'))); if (main.length > 3) out.push(`${main.length} things under the top edge`);
     const mid = list.filter((o) => ['.rl-sign', '.rl-bust', '.rl-gap', '.rl-chain', '.rl-toast', '.rl-how', '.rl-count', '.rl-call', '.rl-fm', '.rl-duel__txt'].includes(o.s)); if (mid.length > 1) out.push(`${mid.map((o) => o.s)} at the same time`);
     const E = 1.5, hit = (a, c) => a[0] < c[2] - E && c[0] < a[2] - E && a[1] < c[3] - E && c[1] < a[3] - E;
     list.forEach((a, i) => list.slice(i + 1).forEach((c) => { if (a.e.contains(c.e) || c.e.contains(a.e) || (a.s === '.rl-speed' && c.s === '.rl-revs')) return; if (hit(a.q, c.q)) out.push(`${a.s} [${px(a.q)}] on ${c.s} [${px(c.q)}]`); }));
     for (const o of list) { const [x0, y0, x1, y1] = o.q; if (x0 < l - 1 || y0 < t - 1 || x1 > W - r + 1 || (y1 > H - b + 1 && o.s !== '.rl-rear b')) out.push(`${o.s} over the edge [${px(o.q)}]`); for (const e of [o.e, ...o.e.querySelectorAll('*')]) if (!e.closest('svg') && getComputedStyle(e).overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1 && text(e) && !(o.s === '.rl-fm')) out.push(`${o.s} cut off: ${text(e)}`); }
+    { const e = document.querySelector('.rl-dial'), q = e && seen(e) && e.getBoundingClientRect(); if (q && (q.width > 90.5 || q.height > 44.5)) out.push(`the dial is ${Math.round(q.width)} x ${Math.round(q.height)}, more than 90 x 44`); }
     // the car, and the road for the next two and a half seconds of it
     const me = G.world.player(), cam = G.camera, V = me.root.position.clone(), see = (x, y, z) => { V.set(x, y, z).project(cam); return [(V.x + 1) * W / 2, (1 - V.y) * H / 2, V.z]; }, S = G.state();
     if (!S.house && ['chase', 'far', undefined].includes(G.fx.cam)) {
@@ -113,6 +114,7 @@ const CLEAN = () => { document.querySelectorAll('.rl-toast:not(.test)').forEach(
   }
   if (['race', 'results'].some(want)) {
     p = await page({ mode: 'race', route: 'tokyo' }, true); await go(p, 0.6); if (want('race')) { await all(p, 'grid of a race'); await p.evaluate(() => { __redline.sim.input.up = true; }); await go(p, 6); await all(p, 'race', { fill: true }); }
+    if (want('race')) { const q = await page({ mode: 'race', route: 'tokyo', gears: 'manual' }, true); await go(q, 0.6); await q.evaluate(() => { __redline.sim.input.up = true; }); await go(q, 3); const n = await q.$$eval('.rl-tb--gear', (e) => e.length); if (n !== 2) { bad++; console.log(`FAIL your own gears: ${n} buttons for them`); } await all(q, 'race with your own gears', { fill: true }); await q.context().close(); }
     if (want('results')) { if (!want('race')) await go(p, 5); await p.evaluate(() => { const g = __redline, S = g.state(); S.busts = 0; g.park(); }); for (let i = 0; i < 40 && !(await p.$('.rl-end')); i++) await p.evaluate(() => __redline.advance(0.3, 1 / 20, false)); await p.waitForSelector('.rl-end', { timeout: 5000 }); await p.waitForTimeout(700); await all(p, 'results', { tick: false }); } await p.context().close();
   }
   if (want('street fight')) { // the hits are where Drift is in the other modes: every thumb is measured with everything else that can be on the glass

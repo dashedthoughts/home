@@ -41,14 +41,18 @@ const Dials = forwardRef(function Dials({ touch, metric }, ref) {
       <div className="rl-chain" ref={r('chain')}><b ref={r('pts')}>0</b><em ref={r('mult')}>×1</em><i /><span ref={r('link')} /></div>
       <div className="rl-tow" ref={r('tow')}><span>Slipstream</span>{[0, 1, 2].map((i) => <svg key={i} viewBox="0 0 14 20" style={{ '--i': i }}><path d="M2 2l9 8-9 8" /></svg>)}</div>
       <div className="rl-br rl-dial" ref={r('box')}>
-        <svg className="rl-revs" viewBox="0 0 300 126">
-          <defs><mask id="rl-seg" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="126"><path d={ARC} fill="none" stroke="#fff" strokeWidth="26" pathLength="100" strokeDasharray="2.7 1.0" /></mask></defs>
-          <g mask="url(#rl-seg)" fill="none" strokeWidth="17"><path d={ARC} className="rl-revs__bg" pathLength="100" /><path d={ARC} className="rl-revs__top" pathLength="100" /><path d={ARC} className="rl-revs__go" pathLength="100" style={GREEN} /><path d={ARC} className="rl-revs__on" pathLength="100" /></g>
-        </svg>
-        <div className="rl-speed"><em ref={r('gear')}>1</em><b ref={r('kmh')}>0</b><span>{metric ? 'km/h' : 'mph'}</span></div>
-        {!touch && <div className="rl-nos" ref={r('nos')}><span ref={r('nosW')}>Nitrous</span><i /></div>}
-        {!touch && <div className="rl-tyre hide" ref={r('tyre')}><span ref={r('tyreW')}>Tyres</span><i /></div>}
-        {!touch && <div className="rl-tyre rl-slow hide" ref={r('slow')}><span>Slow time</span><i /></div>}
+        {touch ? <>{/* on a phone: the figure, the gear, and the revs as a line under them. The tank and slow time are the rings round their buttons */}
+          <div className="rl-speed"><p><em ref={r('gear')}>1</em><span>{metric ? 'km/h' : 'mph'}</span></p><b ref={r('kmh')}>0</b></div><i className="rl-revs" />
+        </> : <>
+          <svg className="rl-revs" viewBox="0 0 300 126">
+            <defs><mask id="rl-seg" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="126"><path d={ARC} fill="none" stroke="#fff" strokeWidth="26" pathLength="100" strokeDasharray="2.7 1.0" /></mask></defs>
+            <g mask="url(#rl-seg)" fill="none" strokeWidth="17"><path d={ARC} className="rl-revs__bg" pathLength="100" /><path d={ARC} className="rl-revs__top" pathLength="100" /><path d={ARC} className="rl-revs__go" pathLength="100" style={GREEN} /><path d={ARC} className="rl-revs__on" pathLength="100" /></g>
+          </svg>
+          <div className="rl-speed"><em ref={r('gear')}>1</em><b ref={r('kmh')}>0</b><span>{metric ? 'km/h' : 'mph'}</span></div>
+          <div className="rl-nos" ref={r('nos')}><span ref={r('nosW')}>Nitrous</span><i /></div>
+          <div className="rl-tyre hide" ref={r('tyre')}><span ref={r('tyreW')}>Tyres</span><i /></div>
+          <div className="rl-tyre rl-slow hide" ref={r('slow')}><span>Slow time</span><i /></div>
+        </>}
       </div>
     </div>
   );

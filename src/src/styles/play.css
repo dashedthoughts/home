@@ -134,6 +134,7 @@
 .rl--end .rl-fm { left: var(--g); }
 .rl--paused .rl-fm { left: max(560px, 44vw); }
 .rl--race:not(.rl--touch) .rl-how { bottom: calc(var(--g) + 92px); }
+@media (max-width: 1120px) { .rl--race:not(.rl--touch) .rl-how { top: calc(var(--g) + 66px); bottom: auto; } .rl--race:not(.rl--touch) .rl-toast.low { top: calc(var(--g) + 124px); } .rl--race:not(.rl--touch):has(.rl-chain.show, .rl-sign.show, .rl-ask.show) .rl-how { visibility: hidden; } } /* a small window: beside the dials there is no room for a sentence, so it stands under the sign, and waits while something is going on */
 
 /* ---------------------------------------------------------------- the bench */
 .rl-tune { display: grid; gap: 22px; margin-top: 6px; }
@@ -170,7 +171,7 @@
 .rl-count .on { background: #ff2b36; box-shadow: 0 0 12px rgba(255, 43, 54, .8); }
 .rl-count b { margin-left: 8px; }
 .rl-count.go i { background: #3dff86; box-shadow: 0 0 14px rgba(61, 255, 134, .9); }
-.rl--grid.rl--touch .rl-br { visibility: hidden; } /* held in a hand the dial lies over the car, and the needle is up beside the lights */
+.rl--grid.rl--touch .rl-br { visibility: hidden; } /* nothing to read yet, and the needle is up beside the lights */
 .rl--touch:has(.rl-how) .rl-chain { display: none; } /* the first lessons stand there */
 /* the revs beside the lights: the needle belongs in the green as they go out */
 .rl-count u { --p: calc(var(--rev, 0) * 100%); position: relative; flex: 1 0 100%; height: 9px; margin: 3px 0 1px; border-radius: 2px; background: linear-gradient(90deg, transparent calc(var(--a) * 100%), rgba(61, 255, 134, var(--go, .5)) 0 calc(var(--b) * 100%), rgba(255, 52, 62, .5) 0), rgba(255, 255, 255, .2); }
@@ -221,14 +222,18 @@
 .rl-tb--fist { width: 70px; height: 70px; bottom: calc(var(--g) + 196px); display: flex; align-items: center; justify-content: center; gap: 1px; } .rl-tb--fist.r { right: calc(var(--g) + 4px); } .rl-tb--fist.l { right: calc(var(--g) + 88px); } .rl-tb--fist svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.6; }
 .rl-foe { position: absolute; left: 0; top: 0; width: 22px; height: 13px; margin: -13px 0 0 -11px; opacity: 0; transition: opacity 80ms; pointer-events: none; } .rl-foe.on { opacity: 1; } .rl-foe svg { display: block; width: 100%; height: 100%; fill: #ff3b45; }
 .rl-tb--wheel { width: 62px; height: 62px; right: calc(var(--g) + 15px); bottom: calc(var(--g) + 190px); font-size: .82rem; }
+.rl-tb--gear { width: 50px; height: 50px; display: grid; place-items: center; right: calc(var(--g) + 200px); bottom: calc(var(--g) + 62px); } .rl-tb--gear.down { bottom: calc(var(--g) + 4px); } .rl-tb--gear svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 3; } .rl-tb--gear.go { color: #07130b; border-color: transparent !important; background: #5dff9b !important; } /* your own gears on a phone: green when it is time */
 .rl-tb--slow { --c: #c9a2ff; } .rl-tb--boost.full::before { background: var(--signal); }
 .rl-tb--boost small { position: absolute; left: 0; right: 0; top: 52px; font: 600 .72rem / 1 var(--f-display); letter-spacing: -.01em; color: #9bdbff; }
-/* with thumbs on the glass the numbers sit upright in the middle; on its side the phone puts them in the gap beside the stick, clear of the car */
-.rl-hud--touch .rl-br { right: auto; left: 50%; bottom: calc(var(--g) - 4px); transform: translateX(-50%); width: 176px; }
+/* with thumbs on the glass the speed is a small plate under the map, 90 x 44 at the most: the figure, the gear, and the revs as one line that turns green when it is time to shift.
+   Up there no thumb lies, and the eye finds it beside the road. test/dial.test.mjs, test/redline-phone.cjs */
+.rl--touch { --map: clamp(120px, 15vw, 190px); } .rl--brawl.rl--touch { --map: 34px; }
+.rl-hud--touch .rl-br { top: calc(var(--g) + var(--map) + 12px); right: var(--g); bottom: auto; box-sizing: border-box; width: 90px; height: 42px; padding: 6px 8px 0; background: var(--glass); border-radius: 6px; }
 .rl-hud--dials.rl-hud--touch::after { display: none; }
-.rl-hud--touch .rl-revs { margin-bottom: -33px; }
-.rl-hud--touch .rl-speed b { font-size: 2.6rem; }
-.rl-hud--touch .rl-speed em { width: 34px; height: 34px; font-size: 1.5rem; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+.rl-hud--touch .rl-speed { justify-content: space-between; gap: 4px; } .rl-hud--touch .rl-speed b { font-size: 1.95rem; line-height: 22px; letter-spacing: -.02em; }
+.rl-hud--touch .rl-speed p { display: grid; gap: 1px; margin: 0; } .rl-hud--touch .rl-speed span { min-width: 0; font-size: .68rem; line-height: 9px; } .rl-hud--touch .rl-speed em { display: block; width: 14px; height: 13px; margin: 0; font-size: .95rem; line-height: 13px; text-align: center; clip-path: none; background: none; }
+.rl-hud--touch .rl-revs { height: 5px; margin: 5px 1px 0; transform: skewX(-24deg); background: linear-gradient(90deg, var(--on, #f3f1ea) calc(var(--rev, 0) * 100%), transparent 0), linear-gradient(90deg, rgba(255, 255, 255, .26) 88%, #ff343e 0); }
+.rl-hud--touch .rl-dial.shift { --on: #5dff9b; }
 .rl-hud--touch .rl-tow { display: none; } /* the word is on the button that spends it */
 .rl--touch .rl-fm--wide { width: 316px; height: 64px; gap: 10px; padding: 0 4px 0 0; } .rl--touch .rl-fm--wide .rl-fm__bars { width: 136px; height: 16px; } .rl--touch .rl-fm__txt .mood { display: none; } .rl--touch .rl-fm__txt b { font-size: .98rem; white-space: nowrap; } .rl--touch .rl-fm--wide .rl-fm__btns button:first-child { display: none; } .rl--touch .rl-fm__btns button { width: 44px; height: 48px; }
 .rl--touch .rl-fm--slim { height: 34px; }
@@ -365,6 +370,7 @@
 .rl-link { width: 100%; font: 400 1rem / 1 var(--f-body); color: #f3f1ea; background: rgba(255, 255, 255, .08); border: 1px solid var(--hair); padding: 12px; border-radius: 3px; }
 
 /* ---------------------------------------------------------------- pause and results */
+.rl--race.rl--over :is(.rl-tl, .rl-tr, .rl-bl, .rl-br, .rl-lead, .rl-heat, .rl-rear, .rl-fight, .rl-call, .rl-hud--dials) { visibility: hidden; } /* it is over: the place and the time are said large, and the last picture is the car's */
 .rl--paused .rl-hud, .rl--paused .rl-pausebtn, .rl--paused .rl-toast, .rl--paused .rl-count { visibility: hidden; }
 .rl-pause { position: absolute; inset: 0; display: grid; grid-template-columns: min(380px, 100%); align-content: safe center; padding-left: clamp(14px, 8vw, 120px) !important; padding: var(--g); background: linear-gradient(90deg, rgba(5, 6, 10, .92), rgba(5, 6, 10, .6) 45%, rgba(5, 6, 10, .3)); overflow-y: auto; }
 .rl-pause section { display: grid; gap: 18px; align-content: start; }
@@ -471,12 +477,9 @@
 }
 /* ---------------------------------------------------------------- tall screens (phones upright) */
 @media (min-aspect-ratio: 9/10) {
-  .rl-hud--touch .rl-br { left: 212px; bottom: calc(var(--g) + 6px); transform: none; width: 140px; }
-  .rl-hud--touch .rl-revs { margin-bottom: -19px; }
   .rl--touch .rl-fm { left: 366px; bottom: var(--g); } .rl--touch .rl-fm--wide { width: 300px; }
   .rl--touch.rl--garage .rl-fm { left: calc(var(--g) + min(390px, 52vw) + 16px); } .rl--touch.rl--garage .rl-fm--wide, .rl--touch.rl--paused .rl-fm--wide { width: 288px; }
   .rl--touch.rl--end .rl-fm { left: var(--g); } .rl--touch.rl--paused .rl-fm { left: auto; right: var(--g); }
-  .rl-hud--touch .rl-speed { justify-content: flex-start; gap: 6px; } .rl-hud--touch .rl-speed b { font-size: 2rem; min-width: 3ch; text-align: right; letter-spacing: -.02em; } .rl-hud--touch .rl-speed span { font-size: .92rem; } .rl-hud--touch .rl-speed em { width: 26px; height: 26px; font-size: 1.05rem; margin-right: 0; border-width: 1px; }
 }
 @media (max-aspect-ratio: 9/10) {
   .rl-garage { background: linear-gradient(0deg, rgba(5, 6, 10, .94) 40%, rgba(5, 6, 10, .3) 62%, transparent 74%); }
@@ -499,7 +502,6 @@
   .rl--touch.rl--paused .rl-fm { left: var(--g); right: var(--g); top: auto; bottom: var(--g); width: auto; } .rl--touch.rl--end .rl-fm { left: auto; top: var(--g); }
   .rl-how { white-space: normal; width: max-content; max-width: calc(100vw - 2 * var(--g)); }
   .rl--touch .rl-how { top: calc(var(--g) + 214px); bottom: auto; } .rl--touch .rl-toast.low { top: calc(var(--g) + 252px); }
-  .rl-hud--touch .rl-br { bottom: 214px; }
   .rl-count { top: calc(var(--g) + 142px); max-width: calc(100vw - 2 * var(--g)); padding: 11px 12px; font-size: 1.05rem; } .rl--grid .rl-toast { top: calc(var(--g) + 226px); } .rl-toast.flag { top: calc(var(--g) + 150px); }
   .rl-intro { bottom: 20vh; }
 }
@@ -780,7 +782,7 @@
 /* free drive upright: the song leaves the five marks of the police free */
 @media (max-aspect-ratio: 9/10) { .rl--roam.rl--race.rl--touch:not(.rl--paused) .rl-slit { width: min(226px, calc(100vw - 196px)); } .rl--roam.rl--race.rl--touch:not(.rl--paused) .rl-slit__eq { display: none; } }
 /* a phone upright with the bars of the browser: the dial would lie over the car, so it stands over the stick */
-@media (max-aspect-ratio: 9/10) and (max-height: 740px) { .rl-hud--touch .rl-br { left: var(--g); bottom: 136px; width: 150px; transform: none; } .rl--touch .rl-stick__note { bottom: 222px; } .rl--touch .rl-lean { left: calc(var(--g) + 4px); bottom: 96px; margin-left: 0; } }
+@media (max-aspect-ratio: 9/10) and (max-height: 740px) { .rl--touch .rl-stick__note { bottom: 222px; } .rl--touch .rl-lean { left: calc(var(--g) + 4px); bottom: 96px; margin-left: 0; } }
 
 /* ---------------------------------------------------------------- STREET FIGHT (game/FightHud.jsx)
    When nothing happens: the place, your strength, the speed. No map, no files, no points. Who is beside you stands at the top in the middle, what he says at the left, what is yours at the lower left.
@@ -800,7 +802,7 @@
 .rl-rival.new i::before { transition: none; } .rl-rival:not(.armed) .rl-held { visibility: hidden; }
 .rl-held { display: block; width: 66px; height: 22px; fill: #f3f1ea; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .6)); } .rl-held.line { fill: none; stroke: #f3f1ea; stroke-width: 2.6; stroke-linecap: round; }
 /* yours: what it is, and one tick for every blow that is left in it */
-.rl--brawl:has(.rl-run.show) .rl-br { opacity: .3; } /* on foot nobody has a gearbox */ .rl--brawl:has(.rl-run.show) .rl-tb { opacity: .3; } .rl--brawl:has(.rl-bust--foot.show) .rl-run small { visibility: hidden; }
+.rl--brawl:has(.rl-run.show) .rl-br { opacity: 0; } /* on foot nobody has a gearbox */ .rl--brawl:has(.rl-run.show) .rl-tb { opacity: .3; } .rl--brawl:has(.rl-bust--foot.show) .rl-run small { visibility: hidden; }
 .rl-arm { position: absolute; left: var(--g); bottom: calc(var(--g) + 45px); display: flex; align-items: center; gap: 11px; opacity: 0; transition: opacity 160ms; } .rl-arm.show { opacity: 1; } .rl-arm .rl-held { width: 60px; height: 20px; }
 .rl-arm b { font-size: 1.15rem; line-height: 1; text-transform: capitalize; } .rl-arm i { display: block; width: calc(var(--n, 7) * 9px); height: 13px; transform: skewX(-24deg); background: linear-gradient(90deg, var(--signal) calc(var(--uses, 0) * 9px), rgba(255, 255, 255, .24) 0); -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 9px); mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 9px); }
 .rl-arm.last b { color: var(--signal); }
@@ -819,7 +821,7 @@
 .rl-bikemark { position: absolute; left: 0; top: 0; width: 26px; height: 15px; margin: -15px 0 0 -13px; opacity: 0; } .rl-bikemark.show { opacity: 1; } .rl-bikemark svg { display: block; width: 100%; height: 100%; fill: var(--signal); filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .7)); }
 /* under the plate: the next bend, the arrest, and what is said to you */
 .rl--brawl .rl-sign { top: calc(var(--g) + 62px); } .rl--brawl .rl-bust--foot { top: calc(var(--g) + 62px); } .rl--brawl .rl-toast:not(.flag) { top: calc(var(--g) + 66px); } .rl--brawl:has(.rl-sign.show, .rl-bust--foot.show) .rl-toast:not(.flag) { top: calc(var(--g) + 142px); }
-.rl-how--fight kbd + kbd { margin-left: 5px; } .rl--brawl:not(.rl--touch) .rl-how--fight { bottom: calc(var(--g) + 58px); }
+.rl-how--fight kbd + kbd { margin-left: 5px; } .rl--brawl:not(.rl--touch) .rl-how--fight { bottom: calc(var(--g) + 58px); } @media (max-width: 1120px) { .rl--brawl:not(.rl--touch) .rl-how--fight { top: calc(var(--g) + 124px); bottom: auto; } }
 .rl--brawl .rl-keys { gap: 6px; } .rl-pause__fight { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font: 600 1rem / 1.25 var(--f-display); opacity: .9; }
 @media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl-pause__fight { display: none; } } /* on its side the pause is as high as the glass already */
 /* the thumbs: two rows of two, hits over the pedals. Somebody beside you: his side stands out. He draws back: it is red */
@@ -827,22 +829,22 @@
 .rl-tb--fist b { font: inherit; } .rl-tb--fist.near { border-color: #fff !important; background: rgba(8, 9, 14, .68) !important; } .rl-tb--fist.now { border-color: #fff !important; background: #d4101f !important; } .rl-tb--fist.off { opacity: .32; }
 @media (max-aspect-ratio: 9/10), (max-height: 520px) {
   .rl.rl--race.rl--touch.rl--brawl .rl-tb--fist { bottom: calc(var(--gb) + var(--tb) + 10px); right: var(--gr); } .rl.rl--race.rl--touch.rl--brawl .rl-tb--fist.l { right: calc(var(--gr) + var(--tb) + 10px); } .rl.rl--race.rl--touch.rl--brawl .rl-tb--slow { right: calc(var(--gr) + 12px); bottom: calc(var(--gb) + 2 * var(--tb) + 20px); }
-  .rl.rl--race.rl--touch.rl--brawl .rl-pausebtn { right: calc(var(--g) - 8px); }
+  .rl.rl--race.rl--touch.rl--brawl .rl-pausebtn { right: calc(var(--g) - 8px); } .rl.rl--race.rl--touch.rl--brawl .rl-br { top: calc(var(--g) + 38px); border-radius: 6px; } /* no map here: the speed stands under the pause */
   .rl.rl--race.rl--touch.rl--brawl { --top: calc(var(--g) + 56px); }
   .rl.rl--race.rl--touch.rl--brawl .rl-pos b { font-size: 3rem; } .rl.rl--race.rl--touch.rl--brawl .rl-tl { gap: 11px; } .rl.rl--race.rl--touch.rl--brawl .rl-lap small { display: none; }
   .rl-rival { width: min(186px, 46vw); } .rl-rival p { height: 20px; margin-bottom: 6px; } .rl-rival b { font-size: 1.15rem; } .rl-rival i { height: 7px; } .rl-rival .rl-held { width: 48px; height: 16px; } .rl-rival::before { inset: -20px -34px -18px; }
   .rl-run { column-gap: 9px; } .rl-run svg { width: 28px; height: 28px; } .rl-run div { gap: 8px; } .rl-run :is(b, span) { font-size: 1.2rem; } .rl-run small { font-size: .92rem; margin-top: 4px; white-space: nowrap; }
-  .rl.rl--race.rl--touch.rl--brawl .rl-hp:not(.hide) { display: block; } .rl.rl--race.rl--touch.rl--brawl .rl-hp i { width: 128px; height: 7px; }
-  .rl-arm { left: calc(var(--g) + 4px); bottom: calc(var(--g) + 156px); gap: 9px; } .rl-arm b { display: none; } .rl-arm .rl-held { width: 48px; height: 16px; } .rl-arm i { width: calc(var(--n, 7) * 7px); height: 10px; background: linear-gradient(90deg, var(--signal) calc(var(--uses, 0) * 7px), rgba(255, 255, 255, .24) 0); -webkit-mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px); mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px); }
+  .rl.rl--race.rl--touch.rl--brawl .rl-hp:not(.hide) { display: flex; } .rl.rl--race.rl--touch.rl--brawl .rl-hp i { width: 104px; height: 7px; }
+  .rl-arm { left: calc(var(--g) + 4px); bottom: calc(var(--g) + 84px); gap: 9px; } .rl-arm b { display: none; } .rl-arm .rl-held { width: 48px; height: 16px; } .rl-arm i { width: calc(var(--n, 7) * 7px); height: 10px; background: linear-gradient(90deg, var(--signal) calc(var(--uses, 0) * 7px), rgba(255, 255, 255, .24) 0); -webkit-mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px); mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px); }
   .rl--brawl.rl--touch .rl-foe { display: none; } /* the button under the thumb is red already */ .rl-draw b { font-size: 1.1rem; } .rl-draw p { gap: 7px; padding: 8px 16px 8px 10px; } .rl-draw.l p { padding: 8px 10px 8px 16px; }
   .rl-taunt { padding: 6px 11px 7px; } .rl-taunt b { font-size: .88rem; } .rl-taunt span { margin-top: 1px; font-size: 1rem; line-height: 1.15; }
 }
 @media (max-aspect-ratio: 9/10) { /* upright: the plate stands between the place and the pause, what is said has a row of its own under it, then the bend and the messages */
   .rl.rl--race.rl--touch.rl--brawl .rl-tl { flex-direction: column; gap: 5px; } .rl.rl--race.rl--touch.rl--brawl .rl-lap span { font-size: .85rem; white-space: nowrap; } .rl.rl--race.rl--touch.rl--brawl .rl-lap.cash span { display: none; } .rl.rl--race.rl--touch.rl--brawl .rl-lap b { font-size: 1.05rem; line-height: 1; } .rl-rival { left: calc(50% + 12px); }
-  .rl--touch .rl-taunt { left: 0; top: calc(var(--g) + 78px); max-width: calc(100% - 2 * var(--g)); margin-left: var(--g); } .rl.rl--race.rl--touch.rl--brawl { --top: calc(var(--g) + 152px); }
+  .rl--touch .rl-taunt { left: 0; top: calc(var(--g) + 81px); max-width: calc(100% - 2 * var(--g)); margin-left: var(--g); } .rl.rl--race.rl--touch.rl--brawl { --top: calc(var(--g) + 154px); }
   .rl--touch .rl-draw { top: max(33%, calc(var(--top) + 64px)); } .rl--touch .rl-draw.l { right: auto; left: var(--g); } .rl--touch .rl-draw.r { left: auto; right: var(--g); } .rl-run { left: calc(50% + 14px); }
 }
-@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl--touch .rl-taunt { top: calc(var(--g) + 58px); max-width: 236px; } .rl--touch .rl-draw { top: 39%; } .rl.rl--race.rl--touch.rl--brawl .rl-pausebtn { right: var(--gr); } .rl--touch:has(.rl-taunt.show) .rl-how--fight { visibility: hidden; } } /* the notch; and the hint has twelve seconds, a line has two */
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl--touch .rl-taunt { top: calc(var(--g) + 58px); max-width: 236px; } .rl--touch .rl-draw { top: 39%; } .rl.rl--race.rl--touch.rl--brawl .rl-pausebtn { right: var(--g); } .rl.rl--race.rl--touch.rl--brawl .rl-br { top: calc(var(--g) - 4px); right: calc(var(--g) + 50px); } .rl--touch:has(.rl-taunt.show) .rl-how--fight { visibility: hidden; } } /* the notch; and the hint has twelve seconds, a line has two */
 @media (max-width: 350px) { .rl-run { column-gap: 5px; } .rl-run svg { width: 20px; height: 20px; } .rl-run div { gap: 5px; } .rl-run :is(b, span) { font-size: .98rem; } .rl-run small { font-size: .8rem; } .rl-arm i { width: calc(var(--n, 7) * 5px); background: linear-gradient(90deg, var(--signal) calc(var(--uses, 0) * 5px), rgba(255, 255, 255, .24) 0); -webkit-mask: repeating-linear-gradient(90deg, #000 0 3.5px, transparent 3.5px 5px); mask: repeating-linear-gradient(90deg, #000 0 3.5px, transparent 3.5px 5px); } .rl-draw b { font-size: .95rem; } .rl-draw svg { width: 8px; } .rl-draw p { gap: 5px; padding: 7px 13px 7px 6px; } .rl-draw.l p { padding: 7px 6px 7px 13px; } }
 @media (max-height: 520px) and (min-aspect-ratio: 9/10) and (max-width: 740px) { .rl--touch .rl-taunt { max-width: calc(50vw - 118px); } .rl--touch .rl-taunt span { font-size: .9rem; } .rl.rl--race.rl--touch.rl--brawl .rl-toast:not(.flag) b { font-size: 1.1rem; } } /* the narrowest phones on their side: clear of the arrest in the middle */
 @media (prefers-reduced-motion: reduce) { .rl-rival, .rl-rival i::before, .rl--brawl .rl-hp i::before, .rl-taunt, .rl-draw, .rl-arm, .rl-run, .rl--brawl .rl-pos b, .rl--brawl .rl-lap :is(b, small) { transition: none; } .rl-rival { transform: translate(-50%, 0); } }
