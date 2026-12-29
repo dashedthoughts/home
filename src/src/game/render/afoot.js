@@ -153,7 +153,7 @@ function mounting(u, B) {
 }
 
 /** seconds of the phases that have a length of their own, if whoever moves him does not say (foot.dur) */
-export const TIMES = { up: 1.1, mount: 1.7 };
+export const TIMES = { up: 0.7, mount: 0.7 };
 /** one rider off his bike. step() is told where he is and hands back his skeleton; M = where his frame stands in the world (feet at 0, looking down -z), B = the machine, for the lifting */
 export function createBody() {
   const G = { ph: 0, V: 0, push: 0, feet: [{ at: null, off: null }, { at: null, off: null }] }, inv = new THREE.Matrix4(), was = { M: new THREE.Matrix4(), T: null }, now = {}; let phase = '', since = 9, last = null, fast = true;
