@@ -12,7 +12,7 @@ import { ATLAS, drawWrap } from './liveries.js';
 import { helmet, forge } from './helmet.js';
 import { order } from './shop.js';
 import { BIKES, isBike } from './bikes/index.js';
-import { kitOf, VIEW } from './bikes/kit.js';
+import { kitOf, room, VIEW } from './bikes/kit.js';
 import { createDamage, worked, wreckSteps, damageUniforms, DAMAGE_DECL, DAMAGE_VERT, DAMAGE_MOVE, DAMAGE_FRAG, DAMAGE_PAINT, DAMAGE_GLASS } from './damage.js';
 
 export const SLOT = { PAINT: 0, STRIPE: 1, TRIM: 2, RUBBER: 3, METAL: 4, HEAD: 5, TAIL: 6, CLOTH: 7, DRL: 8, LENS: 9, CALIPER: 10, RED: 11, BLUE: 12, RIM: 13, LINE: 14 };
@@ -682,14 +682,16 @@ export function buildTow() {
 /** on the back wheel: the arms straighten, the shoulders go back until the hands stop them, and the head stays level. up = how far the front is off the road, radians. It is laid over whatever the bend did to him */
 function sitBack(geo, G, up) {
   const rest = G.rider.attributes.position.array, P = geo.attributes.position.array, k = Math.min(1, (up - 0.24) / 0.5), M = (G.sits ||= (() => { const o = {}; for (const [n, a, b] of G.parts) { const q = (o[n] ||= { y0: 9, y1: -9, z0: 9, z1: -9 }); for (let i = a * 3; i < b * 3; i += 3) { q.y0 = Math.min(q.y0, rest[i + 1]); q.y1 = Math.max(q.y1, rest[i + 1]); q.z0 = Math.min(q.z0, rest[i + 2]); q.z1 = Math.max(q.z1, rest[i + 2]); } } return o; })());
-  const B = M.back, H = M.head, A = M.arm; if (!B || !H || !A) return; const hy = B.y0 + 0.1, hz = B.z1 - 0.12, t = 0.24 * k, c = Math.cos(t) - 1, s = Math.sin(t), ny = H.y0 + 0.04, nz = (H.z0 + H.z1) / 2 + 0.04, r = -0.62 * up * k, cr = Math.cos(r), sr = Math.sin(r);
+  const B = M.back, H = M.head, A = M.arm; if (!B || !H || !A) return; const hy = B.y0 + 0.1, hz = B.z1 - 0.12, L = G.hold, at = (t, Y = L.S[1] - hy, Z = L.S[2] - hz) => [0, Y * (Math.cos(t) - 1) - Z * Math.sin(t), Y * Math.sin(t) + Z * (Math.cos(t) - 1)]; let t = 0.24 * k; if (L) for (let i = 0; i < 24 && L.far(at(t)) > 0; i++) t -= 0.01; /* no further than his arms are long */ t = Math.max(0, t);
+  const c = Math.cos(t) - 1, s = Math.sin(t), D = L && at(t), e = L && L.elbow(D), ny = H.y0 + 0.04, nz = (H.z0 + H.z1) / 2 + 0.04, r = -0.62 * up * k, cr = Math.cos(r), sr = Math.sin(r);
   for (const [name, a, b] of G.parts) { if (name !== 'back' && name !== 'head' && name !== 'arm') continue;
     for (let i = a * 3; i < b * 3; i += 3) { const y = rest[i + 1], z = rest[i + 2]; let w = 1, Y = y - hy, Z = z - hz;
+      if (name === 'arm' && L) { const v = L.share[(i / 3) * 2], u = L.share[(i / 3) * 2 + 1]; P[i] += Math.sign(P[i]) * e[0] * u; P[i + 1] += D[1] * v + e[1] * u; P[i + 2] += D[2] * v + e[2] * u; continue; } // his bones keep their length, the elbow opens
       if (name === 'arm') { w = Math.max(0, Math.min(1, (z - A.z0 - 0.1) / (A.z1 - A.z0 - 0.16))); w = w * w * (3 - 2 * w); } else if (name === 'back') { w = Math.max(0, Math.min(1, Math.hypot(Y, Z) / 0.16)); } else { Y = ny - hy; Z = nz - hz; const u = P[i + 1] - ny, v = P[i + 2] - nz; P[i + 1] = ny + u * cr - v * sr; P[i + 2] = nz + u * sr + v * cr; }
       P[i + 1] += w * (Y * c - Z * s); P[i + 2] += w * (Y * s + Z * c); } }
 }
 function hang(geo, rest, parts, lean) {
-  const k = Math.max(-1, Math.min(1, lean / 0.85)), s = Math.sign(k), m = Math.abs(k), P = geo.attributes.position.array, C = (t) => Math.max(0, Math.min(1, t));
+  const k = Math.max(-1, Math.min(1, lean / 0.85)), s = Math.sign(k), [m, mk] = room(Math.abs(k), Math.abs(lean), 0, 1.33, 0.27, 0.085, 0.25, 0.79, 0.25), P = geo.attributes.position.array, C = (t) => Math.max(0, Math.min(1, t));
   const ro = lean * 0.5, yw = -lean * 0.55, cr = Math.cos(ro), sr = Math.sin(ro), cy = Math.cos(yw), sy = Math.sin(yw);
   for (const [name, a, b] of parts) for (let i = a * 3; i < b * 3; i += 3) {
     let x = rest[i], y = rest[i + 1], z = rest[i + 2];
@@ -698,7 +700,7 @@ function hang(geo, rest, parts, lean) {
     else if (name === 'arm') { const w = C((y - 0.88) / 0.36), q = w * w * (3 - 2 * w); x += s * m * 0.205 * q; y -= m * 0.08 * q; }
     else if (name === 'thigh' || name === 'shin') {
       const inside = x * s > 0, t = name === 'thigh' ? 1 - C((z + 0.02) / 0.44) : C((y - 0.42) / 0.37), hip = name === 'thigh' ? 1 - t : 0; // t = 1 at the knee
-      x += s * m * ((inside ? 0.25 : 0.035) * t + 0.1 * hip); y -= m * ((inside ? 0.05 : -0.01) * t + 0.025 * hip); if (inside) z += m * 0.07 * t;
+      x += s * ((inside ? mk * 0.25 : m * 0.035) * t + m * 0.1 * hip); y -= (inside ? mk * 0.05 : m * -0.01) * t + m * 0.025 * hip; if (inside) z += mk * 0.07 * t;
     }
     P[i] = x; P[i + 1] = y; P[i + 2] = z;
   }
@@ -907,7 +909,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     /** the rider's weight, lean in radians (right +) */
     ride(lean, up = 0, f = null) { // up = how far the front is off the road because he wants it there · f = what he is doing with his arms and legs besides (fight.js), null = riding
       if (up < 0.24) up = 0; /* the small lift under power is the bike's own affair */ if (!bike || (!f && !fought && !arms?.name && Math.abs(lean - hung) < 0.002 && Math.abs(up - rose) < 0.004 && (up > 0) === (rose > 0))) return;
-      hung = lean; rose = up; const rest = G.rider.attributes.position.array, N = rideGeo.attributes.normal; (G.swing || hang)(rideGeo, rest, G.parts, lean); if (up) sitBack(rideGeo, G, up); if (f || fought) { N.array.set(G.rider.attributes.normal.array); N.needsUpdate = true; } fought = !!f;
+      hung = lean; rose = up; const rest = G.rider.attributes.position.array, N = rideGeo.attributes.normal; (G.swing || hang)(rideGeo, rest, G.parts, lean, G.broad ? Math.max(0, G.broad[0] * Math.sin(Math.abs(lean)) - G.broad[1] * Math.cos(lean)) : 0); if (up) sitBack(rideGeo, G, up); if (f || fought) { N.array.set(G.rider.attributes.normal.array); N.needsUpdate = true; } fought = !!f;
       const F = (f || arms?.name) && (G.fighter ||= fighter(rest, G.parts, J)); if (f) { f.arm = arms?.name || null; fight(F, rideGeo.attributes.position.array, f, N.array); }
       if (arms?.name) { const s = f?.hand || v.hand || 1, h = J.wrist || J.hand, far = f && (f.show > 0 || (f.u < 1 && f.side === s)); if (!far) { F.grip.at = [h[0] * s, h[1], h[2]]; F.grip.dir = lowWay(J, arms.name, s); } const st = f || v.air_ || NONE, h2 = f?.side && f.u < 1 ? f.side : s; if (swap.hand && swap.hand !== h2 && !(swap.k < 1)) { swap.k = 0; swap.from = [...swap.at]; } swap.hand = h2;
         if (swap.k < 1) { swap.k = Math.min(1, swap.k + (st.dt || 0) / swap.for); const k = swap.k * swap.k * (3 - 2 * swap.k), a = F.grip.at; F.grip.at = [0, 1, 2].map((e) => swap.from[e] + (a[e] - swap.from[e]) * k + (e === 1 ? 0.12 * Math.sin(Math.PI * k) : 0)); if (swap.taken) { const g = F.grip.dir, q = [g[0] * k + (swap.hand || 1) * 0.7 * Math.sin(Math.PI * k), g[1] * k + 1 - k, g[2] * k], l = Math.hypot(...q) || 1; F.grip.dir = q.map((x) => x / l); } /* he held it up, it comes over and down */ } else { swap.for = 0.12; swap.taken = false; } /* from one hand to the other in front of the tank, or out of somebody else's into his (take) */ swap.at = [...F.grip.at]; place(F.grip, st); v.grip = F.grip; } },

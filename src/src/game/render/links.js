@@ -8,7 +8,8 @@ import * as THREE from 'three';
 import { links, main, map, paths, sample, inTunnel, WALL, SCENE } from '../track/circuit.js';
 import { BEAT } from '../track/build.js';
 import { signMaterial, structMaterial } from './lib.js';
-import { box, mat, beam, cyl, rgb, panel, quad, signBatch, structBatch } from './batch.js';
+import { box, mat, beam, rgb, panel, quad, signBatch, structBatch } from './batch.js';
+import { putPost } from './posts.js';
 import { gantry } from './track3d.js';
 
 const DARK = [0.03, 0.031, 0.04], CONC = [0.075, 0.074, 0.078], ROOF = [0.05, 0.051, 0.056], STEEL = [0.07, 0.072, 0.08], AMB = rgb('#ffb35c', 0.9), RED = [0.5, 0.03, 0.03], WHITE = [0.5, 0.5, 0.48];
@@ -64,7 +65,7 @@ export function* buildLinks({ S, add, addBatch, ground }) {
     yield;
     // ---- where it leaves the lap, or joins it. Somebody coming the other way round finds a way out here too, so both ends are signed both ways
     const s = way.s, o = frame(main, s), sd = Math.sign(way.o), nose = sd * ((sd < 0 ? o.bl : o.br) + 0.9), k = away ? 1 : -1, roof = inTunnel(0, s - k * 62), edge = way.o + sd * way.w, b = S.at(o.x, o.z);
-    cyl(b, ...o.at(nose, 0, k * 1.2), 0.62, 0.62, 1.15, 10, [0.75, 0.6, 0.05], 0.1);
+    putPost(add, { s, foot: o.at(nose, 0, k * 1.2), h: o.h });
     if (!roof) gantry(S, T, s - k * 62, [[B.uv[`${sd * k > 0 ? 'right' : 'left'}-${l.to}`], sd * 0.45, 6.6]], edge, !away);
     else { const f = frame(main, s - k * 84), h = f.h + (away ? 0 : Math.PI), x = sd * 3; panel(T.at(f.x, f.z), B.uv[`${sd * k > 0 ? 'right' : 'left'}-${l.to}`], ...f.at(x, 5.02, k * -0.08), 4.2, 1.4, h, 1.05); for (const u of [-1.6, 1.6]) beam(b, ...f.at(x + u, 5.6), ...f.at(x + u, 5.95), 0.07, STEEL); } // under a tunnel's roof it hangs from that, a little earlier
     // ---- shut: a row of plastic barriers along the lane you may not use, two lamps, two words
