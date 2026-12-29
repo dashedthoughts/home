@@ -304,7 +304,7 @@ export function createSim(opts = {}) {
     if (R.chase || (R.aim && Math.abs(R.d - S.d) < 50)) want = Math.max(want, Math.min(cap, S.B.V * Math.cos(S.B.phi) + (R.chase ? 16 : 11), lineSpeed(prof, R.d + 8) * 1.12)); // at your elbow he takes the bend as you take it (brawl.js)
     let tow = 0; R.held = false;
     for (const o of others) {
-      if (o === R) continue;
+      if (o === R || (o.brawl && R.brawl)) continue;
       const g = o.d - R.d - (along(o) + R.l) / 2, half = (across(o) + R.w) / 2, close = R.V - o.V;
       if (g > 2 && g < 30 && R.V > 28 && Math.abs(o.x - R.x) < 1.6) tow = 1;
       if (g < -1 || g > 4 + Math.max(0, close) * 5 || Math.abs(o.x - R.x) > half + 0.1) continue;
@@ -321,7 +321,7 @@ export function createSim(opts = {}) {
     const tyres = clamp(road + clamp((wv - R.vx) * 9, -20, 20), -G, G), left = Math.sqrt(Math.max(0.04, 1 - (tyres / G) ** 2)); if (Math.abs(road) > G) want = Math.min(want, R.V - 2);
     const a = want - R.V;
     R.brake = a < -1.2;
-    R.V = Math.max(0, R.V + clamp(a, -stopAt(spec) * 1.1 * Math.max(0.3, left) * dt, Math.max(0.4, pullAt(spec, R.V) * (R.V < 30 && R !== S.auto ? getaway(spec) : 1) + (R.boost > 0 ? NITROUS.shove * 0.9 : 0) + 2 * R.tow) * dt));
+    R.V = Math.max(0, R.V + clamp(a, -stopAt(spec) * 1.1 * Math.max(0.3, left) * dt, Math.max(0.4, pullAt(spec, R.V) * (R.V < 30 && R !== S.auto ? getaway(spec) : 1) + (R.boost > 0 ? NITROUS.shove * 0.9 : 0) + 2 * R.tow + (R.aim || R.chase ? 5 : 0)) * dt));
     const latA = Q.k * R.V * R.V; R.vx += (tyres - road) * Math.min(1, R.V / 6) * dt + (R.V < 6 ? clamp(wv - R.vx, -8 * dt, 8 * dt) : 0);
     R.x += R.vx * dt;
     const edge = Q.bl + 0.3 - across(R) / 2; if (Math.abs(R.x) > edge) { R.x = Math.sign(R.x) * Math.max(edge, Math.abs(R.x) - 5 * dt); /* thrown wide of the lanes: he steers back in, he is not put back */ if (R.vx * R.x > 0) { R.V -= Math.min(R.V, 9 * dt); R.vx *= Math.exp(-dt * 22); } } // two wheels over the kerb: it costs him, it does not stop him in one step

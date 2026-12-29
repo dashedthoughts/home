@@ -86,7 +86,7 @@ export function createBrawl(ctx) {
   }
   /** the most he may do now: in the bunch he keeps his place near you, at your elbow he keeps your pace, on the last stretch he rides for himself */
   function cap(R) {
-    const w = R.brawl, g = R.d - S.d, v = V(); if (S.end - S.d < RUN || S.done || S.over) { R.chase = false; return 999; } R.chase = R.chase ? g < -24 : g < -38; /* left behind: he comes after you with all he has */ if (w.phase === 'blow') return Math.max(8, v - g);
+    const w = R.brawl, g = R.d - S.d, v = V(); if (S.end - S.d < RUN || S.done || S.over) { R.chase = false; return 999; } R.chase = R.chase ? g < -16 : g < -30; /* left behind: he comes after you with all he has */ if (w.phase === 'blow') return Math.max(8, v - g);
     if (w.phase !== 'far') return Math.max(8, v + clamp(-g * 0.9, -13, 16)); return Math.max(12, v + clamp((w.slot - g) * 0.25, -12, 18));
   }
   /** how hard he rides: to stay with you he may use all the bike has, and a breath more when he is out of your sight */
