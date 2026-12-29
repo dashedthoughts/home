@@ -1,7 +1,7 @@
 // The livery row of the garage: what goes over the paint. Small pictures drawn by the same hand as the car itself (render/liveries.js), one at a time, when the page has a moment.
 // Arrow keys move along it, the bumpers of a pad too (Shell.jsx). A locked one says how to earn it, also to a finger.
 import { useEffect, useRef, useState } from 'react';
-import { CARS, WRAPS, isPale, coatOf } from './config.js';
+import { CARS, WRAPS, isPale, coatOf, paintNo } from './config.js';
 
 const W = 112, H = 80, shelf = new Map(); // the pictures already drawn: livery and paint, since the paint shows through some of them
 const ALL = [{ id: '', name: 'NO LIVERY', note: 'Just the paint.' }, ...WRAPS];
