@@ -65,8 +65,8 @@ export function side(c, { line, crest, off, RA, DOOR, END, S, hollow }) {
     { const z = -0.42, X = 0.89, Y = 0.872; m.tube([[0.845, c.ys(z) - 0.02, z - 0.01, 0.02, 0.035], [0.855, 0.82, z, 0.012, 0.024], [X - 0.015, Y - 0.03, z + 0.01, 0.014, 0.024]], TRIM, hi ? 8 : 4, hi ? 8 : 5);
       m.tube([[X, Y - 0.006, z - 0.082, 0.01, 0.006], [X, Y - 0.004, z - 0.06, 0.056, 0.032], [X, Y, z - 0.01, 0.086, 0.05], [X, Y + 0.002, z + 0.055, 0.092, 0.055], [X, Y + 0.002, z + 0.075, 0.082, 0.048]], TRIM, hi ? 12 : 6, hi ? 18 : 9, 0.95); m.tube([[X, Y + 0.002, z + 0.071, 0.08, 0.046], [X, Y + 0.002, z + 0.0715, 0.002, 0.002]], c.LENS, 2, hi ? 18 : 9, 0.95); }
   });
-  // the one wiper, parked upright on the middle of the screen
-  if (mid) { m.surf((z, k) => off(z, PI / 2 + k * mix(0.06, 0.022, (z + 1.36) / 0.62), 0.02 - 0.014 * Math.abs(k)), lin(-1.36, -0.74, hi ? 12 : 6), [-1, 0, 1], TRIM); }
+  // the one wiper of the far form. The near form wears the one that moves (wipers.js)
+  if (mid && !hi) { m.surf((z, k) => off(z, PI / 2 + k * mix(0.06, 0.022, (z + 1.36) / 0.62), 0.02 - 0.014 * Math.abs(k)), lin(-1.36, -0.74, hi ? 12 : 6), [-1, 0, 1], TRIM); }
 }
 
 // ---------------------------------------------------------------- its wheel: nine thin straight spokes, dark, from a small middle right out to the edge of the rim, one nut; nine bright arcs on the rim between them

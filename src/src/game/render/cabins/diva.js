@@ -126,7 +126,7 @@ function* build(D) {
   const shield = pane((u, v) => screenAt(u, v), (u, v) => [(u * 2 - 1) * 0.18, v * 0.3], 33, 11); { const q = shield.attributes.uv.array; for (let i = 0; i < q.length; i += 2) { q[i] = 0.03 + q[i] * 0.94; q[i + 1] = 0.04 + q[i + 1] * 0.93; } }
   m.bake(); w.bake({ cell: 0.008, reach: 6, strength: 0.9 }); yield;
   const shell = m.build(); yield;
-  return { shell, wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, knees, glass: [shield], smoke: 0.16, wipers: null, dash: [-0.012, 0.975, -0.545], pivot: PIV, rake: RAKE, arm: 0.041, sleeve: sleeve(), slope: 0.3 };
+  return { shell, wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, knees, glass: [shield], smoke: 0.16, dash: [-0.012, 0.975, -0.545], pivot: PIV, rake: RAKE, arm: 0.041, sleeve: sleeve(), slope: 0.3 };
 }
 
 // ---------------------------------------------------------------- the display: one plate of liquid crystal. Grey by day, blue light behind it at night; everything on it leans

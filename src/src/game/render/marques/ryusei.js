@@ -83,7 +83,6 @@ function* body(c) {
     if (hi) {
       m.box(0.676, 0.937, 0.622, 0.012, 0.075, 0.028, RUBBER, { rz: 0.45, rx: -0.3 }); } // the handle hides behind the glass
   });
-  if (hi) for (const [a, b] of [[0.6, 0.02], [0.06, -0.52]]) m.tube(lin(0, 1, 7).map((t) => { const x = mix(a, b, t), p = at(1, 1, abs(x), cowl(x) + 0.035 + 0.05 * sin(PI * t * 0.8)) || [x, 0.86, -0.8, 0, 1, 0]; return [x, p[1] + 0.012, p[2] - 0.004, 0.005, 0.006]; }), RUBBER, 10, 5); // wipers
   yield;
 
   // ---------------------------------------------------------------- through the glass: two seats, a dash, somebody at the wheel

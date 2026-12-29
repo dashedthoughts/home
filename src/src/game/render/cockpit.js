@@ -13,6 +13,7 @@ import { cabinOf } from './cabins/index.js';
 import { S, SLOTS as NS, Parts } from './cabins/kit.js';
 import { createDials } from './cabins/dials.js';
 import { ENAMEL } from './cabins/emblems.js';
+import { createWipers, rollOut, marks, motor, UP } from './wipers.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const { SOFT, SUEDE, GLOSS, METAL, CARBON, BODY, STITCH, GLOVE, ARMOUR, SLEEVE, LED, KNOB, LINING, RUBBER, HOT, SKIN, SEAT, CARPET, ACCENT, DARK, A, B: B2 } = S;
@@ -108,7 +109,7 @@ function dressCabin(m, paint, own, mark) {
   m.uniforms.uThread.value.set(own?.thread || dim(line, 0.55)); m.uniforms.uDashC.value.set(own?.dash || '#c4d8ff'); const q = own?.mood || ['#000', 0, 0.7, -0.4]; m.uniforms.uMood.value.set(q[0]).multiplyScalar(q[1]); m.uniforms.uMoodP.value.set(q[2], q[3]);
 }
 
-// ---------------------------------------------------------------- the glass: drops that gather, run back with the wind, and a wiper that keeps up
+// ---------------------------------------------------------------- the glass: drops that gather and run back with the wind, and where the wipers have been. The wipers themselves are a drawing of their own (wipers.js)
 const DROPS = /* glsl */ `
   float gh(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   // beads that sit: xy = slope of the water, z = how much of the pixel is water
@@ -124,30 +125,38 @@ const DROPS = /* glsl */ `
 function glassMaterial({ side = false } = {}) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, defines: side ? { SIDE: 1 } : {},
-    uniforms: { tWorld: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uRain: { value: 0 }, uFlow: { value: 0 }, uDir: { value: -1 }, uWipe: { value: new THREE.Vector4(9, 0, 1, 2) }, uW: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uAng: { value: 0 }, uTint: { value: new THREE.Color() }, uGlare: { value: new THREE.Vector4() }, uSq: { value: 1 }, uSmoke: { value: 0 }, uLc: { value: new THREE.Color() }, uStreak: { value: 0 } },
+    uniforms: { tWorld: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uRain: { value: 0 }, uFlow: { value: 0 }, uDir: { value: -1 }, uWipe: { value: new THREE.Vector4(0, 0, 1, 0) }, uW: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uWk: { value: [new THREE.Vector4(0, 1, 0, 0), new THREE.Vector4(0, 1, 0, 0)] }, uTint: { value: new THREE.Color() }, uGlare: { value: new THREE.Vector4() }, uSq: { value: 1 }, uSmoke: { value: 0 }, uLc: { value: new THREE.Color() }, uStreak: { value: 0 } },
     vertexShader: 'attribute vec2 aG; varying vec2 vG, vUv; void main(){ vG = aG; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: /* glsl */ `
-      uniform sampler2D tWorld; uniform vec2 uRes; uniform float uRain, uFlow, uDir, uAng, uStreak, uSq, uSmoke; uniform vec4 uWipe, uW[2], uGlare; uniform vec3 uTint, uLc; varying vec2 vG, vUv;
+      uniform sampler2D tWorld; uniform vec2 uRes; uniform float uRain, uFlow, uDir, uStreak, uSq, uSmoke; uniform vec4 uWipe, uW[2], uWk[2], uGlare; uniform vec3 uTint, uLc; varying vec2 vG, vUv;
       ${DROPS}
-      // uWipe: seconds into the sweep, on, time for one way, whole cycle. uW: pivot x, y, blade length, how far in it starts
-      float since(vec4 w, out float blade){ vec2 d = vG - w.xy; float r = length(d), a = atan(d.y, -d.x) ; blade = 0.; if (r < w.w || r > w.z || a < -.05 || a > 2.05) return 9.;
-        float t = clamp(a / 1.95, 0., 1.); t = acos(1. - 2. * t) / 3.14159; float up = t * uWipe.z, dn = (2. - t) * uWipe.z, p = uWipe.x; return p > dn ? p - dn : p > up ? p - up : p + uWipe.w - dn; }
+      // The glass knows where each lip has been (wipers.js: a line that turns about a pivot). uWipe: how far through a turn 0..1, on, seconds a turn takes.
+      // uW: pivot, the two ends of the lip as distances from it. uWk: the angles it turns between, how far its line runs past the pivot, there or not.
+      // Gives the seconds since the lip was here (9 = never). e: how wet the ridge it leaves is, which way it slopes
+      float since(vec4 w, vec4 k, inout vec2 e, inout float R){ vec2 d = vG - w.xy; float r = length(d); if (k.w < .5 || r < w.z - .02 || r > w.w + .02) return 9.;
+        float a = atan(d.y, -d.x) - asin(clamp(k.z / r, -1., 1.)), u = (a - k.x) / (k.y - k.x), x = (u - 1.) * (k.y - k.x) * r, out_ = max(r - w.w, w.z - r); if (a < k.x - .4) return 9.;
+        float drip = gh(vec2(floor(r * 95.), 4.)), old = fract(uWipe.x - ${UP.toFixed(2)}) * uWipe.z, wob = .0035 * sin(r * 61.) + .0025 * sin(r * 143.); // where it turned round it let go of all it had pushed: a ridge that breaks up and runs
+        float m = smoothstep(.0, .003, x) * smoothstep(.013 + wob, .008 + wob, x) * step(out_, 0.) * step(drip, 1.15 - .8 * old); if (m > e.x) e = vec2(m, (x - .006) / .006);
+        float over = smoothstep(.0, .002, out_) * smoothstep(.008, .004, out_) * step(0., u) * step(u, 1.) * step(.45, gh(vec2(floor(a * 70.), 8.))); if (over > e.x) e = vec2(over * .9, (out_ - .004) / .004);
+        if (out_ > 0. || u < 0. || u > 1.) return 9.; R = r;
+        float t = acos(1. - 2. * u) / 3.14159 * ${UP.toFixed(2)}, dn = ${(UP * 2).toFixed(2)} - t, p = uWipe.x; return uWipe.z * (p > dn ? p - dn : p > t ? p - t : p + 1. - dn); }
       void main(){
         vec2 P = vec2(vG.x, vG.y * uSq), fw = fwidth(P); float px = max(fw.x, fw.y); vec3 w = vec3(0.); vec3 add = vec3(0.); float cover = 0.;
-        float sn = 9., b0, b1;
+        float sn = 9., R = 0.; vec2 ed = vec2(0.);
         #ifndef SIDE
-          if (uWipe.y > .5) sn = min(since(uW[0], b0), since(uW[1], b1));
+          if (uWipe.y > .5) { sn = since(uW[0], uWk[0], ed, R); float q = since(uW[1], uWk[1], ed, R); sn = min(sn, q); }
         #endif
         if (uRain > .01) { float s = sn * (.75 + .5 * uRain), rich = uRain;
           vec3 a = beads(P, .026, s, 1., .62 * rich), b = beads(P + 3.7, .012, s * 1.3, 7., .8 * rich) , c = runner(P, vec2(.052, .3), uFlow * uSq, 3., uDir, .5 * rich * smoothstep(.1, .7, sn), .45), d = runner(P + vec2(.021, .3), vec2(.034, .22), uFlow * 1.25 * uSq, 11., uDir, .42 * rich * smoothstep(.1, .7, sn), .32);
           b *= smoothstep(.0042, .0016, px); a *= smoothstep(.009, .004, px); w = a; w = mix(w, b, step(w.z, b.z) * (1. - a.z)); w = mix(w, d, d.z); w = mix(w, c, c.z);
-          // the sheet of water the blade pushes, thinnest right behind it
-          float film = smoothstep(.16, .0, sn) * step(sn, 8.); add += (uTint * .5 + uLc * .05) * film * (.35 + .65 * gh(floor(vec2(length(vG - uW[0].xy) * 220., 1.)))) * .35; }
+          if (sn > fract(uWipe.x - ${UP.toFixed(2)}) * uWipe.z) w = mix(w, vec3(ed.y * .8, -.3, 1.), ed.x * smoothstep(.1, .5, uRain)); // the ridge, till the other blade comes by
+          // the last film of water right behind the lip: thin lines that are gone in a moment
+          float film = smoothstep(.1, .0, sn); add += (uTint * .5 + uLc * .05) * film * (.35 + .65 * gh(vec2(floor(R * 220.), 1.))) * .14; }
         vec3 col = vec3(0.); float al = 0.;
         if (w.z > .01) { vec2 q = gl_FragCoord.xy / uRes; float bow = dot(w.xy, w.xy); vec2 o = -w.xy * vec2(.045, .075) * (.6 + bow); vec3 t = texture2D(tWorld, clamp(q + o, .002, .998)).rgb; t = min(t, vec3(6.));
           float rim = smoothstep(.55, 1.25, bow); col = t * (1.12 - .72 * rim) + uTint * (.05 + .22 * max(0., w.y)) ; col += uLc * smoothstep(.12, .02, length(w.xy - vec2(-.35, .45))) * .16; al = w.z * .94; }
         // light smeared by a hundred wipes: rings round the pivot that catch the lamp you are driving towards
-        vec2 gd = vG - uGlare.xy; float gl = exp(-dot(gd, gd) * 9.) * uGlare.z; float ring = uSmoke > 0. ? 0. : gh(vec2(floor(length(vG - uW[0].xy) * 420.), 5.)); add += uLc * gl * (.018 + .05 * ring * ring) * (1. + uRain);
+        vec2 gd = vG - uGlare.xy; float gl = exp(-dot(gd, gd) * 9.) * uGlare.z; float ring = uGlare.w * gh(vec2(floor(length(vG - uW[0].xy) * 420.), 5.)); add += uLc * gl * (.018 + .05 * ring * ring) * (1. + uRain);
         // the lit dash, faint in the bottom of the screen
         add += uTint * .05 * smoothstep(.5, .0, vUv.y) * (1. - .5 * al);
         float edge = smoothstep(.5, .485, abs(vUv.x - .5)) * smoothstep(0., .03, vUv.y) * smoothstep(1., .985, vUv.y); // the painted border of the glass
@@ -157,11 +166,6 @@ function glassMaterial({ side = false } = {}) {
           float k = uSmoke * (.3 + .7 * smoothstep(.85, .1, vUv.y)); c = c * (1. - k) + vec3(.006, .007, .01) * k; al = 1. - (1. - al) * (1. - k);
           float a = abs(vUv.x - .5) * 2., g = pow(a / .56, 4.) + pow(max(0., (.8 - vUv.y) / .52), 4.), d = abs(g - 1.) / max(fwidth(g), 1e-4), inn = smoothstep(1.25, .75, g); vec3 sky = uTint * .55 + uLc * .07;
           c += sky * (smoothstep(1.8, .2, d) * .42 + inn * smoothstep(.55, 1., vUv.y) * .1 + (1. - inn) * smoothstep(.6, 1., a) * .1) * smoothstep(.2, .6, vUv.y); }
-        #ifndef SIDE
-          for (int i = 0; i < 2; i++) { vec4 W = uW[i]; if (W.z < .01) continue; float A = uAng * 1.95; vec2 e = vec2(-cos(A), sin(A)), r = vG - W.xy; float t = dot(r, e), y = abs(dot(r, vec2(-e.y, e.x)));
-            float arm = smoothstep(.009 - t * .006, .006 - t * .005, y) * step(0., t) * step(t, W.z * .62), bl = smoothstep(.0055, .0035, y) * step(W.w, t) * step(t, W.z), nut = smoothstep(.022, .018, length(r)); float k = max(max(arm, bl), nut);
-            c = mix(c, vec3(.006, .006, .008) + uLc * .012 * smoothstep(.004, .0, y), k); al = max(al, k); }
-        #endif
         gl_FragColor = vec4(c, al);
       }`,
   });
@@ -196,7 +200,8 @@ export function createCockpit(renderer) {
   const charmG = (() => { const a = new Parts(); a.tube([[0, 0, 0, 0.0012, 0.0012], [0, -0.055, 0, 0.0012, 0.0012]], STITCH, 2, 5); a.box(0, -0.078, 0, 0.026, 0.044, 0.007, BODY); a.box(0, -0.066, 0.0005, 0.027, 0.004, 0.0075, STITCH); a.box(0, -0.084, 0.0042, 0.012, 0.02, 0.001, LINING); a.tube([[0, -0.1, 0, 0.002, 0.002], [0, -0.13, 0, 0.005, 0.005]], STITCH, 3, 7); return a.build(); })();
   const mesh = (g, m, p = root) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; p.add(o); return o; };
   let cab = null, own = null, D = SEATS.wedge, kind = '', paint = null, dressed = ''; const made = {}, wheel = new THREE.Group(), arms = [0, 1].map(() => mesh(armG, mat)), charm = mesh(charmG, mat); root.add(wheel);
-  const shell = mesh(armG, mat), wheelM = mesh(armG, mat, wheel), scr = mesh(armG, dialM), mir = mesh(armG, mirM), glass = mesh(armG, gM), glassS = mesh(armG, gS), bonnet = mesh(armG, mat), worksM = mesh(armG, mat); glass.renderOrder = 5; glassS.renderOrder = 4; bonnet.renderOrder = -5;
+  const shell = mesh(armG, mat), wheelM = mesh(armG, mat, wheel), scr = mesh(armG, dialM), mir = mesh(armG, mirM), glass = mesh(armG, gM), glassS = mesh(armG, gS), bonnet = mesh(armG, mat), blades = mesh(armG, mat), worksM = mesh(armG, mat); glass.renderOrder = 5; glassS.renderOrder = 4; bonnet.renderOrder = blades.renderOrder = -5; blades.visible = false; const own_ = motor();
+  glass.onAfterRender = (r, s, cam) => { if (blades.visible) r.renderBufferDirect(cam, s, blades.geometry, blades.material, blades, null); }; // and once more over the glass, or the drops between you and an arm break it into bits. The same shader, eight hundred triangles
   /** in steps, for whoever has time (ready), or at once */
   let begun = null; // { k, G, g }: a cabin half built. Whoever wants another one, or the same in another body, begins again
   function build(k, G, ms = Infinity) {
@@ -209,21 +214,21 @@ export function createCockpit(renderer) {
     const P = G.attributes.position, I = G.index.array, keep = [], [b0, b1] = (seat.clear && G.userData.bars) || [0, 0]; for (let i = 0; i < I.length; i += 3) { let ok = true; for (let j = 0; j < 3; j++) { const q = I[i + j], x = Math.abs(P.getX(q)), y = P.getY(q), z = P.getZ(q); if (z > seat.cut || (q >= b0 && q < b1) || (seat.shy && ((z > -1.27 && y > 0.73 && x < 0.725 && [2, 3, 7].includes(G.attributes.aS.getX(q))) || (z > -1.0 && x < 0.74))) /* its wipers and the dark trough they lie in belong to the screen, and behind the bonnet only the tops of its wings are in sight */ || (z > seat.dark && x > 0.13 && G.attributes.aS.getX(q) >= 14) /* lights so close under you that you would only see them on edge */ || (seat.bike && !seat.clear && ((x > 0.2 && y > 0.8 && z > -0.62) || (seat.bike && G.attributes.aS.getX(q) === 3 && z < -0.25 && y > 0.8)))) { ok = false; break; } } if (ok) keep.push(I[i], I[i + 1], I[i + 2]); }
     const b = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'aS']) b.setAttribute(n, G.attributes[n]); if (seat.shy) { const s = b.attributes.aS.clone(); for (let i = 0; i < s.count; i++) if (s.getX(i) === 5 || s.getX(i) === 8) s.setX(i, 9); b.setAttribute('aS', s); /* its lamps lie so far up the wings that you would look into them: from the seat they are glass and no more */
       // the light on the wings is smoothed for the eye outside (marques/aliseo.js, calm); on their crests, seen from here, no point may look away from you, or the edge against the road breaks into dashes
-      const N = b.attributes.normal.clone(), [ex, ey, ez] = seat.eye; for (const i of new Set(keep)) { let x = ex - P.getX(i), y = ey - P.getY(i), z = ez - P.getZ(i); const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l; const d = 0.05 - (N.getX(i) * x + N.getY(i) * y + N.getZ(i) * z); if (d > 0 && d < 0.4) { const p = N.getX(i) + x * d, q = N.getY(i) + y * d, r = N.getZ(i) + z * d, k = Math.hypot(p, q, r); N.setXYZ(i, p / k, q / k, r / k); } } b.setAttribute('normal', N); } b.setIndex(keep); c.bonnet = b; return (made[k] = c);
+      const N = b.attributes.normal.clone(), [ex, ey, ez] = seat.eye; for (const i of new Set(keep)) { let x = ex - P.getX(i), y = ey - P.getY(i), z = ez - P.getZ(i); const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l; const d = 0.05 - (N.getX(i) * x + N.getY(i) * y + N.getZ(i) * z); if (d > 0 && d < 0.4) { const p = N.getX(i) + x * d, q = N.getY(i) + y * d, r = N.getZ(i) + z * d, k = Math.hypot(p, q, r); N.setXYZ(i, p / k, q / k, r / k); } } b.setAttribute('normal', N); } b.setIndex(keep); c.bonnet = b; if (!seat.bike) { c.sheet = rollOut(c.glass[0]); c.blades = createWipers(k, c.sheet); c.marks = marks(k); } return (made[k] = c);
   }
   /** the shade in the corners (kit.js, bake): worked out a few milliseconds at a time while the page has nothing better to do */
   let resting = false; const spare = globalThis.requestIdleCallback || ((f) => setTimeout(f, 30));
   function shade() { if (resting || !cab) return; const g = [cab.shell, cab.wheel, cab.works?.geometry].find((q) => q?.userData.bake); if (!g) return; resting = true; spare(() => { resting = false; const t = performance.now(), b = g.userData.bake; if (b) while (performance.now() - t < 5) if (b.next().done) break; shade(); }, { timeout: 60 }); }
   const head = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, look: 0, roll: 0 }, v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), m4 = new THREE.Matrix4(), inv = new THREE.Matrix4(), Z = new THREE.Vector3(0, 0, 1), data = { nos: 0, tyre: 0.5, load: 0, gear: 1, speed: 0, rpm: 0, unit: 'km/h', shift: 0, nosOn: false, t: 0, line: '#fff', track: '', levels: null };
-  const sway = { a: 0, v: 0, b: 0, w: 0 }; let flow = 0, wipeT = 9, wet = 0, frame = 0, turn = 0, flash = 0;
+  const sway = { a: 0, v: 0, b: 0, w: 0 }; let flow = 0, wet = 0, frame = 0, turn = 0, flash = 0;
 
   return {
     scene, camera, root, rear, SEATS,
     /** which seat, whose paint */
-    fit(me, k, p) { D = SEATS[k] || SEATS.wedge; if (kind !== k) { kind = k; own = cabinOf(k, D); cab = build(k, me.whole); shell.geometry = cab.shell; for (const o of arms) o.geometry = cab.sleeve || armG; wheelM.geometry = cab.wheel; scr.geometry = cab.screens; mir.geometry = cab.mirrors; bonnet.geometry = cab.bonnet; if ((worksM.visible = !!cab.works)) worksM.geometry = cab.works.geometry; arms[1].visible = !cab.works; shade(); glass.geometry = cab.glass[0]; glassS.visible = !!cab.glass[1]; if (cab.glass[1]) glassS.geometry = cab.glass[1]; charm.visible = !!cab.charm; charm.geometry = cab.loose || charmG; gM.uniforms.uSq.value = D.sq ?? (k === 'wedge' ? 0.42 : k === 'yoru' ? 0.6 : 0.8); gM.uniforms.uSmoke.value = cab.smoke || 0; gM.uniforms.uW.value = cab.wipers || [new THREE.Vector4(), new THREE.Vector4()]; M.uRoof.value.set(D.roof, D.head[1] - 0.02, D.wt, D.head[0]); M.uDash.value.set(...cab.dash, 1); }
+    fit(me, k, p) { D = SEATS[k] || SEATS.wedge; if (kind !== k) { kind = k; own = cabinOf(k, D); cab = build(k, me.whole); shell.geometry = cab.shell; for (const o of arms) o.geometry = cab.sleeve || armG; wheelM.geometry = cab.wheel; scr.geometry = cab.screens; mir.geometry = cab.mirrors; bonnet.geometry = cab.bonnet; if ((worksM.visible = !!cab.works)) worksM.geometry = cab.works.geometry; arms[1].visible = !cab.works; shade(); glass.geometry = cab.glass[0]; glassS.visible = !!cab.glass[1]; if (cab.glass[1]) glassS.geometry = cab.glass[1]; charm.visible = !!cab.charm; charm.geometry = cab.loose || charmG; gM.uniforms.uSq.value = D.sq ?? (k === 'wedge' ? 0.42 : k === 'yoru' ? 0.6 : 0.8); gM.uniforms.uSmoke.value = cab.smoke || 0; blades.visible = !!cab.blades; if (cab.blades) blades.geometry = cab.blades.geometry; { const q = cab.marks || [0, 1].map(() => [new THREE.Vector4(), new THREE.Vector4(0, 1, 0, 0)]); gM.uniforms.uW.value = q.map((p) => p[0]); gM.uniforms.uWk.value = q.map((p) => p[1]); } gM.uniforms.uGlare.value.w = cab.clear || cab.smoke ? 0 : 1; M.uRoof.value.set(D.roof, D.head[1] - 0.02, D.wt, D.head[0]); M.uDash.value.set(...cab.dash, 1); }
       if (cab.lid != null) { shell.geometry.setDrawRange(0, me.closed ? Infinity : cab.lid); glassS.visible = me.closed; M.uRoof.value.x = me.closed ? 1 : 0; } // an open car: sky above and the windows down, until the roof is on
       { const a = bonnet.geometry?.attributes, m = me.metal.attributes; if (a?.position && a.position !== m.position) for (const k of ['position', 'normal']) bonnet.geometry.setAttribute(k, m[k]); } // what a crash did to it is seen from the seat too
-      bonnet.material = me.mat; paint = p; const look = k + p.body + p.line; if (dressed !== look) { dressed = look; dressCabin(mat, p, own.look(p, D), ENAMEL[k]); } },
+      bonnet.material = blades.material = me.mat; paint = p; const look = k + p.body + p.line; if (dressed !== look) { dressed = look; dressCabin(mat, p, own.look(p, D), ENAMEL[k]); } },
     /** the lens in the driver's head: writes the world camera. look = where the road goes, in radians */
     look(cam, me, B, look, dt, { full = true, shake = 0, buzz = 0, first = false, t = 0 } = {}) {
       const k = first ? 1 : 1 - Math.exp(-dt * 5), lat = clamp(B.lat / 12, -1.3, 1.3), lon = clamp(B.long / 13, -1.2, 0.8), bike = !!D.bike; if (bike) look = 0.17 * Math.tanh(look / 0.17); // a rider looks through the bend with the eyes: both hands and the display stay in the picture
@@ -255,9 +260,9 @@ export function createCockpit(renderer) {
       flash += ((B.boosting || B.nosOn ? 1 : 0) - flash) * (1 - Math.exp(-dt * 8)); M.uFlash.value = flash;
       // rain on the glass
       wet += ((info.rain && !info.tunnel ? 1 : 0) - wet) * (1 - Math.exp(-dt * (info.tunnel ? 0.7 : 1.6))); const V = Math.abs(B.V), wind = clamp((V - 9) / 26, -0.35, 1.5); flow += wind * dt * 0.55; if (flow > 400) flow -= 400;
-      const way = 0.52 - 0.12 * clamp(V / 70, 0, 1), cyc = info.rain && wet > 0.12 ? way * 2 + 0.35 : 0; wipeT += dt; if (cyc ? wipeT > cyc : wipeT > way * 2) wipeT = cyc ? 0 : way * 2; const ph = clamp(wipeT / way, 0, 2), tr = ph > 1 ? 2 - ph : ph;
-      for (const g of [gM.uniforms, gS.uniforms]) { g.uRain.value = wet; g.uDir.value = wind < 0 ? -1 : 1; g.uTint.value.copy(M.uSideL.value).add(M.uSideR.value).multiplyScalar(0.5).add(U.uAmb.value); g.uLc.value.copy(info.lampC); } gM.uniforms.uFlow.value = flow; gS.uniforms.uFlow.value = flow * 1.4; gM.uniforms.uWipe.value.set(wipeT, cyc && !bike ? 1 : 0, way, cyc || 2); gM.uniforms.uAng.value = 0.5 - 0.5 * Math.cos(tr * Math.PI);
-      { const p = L[0], ey = M.uEye.value, G = gM.uniforms.uGlare.value; v.set(p.x - ey.x, p.y - ey.y, p.z - ey.z); const nz = D.head[0] - D.base[0], ny = -(D.head[1] - D.base[1]), dn = v.y * -ny + v.z * nz * -1; void dn; const den = v.y * (D.head[1] - D.base[1]) - v.z * (D.head[0] - D.base[0]), num = (D.base[0] - ey.y) * (D.head[1] - D.base[1]) - (D.base[1] - ey.z) * (D.head[0] - D.base[0]), t = Math.abs(den) > 1e-4 ? num / den : -1; if (t > 0 && p.w > 0) { const y = ey.y + v.y * t; G.set(ey.x + v.x * t, ((y - D.base[0]) / (D.head[0] - D.base[0])) * cab.slope, 1.4 * p.w * clamp(1 - Math.abs(v.z) / 70, 0, 1), 0); } else G.z *= 0.9; }
+      const T = info.wipers || own_.step(dt, info.rain && !info.tunnel ? 1 : 0, V); if (cab.blades) cab.blades.set(T.swing); // one motor turns the pair outside and this one (world.js)
+      for (const g of [gM.uniforms, gS.uniforms]) { g.uRain.value = wet; g.uDir.value = wind < 0 ? -1 : 1; g.uTint.value.copy(M.uSideL.value).add(M.uSideR.value).multiplyScalar(0.5).add(U.uAmb.value); g.uLc.value.copy(info.lampC); } gM.uniforms.uFlow.value = flow; gS.uniforms.uFlow.value = flow * 1.4; gM.uniforms.uWipe.value.set(T.at, T.on && !bike ? 1 : 0, T.beat, 0);
+      { const p = L[0], ey = M.uEye.value, G = gM.uniforms.uGlare.value; v.set(p.x - ey.x, p.y - ey.y, p.z - ey.z); const nz = D.head[0] - D.base[0], ny = -(D.head[1] - D.base[1]), dn = v.y * -ny + v.z * nz * -1; void dn; const den = v.y * (D.head[1] - D.base[1]) - v.z * (D.head[0] - D.base[0]), num = (D.base[0] - ey.y) * (D.head[1] - D.base[1]) - (D.base[1] - ey.z) * (D.head[0] - D.base[0]), t = Math.abs(den) > 1e-4 ? num / den : -1; if (t > 0 && p.w > 0) { const y = ey.y + v.y * t; G.set(ey.x + v.x * t, ((y - D.base[0]) / (D.head[0] - D.base[0])) * cab.slope, 1.4 * p.w * clamp(1 - Math.abs(v.z) / 70, 0, 1), G.w); } else G.z *= 0.9; }
       // dials, thirty times a second at most
       if (frame % (info.lite ? 3 : 2) === 0 || dt === 0 || frame < 3) { const d = data; d.rpm = clamp(B.rpm, 0, 1.02); d.gear = B.V < -0.3 ? 'R' : B.gear; if (cab.works) d.gear = cab.works.state.shown(d.gear); d.speed = Math.round(Math.abs(B.V) * (info.unit === 'mph' ? 2.23694 : 3.6)); d.unit = info.unit === 'mph' ? 'mph' : 'km/h'; d.nos = B.nos ?? S.boost ?? 0; d.nosOn = !!(B.nosOn ?? B.boosting); d.shift = B.shiftWin ?? 0; d.tyre = B.tyre ?? 0.55; d.load += (clamp(B.throttle * (0.35 + 0.65 * B.rpm), 0, 1) - d.load) * 0.3; d.t = U.uTime.value; d.line = paint.line || '#fff'; d.track = info.radio?.name || ''; d.radio = info.radio?.state || 'off'; d.levels = info.radio?.levels || null; d.lat = B.lat || 0; d.lean = me.leanNow || 0; d.long = B.long || 0; d.throttle = B.throttle || 0; d.brake = B.brake || 0; dials.draw((ui, q) => own.face(ui, q, D), d); }
       camera.position.copy(cam.position); camera.quaternion.copy(cam.quaternion);
@@ -271,6 +276,6 @@ export function createCockpit(renderer) {
     /** builds a cabin before anybody asks for it, so many milliseconds at a time. True when it is there */
     ready: (me, k, ms) => !!build(k, me.whole, ms),
     precompile(me, k, p) { this.fit(me, k, p); return renderer.compile(scene, camera); },
-    dispose() { for (const c of Object.values(made)) { c.shell.dispose(); c.wheel.dispose(); c.screens.dispose(); c.mirrors.dispose(); c.bonnet.dispose(); c.glass.forEach((g) => g.dispose()); c.loose?.dispose(); c.works?.geometry.dispose(); } armG.dispose(); charmG.dispose(); mat.dispose(); dialM.dispose(); mirM.dispose(); gM.dispose(); gS.dispose(); dials.dispose(); rear.rt?.dispose(); },
+    dispose() { for (const c of Object.values(made)) { c.shell.dispose(); c.wheel.dispose(); c.screens.dispose(); c.mirrors.dispose(); c.bonnet.dispose(); c.glass.forEach((g) => g.dispose()); c.blades?.geometry.dispose(); c.loose?.dispose(); c.works?.geometry.dispose(); } armG.dispose(); charmG.dispose(); mat.dispose(); dialM.dispose(); mirM.dispose(); gM.dispose(); gS.dispose(); dials.dispose(); rear.rt?.dispose(); },
   };
 }

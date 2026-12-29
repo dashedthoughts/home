@@ -146,13 +146,13 @@ function* build(D) {
   yield;
   // ---- the visor: one bowed pane from pillar to pillar, and the side glass that carries on from it
   const CLEAR = -9; // where the light smeared by old wipers gathers, in metres up the glass: far below it, for this pane is new and clear
-  const slope = Math.hypot(hy - by, hz - bz), reach = Math.min(0.62, slope * 0.7);
+  const slope = Math.hypot(hy - by, hz - bz);
   const front = pane((a, v) => { const u = a * 2 - 1, x0 = u * FX, x1 = u * HX, o = 0.02 * Math.sin(Math.PI * v); return [mix(x0, x1, v) * (1 + o * 0.6), mix(by + 0.03, hy + 0.028, v) + o, mix(foot(x0), head(x1), v) - o * (1 - u * u)]; }, (a, v) => [(a * 2 - 1) * mix(FX, HX, v) * (1 + 0.25 * (a * 2 - 1) ** 2), v * slope], 29, 6);
   const window_ = pane((u, v) => [mix(FX, HX + 0.01, v), mix(belt - 0.004, hy + 0.03, v), mix(FZ, HZ, v) + u * mix(1.45, 0.9, v)], (u, v) => [v * 0.4, u * 1.4], 9, 5);
   m.bake({ strength: 0.85 }); w.bake({ cell: 0.0065, reach: 6, strength: 0.7 });
   yield;
   const shell = m.build(); yield;
-  return { shell, wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, glass: [front, window_], slope: CLEAR, wipers: [new THREE.Vector4(0.6, 0.02, reach, 0.12), new THREE.Vector4(-0.02, 0.02, reach * 0.94, 0.12)], dash: [X, 0.75, -0.19], arm: 0.045 };
+  return { shell, wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, glass: [front, window_], slope: CLEAR, clear: true, dash: [X, 0.75, -0.19], arm: 0.045 };
 }
 
 export default {
