@@ -411,9 +411,9 @@ export function createRedline(canvas, opts = {}) {
   let opening = null; const shut3 = () => { if (!opening && fx.view !== 'showroom' && world.leave()) { hush(); onEvent({ type: 'intro', i: -1 }); return true; } if (!opening) return false; opening = fx.sweep = null; world.recut(); onEvent({ type: 'intro', i: -1 }); return true; };
   function sweep(dt) { const n = sim.S.rivals.length, late = performance.now() - (opening.at ??= performance.now()) > lasts(n) * 1400, i = late ? -1 : who(opening.t, n); /* a slow machine cuts it short: it is never longer than it was meant to be by much */ if (i < 0) { shut3(); return; } if (i > n && opening.i <= n && world.enter('drive', sim.S)) { opening = fx.sweep = null; shown = true; onEvent({ type: 'intro', i, n, id: '', name: '', car: '' }); return; } /* one of the two that come in a way of their own: that takes the place of the last part */ if (i !== opening.i) { opening.i = i; const r = i > 0 && i <= n ? opening.foes[i - 1] : null; onEvent({ type: 'intro', i, n, id: r?.id || '', name: r?.name || '', car: r?.car || '' }); } opening.t += dt; }
   // ---- the entrances of VEKTOR and KURENAI (entry.js, render/entrance.js): in the garage when one of them is picked, and before a drive. Any key and any tap ends them, and goes on to do what it does
-  const rest = { idle: false }, hush = () => { mute?.(); mute = null; }; let heard1 = false, shown = false, mute = null; // mute: shuts its sound. shown: it is on, and the page has been told
+  const rest = { idle: false }, hush = () => { mute?.(); mute = null; }; let heard1 = false, unheard = false, shown = false, mute = null; // mute: shuts its sound. shown: it is on, and the page has been told
   function entrances() {
-    if (!heard1 && world.coming()) { heard1 = true; mute = cfg.sound && !paused ? heardOf(audio?.bus(), cfg.car, world.entrance.E.t) : null; } else if (heard1 && !world.entering()) { heard1 = false; mute = null; world.entered(); }
+    if ((!heard1 || unheard) && world.coming()) { heard1 = true; unheard = false; mute = cfg.sound && !paused ? heardOf(audio?.bus(), cfg.car, world.entrance.E.t) : null; } else if (heard1 && !world.entering()) { heard1 = false; mute = null; world.entered(); }
     if (shown && !world.entering()) { shown = false; if (fx.view !== 'showroom') onEvent({ type: 'intro', i: -1 }); } // however it ended: its name does not stay on the picture
   }
   const arrive = () => { hush(); rest.idle = heard1 = false; return (shown = !!(!lite && cfg.effects !== 'reduced' && !reduced && enters(cfg.car) && running && world.enter(fx.view === 'showroom' ? 'garage' : 'drive', sim.S))); };
@@ -526,7 +526,7 @@ export function createRedline(canvas, opts = {}) {
     stocking(hurry, skip) { const now = performance.now(); if (skip && world.place.made) hurried = grown = now - 20000; else if (hurry && !hurried) hurried = now; if (!running || paused) { stock(); tick++; } if (ready()) return false; return !world.place.made || now - Math.max(hurried || opened, grown) < (warm.have(true) ? 6000 : 20000); },
     start() { if (!stillNow()) start(); },
     pause() { hush(); if (!paused) stood = performance.now(); paused = true; audio?.quiet(); radio?.quiet(); audio?.feel(0, false, true); },
-    resume() { api.develop(null); paused = false; if (opening?.at && stood) opening.at += performance.now() - stood; if (stood) world.waited(performance.now() - stood); stood = 0; /* the grid waited too */ if (!mute) heard1 = false; /* an entrance goes on, and so does its sound */ last = performance.now(); if (!stillNow() && !running) start(); },
+    resume() { api.develop(null); paused = false; if (opening?.at && stood) opening.at += performance.now() - stood; if (stood) world.waited(performance.now() - stood); stood = 0; /* the grid waited too */ if (!mute) unheard = heard1; /* an entrance goes on, and so does its sound */ last = performance.now(); if (!stillNow() && !running) start(); },
     isPaused: () => paused,
     restart(seed) {
       clearInput(); hush(); shown = false; flag = -1; opening = fx.sweep = null; outro = null; world.setOutro(null); post.lens.uFade.value = 0; pace.clear();
