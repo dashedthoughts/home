@@ -348,6 +348,7 @@ export function createSim(opts = {}) {
       let pace = S.count > 0 ? 1 : S.done || S.over ? R.level || 0.9 : minds.think(R, dt, S.end - R.d);
       if (S.done || S.over) pace *= 0.82;
       if (S.brawl && S.count <= 0 && R.brawl.down) foot.rival(R, dt); else stepDriver(R, dt, S.brawl && !S.done && !S.over ? fight.pace(R, pace) : pace, S.count > 0 ? 0 : S.brawl ? fight.cap(R) : 999);
+      if (S.brawl && !R.brawl.down && S.time - R.brawl.back < AGAIN.t && !R.brake) R.V += clamp(Math.min(R.brawl.backV, fight.cap(R)) - R.V, 0, AGAIN.push * dt); // back on his bike he gets the push you get
       if (S.end && R.d >= S.end && !R.home) R.home = S.raceT || 0.001;
     }
     if (S.duel && !S.done && !S.over && head.watch()) { S.pos = 2; end('finish'); } // he has been home for a while, and nobody waits all night

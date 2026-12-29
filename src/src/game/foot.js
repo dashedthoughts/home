@@ -11,8 +11,8 @@ import * as TRACK from './track/circuit.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrapA = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 /** up, mount = seconds of it · jog, run, dash = m/s: nobody asks him anything yet, by himself, with the throttle open · idle = seconds before he goes by himself
- *  late, last = seconds after the fall by which he should have reached the bike, and when he is on it wherever he stands · near = metres: his hand is on the bar · least = no fall costs less than about this */
-export const ON_FOOT = { least: 3.6, up: 0.7, mount: 0.7, jog: 3.4, run: 6.6, dash: 8, idle: 1, late: 8.1, last: 9.1, near: 0.95, gap: [5, 0.22, 17], bowls: 2, cost: [0.1, 0.0037, 0.12, 0.3] };
+ *  late, last = seconds after the fall by which he should have reached the bike, and when he is on it wherever he stands · lost = metres behind you: out of your sight · near = metres: his hand is on the bar · least = no fall costs less than about this */
+export const ON_FOOT = { least: 3.6, up: 0.7, mount: 0.7, jog: 3.4, run: 6.6, dash: 8, idle: 1, late: 8.1, last: 9.1, near: 0.95, lost: 88, gap: [5, 0.22, 17], bowls: 2, cost: [0.1, 0.0037, 0.12, 0.3] };
 const BODY = 0.35, G = 9.8, Q = {}, LIE = 1.38; // metres: half of him across · how far over a bike lies, radians
 
 export function createFoot(ctx) {
@@ -29,7 +29,7 @@ export function createFoot(ctx) {
   /** somebody comes off. was = how fast he was, side = which way he goes down */
   function fall(R, side, was) {
     const b = bikeOf(R), vs = R ? R.V : S.B.V * Math.cos(S.B.phi), vx = R ? R.vx || 0 : S.B.V * Math.sin(S.B.phi), dead = Math.abs(vs) < was * 0.5; // dead = the bike stopped at something and he did not
-    const f = { phase: 'fly', t: 0, x: b.x, d: b.d, y: 0.8, V: 0, h: 0, side, bx: b.x, bd: b.d, bh: b.h, left: 0, s: b.s, pi: b.pi, n: 0, idle: 0, tf: 0, a: 0, all: 0, from: 0, wait: 0, hurry: false };
+    const f = { phase: 'fly', t: 0, x: b.x, d: b.d, y: 0.8, V: 0, h: 0, side, bx: b.x, bd: b.d, bh: b.h, left: 0, s: b.s, pi: b.pi, n: 0, idle: 0, tf: 0, a: 0, all: 0, from: 0, wait: 0, hurry: false, was };
     const v = dead ? Math.min(20, was * 0.6) : Math.abs(vs) * 0.94; go(f, Math.max(3.5, v) * (vs < -1 ? -1 : 1), vx * 0.8 + side * (1.6 + 1.4 * rnd())); throwUp(f, 0.45 + 0.004 * Math.min(80, Math.abs(v)) + (dead ? 0.16 : 0)); if (R) R.brawl.foot = f; else S.foot = f; return f;
   }
   /** so many seconds in the air, from the height he is at */
@@ -113,7 +113,7 @@ export function createFoot(ctx) {
       f.V = Math.max(0, f.V - f.a * dt); move(f, dt); const w = fence(f, b, dt); if (w && across(f) * w > 0) go(f, along(f) * Math.exp(-dt * 1.5), 0); /* along the barrier */ aside(f, b, dt); if (f.V < 0.5) { f.V = 0; next(f, 'up'); }
     } else if (f.phase === 'up') {
       f.V = 0; f.h = wrapA(f.h + wrapA(Math.atan2(b.x - f.x, b.s - f.s) - f.h) * Math.min(1, dt * 4) * smooth(0.2, 0.6, f.t)); aside(f, b, dt); fence(f, b, dt);
-      if (f.t >= (f.n ? 0.5 : ON_FOOT.up) && (f.t > 1.7 || f.all + f.left / 8 + ON_FOOT.mount > ON_FOOT.least) /* a slow fall costs a little time too */ && !stay && !(S.over && !R)) { next(f, 'run'); f.idle = 0; f.wait = 0; f.left = Math.hypot(b.s - f.s, b.x - f.x); f.fair = f.all + f.left / 7.6 + 0.2 + ON_FOOT.mount; /* when a quick man would be riding again: patrol.js */ emit({ type: 'afoot', ...name(R) }); }
+      if (f.t >= (f.n ? 0.5 : ON_FOOT.up) && (f.t > 1.7 || f.all + f.left / 8 + ON_FOOT.mount > (R ? 3 : ON_FOOT.least)) /* a slow fall costs a little time too */ && !stay && !(S.over && !R)) { next(f, 'run'); f.idle = 0; f.wait = 0; f.left = Math.hypot(b.s - f.s, b.x - f.x); f.fair = f.all + f.left / 7.6 + 0.2 + ON_FOOT.mount; /* when a quick man would be riding again: patrol.js */ emit({ type: 'afoot', ...name(R) }); }
     } else if (f.phase === 'run') run(f, b, dt, c, R);
     else { const k = 1 - smooth(0, 0.3, f.t); f.x = b.x + f.x0 * k; f.s = b.s + f.s0 * k; f.h = wrapA(f.h0 * k); f.V = 0; f.y = 0.8 * smooth(0.3, 0.6, f.t); if (f.t >= ON_FOOT.mount) done = true; }
     f.left = Math.hypot(b.s - f.s, b.x - f.x); f.bx = b.x; f.bd = b.d; f.bh = b.h; f.d = b.d + f.s - b.s; return done;
@@ -132,8 +132,8 @@ export function createFoot(ctx) {
   /** a rival who is down, from the blow to the moment he rides again. Once a step instead of stepDriver */
   function rival(R, dt, stay) {
     const w = R.brawl; if (!w.foot) { fall(R, w.to || w.side || 1, Math.abs(R.V)); R.plan = R.aim = null; R.boost = R.defend = 0; }
-    const f = w.foot; w.down += dt; slip(R, f, dt); if (!step(R, dt, null, stay)) return false;
-    w.foot = null; w.down = w.t = w.stun = 0; w.hp = w.hpMax ?? 1; w.cd = 4; w.slot = -10; w.back = S.time; R.V = 13; R.vx = R.yaw = R.yawR = R.beta = 0; R.x = clamp(R.x, -(Q.bl - 0.9), Q.br - 0.9); R.tx = R.x; return true;
+    const f = w.foot; w.down += dt; slip(R, f, dt); const back = step(R, dt, null, stay); if (!back && (stay || w.down < 2 || S.d - R.d < ON_FOOT.lost)) return false; /* so far behind you that nobody sees how he gets back on: he is on */
+    w.foot = null; w.down = w.t = w.stun = 0; w.hp = w.hpMax ?? 1; w.cd = 3; w.slot = -10; w.back = S.time; w.backV = clamp(Math.max(f.was * 0.75, S.B.V), 24, 48); R.V = back ? clamp(f.was * 0.5, 13, 20) : clamp(S.B.V, 20, 45); R.vx = R.yaw = R.yawR = R.beta = 0; R.x = clamp(R.x, -(Q.bl - 0.9), Q.br - 0.9); R.tx = R.x; return true;
   }
   /** what traffic has to look out for besides everybody who rides: the bikes on the ground and whoever lies, stands or has been run over often enough. Who runs is looked for by nobody */
   function lying() {
