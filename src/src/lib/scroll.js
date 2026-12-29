@@ -81,7 +81,7 @@ function restore(loc) {
 
 // a new page: the keyboard and the screen reader start at its title. Games look after their own keys.
 function meetTitle(loc) {
-  if (/^\/(play|arcade\/.)/.test(loc.pathname)) return;
+  if (/^\/(play|arcade\/.|workshop\/.)/.test(loc.pathname)) return;
   const end = performance.now() + 3000;
   const look = () => {
     if (document.activeElement && document.activeElement !== document.body) return;

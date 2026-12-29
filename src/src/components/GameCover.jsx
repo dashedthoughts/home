@@ -1,4 +1,4 @@
-import { gameById } from '../games/registry.js';
+import { benchById, gameById } from '../games/registry.js';
 import { LARGE } from '../games/big.js';
 
 const large = '(min-width: 1537px)', at = (id, w) => `./media/arcade/${id}-${w}.webp`;
@@ -8,7 +8,7 @@ export const coverOf = (id) => at(id, LARGE.includes(id) && typeof window !== 'u
     static.jsx draws the same thing into index.html for somebody who arrives straight at a game; whoever comes from the
     hall has the small picture already, so it stands under the big one. */
 export default function GameCover({ id, gone = false, step = 0 }) {
-  const g = gameById(id);
+  const g = gameById(id) || benchById(id);
   if (!g) return null;
   const small = typeof window !== 'undefined' && window.__game0 !== id ? { backgroundImage: `url(./media/arcade/${id}-480.webp)` } : null;
   return (

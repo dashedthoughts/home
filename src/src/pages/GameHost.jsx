@@ -1,6 +1,6 @@
 import { lazy, useEffect, useMemo } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { gameById } from '../games/registry.js';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { benchById, gameById } from '../games/registry.js';
 import { painted } from '../lib/chunks.js';
 import GameFrame from '../components/GameFrame.jsx';
 
@@ -8,7 +8,7 @@ import GameFrame from '../components/GameFrame.jsx';
 export default function GameHost() {
   const { id } = useParams();
   const nav = useNavigate();
-  const g = gameById(id);
+  const bench = useLocation().pathname.startsWith('/workshop/'), g = (bench ? benchById : gameById)(id); // bench: off the floor, being worked on
   const Game = useMemo(() => (g && g.load ? lazy(window.__game0 === id ? g.load : () => painted().then(g.load)) : null), [g, id]);
   useEffect(() => {
     document.documentElement.classList.add('is-gaming');

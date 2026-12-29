@@ -72,6 +72,7 @@ export default function App() {
       <Route path="/records" element={<Records />} />
       <Route path="/chhat" element={<Chhat />} />
       <Route path="/arcade/:id" element={<Game />} />
+      <Route path="/workshop/:id" element={<Game />} />
       {/* bare #work, #memes... (middle-click, copied links) mean a section of home */}
       {['work', 'memes', 'photos', 'contact', 'content'].map((id) => (
         <Route key={id} path={`/${id}`} element={<Navigate to={{ pathname: '/', hash: `#${id}` }} replace />} />
