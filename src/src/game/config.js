@@ -17,7 +17,7 @@
 // back · power = how far the throttle takes the tail round · loose (optional) = times that, once the electronics are off or asleep · late (optional) = how late in the
 // pedal it comes: 3, or 4 for a car with far more engine than tyre · bias = brakes at the front · trail (optional) = how much of them moves to the back with the wheel turned · hang (optional) = how much longer it stays sideways once you let go of the wheel · counter, caster = how the wheel follows a slide · calm = yaw damping · fin = the air on the tail · rest (optional) = how firmly it settles with the foot off the gas
 // electric = no gears and no torque curve: the speed (m/s) up to which its motor shoves with all it has, and from which on it keeps its power
-// two wheels only: tip = how quickly it leans over (1 = TSUBAME; a long one is slow and steady) · pop = how readily a wheel leaves the road · skid = how far the back steps out under hard brakes in a bend (rad)
+// two wheels only: tip = how quickly it leans over (1 = as the physics has it; a sharp one more, a long one is slow and steady) · pop = how readily a wheel leaves the road · skid = how far the back steps out under hard brakes in a bend (rad)
 // papers = what the garage says about it: PS, kg on the road, seconds to 100, km/h, g round a bend at 100
 export const CARS = {
   wedge: {
@@ -76,10 +76,11 @@ export const CARS = {
     wb: 2.6, front: 0.42, shift: 0.15, turnInertia: 1.75, lock: 0.58, gripF: 1.03, gripR: 1.12, barF: 0.08, barR: 0.07, peakF: 0.12, peakR: 0.095, fallF: 1.42, fallR: 1.22,
     rwd: 1, power: 2.4, bias: 0.64, counter: 0.9, caster: 0.8, calm: 2.6, fin: 6, wide: 0.12, soft: 0.03, cda: 0.886, loose: 4.2,
   },
+  // a narrow four that beats like something bigger: the strongest in the middle of the revs, stops shorter than any other bike here, and wings that keep its front wheel on the road
   bike: {
-    name: 'TSUBAME', kind: 'Superbike', blurb: 'Violent off the line, thin enough for any gap. Lean early: it takes time to tip, and one hit hurts.', papers: [230, 198, 2.35, 356, 1.84],
-    mass: 0.278, kw: 169.4, eta: 0.86, speeds: [0, 116, 176, 236, 290, 340, 396], cut: 0.04, engine: [0.7, 0.78, 1.2, 1], top: 99.3, grip: 17.92, aero: 0.0004, brake: 16.32, bite: 0.689,
-    field: 0.95, turn: 0.8, charge: 0.8, tough: 1.7, w: 0.8, l: 2.15, bike: true, lean: 0.92, rwd: 1, power: 1, bias: 0.75, peakF: 0.15, peakR: 0.15, cda: 0.229,
+    name: 'FALCE V4', kind: 'Winged superbike', blurb: 'It growls, and it pulls from the middle. The wings hold the nose down, so brake later than you dare.', papers: [226, 202, 2.35, 358, 1.85],
+    mass: 0.282, kw: 166.1, eta: 0.883, speeds: [0, 124, 182, 238, 288, 336, 388], cut: 0.035, engine: [0.78, 0.77, 1.2, 1], top: 99.9, grip: 17.97, aero: 0.0004, brake: 17.24, bite: 0.667,
+    field: 0.95, turn: 0.8, charge: 0.85, tough: 1.7, w: 0.76, l: 2.055, bike: true, tip: 1.04, pop: 0.85, lean: 0.94, rwd: 1, power: 1, bias: 0.77, peakF: 0.15, peakR: 0.15, cda: 0.2316,
   },
   // a wide angle four with two twins' worth of beat: the sharpest thing on two wheels, and the lightest
   veleno: {

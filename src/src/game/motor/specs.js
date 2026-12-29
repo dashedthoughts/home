@@ -81,14 +81,15 @@ export const MOTORS = {
     up: { box: 'twin', shake: 0.012, hold: 0, land: 52, under: 0, settle: 20, hole: [0, 32, 0.6, 6], swell: [3, 70], burst: { at: 10, p: 1, n: [1, 1], db: 4, hz: 1700, hard: 1, ms: 4, gap: 14 }, clacks: [] },
     down: { dip: 0, up: 50, back: 80, over: 0.05, load: 0.55, pops: [0, 0], clacks: [] }, seat: [1300, 0.5], gain: [0.748, 1.161],
   },
-  // four in a row, tiny and very fast, with the airbox under your chin
+  // a narrow V of sixty five degrees over a plain flat crank: two pushes half a turn apart from one bank, then the same two from the other, sixty five degrees late. A four with a limp:
+  // its note is still there, but the growl beside it (one and a half, two and a half, three and a half times a turn) is louder. One pipe for all of them, long and wide
   bike: {
-    red: 14600, idle: 1270, turns: 2, cyl: row(4, (i) => i * 180, [0, 1], [0.38]), pipe: [[1, 0], [0.92, 0.03]], skew: [0.03, 3], seed: 69,
-    fc: 298, n: [1.22, 2.2], snap: 0.12, echo: 0.28, bite: 0.553, lift: 1.38, over: [0.25, 0.22, 1], purr: 5.12, wild: [0.05, 0.24, 0.17], ring: [[191, 1.5, 3], [380, 1.5, 2], [1700, 1.2, 3]], tail: [160, 0.05], hiss: [0.62, 1300, 8000, 1900],
-    intake: [0.35, 1.1, [300, 1.3, 6], [480, 1.6, 5]], valves: [0.03, 5200], sing: [['revs', 21.5, 0.006, 0.5, 1], ['road', 22, 0.004, 0.4, 0.8]], dump: null,
-    pops: { groups: [0, 2], db: 5, hz: 700, hard: 0.7, ms: 4 }, limit: [20, 0.4, 0.12, 0.05],
-    up: { box: 'quick', shake: 0.01, hold: 30, land: 55, scale: true, under: 0.015, settle: 80, hole: [0, 46, 0.03, 3], rough: [0.1, 90], swell: [4, 110], air: [5, 90], burst: { at: 0, p: 0.5, n: [1, 1], db: 12, hz: 1900, hard: 1, ms: 9, gap: 14 }, clacks: [[4, 'tick', 2]] },
-    down: { dip: 0, up: 90, back: 170, over: 0.14, load: 0.7, pops: [0, 0], clacks: [[0, 'tick', 0.4]] }, seat: [1800, 0.62], gain: [0.753, 0.897],
+    red: 13600, idle: 1400, turns: 2, cyl: [[0, 0, 0.42], [180, 0, 0.46], [425, 1, 0.36], [605, 1, 0.4]], pipe: [[1, 0], [0.94, 0.08]], skew: [0.05, 3], seed: 65,
+    fc: 330, n: [1.0, 1.7], snap: 0.11, echo: 0.24, bite: 0.9, lift: 0.9, over: [0.35, 0.18, 0.7], purr: 3.8, wild: [0.045, 0.22, 0.2], ring: [[225, 1.3, 2], [760, 1.3, 6], [1600, 1.2, 5]], tail: [112, 0.07], hiss: [0.64, 1050, 6200, 1500],
+    intake: [0.34, 1.1, [250, 1.3, 6], [540, 1.6, 5]], valves: [0.04, 4300], sing: [['revs', 17, 0.006, 0.5, 1], ['road', 22, 0.004, 0.4, 0.8]], dump: null,
+    pops: { groups: [1, 3], db: 9, hz: 330, hard: 0.5, ms: 7 }, limit: [16, 0.4, 0.12, 0.3],
+    up: { box: 'quick', shake: 0.012, hold: 24, land: 52, scale: true, under: 0.015, settle: 80, hole: [0, 43, 0.03, 3], rough: [0.18, 95], swell: [4, 110], air: [4, 90], burst: { at: 0, p: 0.8, n: [1, 1], db: 12, hz: 620, hard: 0.8, ms: 10, gap: 14 }, clacks: [[4, 'tick', 2]] },
+    down: { dip: 0, up: 85, back: 165, over: 0.15, load: 0.78, pops: [0, 2], clacks: [[0, 'tick', 0.45]] }, seat: [1550, 0.6], gain: [0.41, 0.473],
   },
   // a wide four whose crank pins stand seventy degrees apart: it fires like two twins, one shortly after the other, then a long nothing. Uneven and dry low down, a hard howl at the top
   veleno: {

@@ -3,7 +3,7 @@
 //    mirrors = [x, y, z] of the right one, null = none · black = their shells are black, not in the paint · mirror = [width, height, how much of the picture (0 to 1), tilt] of a flat glass that lies in the bike's own housing, with no stalk · cap = [y, z] of the lid on the tank, null = none · knees = points down the right leg · elbow · screen = (u, v) => a point of the glass · cowl = the dark tray under the display
 //    wing = (m, w, mir, s, at) => a bike that draws its own mirrors and what they stand on: m stands still, w turns with the bars, mir takes the picture (then mirrors is null)
 import { THREE, Parts, S, CW, CH, area, mat4, lin, clamp, pane, panel, panels, panelGeo, on, screen, disk, rrect } from './kit.js';
-import { yoke, controls, sleeve, glove, LOOK } from './tsubame.js';
+import { yoke, controls, sleeve, glove, LOOK } from './grips.js';
 
 const { SOFT, GLOSS, METAL, BODY, SLEEVE, LED, KNOB, RUBBER, HOT } = S, SPLIT = 640, UV_DIAL = area(0, 0, CW, CH);
 
