@@ -221,7 +221,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
             c += uRc * (soft(h.x + uRs.z - 1.5, .7, bl) * soft(a, .5, bl) + soft(h.x - uRs.z + 1.5, .7, bl) * soft(b, .5, bl)) * fade * 5.5; }
         }
         if (v.y < 0.) c = mix(c, vec3(.018, .019, .024) + uRc * uLamp * .035, smoothstep(0., -.1, v.y));
-        return c + vec3(1., .6, .4) * uDay * smoothstep(-.2, .5, r.y) * .4 + airAt(p + r * 14.) * .55 * smoothstep(-.3, .1, r.y) + uSunC * gSeen * (spow(max(0., dot(r, uSunD)), 60.) * 2.4 + spow(max(0., dot(r, uSunD)), 6.) * .16); // the signs and the low sun, in the paint
+        return c + vec3(1., .6, .4) * uDay * smoothstep(-.2, .5, r.y) * .4 + airAt(p + r * 14.) * mix(.2, .55, smoothstep(.06, .5, rough)) * smoothstep(-.3, .1, r.y) + uSunC * gSeen * (spow(max(0., dot(r, uSunD)), 60.) * 2.4 + spow(max(0., dot(r, uSunD)), 6.) * .16); // the signs and the low sun, in the paint. The light in the air has no shape: a sharp mirror takes little of it, or glass and lacquer turn to milk
       }
       // the signs going by: what falls on the paint, and what is seen in it. Colour of the sign, softer on a dull panel
       void signs(vec3 p, vec3 n, vec3 r, float rough, out vec3 fall, out vec3 seen){ fall = vec3(0.); seen = vec3(0.);

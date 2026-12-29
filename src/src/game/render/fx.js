@@ -15,7 +15,7 @@ const drop = (o) => { const G = ground; o.fx = o.x; o.fz = o.z; o.f = G.y + (o.x
 export function createGlows(n, { gain = 1, flat = false, shade = false } = {}) {
   const geo = new THREE.PlaneGeometry(1, 1); if (flat) geo.rotateX(-Math.PI / 2);
   const m = new THREE.InstancedMesh(geo, shade ? shadeMaterial() : flat ? poolMaterial({ gain }) : glowMaterial({ gain }), n);
-  m.setColorAt(0, C); m.frustumCulled = false; m.count = 0; m.renderOrder = shade ? 1 : flat ? 3 : 8; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  m.setColorAt(0, C); m.frustumCulled = false; m.count = 0; m.renderOrder = shade ? 4 : flat ? 3 : 8; /* the shade under a car lies over the pools of light: the glow under a sill shines out beside the car, and under it is dark, or the car would float on it */ m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
   let k = 0;
   return {
     mesh: m, begin() { k = 0; },
