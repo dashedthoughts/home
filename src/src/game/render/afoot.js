@@ -72,20 +72,23 @@ function strideOf(T, i, swing, wide, bend, flex = 0) {
 /** his length lies along the road, head to the front and face down; psi = turned round on the road, rho = rolled about his own length */
 const laid = (psi, rho, tilt = 0) => turned(0, psi, 0).multiply(turned(-PI / 2 + tilt, 0, 0)).multiply(turned(0, rho, 0));
 
+/** the whole of him, limbs and all, with his lowest point at a height, and his middle over the place the rules have him at */
+function dropped(T, y) { const was = T.p; T.p = [0, 0, 0.25]; T.p[1] = y - lowOf(T); const d = sub(T.p, was); for (let i = 0; i < 2; i++) { T.a[i] = add(T.a[i], d); T.w[i] = add(T.w[i], d); } return T; }
+
 /** through the air. t = seconds since he came off, u = how high he is */
 function flying(f) {
   const T = blank(), t = f.t, s = f.side || 1, o = ss(0, 0.3, t), k = ss(0.45, 0.95, t), wave = Math.sin(t * 11), wave2 = Math.sin(t * 9 + 1);
   T.q = laid(s * 0.25 * o + 0.5 * s * k, s * (0.35 * o + 1.55 * k), mix(0.75, 0.12, o)); T.c = T.q.clone().multiply(turned(mix(-0.35, 0.28, o) - 0.45 * k, s * 0.2 * o, 0)); T.h = T.c.clone().multiply(turned(mix(0.5, 0.42, o) - 0.75 * k, 0, 0));
   for (let i = 0; i < 2; i++) { const e = i ? 1 : -1, near = e === s; // arms out before him and to the sides, never the same on both, then in for the landing
     reachOf(T, i, mix(1.25, near ? 2.35 : 1.9, o) - 0.9 * k + 0.16 * wave * e, mix(0.35, near ? 0.75 : 1.05, o) - 0.35 * k, mix(0.55, 0.42, o) + 0.9 * k + 0.12 * wave2 * e, 0.1); strideOf(T, i, mix(1.25, near ? 0.15 : 0.7, o) + 0.5 * k + 0.14 * wave2 * e, mix(0.35, 0.3, o), mix(1.5, near ? 0.75 : 1.35, o) + 0.1 * wave, -0.45 * o); }
-  T.p = [0, 0, 0.25]; T.p[1] = Math.max(0, f.y || 0) - lowOf(T); return T;
+  return dropped(T, Math.max(0, f.y || 0));
 }
 /** along the road: a roll about his own length if he comes down fast, then on his back, arms and heels off the ground, feet coming round to the front */
 function sliding(f, fast = f.V > 7) {
   const T = blank(), t = f.t, s = f.side || 1, r = fast ? 0.85 : 0.35, u = clamp(t / r, 0, 1), k = 1 - (1 - u) ** 1.7, tuck = fast ? Math.sin(PI * clamp(t / r, 0, 1)) : 0, calm = ss(0, 5, f.V), b = Math.sin(t * 13) * 0.05 * calm, rho = mix(1.9, fast ? 3 * PI : PI, k), psi = mix(0.75, PI, ss(0.1, r + 0.5, t));
-  T.q = laid(s * psi, s * rho, 0.04); T.c = T.q.clone().multiply(turned(-0.24 - 0.3 * tuck, 0, 0)); T.h = T.c.clone().multiply(turned(-0.42 - 0.2 * tuck, s * 0.12, 0));
-  for (let i = 0; i < 2; i++) { const e = i ? 1 : -1, near = e === s; reachOf(T, i, mix(0.35 + (near ? 0.25 : 0), 0.95, tuck) + b * e * 2, mix(near ? 1.05 : 0.8, 0.12, tuck), mix(0.75, 1.9, tuck), 0.3); strideOf(T, i, mix(near ? 0.55 : 0.85, 0.75, tuck) + b * e, mix(0.22, 0.06, tuck), mix(near ? 0.75 : 1.25, 1.2, tuck), mix(0.1, -0.4, tuck)); }
-  T.p = [0, 0, 0.25]; T.p[1] = Math.max(0, f.y || 0) - lowOf(T) + 0.004; return T;
+  T.q = laid(s * psi, s * rho, 0.04); T.c = T.q.clone().multiply(turned(-0.13 - 0.4 * tuck, 0, 0)); T.h = T.c.clone().multiply(turned(-0.34 - 0.3 * tuck, s * 0.14, 0));
+  for (let i = 0; i < 2; i++) { const e = i ? 1 : -1, near = e === s; reachOf(T, i, mix(near ? 0.16 : 0.3, 0.95, tuck) + b * e * 2, mix(near ? 1.3 : 1.0, 0.12, tuck), mix(near ? 0.3 : 0.75, 1.9, tuck), 0.3); strideOf(T, i, mix(near ? 0.13 : 0.78, 0.75, tuck) + b * e, mix(near ? 0.3 : 0.16, 0.06, tuck), mix(near ? 0.12 : 1.22, 1.2, tuck), mix(near ? -0.2 : 0.2, -0.4, tuck)); }
+  return dropped(T, Math.max(0, f.y || 0) + 0.004);
 }
 /** the keys of getting up, for one who has the knee of side -s on the road */
 function rising(s) {

@@ -246,7 +246,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     const sway = thrown(v), on = b && b.t > 0, cocked = !on && b?.phase === 'hold' && !(b.stun > 0), arm = (b && !b.down && b.weapon) || null; if (b) armed(v, arm, b); if (arm) { if (on || cocked) v.hand = b.side || 1; else if (b.phase === 'close') v.hand = -(b.on || 1); } /* the hand on the side of the one he means */
     const show = arm && (b.phase === 'close' || b.phase === 'hold' || b.phase === 'blow') ? 1 : 0; v.show = dt > 0 ? (v.show || 0) + clamp(show - (v.show || 0), -dt * 4, dt * 4) : show; if (!on && !sway && !cocked && !(arm && v.show > 0)) { const a = (v.air_ ||= {}); a.dt = dt; a.V = V; a.pull = 0; return null; }
     const f = (v.pose_ ||= {}); f.side = b?.side || 1; f.kind = b?.kind; f.u = cocked ? 0.265 * clamp(b.wait / 0.16, 0, 1) : on ? clamp(1 - b.t / (b.dur || 0.4), b.phase === 'blow' ? 0.265 : 0, 0.999) : 1; /* he shows his arm before he strikes: brawl.js, hold */ if ((on || cocked) && arm && f.kind !== 'kick' && f.kind !== arm && f.kind !== 'backhand' && b.phase) f.kind = arm;
-    f.sway = sway; f.dt = dt; f.V = V; f.hand = v.hand || 1; f.show = arm ? eased(0, 1, v.show) : 0; f.pull = f.u > 0.27 && f.u < 0.66 && f.kind === 'chain' ? 1 : 0; return f;
+    f.sway = sway; f.dt = dt; f.V = V; f.hand = v.hand || 1; f.show = arm ? eased(0, 1, v.show) : 0; f.whirl = cocked && f.kind === 'chain' ? clock * 11 + 0.01 : 0; f.pull = f.whirl ? 0.7 : f.u > 0.27 && f.u < 0.66 && f.kind === 'chain' ? 1 : 0; return f;
   }
   /** what he has in his hand has changed: he picked it up, took it from somebody, lost it in a fall, or it broke. Told by the state alone, so nobody has to tell the picture */
   const lost = [], loose = []; function armed(v, arm, b) {
