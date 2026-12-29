@@ -18,6 +18,7 @@ import { createGlows, createSmoke, createSparks, createSkids, createFlames, grou
 import { createInk } from './ink.js';
 import { createRain } from './rain.js';
 import { createSun, standOf } from './sun.js';
+import { beamAir } from './beam.js';
 import { createMovers } from './screen.js';
 import { createPoliceView, COP_SHAPES } from './police.js';
 import { createRaces } from './races.js';
@@ -362,7 +363,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     me.ride(me.leanNow);
     light(me, path, s, S.x, S); if (S.house) houses.light(me.mat.uniforms, S); me.brake(S.brakeLight ? 1 : 0); const lit = S.house ? houses.lamps(S) : 1; if (lit < 1 || out) douse(lit); if (comes && enter.step(dt, me, !fine, -me.root.rotation.y)); /* it is on its way in, and shows its own lamps */ else if (!me.root.visible) me.root.updateMatrixWorld(); else if (lit > 0.5) tails(me, S.brakeLight ? 1 : 0.12, true); else plant(me);
     // its headlights
-    const R = me.root; W3.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(W3); v1.set(0, 0, -1).transformDirection(R.matrixWorld); U.uHeadD.value.copy(v1); U.uHeadI.value = (1 - U.uDay.value * 0.7) * lit * (comes ? enter.lamp : 1);
+    const R = me.root; W3.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(W3); v1.set(0, 0, -1).transformDirection(R.matrixWorld); U.uHeadD.value.copy(v1); beamAir.wide = me.bike ? 0.05 : 0.62; U.uHeadI.value = (1 - U.uDay.value * 0.7) * lit * (comes ? enter.lamp : 1);
     const gl = GLOWS[cfg.glow]; if (gl && gl.color && !(comes && enter.lamp < 1)) pools.add(R.position.x, R.position.y + 0.05, R.position.z, me.W * 4.4, tc.set(gl.color), 0.5, me.L * 1.5, -R.rotation.y, R.rotation.x, R.userData.roll || 0);
     if (me.root.visible && (B.boosting || B.kick > 0.02)) flame(me, B.boosting ? 1 + (fx.full ? 0.8 * Math.max(0, 1 - (clock - cam.kickT) / 0.55) : 0) : 0.6, fx.full, !me.trail && !(ink?.on && B.boosting), B.boosting ? 1 : 0.15);
     fade(dt); if (me.trail) trail(me, (B.boosting || (enter?.rush && B.V > 1.5)) && me.root.visible && !(comes && enter.lamp < 1), dt, !fx.full, B.V); // no band behind a machine that is not there yet

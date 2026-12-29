@@ -11,6 +11,7 @@ import { ask, leave, slices, waited } from './render/shop.js';
 import { seats } from './render/seats.js';
 import { createPlace } from './render/place.js';
 import { createPost } from './render/post.js';
+import { tint } from './render/grade.js';
 import { createLadder, LADDER } from './render/ladder.js';
 import { keep as keepPrices, known } from './render/prices.js';
 import { U } from './render/lib.js';
@@ -169,7 +170,7 @@ export function createRedline(canvas, opts = {}) {
     if (!there) { warm.pieces(Infinity); if (lite) warm.ship(Infinity, Infinity, true); else warm.drawings(Infinity); } if (!done) { warm.standins(); warm.standIn(true); } warm.pieces(); warm.also([...(q().mirror ? [] : [world.wipe]), ...post.seats()]); warm.effects(behind()); tell(1); return alive(); // out of patience: the rest at once, so that the first picture has no holes
   }
   // ---- the rich shaders, behind the picture (rich.js, warm.js lift). The effects stand at nought until what draws them is there, and then they fade in: first what is laid over the picture, then the sun and the relief
-  const OVER = ['ao', 'rays', 'blur'], UNDER = ['relief', 'shadow'], blind = !renderer.extensions.has('KHR_parallel_shader_compile'); let risen = 0, each = 999, fresh = 0; // fresh: until when a map counts as new. each: ms that a plain one took. risen: 0, 1 = the passes are rich, 2 = everything. blind: this browser cannot say whether a shader is ready, so asking for one is a wait: never in a drive, and only where the plain ones came quickly
+  const OVER = ['ao', 'rays', 'blur', 'beam'], UNDER = ['relief', 'shadow'], blind = !renderer.extensions.has('KHR_parallel_shader_compile'); let risen = 0, each = 999, fresh = 0; // fresh: until when a map counts as new. each: ms that a plain one took. risen: 0, 1 = the passes are rich, 2 = everything. blind: this browser cannot say whether a shader is ready, so asking for one is a wait: never in a drive, and only where the plain ones came quickly
   const hold = () => { if (ladder.top) ladder.hold(risen > 1 ? null : risen ? [...UNDER, 'rays'] : [...OVER, ...UNDER]); }; hold(); ladder.step(9); // at once: nobody has seen them yet, and a pass that is drawn before its shader is there stops the picture
   /** once a picture. all: now, whatever it takes, for whoever takes a picture by hand. True when there is nothing more to come */
   function rise(all = false) {
@@ -356,6 +357,7 @@ export function createRedline(canvas, opts = {}) {
     L.uRun.value = cfg.blur === false ? 0 : 1; L.uBoost.value += ((live && fx.full && S.B.boosting ? 1 + punch : 0) - L.uBoost.value) * Math.min(1, dt * (punch ? 16 : 7));
     L.uT.value = (L.uT.value + dt) % 900; L.uLens.value += ((cfg.weather === 'rain' && !lite && !S.tunnel && !(S.house && S.house.floor > 0.9) && !world.outro() && fx.view !== 'showroom' ? (world.seated() ? (S.car.bike ? 1.5 : 0) : 0.8) : 0) - L.uLens.value) * Math.min(1, lensCam === fx.cam && dt ? dt * 1.5 : 1); lensCam = fx.cam;
     L.uExp.value = 1.15 + (cfg.weather === 'rain' ? -0.06 : 0);
+    tint(L, cfg.time, cfg.weather === 'rain', fx.view === 'showroom' || fx.grade === false ? 0 : ladder.on('relief'));
     post.seat.enabled = world.seated(); world.renderSun(ladder.on('shadow'), ladder.top > 0); world.renderMirror(); world.renderRear();
     if (smear) world.stir(); post.render({ on: ladder.on, dt: since, cut: world.cuts(), smear: smear ? 1 : 0, open: (1 + 0.35 * L.uBoost.value) * (weighing ? 1 : shutter(sim.S.speed)), feign: weighing ? 1 : 0 }); /* nitrous: the shutter stays open longer */ since = 0; clock.end();
   }

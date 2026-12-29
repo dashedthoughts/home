@@ -4,6 +4,7 @@
 //   fc = airTint(fc, v / d, d);    the colour of the haze in this direction
 // uAirY: how high the ground is under the car (the pass climbs, so never measure from nought). uFxFog 0..1: the rung 'fog'. Vertex shaders have this too, see sun.js.
 import * as THREE from 'three';
+import { beamAir } from './beam.js';
 
 const mix = (a, b, t) => a + (b - a) * t;
 export const AIR_U = {
@@ -59,7 +60,7 @@ let open = 1, shot = -1;
 export function airLies({ map, time, y, tunnel = false, rain = false, park = false, dt = 0, cut = 0 }) {
   const L = LIES[map] || LIES.tokyo, H = HOURS[time] || HOURS.tokyo, K = AIR_U.uAirK.value;
   open += ((tunnel ? 0 : 1) - open) * (cut === shot ? Math.min(1, dt * 3) : 1); shot = cut;   // a tunnel keeps its own even haze
-  AIR_U.uAirY.value = y; K.set((L.at ?? y) + L.over, L.soft, mix(1, H.even, open), H.more * open * (rain ? 0.5 : 1) * (park ? 0.35 : 1)); AIR_U.uAirC.value.set(H.light).multiplyScalar(H.k * open);
+  beamAir.k = park ? 0 : Math.max(1 - open, rain ? 1 : map === 'pass' ? 0.36 : map === 'suzuka' ? 0.22 : 0.16); /* how much hangs in the air for a headlight to find: rain and a tunnel most, a clear street almost nothing */ AIR_U.uAirY.value = y; K.set((L.at ?? y) + L.over, L.soft, mix(1, H.even, open), H.more * open * (rain ? 0.5 : 1) * (park ? 0.35 : 1)); AIR_U.uAirC.value.set(H.light).multiplyScalar(H.k * open);
 }
 
 /** THE RAYS: the sun between houses, trees and gantries. Walked along every line of sight through the shadow map of the sun, at a quarter of the width and height; then the grain is

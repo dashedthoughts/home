@@ -8,6 +8,7 @@
 export const LADDER = [
   { id: 'fog', ms: 0.15, low: true }, { id: 'coat', ms: 0.2, low: true }, { id: 'relief', ms: 0.5 },
   { id: 'shadow', ms: 1.2 }, { id: 'ao', ms: 0.7 }, { id: 'rays', ms: 0.5 }, { id: 'blur', ms: 0.6 },
+  { id: 'beam', ms: 0.4 },
 ];
 const EASE = 0.5, N = LADDER.length, AT = Object.fromEntries(LADDER.map((r, i) => [r.id, i]));
 
