@@ -66,7 +66,7 @@ To take a game off the floor, set `hidden: true` on its entry in `src/src/games/
 ## REDLINE
 A night race around an original city: a closed 6 km loop with six districts (Skyway, Lantern Row, the Underline tunnel, the Docks, Kite Bridge and the Coil) and two shortcuts that pay if you can thread them.
 
-- **Machines:** Vanta GT (planted), Yoru 90 (a drift coupe) and the Tsubame superbike, with paints to unlock.
+- **Machines:** Vanta GT (planted), Yoru 90 (a drift coupe) and the Falce V4 superbike, with paints to unlock.
 - **Handling:** a tyre model with quick steering, drifts you can hold and catch, slipstream, a launch bonus, and boost earned by driving well.
 - **Around you:** three rival couriers, traffic, police once you make enough noise, and your own ghost in the time trial.
 - **Modes:** Race, Time Trial, Zen and Free Run. Ten case files are loose on the loop; each one opens a project, and its card on the home page gets a BROUGHT HOME stamp.
