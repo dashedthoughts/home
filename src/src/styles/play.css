@@ -58,7 +58,7 @@
 .rl-hp span { opacity: .8; }
 .rl-hp i { position: relative; display: block; width: 130px; height: 7px; border-radius: 2px; background: rgba(255, 255, 255, .22); overflow: hidden; }
 .rl-hp i::after { content: ''; position: absolute; inset: 0; background: #f3f1ea; transform-origin: 0 50%; transform: scaleX(var(--v, 1)); }
-.rl--race:not(.rl--touch, .rl--brawl) .rl-hp:not(.hurt), .rl--race:not(.rl--touch, .rl--roam) .rl-files:not(.new) { opacity: 0; } .rl-hp, .rl-files { transition: opacity 260ms; } /* a whole car is no news, and in a race nobody looks for files */
+.rl--race:not(.rl--touch, .rl--brawl) .rl-hp:not(.hurt), .rl--race:not(.rl--touch, .rl--roam) .rl-files:not(.new), .rl--race:not(.rl--touch):is(.rl--duel-line, .rl--duel-race) .rl-files:not(.new) { opacity: 0; } .rl-hp, .rl-files { transition: opacity 260ms; } /* a whole car is no news, and in a race nobody looks for files */
 .rl-hp.low i::after { background: #ff3b45; }
 .rl-hp.low i { animation: rl-blink 700ms steps(2) infinite; }
 @keyframes rl-blink { 50% { background: rgba(255, 59, 69, .5); } }
@@ -225,7 +225,7 @@
 /* with thumbs on the glass the speed is a small plate under the map, 90 x 44 at the most: the figure, the gear, and the revs as one line that turns green when it is time to shift.
    Up there no thumb lies, and the eye finds it beside the road. test/dial.test.mjs, test/redline-phone.cjs */
 .rl--touch { --map: clamp(120px, 15vw, 190px); } .rl--brawl.rl--touch { --map: 34px; }
-.rl-hud--touch .rl-br { top: calc(var(--g) + var(--map) + 12px); right: var(--g); bottom: auto; box-sizing: border-box; width: 90px; height: 42px; padding: 6px 8px 0; background: var(--glass); border-radius: 6px; }
+.rl-hud--touch .rl-br { top: calc(var(--g) + var(--map) + 12px); right: var(--g); bottom: auto; box-sizing: border-box; width: 90px; height: 42px; padding: 6px 7px 0; background: var(--glass); border-radius: 6px; }
 .rl-hud--dials.rl-hud--touch::after { display: none; }
 .rl-hud--touch .rl-speed { justify-content: space-between; gap: 4px; } .rl-hud--touch .rl-speed b { font-size: 1.95rem; line-height: 22px; letter-spacing: -.02em; }
 .rl-hud--touch .rl-speed p { display: grid; gap: 1px; margin: 0; } .rl-hud--touch .rl-speed span { min-width: 0; font-size: .68rem; line-height: 9px; } .rl-hud--touch .rl-speed em { display: block; width: 14px; height: 13px; margin: 0; font-size: .95rem; line-height: 13px; text-align: center; clip-path: none; background: none; }
@@ -613,8 +613,8 @@
 .rl-lead__road::after { content: ''; position: absolute; right: -5px; top: -7px; width: 10px; height: 19px; background: repeating-conic-gradient(#0a0a0c 0 25%, var(--signal) 0 50%) 0 0 / 10px 10px; box-shadow: 0 0 0 1px var(--signal); }
 .rl-lead__road i { position: absolute; top: -5px; width: 15px; height: 15px; margin-left: -7px; border-radius: 50%; border: 2px solid #0a0a0d; box-sizing: border-box; }
 .rl-lead__road .me { left: var(--me, 0%); background: var(--signal); } .rl-lead__road .him { left: var(--him, 0%); background: #ff5a4a; }
-.rl--duel-line .rl-sign, .rl--duel-race .rl-sign { top: calc(var(--g) + 92px); } .rl--duel-line .rl-chain, .rl--duel-race .rl-chain { top: calc(var(--g) + 168px); }
-.rl--duel-line, .rl--duel-race { --say: calc(var(--g) + 98px); --low: calc(var(--g) + 172px); } /* what is said stands right under the race bar, off the road and off the gate, and makes room only when a corner sign is there */
+.rl--duel-line .rl-sign, .rl--duel-race .rl-sign { top: calc(var(--g) + 110px); } .rl--duel-line .rl-chain, .rl--duel-race .rl-chain { top: calc(var(--g) + 186px); }
+.rl--duel-line, .rl--duel-race { --say: calc(var(--g) + 116px); --low: calc(var(--g) + 190px); } /* what is said stands right under the race bar, off the road and off the gate, and makes room only when a corner sign is there */
 .rl--duel-line .rl-toast.rl-toast.rl-toast, .rl--duel-race .rl-toast.rl-toast.rl-toast { top: var(--say); } .rl-hud:has(.rl-sign.show, .rl-chain.show) ~ :is(.rl-toast, .rl-count) { --say: var(--low); }
 @media (min-height: 521px) and (min-aspect-ratio: 9/10) { :is(.rl--duel-line, .rl--duel-race) .rl-hud:has(.rl-chain.show) ~ .rl-toast { --say: calc(var(--low) + 86px); } } /* the score of the chain has that place: what is said goes under it, not through it */
 :is(.rl--duel-line, .rl--duel-race) .rl-count { top: var(--say); } .rl--grid.rl--duel-race .rl-toast.rl-toast.rl-toast { top: calc(var(--say) + 78px); }
@@ -838,7 +838,7 @@
 }
 @media (max-aspect-ratio: 9/10) { /* upright: the plate stands between the place and the pause, what is said has a row of its own under it, then the bend and the messages */
   .rl.rl--race.rl--touch.rl--brawl .rl-tl { flex-direction: column; gap: 5px; } .rl.rl--race.rl--touch.rl--brawl .rl-lap span { font-size: .85rem; white-space: nowrap; } .rl.rl--race.rl--touch.rl--brawl .rl-lap.cash span { display: none; } .rl.rl--race.rl--touch.rl--brawl .rl-lap b { font-size: 1.05rem; line-height: 1; } .rl-rival { left: calc(50% + 12px); }
-  .rl--touch .rl-taunt { left: 0; top: calc(var(--g) + 81px); max-width: calc(100% - 2 * var(--g)); margin-left: var(--g); } .rl.rl--race.rl--touch.rl--brawl { --top: calc(var(--g) + 154px); }
+  .rl--touch .rl-taunt { left: 0; top: calc(var(--g) + 84px); max-width: min(250px, calc(100% - 2 * var(--g))); margin-left: var(--g); } .rl.rl--race.rl--touch.rl--brawl { --top: calc(var(--g) + 154px); }
   .rl--touch .rl-draw { top: max(33%, calc(var(--top) + 64px)); } .rl--touch .rl-draw.l { right: auto; left: var(--g); } .rl--touch .rl-draw.r { left: auto; right: var(--g); } .rl-run { left: calc(50% + 14px); }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl--touch .rl-taunt { top: calc(var(--g) + 58px); max-width: 236px; } .rl--touch .rl-draw { top: 39%; } .rl.rl--race.rl--touch.rl--brawl .rl-pausebtn { right: var(--g); } .rl.rl--race.rl--touch.rl--brawl .rl-br { top: calc(var(--g) - 4px); right: calc(var(--g) + 50px); } .rl--touch:has(.rl-taunt.show) .rl-how--fight { visibility: hidden; } } /* the notch; and the hint has twelve seconds, a line has two */
