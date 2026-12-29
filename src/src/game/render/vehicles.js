@@ -1,6 +1,7 @@
 // Every vehicle, modelled in code from curves: lofted side panels that follow the wheel arches, a crowned deck, a glass
 // canopy you can see into, and details laid ON the surfaces so they follow the shape. Forward is -z, right is +x, metres.
 // One shader paints everything: a vertex carries a slot number, a slot is a colour plus how it shines (or glows).
+import { fight, fighter, TSUBAME } from './fight.js';
 import * as THREE from 'three';
 import { U, COMMON, LAMP_H, TUBE_H } from './lib.js';
 import { COAT } from './coat.js';
@@ -775,7 +776,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const add = (geo, mt, parent = body) => { const o = new THREE.Mesh(geo, mt); parent.add(o); return o; };
   const skin = add(G.body, mat);
   const rider = bike ? new THREE.Group() : null;
-  const rideGeo = bike ? G.rider.clone() : null; let hung = 0;
+  const rideGeo = bike ? G.rider.clone() : null; let hung = 0, fought = false;
   if (bike) { body.add(rider); add(rideGeo, mat, rider); }
   const gl = add(G.glass, glass); gl.renderOrder = 6;
   const wheels = G.wheels.map(([x, y, z, sg, tw = G.tw, camber = 0], i) => {
@@ -831,7 +832,9 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
       wing.position.y = w.at[1] + w.rise * flap.up + 0.11 * clamp(flap.tilt / w.tilt[1], 0, 1); wing.rotation.x = flap.tilt; if (legs) legs.position.y = wing.position.y; // minus: the back edge rises and the blade faces the wind
     },
     /** the rider's weight, lean in radians (right +) */
-    ride(lean) { if (!bike || Math.abs(lean - hung) < 0.002) return; hung = lean; (G.swing || hang)(rideGeo, G.rider.attributes.position.array, G.parts, lean); },
+    ride(lean, f = null) { // f = what he is doing with his arms and legs besides (fight.js), null = riding
+      if (!bike || (!f && !fought && Math.abs(lean - hung) < 0.002)) return; hung = lean; const rest = G.rider.attributes.position.array; (G.swing || hang)(rideGeo, rest, G.parts, lean); fought = !!f;
+      if (f) fight(G.fighter ||= fighter(rest, G.parts, G.joints || TSUBAME), rideGeo.attributes.position.array, f); },
     dispose() { undress(mat); mat.dispose(); glass.dispose(); rideGeo?.dispose(); hurt?.dispose(); },
   };
   wear(mat, paint, kind, G);

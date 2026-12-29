@@ -218,6 +218,8 @@
 .rl-tb--slow { width: 62px; height: 62px; right: calc(var(--g) + 109px); bottom: calc(var(--g) + 100px); border-color: transparent !important; font-size: .98rem; } .rl-tb--slow.low { opacity: .55; }
 /* the tank: a ring round the button */
 :is(.rl-tb--boost, .rl-tb--slow)::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; background: conic-gradient(var(--c, #37b6ff) calc(var(--v, 0) * 1turn), rgba(255, 255, 255, .28) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); }
+.rl-tb--fist { width: 70px; height: 70px; bottom: calc(var(--g) + 196px); display: flex; align-items: center; justify-content: center; gap: 1px; } .rl-tb--fist.r { right: calc(var(--g) + 4px); } .rl-tb--fist.l { right: calc(var(--g) + 88px); } .rl-tb--fist svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.6; }
+.rl-foe { position: absolute; left: 0; top: 0; width: 22px; height: 13px; margin: -13px 0 0 -11px; opacity: 0; transition: opacity 80ms; pointer-events: none; } .rl-foe.on { opacity: 1; } .rl-foe svg { display: block; width: 100%; height: 100%; fill: #ff3b45; }
 .rl-tb--slow { --c: #c9a2ff; } .rl-tb--boost.full::before { background: var(--signal); }
 .rl-tb--boost small { position: absolute; left: 0; right: 0; top: 52px; font: 600 .72rem / 1 var(--f-display); letter-spacing: -.01em; color: #9bdbff; }
 /* with thumbs on the glass the numbers sit upright in the middle; on its side the phone puts them in the gap beside the stick, clear of the car */

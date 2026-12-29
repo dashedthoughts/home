@@ -256,6 +256,8 @@ export function createRedline(canvas, opts = {}) {
     switch (e.type) {
       case 'heading': radio?.cue('heat'); break;
       case 'casefile': world.burst('file', 0, { S }); audio?.sfx('file'); rumble(0.3, 120); break;
+      case 'blow': world.burst('blow', 0, { ...e, S }); if (e.by === 'YOU' || e.on === 'YOU') { heldTill = performance.now() + 60; audio?.sfx('blow', e.hard ? 0.95 : 0.6, e.kind); rumble(e.on === 'YOU' ? 0.8 : 0.5, 110); } break;
+      case 'floored': audio?.sfx('blow', 1, 'kick'); audio?.sfx('scrape'); if (e.by === 'YOU') rumble(0.9, 220); break;
       case 'nearmiss': world.burst('near', e.side, { S }); audio?.sfx('nearmiss'); break;
       case 'hit': world.burst('hit', 0, { ...e, S }); audio?.sfx('crash', e.dv / 24, e.m > 2.5 ? 'heavy' : e.mat); rumble(e.sev, 90 + 200 * e.sev); break;
       case 'wall': world.burst('wall', 0, { ...e, S }); audio?.sfx('crash', e.dv / 24, e.mat); rumble(e.sev, 80 + 160 * e.sev); break;
@@ -284,7 +286,7 @@ export function createRedline(canvas, opts = {}) {
       case 'count': audio?.sfx('count'); break;
       case 'go': audio?.sfx('go'); break;
       case 'over': audio?.sfx('over'); startOutro(e); break;
-      case 'complete': audio?.sfx(e.reason === 'finish' && e.pos > 1 && e.mode === 'race' ? 'split' : 'win'); startOutro(e); break;
+      case 'complete': audio?.sfx(e.reason === 'finish' && e.pos > 1 && (e.mode === 'race' || e.mode === 'brawl') ? 'split' : 'win'); startOutro(e); break;
       default:
     }
     onEvent(e);
@@ -293,7 +295,7 @@ export function createRedline(canvas, opts = {}) {
   // ---- the closing shot: the run rolls on for a moment, a quick fade, then the car where it ended up
   let flag = -1, outro = null, nabbed = null; // nabbed = the arrest it is about
   function startOutro(e) {
-    const kind = e.reason === 'wreck' ? 'wreck' : e.reason === 'busted' ? 'busted' : e.reason === 'finish' && e.mode === 'race' ? (e.pos === 1 ? 'win' : 'lose') : 'dawn', line = e.reason === 'finish' && !e.duel?.late && cfg.effects !== 'reduced'; // over the line: time slows, and the lens walks round to the side of the car
+    const kind = e.reason === 'wreck' ? 'wreck' : e.reason === 'busted' ? 'busted' : e.reason === 'finish' && (e.mode === 'race' || e.mode === 'brawl') ? (e.pos === 1 ? 'win' : 'lose') : 'dawn', line = e.reason === 'finish' && !e.duel?.late && cfg.effects !== 'reduced'; // over the line: time slows, and the lens walks round to the side of the car
     flag = line ? 0 : -1;
     outro = { kind, t: 0, cut: kind === 'wreck' ? 1.15 : kind === 'busted' ? 0.7 : line ? 2.5 : 1.7, done: false, free: !!e.free, cue: 0 };
   }
@@ -321,17 +323,19 @@ export function createRedline(canvas, opts = {}) {
     pad = p; if (!p) return null;
     const v = (i) => (p.buttons[i] ? Math.max(p.buttons[i].value, p.buttons[i].pressed ? 1 : 0) : 0), hit = (i, n) => { const on = v(i) > 0.5, was = padWas[i]; padWas[i] = on; if (on && !was) onEvent({ type: n }); };
     hit(9, 'pad-start'); hit(8, 'pad-map'); hit(3, 'pad-cam'); hit(0, 'pad-a'); hit(4, 'pad-lb'); hit(5, 'pad-rb'); hit(13, 'pad-no'); hit(12, 'pad-up'); hit(1, 'pad-b');
+    if (MODES[cfg.mode]?.brawl) return { axis: stick(p.axes[0] || 0) + (v(15) > 0.5 ? 1 : 0) - (v(14) > 0.5 ? 1 : 0), throttle: v(7), brake: v(6), boost: v(0) > 0.5, hand: v(2) > 0.5, slow: v(1) > 0.5, punchL: v(4) > 0.5, punchR: v(5) > 0.5, reset: v(10) > 0.5 }; // the shoulders of the pad are your fists here
     return { axis: stick(p.axes[0] || 0) + (v(15) > 0.5 ? 1 : 0) - (v(14) > 0.5 ? 1 : 0), throttle: v(7), brake: v(6), boost: v(0) > 0.5 || (cfg.gears !== 'manual' && v(5) > 0.5), hand: v(2) > 0.5 || (cfg.gears !== 'manual' && v(1) > 0.5), shiftUp: v(5) > 0.5, shiftDown: v(4) > 0.5, slow: v(cfg.gears === 'manual' ? 1 : 4) > 0.5, act: v(11) > 0.5 || v(12) > 0.5, reset: v(10) > 0.5 };
   }
   function rumble(k, ms) { try { if (cfg.effects !== 'reduced') pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: k, weakMagnitude: k * 0.7 }); } catch { /* no motor */ } }
 
   // ---- input the page writes to
-  const input = { left: false, right: false, up: false, down: false, hand: false, boost: false, axis: 0, throttle: 0, brake: 0, shiftUp: false, shiftDown: false, reset: false, act: false, slow: false };
+  const input = { left: false, right: false, up: false, down: false, hand: false, boost: false, axis: 0, throttle: 0, brake: 0, shiftUp: false, shiftDown: false, reset: false, act: false, slow: false, punchL: false, punchR: false };
   function feed() {
     const p = pollPad(), I = sim.input;
     if ((opening || (world.entering() && fx.view !== 'showroom')) && p) { const on = p.throttle > 0.5 || p.boost; const w = opening || rest; if (on && w.idle) { w.idle = false; shut3(); } else if (!on) w.idle = true; } // the trigger skips it too, once it has been let go
     I.left = input.left; I.right = input.right; I.up = input.up; I.down = input.down;
     I.shiftUp = input.shiftUp || !!p?.shiftUp; I.shiftDown = input.shiftDown || !!p?.shiftDown; I.reset = input.reset || !!p?.reset; I.act = input.act || !!p?.act; I.slow = input.slow || !!p?.slow;
+    { const F = !!MODES[cfg.mode]?.brawl; I.punchL = F && (input.punchL || !!p?.punchL); I.punchR = F && (input.punchR || !!p?.punchR); }
     I.hand = input.hand || !!p?.hand; I.boost = input.boost || !!p?.boost;
     I.axis = steady((p ? p.axis : 0) + input.axis, sim.S.B.V); I.throttle = Math.max(input.throttle, p ? p.throttle : 0); I.brake = Math.max(input.brake, p ? p.brake : 0);
     I.auto = !p && (cfg.auto == null ? isPhone() || !!opts.touch : !!cfg.auto);
@@ -339,6 +343,7 @@ export function createRedline(canvas, opts = {}) {
 
   // ---- loop
   let raf = 0, running = false, paused = false, stood = 0, last = 0, tick = 0, frameAvg = 16, drew = 0, raw = 0.016; const HERE = { x: 0, z: 0 };
+  let heldTill = 0; // a blow that lands holds the picture for a moment
   let lensCam = ''; audio?.radio.set(cfg.track);
   const fx = { full: cfg.effects !== 'reduced', view: opts.view || 'chase', cam: !lite && CAMS.includes(cfg.cam) ? cfg.cam : 'chase', orbit: null, frame: opts.frame?.() || null, photo: null, pin: null }; // opts.frame: the lens of the very first picture, so that it lies on the still before it
 
@@ -389,7 +394,7 @@ export function createRedline(canvas, opts = {}) {
     world.setRadio(radioInfo);
   }
   const LINE = (t) => (t < 0 ? 1 : 0.3 + 0.7 * Math.min(1, Math.max(0, (t - 1.25) / 0.6)));
-  const rate = (S) => (fx.pace = Math.min(1 - 0.7 * Math.min(1, Math.max(0, S.slow || 0) / 0.09), 1 - (1 - CONFIG.SLOW.rate) * (S.deep || 0), LINE(flag))); // a truly bad one: time holds its breath, and lets go again. deep: the slow key
+  const rate = (S) => (fx.pace = Math.min(performance.now() < heldTill && cfg.effects !== 'reduced' ? 0.03 : 1, 1 - 0.7 * Math.min(1, Math.max(0, S.slow || 0) / 0.09), 1 - (1 - CONFIG.SLOW.rate) * (S.deep || 0), LINE(flag))); // a truly bad one: time holds its breath, and lets go again. deep: the slow key
   // ---- the opening of a race (opening.js): the clock waits while the lens goes over the grid
   let opening = null; const shut3 = () => { if (!opening && fx.view !== 'showroom' && world.leave()) { hush(); onEvent({ type: 'intro', i: -1 }); return true; } if (!opening) return false; opening = fx.sweep = null; world.recut(); onEvent({ type: 'intro', i: -1 }); return true; };
   function sweep(dt) { const n = sim.S.rivals.length, late = performance.now() - (opening.at ??= performance.now()) > lasts(n) * 1400, i = late ? -1 : who(opening.t, n); /* a slow machine cuts it short: it is never longer than it was meant to be by much */ if (i < 0) { shut3(); return; } if (i > n && opening.i <= n && world.enter('drive', sim.S)) { opening = fx.sweep = null; shown = true; onEvent({ type: 'intro', i, n, id: '', name: '', car: '' }); return; } /* one of the two that come in a way of their own: that takes the place of the last part */ if (i !== opening.i) { opening.i = i; const r = i > 0 && i <= n ? opening.foes[i - 1] : null; onEvent({ type: 'intro', i, n, id: r?.id || '', name: r?.name || '', car: r?.car || '' }); } opening.t += dt; }
@@ -466,6 +471,7 @@ export function createRedline(canvas, opts = {}) {
     });
     // what the dials want, whether or not the car model of the day measures it
     Object.assign(T, { nos: B.nos ?? S.boost, nosOn: B.nosOn ?? B.boosting, tyre: B.tyre ?? B.temp, draft: B.draft ?? S.draft, shiftWin: B.shiftWin ?? shiftWindow(B), chain: S.chain && S.chain.live ? { pts: Math.round(S.chain.score ?? S.chain.pts ?? 0), mult: S.chain.mult || 1, left: Math.max(0, 1 - (S.chain.gap || 0) / (S.chain.links ? CONFIG.CHAIN.hold : CONFIG.CHAIN.grace)), word: S.chain.word } : null, calm: S.mode === 'trial' ? null : S.calm, calmOn: S.calmOn });
+    T.brawl = S.brawl && MODES[S.mode]?.brawl ? { hp: S.brawl.hp ?? 1, downs: S.brawl.downs || 0, combo: S.brawl.combo || 0, marks: world.marks(S) } : null;
     onTick({ ...T });
   }
 
