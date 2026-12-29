@@ -247,7 +247,7 @@ export const DIFFICULTY = {
 export const MODES = {
   roam: { name: 'FREE DRIVE', laps: 0, rivals: false, traffic: 0.9, police: true, heat: 5, damage: false, files: true, roam: true, blurb: 'Four places, one road. Go anywhere, either way round.' },
   race: { name: 'RACE', laps: 2, ghost: true, rivals: true, traffic: 1, police: true, heat: 3, damage: true, files: true, blurb: 'Laps, sprints and duels against the other couriers.' },
-  brawl: { name: 'STREET FIGHT', laps: 1, rivals: true, brawl: true, bikes: true, traffic: 0.7, police: true, heat: 2, damage: true, files: false, hidden: true, blurb: 'Seven motorbikes, one lap, no manners. Strike left and right, stay on your wheels.' },
+  brawl: { name: 'STREET FIGHT', laps: 1, rivals: true, brawl: true, bikes: true, traffic: 0.7, police: true, heat: 2, damage: true, files: false, blurb: 'Seven motorbikes, one lap, no manners. Strike left and right, stay on your wheels.' },
   trial: { name: 'TIME TRIAL', laps: 1, rolling: true, ghost: true, rivals: false, traffic: 0, police: false, damage: false, files: false, blurb: 'A flying lap on an empty road, against your own ghost.' },
   zen: { name: 'ZEN', laps: 1, rivals: false, traffic: 0.6, police: false, damage: false, files: true, assist: true, blurb: 'One slow lap towards sunrise. Nothing can go wrong.' },
   free: { name: 'FREE RUN', laps: 0, rivals: false, traffic: 0.9, police: true, heat: 5, damage: false, files: true, hidden: true, blurb: 'The whole city, no finish line. Park up when you like.' },
