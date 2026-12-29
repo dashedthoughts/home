@@ -252,7 +252,7 @@ export function dressed(man, K, geo) {
 // ---------------------------------------------------------------- the machine on its side
 /** the outermost points of it, some hundreds: what can touch a flat road, whichever way it lies */
 export function shellPoints(list) {
-  const pts = [], dirs = []; for (let i = 0; i < 26; i++) for (let j = 0; j < 13; j++) { const a = (i / 26) * 2 * PI, b = ((j + 0.5) / 13 - 0.5) * 1.5; dirs.push([Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)]); }
+  const pts = [], dirs = []; for (let i = 0; i < 60; i++) for (let j = 0; j < 11; j++) { const a = (i / 60) * 2 * PI, b = ((j + 0.5) / 11 - 0.5) * 1.1; /* it lies on its side and hardly on its nose: close together round it, a few along it */ dirs.push([Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)]); }
   const far = new Float32Array(80 * 60), few = []; // most points are inside: of every slice of its length and every fifth degree round it only the outermost is asked further. A fall must not cost a picture
   for (const [P, dx, dy, dz] of list) for (let i = 0; i < P.length; i += 3) { const x = P[i] + dx, y = P[i + 1] + dy, z = P[i + 2] + dz, a = Math.atan2(y - 0.6, x), k = clamp(Math.floor((z + 1.4) / 0.035), 0, 79) * 60 + clamp(Math.floor((a / PI + 1) * 30), 0, 59), h = Math.hypot(x, y - 0.6); if (h > far[k] || !few[k]) { far[k] = h; few[k] = [x, y, z]; } }
   const best = dirs.map(() => -9), who = dirs.map(() => null); for (const c of few) if (c) { const [x, y, z] = c; for (let k = 0; k < dirs.length; k++) { const d = dirs[k], h = d[0] * x + d[1] * y + d[2] * z; if (h > best[k]) { best[k] = h; who[k] = c; } } }

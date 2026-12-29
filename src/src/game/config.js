@@ -78,7 +78,7 @@ export const CARS = {
   },
   // a narrow four that beats like something bigger: the strongest in the middle of the revs, stops shorter than any other bike here, and wings that keep its front wheel on the road
   bike: {
-    name: 'FALCE V4', kind: 'Winged superbike', blurb: 'It growls, and it pulls from the middle. The wings hold the nose down, so brake later than you dare.', papers: [226, 202, 2.35, 356, 1.85],
+    name: 'FALCE V4', paint: 10, second: '#d81f16' /* its own colour beside that paint */, kind: 'Winged superbike', blurb: 'It growls, and it pulls from the middle. The wings hold the nose down, so brake later than you dare.', papers: [226, 202, 2.35, 356, 1.85],
     mass: 0.282, kw: 166.1, eta: 0.883, speeds: [0, 124, 182, 238, 288, 336, 388], cut: 0.035, engine: [0.78, 0.77, 1.2, 1], top: 99.35, grip: 18.02, aero: 0.0004, brake: 17.24, bite: 0.667,
     field: 0.95, turn: 0.8, charge: 0.85, tough: 1.7, w: 0.76, l: 2.055, bike: true, tip: 1.04, pop: 0.85, lean: 0.94, rwd: 1, power: 1, bias: 0.77, peakF: 0.15, peakR: 0.15, cda: 0.2344,
   },
