@@ -288,10 +288,44 @@ export function createAudio() {
           if (k > 0.5) for (let i = 0; i < 2; i++) { const t = 0.42 + i * 0.26 + Math.random() * 0.12; tone('triangle', near(480, 0.3), 210, 0.07, 0.05, t); noise(0.05, 0.08, 1800, 700, 'bandpass', t); } // something came off and is still going
           break;
         }
-        case 'blow': { // p = how hard. A fist on leather over ribs: a short low push, a dull slap on top, and no ring at all. A kick is lower and longer
-          const k = Math.max(0.2, Math.min(1, p || 0.6)), low = what === 'kick' ? 0.76 : 1, f = (0.94 + Math.random() * 0.12) * low;
-          tone('sine', 128 * f, 40 * f, 0.11 + 0.07 * k, 0.42 + 0.34 * k, 0.002); tone('triangle', 236 * f, 92 * f, 0.055, 0.2 * k, 0.002); noise(0.035, 0.75 * k, 1500 * f, 420, 'lowpass'); noise(0.1, 0.3 * k, 420 * f, 130, 'lowpass', 0.008); noise(0.05, 0.05, 2600, 1200, 'bandpass', 0.05); break;
+        // ---- the street fight (engine.js, KNOCK). p = how hard, and how near. All of them are dry: a blow has a front, a body and no tail, and nothing on a rider rings but the chain
+        case 'blow': case 'fist': case 'backhand': case 'boot': case 'bat': case 'chain': case 'baton': {
+          const k = Math.max(0.05, Math.min(1, p || 0.6)), v = k ** 0.8, f = 0.94 + Math.random() * 0.12, hit = name === 'blow' ? 'fist' : name, body = (hz, len, lv) => { tone('sine', hz * f, hz * 0.32, len, lv * v, 0.002); tone('triangle', hz * 1.85 * f, hz * 0.72, len * 0.45, lv * 0.34 * v, 0.002); };
+          if (hit === 'fist') { body(128, 0.15, 0.7); noise(0.035, 0.75 * v, 1500 * f, 420, 'lowpass'); noise(0.1, 0.3 * v, 420 * f, 130, 'lowpass', 0.008); noise(0.05, 0.05 * v, 2600, 1200, 'bandpass', 0.05); } // a glove on leather over ribs: a push, a dull slap on top
+          else if (hit === 'backhand') { body(158, 0.09, 0.46); noise(0.02, 1.05 * v, 3600 * f, 1500); noise(0.05, 0.9 * v, 1700 * f, 620, 'bandpass', 0.004); noise(0.07, 0.24 * v, 520, 200, 'lowpass', 0.012); } // the flat of the hand: all slap, hardly any weight
+          else if (hit === 'boot') { body(92, 0.24, 0.82); noise(0.05, 0.85 * v, 820 * f, 240, 'lowpass'); noise(0.16, 0.5 * v, 300, 90, 'lowpass', 0.012); noise(0.03, 0.22 * v, 2100, 900, 'bandpass', 0.022); } // a sole, and the whole leg behind it: lower and longer
+          else if (hit === 'bat') { // ash on a helmet: two notes of the wood, close together and dead at once, and the hollow of the shell under them
+            body(116, 0.13, 0.56); for (const [hz, len, lv] of [[392, 0.085, 0.42], [655, 0.055, 0.26], [1130, 0.03, 0.13]]) tone('triangle', hz * f, hz * f * 0.965, len, lv * v, 0.001); noise(0.022, 0.8 * v, 1900 * f, 760, 'lowpass'); noise(0.11, 0.95 * v, 560 * f, 430, 'bandpass', 0.006);
+          } else if (hit === 'chain') { // it lands link by link, and slides off again
+            body(134, 0.11, 0.4); noise(0.03, 0.7 * v, 2300 * f, 700, 'lowpass'); for (let i = 0; i < 11; i++) { const at = i < 6 ? i * 0.011 : 0.075 + (i - 6) * 0.032 + Math.random() * 0.012, hz = 2300 + Math.random() * 2600, lv = (i < 6 ? 0.1 : 0.05) * v; tone('square', hz, hz * 0.985, 0.018 + Math.random() * 0.03, lv * 0.32, at); tone('sine', hz * 1.47, hz * 1.46, 0.05, lv, at); noise(0.014, lv * 3, 5200, 3400, 'bandpass', at); }
+          } else { body(142, 0.1, 0.5); noise(0.014, 1.1 * v, 4200 * f, 1900); tone('triangle', 742 * f, 690 * f, 0.042, 0.3 * v, 0.001); tone('triangle', 1390 * f, 1320 * f, 0.022, 0.14 * v, 0.001); noise(0.07, 0.4 * v, 640, 260, 'lowpass', 0.006); } // hard plastic: a crack, and over
+          break;
         }
+        case 'whoosh': { // an arm through the air, or what is in the hand: up, past, and gone
+          const low = what === 'bat' ? 0.62 : what === 'chain' ? 0.8 : what === 'kick' ? 0.74 : 1, v = 0.24 * Math.min(1, p || 0.8); noise(0.085, v * 0.75, 420 * low, 1500 * low); noise(0.15, v, 1650 * low, 380 * low, 'bandpass', 0.07); if (what === 'chain') for (let i = 0; i < 6; i++) tone('sine', 3200 + Math.random() * 2400, 3000, 0.03, 0.018 * v * 4, 0.03 + i * 0.024); break;
+        }
+        case 'snatch': { // his hand lets go, yours closes
+          const v = Math.min(1, p || 1); noise(0.06, 0.34 * v, 2600, 900); noise(0.05, 0.62 * v, 1250, 380, 'lowpass', 0.075); tone('sine', 150, 62, 0.09, 0.4 * v, 0.075); tone('triangle', 520, 500, 0.05, 0.16 * v, 0.078); noise(0.09, 0.16 * v, 700, 1900, 'bandpass', 0.15); break;
+        }
+        case 'broke': // the weapon has done its last: wood goes in three cracks and splinters, a chain parts and drops, a baton snaps
+          if (what === 'chain') { noise(0.02, 0.8, 4600, 2200); for (let i = 0; i < 14; i++) { const hz = 2100 + Math.random() * 3000; tone('sine', hz, hz * 0.98, 0.05, 0.075 * (1 - i / 16), 0.03 + i * 0.03 + Math.random() * 0.02); noise(0.012, 0.16 * (1 - i / 16), 4800, 3000, 'bandpass', 0.03 + i * 0.03); } }
+          else { const m = what === 'baton' ? 1.5 : 1; [0, 0.028, 0.07].forEach((at, i) => { noise(0.026, 1.1 - 0.25 * i, 2700 * m, 900, 'bandpass', at); tone('triangle', (470 - 90 * i) * m, (300 - 60 * i) * m, 0.045, 0.32 - 0.07 * i, at); }); noise(0.09, 0.4, 900, 260, 'lowpass', 0.004); for (let i = 0; i < 5; i++) { const hz = (700 + Math.random() * 700) * m; tone('triangle', hz, hz * 0.9, 0.03, 0.07, 0.2 + i * 0.07 + Math.random() * 0.04); } }
+          break;
+        case 'fall': { // somebody comes off: leather and bone on the road, the machine a breath later, and it does not land in one piece of noise
+          const v = Math.min(1, p || 1) ** 0.8, wall = what === 'wall' || what === 'post'; tone('sine', 88, 30, 0.26, 0.62 * v); noise(0.07, 0.8 * v, 720, 180, 'lowpass'); noise(0.14, 0.42 * v, 260, 80, 'lowpass', 0.09); if (wall) { tone('triangle', 214, 209, 0.5, 0.16 * v, 0.004); tone('sine', 497, 489, 0.34, 0.12 * v, 0.004); noise(0.05, 0.7 * v, 1500, 500, 'bandpass'); }
+          for (let i = 0; i < 4; i++) noise(0.07 + 0.05 * Math.random(), (0.95 - 0.17 * i) * v, 1300 - 170 * i, 420, 'bandpass', 0.11 + i * 0.05 + Math.random() * 0.02); for (let i = 0; i < 5; i++) { const hz = 1500 + Math.random() * 2600; tone('sine', hz, hz * 0.985, 0.07, 0.04 * v, 0.16 + i * 0.075 + Math.random() * 0.04); } break; // a lever, a mirror, a footrest
+        }
+        case 'slide': { // leather on asphalt, and somewhere behind it the bike. It catches and lets go, and it slows
+          const k = Math.min(1, p || 0.6), n = Math.round(6 + 12 * k); for (let i = 0; i < n; i++) { const q = 1 - i / n, at = i * 0.075, lv = (0.1 + 0.2 * k) * (0.35 + 0.65 * q) * (0.7 + Math.random() * 0.6); noise(0.13, lv, (640 + 620 * q) * (0.85 + Math.random() * 0.3), 420 + 260 * q, 'bandpass', at); noise(0.12, lv * 0.42, 2900 + 1500 * q, 2100, 'bandpass', at); if (i % 3 === 1) noise(0.09, lv * 0.7, 190, 110, 'lowpass', at); } break;
+        }
+        case 'step': { // a heavy boot, running: the heel, then the ball of the foot. what = left or right, and no two are the same
+          const v = Math.min(1, p || 0.7) * (0.85 + Math.random() * 0.3), f = what ? 1 : 0.92; tone('sine', 104 * f, 46, 0.05, 0.26 * v); noise(0.026, 0.4 * v, 1050 * f, 380, 'lowpass'); noise(0.04, 0.15 * v, 2300 * f, 1300, 'bandpass', 0.034 + 0.012 * Math.random()); break;
+        }
+        case 'mount': // the bike comes up off its side: weight on the springs, the stand, a hand on the clutch
+          noise(0.12, 0.22, 900, 1500, 'bandpass'); tone('sine', 78, 36, 0.2, 0.5, 0.13); noise(0.07, 0.36, 480, 170, 'lowpass', 0.13); noise(0.035, 0.34, 2300, 1000, 'bandpass', 0.17); tone('triangle', 640, 600, 0.05, 0.09, 0.172); noise(0.03, 0.26, 1500, 700, 'bandpass', 0.31); tone('triangle', 150, 64, 0.06, 0.16, 0.31);
+          break;
+        case 'siren': // a police rider: two short whoops, not a wail. He is close enough
+          for (const at of [0, 0.3]) { tone('triangle', 640, 1420, 0.17, 0.17, at); tone('triangle', 1420, 860, 0.11, 0.15, at + 0.16); tone('sawtooth', 643, 1426, 0.17, 0.028, at); tone('sawtooth', 1426, 864, 0.11, 0.024, at + 0.16); } break;
         case 'thump': // down on its wheels again
           tone('sine', 82, 34, 0.2, 0.42); noise(0.09, 0.2, 500, 160, 'lowpass'); noise(0.08, 0.08, 1500, 700, 'bandpass', 0.05);
           break;

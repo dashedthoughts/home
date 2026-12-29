@@ -781,3 +781,64 @@
 @media (max-aspect-ratio: 9/10) { .rl--roam.rl--race.rl--touch:not(.rl--paused) .rl-slit { width: min(226px, calc(100vw - 196px)); } .rl--roam.rl--race.rl--touch:not(.rl--paused) .rl-slit__eq { display: none; } }
 /* a phone upright with the bars of the browser: the dial would lie over the car, so it stands over the stick */
 @media (max-aspect-ratio: 9/10) and (max-height: 740px) { .rl-hud--touch .rl-br { left: var(--g); bottom: 136px; width: 150px; transform: none; } .rl--touch .rl-stick__note { bottom: 222px; } .rl--touch .rl-lean { left: calc(var(--g) + 4px); bottom: 96px; margin-left: 0; } }
+
+/* ---------------------------------------------------------------- STREET FIGHT (game/FightHud.jsx)
+   When nothing happens: the place, your strength, the speed. No map, no files, no points. Who is beside you stands at the top in the middle, what he says at the left, what is yours at the lower left.
+   Red is kept for one thing: somebody draws back, or somebody is about to arrest you */
+.rl--brawl :is(.rl-tr, .rl-files, .rl-chain, .rl-tow, .rl-hud--dials .rl-tyre:not(.rl-slow)) { display: none !important; }
+.rl--brawl .rl-pausebtn { right: calc(var(--g) - 8px); } .rl--brawl .rl-viewbtn { right: calc(var(--g) + 40px); }
+.rl--brawl .rl-pos b { transition: color 500ms; } .rl--brawl .rl-pos.up b { color: #a6f08a; transition: none; } .rl--brawl .rl-pos.back b { color: #ff8b84; transition: none; }
+.rl--brawl .rl-pos b { font-size: clamp(3.4rem, 6.4vw, 5.2rem); } .rl--brawl .rl-lap { padding-top: 2px; } .rl--brawl .rl-lap span { font-size: 1.05rem; }
+.rl--brawl .rl-lap :is(b, small) { opacity: 0; transition: opacity 240ms; } .rl--brawl .rl-lap.cash b { opacity: 1; color: var(--signal); } .rl--brawl .rl-lap.cash small { opacity: .8; }
+.rl--brawl .rl-hp { gap: 12px; font-size: 1.1rem; } .rl--brawl .rl-hp span { width: 34px; opacity: .9; } .rl--brawl .rl-hp i { width: calc(172px * var(--size, 1)); height: 11px; border-radius: 0; transform: skewX(-24deg); background: rgba(255, 255, 255, .22); }
+.rl--brawl .rl-hp i::before, .rl-rival i::before { content: ''; position: absolute; inset: 0; background: #ff5a4a; transform-origin: 0 50%; transform: scaleX(var(--v, 1)); transition: transform 420ms 260ms ease-out; } /* what a blow took stays for a moment */
+.rl-fight { position: absolute; inset: 0; pointer-events: none; }
+.rl-rival { position: absolute; top: var(--g); left: 50%; width: 268px; transform: translate(-50%, -8px); opacity: 0; transition: opacity 160ms, transform 160ms; isolation: isolate; } .rl-rival.show { opacity: 1; transform: translate(-50%, 0); }
+.rl-rival::before { content: ''; position: absolute; z-index: -1; inset: -30px -54px -26px; background: radial-gradient(closest-side, rgba(5, 6, 10, .74), rgba(5, 6, 10, .5) 58%, transparent); }
+.rl-rival p { display: flex; align-items: center; justify-content: space-between; height: 26px; margin: 0 0 7px; } .rl-rival b { font-size: 1.5rem; line-height: 1; } .rl-rival.cop b { color: #9db8ff; }
+.rl-rival i { position: relative; display: block; height: 9px; transform: skewX(-24deg); background: rgba(255, 255, 255, .22); overflow: hidden; } .rl-rival i::after { content: ''; position: absolute; inset: 0; background: #f3f1ea; transform-origin: 0 50%; transform: scaleX(var(--v, 1)); }
+.rl-rival.new i::before { transition: none; } .rl-rival:not(.armed) .rl-held { visibility: hidden; }
+.rl-held { display: block; width: 66px; height: 22px; fill: #f3f1ea; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .6)); } .rl-held.line { fill: none; stroke: #f3f1ea; stroke-width: 2.6; stroke-linecap: round; }
+/* yours: what it is, and one tick for every blow that is left in it */
+.rl-arm { position: absolute; left: var(--g); bottom: calc(var(--g) + 34px); display: flex; align-items: center; gap: 11px; opacity: 0; transition: opacity 160ms; } .rl-arm.show { opacity: 1; } .rl-arm .rl-held { width: 60px; height: 20px; }
+.rl-arm b { font-size: 1.15rem; line-height: 1; text-transform: capitalize; } .rl-arm i { display: block; width: calc(var(--n, 7) * 9px); height: 13px; transform: skewX(-24deg); background: linear-gradient(90deg, var(--signal) calc(var(--left, 0) * 9px), rgba(255, 255, 255, .24) 0); -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 9px); mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 9px); }
+.rl-arm.last b { color: var(--signal); }
+.rl-wear { position: absolute; left: calc(var(--g) + 46px); bottom: calc(var(--g) - 9px); display: none; } .rl-wear.show { display: block; } .rl-wear span { position: absolute; right: calc(100% + 12px); top: -6px; width: 34px; font-size: .82rem; font-weight: 600; opacity: .75; line-height: 1; } .rl-wear i { position: relative; display: block; width: 172px; height: 3px; background: linear-gradient(90deg, #b9bcc6 calc(var(--v, 1) * 100%), rgba(255, 255, 255, .2) 0); } .rl-wear.low i { background: linear-gradient(90deg, #ff5a4a calc(var(--v, 1) * 100%), rgba(255, 255, 255, .2) 0); }
+/* he draws back: on his side, beside the road and not on it */
+.rl-draw { position: absolute; top: 41%; opacity: 0; transition: opacity 90ms; } .rl-draw.l { right: calc(50% + 19vw); } .rl-draw.r { left: calc(50% + 19vw); } .rl-draw.show { opacity: 1; transition: none; }
+.rl-draw p { display: flex; align-items: center; gap: 11px; margin: 0; padding: 9px 24px 9px 15px; background: #d4101f; text-shadow: none; clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 0 100%); } .rl-draw.l p { padding: 9px 15px 9px 24px; clip-path: polygon(13px 0, 100% 0, 100% 100%, 13px 100%, 0 50%); } .rl-draw.r p { flex-direction: row-reverse; } .rl-draw.r kbd { margin-right: 2px; }
+.rl-draw b { font-size: 1.45rem; line-height: 1; white-space: nowrap; } .rl-draw kbd { font: 700 1.15rem / 1 var(--f-display); color: #0d0d0d; background: #f3f1ea; border-radius: 3px; padding: 6px 9px; } .rl-draw svg { width: 10px; height: 17px; fill: none; stroke: #f3f1ea; stroke-width: 3; }
+/* what they say: the same corner as the voices on the radio */
+.rl-taunt { position: absolute; left: var(--g); top: calc(var(--g) + 104px); width: max-content; max-width: min(330px, 28vw); padding: 9px 14px 10px; background: var(--glass); box-shadow: inset 3px 0 0 var(--mood, #ff8b84); opacity: 0; transition: opacity 120ms; } .rl-taunt.show { opacity: 1; }
+.rl-taunt[data-mood='thanks'] { --mood: #a6f08a; } .rl-taunt[data-mood='hurt'] { --mood: #cfd3dd; } .rl-taunt[data-mood='win'] { --mood: var(--signal); }
+.rl-taunt b { display: block; font-size: 1rem; line-height: 1.1; color: var(--mood, #ff8b84); } .rl-taunt span { display: block; margin-top: 2px; font-size: 1.2rem; font-weight: 600; line-height: 1.18; text-wrap: balance; }
+/* back to the bike */
+.rl-run { position: absolute; top: var(--g); left: 50%; transform: translate(-50%, 0); display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; column-gap: 14px; opacity: 0; transition: opacity 160ms; isolation: isolate; } .rl-run.show { opacity: 1; } .rl-run::before { content: ''; position: absolute; z-index: -1; inset: -30px -60px -26px; background: radial-gradient(closest-side, rgba(5, 6, 10, .78), rgba(5, 6, 10, .54) 58%, transparent); }
+.rl-run svg { display: none; width: 38px; height: 38px; transform: rotate(var(--turn, 0deg)); } .rl-run.way svg { display: block; } .rl-run path { fill: none; stroke: var(--signal); stroke-width: 3.4; stroke-linecap: square; } .rl-run div { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; } .rl-run b { font-size: 1.7rem; line-height: 1; } .rl-run span { min-width: 3.2ch; font-size: 1.7rem; font-weight: 700; line-height: 1; color: var(--signal); } .rl-run small { grid-column: 1 / -1; justify-self: center; font-size: 1.05rem; font-weight: 600; opacity: .85; margin-top: 5px; } .rl-run small:empty { display: none; }
+.rl-bikemark { position: absolute; left: 0; top: 0; width: 26px; height: 15px; margin: -15px 0 0 -13px; opacity: 0; } .rl-bikemark.show { opacity: 1; } .rl-bikemark svg { display: block; width: 100%; height: 100%; fill: var(--signal); filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .7)); }
+/* under the plate: the next bend, the arrest, and what is said to you */
+.rl--brawl .rl-sign { top: calc(var(--g) + 62px); } .rl--brawl .rl-bust--foot { top: calc(var(--g) + 62px); } .rl--brawl .rl-toast:not(.flag) { top: calc(var(--g) + 66px); } .rl--brawl:has(.rl-sign.show, .rl-bust--foot.show) .rl-toast:not(.flag) { top: calc(var(--g) + 142px); }
+.rl-how--fight kbd + kbd { margin-left: 5px; } .rl--brawl:not(.rl--touch) .rl-how--fight { bottom: calc(var(--g) + 58px); }
+.rl-pause__fight { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font: 600 1rem / 1.25 var(--f-display); opacity: .9; }
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl-pause__fight { display: none; } } /* on its side the pause is as high as the glass already */
+/* the thumbs: two rows of two, hits over the pedals. Somebody beside you: his side stands out. He draws back: it is red */
+.rl-tb--fist { bottom: calc(var(--g) + 98px); width: 84px; height: 84px; } .rl-tb--fist.l { right: calc(var(--g) + 98px); } .rl--brawl .rl-tb--slow { right: calc(var(--g) + 109px); bottom: calc(var(--g) + 194px); }
+.rl-tb--fist b { font: inherit; } .rl-tb--fist.near { border-color: #fff !important; background: rgba(8, 9, 14, .68) !important; } .rl-tb--fist.now { border-color: #fff !important; background: #d4101f !important; } .rl-tb--fist.off { opacity: .32; }
+@media (max-aspect-ratio: 9/10), (max-height: 520px) {
+  .rl.rl--race.rl--touch.rl--brawl .rl-tb--fist { bottom: calc(var(--gb) + var(--tb) + 10px); right: var(--gr); } .rl.rl--race.rl--touch.rl--brawl .rl-tb--fist.l { right: calc(var(--gr) + var(--tb) + 10px); } .rl.rl--race.rl--touch.rl--brawl .rl-tb--slow { right: calc(var(--gr) + 12px); bottom: calc(var(--gb) + 2 * var(--tb) + 20px); }
+  .rl.rl--race.rl--touch.rl--brawl .rl-pausebtn { right: calc(var(--g) - 8px); }
+  .rl.rl--race.rl--touch.rl--brawl { --top: calc(var(--g) + 56px); }
+  .rl.rl--race.rl--touch.rl--brawl .rl-pos b { font-size: 3rem; } .rl.rl--race.rl--touch.rl--brawl .rl-tl { gap: 11px; } .rl.rl--race.rl--touch.rl--brawl .rl-lap small { display: none; }
+  .rl-rival { width: min(186px, 46vw); } .rl-rival p { height: 20px; margin-bottom: 6px; } .rl-rival b { font-size: 1.15rem; } .rl-rival i { height: 7px; } .rl-rival .rl-held { width: 48px; height: 16px; } .rl-rival::before { inset: -20px -34px -18px; }
+  .rl-run { column-gap: 9px; } .rl-run svg { width: 28px; height: 28px; } .rl-run div { gap: 8px; } .rl-run :is(b, span) { font-size: 1.2rem; } .rl-run small { font-size: .92rem; margin-top: 4px; white-space: nowrap; }
+  .rl.rl--race.rl--touch.rl--brawl .rl-hp:not(.hide) { display: block; } .rl.rl--race.rl--touch.rl--brawl .rl-hp i { width: 128px; height: 7px; }
+  .rl-arm { left: calc(var(--g) + 4px); bottom: calc(var(--g) + 156px); gap: 9px; } .rl-arm b { display: none; } .rl-arm .rl-held { width: 48px; height: 16px; } .rl-arm i { width: calc(var(--n, 7) * 7px); height: 10px; background: linear-gradient(90deg, var(--signal) calc(var(--left, 0) * 7px), rgba(255, 255, 255, .24) 0); -webkit-mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px); mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px); }
+  .rl-draw b { font-size: 1.1rem; } .rl-draw p { gap: 7px; padding: 8px 16px 8px 10px; } .rl-draw.l p { padding: 8px 10px 8px 16px; }
+  .rl-taunt { padding: 6px 11px 7px; } .rl-taunt b { font-size: .88rem; } .rl-taunt span { margin-top: 1px; font-size: 1rem; line-height: 1.15; }
+}
+@media (max-aspect-ratio: 9/10) { /* upright: the plate stands between the place and the pause, what is said has a row of its own under it, then the bend and the messages */
+  .rl.rl--race.rl--touch.rl--brawl .rl-tl { flex-direction: column; gap: 5px; } .rl.rl--race.rl--touch.rl--brawl .rl-lap span { font-size: .85rem; white-space: nowrap; } .rl-rival { left: calc(50% + 12px); }
+  .rl--touch .rl-taunt { left: 0; top: calc(var(--g) + 78px); max-width: calc(100% - 2 * var(--g)); margin-left: var(--g); } .rl.rl--race.rl--touch.rl--brawl { --top: calc(var(--g) + 136px); }
+  .rl--touch .rl-draw { top: 39%; } .rl--touch .rl-draw.l { right: auto; left: var(--g); } .rl--touch .rl-draw.r { left: auto; right: var(--g); } .rl-run { left: calc(50% + 14px); }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl--touch .rl-taunt { top: calc(var(--g) + 58px); max-width: 236px; } .rl--touch .rl-draw { top: 34%; } }
