@@ -8,6 +8,7 @@ import { U, COMMON, LAMP_H, TUBE_H } from './lib.js';
 import { COAT } from './coat.js';
 import { ENV, THIN } from './env.js';
 import { MARQUES, WHEELS, tag } from './marques.js';
+import { COPS } from './cops/cops.js';
 import { ATLAS, drawWrap } from './liveries.js';
 import { helmet, forge } from './helmet.js';
 import { order } from './shop.js';
@@ -374,6 +375,7 @@ export const SPECS = {
     roof: [[-0.95, 1.0], [-0.4, 1.34], [0, 1.5], [0.6, 1.54], [1.3, 1.5], [1.75, 1.3], [1.95, 1.05]], cab: [[-0.95, 0.64], [-0.3, 0.74], [1.2, 0.75], [1.95, 0.66]], cz: [-0.95, 1.95], tumble: 0.14, square: 0.45,
     rail: 0.92, screen: [-0.92, -0.14], roofPanel: [-0.05, 1.4], style: 'plain',
   },
+  ...COPS, // the four of the police: cops/
   ...MARQUES, // the ones from marques.js: they bring their own channels, glass and faces
 };
 
