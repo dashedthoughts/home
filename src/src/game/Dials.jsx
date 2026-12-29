@@ -31,7 +31,6 @@ const Dials = forwardRef(function Dials({ touch, metric }, ref) {
       const nos = Math.max(0, Math.min(1, t.nos ?? t.boost ?? 0)); sty('nos', '--v', nos.toFixed(2)); cls('nos', 'full', nos > 0.98); cls('nos', 'on', !!t.nosOn); const word = why(t, w); put('nosW', word || (nos < 0.015 ? 'Empty' : 'Nitrous')); cls('nos', 'charging', !!word);
       if (t.tyre != null) { const k = t.tyre, s = k < 0.4 ? 'cold' : k > 0.9 ? 'hot' : ''; put('tyreW', s ? `Tyres ${s}` : 'Tyres'); sty('tyre', '--v', Math.min(1, k).toFixed(2)); cls('tyre', 'cold', s === 'cold'); cls('tyre', 'hot', s === 'hot'); cls('tyre', 'hide', false); }
       cls('slow', 'hide', t.calm == null); if (t.calm != null) { sty('slow', '--v', t.calm.toFixed(2)); cls('slow', 'on', !!t.calmOn); cls('slow', 'full', t.calm > 0.98); }
-      const d = t.draft || 0; cls('tow', 'show', d > 0.08 && !t.over && !t.done); sty('tow', '--v', d.toFixed(1));
       // the drift score: big while the slide lives, with how long you have to start the next one
       const c = t.chain && !t.brawl && !t.over && !t.done ? t.chain : null; /* nobody counts points in a street fight */ cls('chain', 'show', !!(c && c.pts > 20)); if (c) { put('link', WORDS[c.word] || ''); put('pts', Math.round(c.pts).toLocaleString('en-US')); const m = `×${Number(c.mult).toFixed(c.mult % 1 ? 1 : 0)}`; if (w.mult !== m) { put('mult', m); const n = e.mult; if (n && n.animate && !CALM) n.animate([{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' }); } sty('chain', '--held', (c.left ?? 1).toFixed(2)); }
     },
@@ -39,7 +38,6 @@ const Dials = forwardRef(function Dials({ touch, metric }, ref) {
   return (
     <div className={`rl-hud rl-hud--dials ${touch ? 'rl-hud--touch' : ''}`} aria-hidden="true">
       <div className="rl-chain" ref={r('chain')}><b ref={r('pts')}>0</b><em ref={r('mult')}>×1</em><i /><span ref={r('link')} /></div>
-      <div className="rl-tow" ref={r('tow')}><span>Slipstream</span>{[0, 1, 2].map((i) => <svg key={i} viewBox="0 0 14 20" style={{ '--i': i }}><path d="M2 2l9 8-9 8" /></svg>)}</div>
       <div className="rl-br rl-dial" ref={r('box')}>
         {touch ? <>{/* on a phone: the figure, the gear, and the revs as a line under them. The tank and slow time are the rings round their buttons */}
           <div className="rl-speed"><p><em ref={r('gear')}>1</em><span>{metric ? 'km/h' : 'mph'}</span></p><b ref={r('kmh')}>0</b></div><i className="rl-revs" />
