@@ -159,7 +159,7 @@ function detail({ m, glass }, { hi, lin, TAU, mix, clamp, tube, pair, plate, PAI
  * Hips in the hollow of the seat, chest along the pad, head up and looking down the road, elbows in front of the knees, shins back and down to pegs ahead of the rear wheel.
  * His own measures: hip to knee 0.445, knee to ankle 0.43, shoulder to elbow 0.30, elbow to wrist 0.265, hip to neck 0.55 (test/bikes.test.mjs holds them). Everything he wears is drawn from these joints: another pose needs nothing else
  */
-export const POSE = { hip: [0.7, 0.24], chest: [0.75, -0.02], neck: [0.777, -0.295], head: { y: 0.892, z: -0.436, pitch: 0.17 }, shoulder: [0.19, 0.762, -0.215], elbow: [0.346, 0.557, -0.369], wrist: [0.394, 0.728, -0.566], hand: [0.405, 0.757, -0.628], knee: [0.277, 0.425, -0.066], ankle: [0.292, 0.285, 0.345], toe: [0.324, 0.141, 0.479], hips: 0.1 };
+export const POSE = { hip: [0.7, 0.24], chest: [0.75, -0.02], neck: [0.777, -0.295], head: { y: 0.888, z: -0.44, pitch: -0.08 }, shoulder: [0.19, 0.762, -0.215], elbow: [0.346, 0.557, -0.369], wrist: [0.394, 0.728, -0.566], hand: [0.405, 0.757, -0.628], knee: [0.277, 0.425, -0.066], ankle: [0.292, 0.285, 0.345], toe: [0.324, 0.141, 0.479], hips: 0.1 };
 /** where the ball of his foot rests [y, z] */
 const PEG = [0.232, 0.482];
 /** how far he hangs off at full lean, metres (kit.js) */
