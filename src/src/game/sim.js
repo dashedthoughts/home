@@ -301,7 +301,7 @@ export function createSim(opts = {}) {
     if (R.wide > 0) { R.wide -= dt; want *= 0.88; }
     if (R.boost > 0) { R.boost -= dt; let k = 0; for (let t = -0.5; t < 2.6; t += 0.5) k = Math.max(k, Math.abs(sample(main, wrap(R.d + R.V * t), KS).k)); want = Math.min(want, lineSpeed(prof, R.d + 30)) + NITROUS.top * clamp(1 - (k * R.V * R.V) / 7, 0, 1); } // nitrous is for the straights: in a bend the tyres have nothing left to spend it on
     want = Math.min(want, cap, R.lane ?? 999);
-    if (R.chase || (R.aim && Math.abs(R.d - S.d) < 50)) want = Math.max(want, Math.min(cap, S.B.V * Math.cos(S.B.phi) + (R.chase ? 16 : 11))); // at your elbow he takes the bend as you take it (brawl.js)
+    if (R.chase || (R.aim && Math.abs(R.d - S.d) < 50)) want = Math.max(want, Math.min(cap, S.B.V * Math.cos(S.B.phi) + (R.chase ? 16 : 11), lineSpeed(prof, R.d + 8) * 1.12)); // at your elbow he takes the bend as you take it (brawl.js)
     let tow = 0; R.held = false;
     for (const o of others) {
       if (o === R) continue;
@@ -448,6 +448,7 @@ export function createSim(opts = {}) {
   /** any two others (police.js looks after its own) */
   function between(a, b, dt = 0) {
     const g = at(a) - at(b), far = (a.l + b.l) / 2 + 2.5; if (g > far || g < -far) return;
+    if (a.brawl && b.brawl) { const dx = a.x - b.x, ov = (a.w + b.w) / 2 + 0.1 - Math.abs(dx); if (dt && ov > 0 && Math.abs(g) < (a.l + b.l) / 2) { const m = Math.min(ov / 2, 2.2 * dt) * (dx < 0 ? -1 : 1); a.x += m; b.x -= m; } return; } // in a street fight they lean past each other: a heap of six is nobody's fun
     const p = boxOf(a, boxA), q = boxOf(b, boxC), sa = p.s, sb = q.s, v0 = p.vs, v1 = p.vx, w0 = q.vs, w1 = q.vx, u = strike(p, q, dt); if (u === null) return; boxBack(a, p, sa); boxBack(b, q, sb); moved = true; if (u < 0.5) return;
     const da = Math.hypot(p.vs - v0, p.vx - v1), db = Math.hypot(q.vs - w0, q.vx - w1); struck(a, da); struck(b, db); fold(a, p.h, p.hl, way.cs, way.cx, u); fold(b, q.h, q.hl, way.bs, way.bx, u); if (da > 2) jar(a, p.h, p.vs - v0, p.vx - v1, p.m); if (db > 2) jar(b, q.h, q.vs - w0, q.vx - w1, q.m);
     if (u > 3 && Math.abs(sa - (a.pi ? S.bs : S.d)) < 90 && (a.pi || 0) === S.pi) emit({ type: 'clash', ...spot(p, way), sev: clamp((da + db) / 34, 0.05, 1), pi: a.pi || 0, s: sa, mat: 'car' });
