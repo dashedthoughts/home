@@ -2,6 +2,7 @@
 // (aL, worked out in lamps.js when it is built), so a slope is dark until a lamp, a headlamp or the moon finds it.
 import * as THREE from 'three';
 import { U, COMMON } from '../lib.js';
+import { THIN } from '../env.js';
 import { RELIEF } from '../relief.js';
 import { lightAt } from './lamps.js';
 
@@ -79,7 +80,8 @@ export const solidMaterial = () => make({
 export const plantMaterial = () => make({
   side: THREE.DoubleSide,
   vertexShader: /* glsl */ `
-    attribute vec3 aU; attribute vec4 iT, iS; attribute vec3 iL; uniform float uTime; varying vec3 vU, vL, vWp, vNn; varying vec2 vS;
+    attribute vec3 aU; attribute vec4 iT, iS; attribute vec3 iL; uniform float uTime; ${THIN}
+    varying vec3 vU, vL, vWp, vNn; varying vec2 vS;
     void main(){
       float c = cos(iS.w), s = sin(iS.w); vec3 p = vec3(position.x * iS.y, position.y, position.z * iS.y) * iT.w; p.xz = mat2(c, s, -s, c) * p.xz;
       p.x += sin(uTime * .9 + iS.x * 40. + iT.x) * .012 * p.y * smoothstep(.3, 1., position.y);
@@ -101,6 +103,10 @@ export const plantMaterial = () => make({
       if (part > 1.5) { nn = normalize(cameraPosition - vWp); nn = normalize(vec3(nn.x, .35, nn.z)); } // a bush is round: its crossed cards take the light alike, or it looks like a box
       gSeen = sunSeen(vWp, vec3(0., 1., 0.));                          // SUN
       vec3 c = alb * lit(vWp, normalize(vec3(nn.x, nn.y * .4 + .5, nn.z)), vL);
+        #if defined(LEAN) || defined(EARLY)
+        #else
+          if (uFxSkin > 0.) c += step(.5, part) * alb * vec3(1.5, 1.2, .55) * (uSunC * 1.8 * gSeen + vec3(.5, .64, 1.) * .4 * (1. - uDay) + vec3(1., .95, .85) * headlight(vWp, normalize(vWp - uHeadP)) * .5) * through(normalize(cameraPosition - vWp), uSunD) * (.3 + .7 * smoothstep(.4, .05, a)) * uFxSkin; // light behind a leaf comes through it, yellower than it went in
+        #endif
       if (part > .5 && part < 1.5) c += (alb + .008) * vec3(.5, .64, 1.) * 1.1 * smoothstep(.25, .8, f) * smoothstep(.02, .1, a) * smoothstep(.55, .0, fract(vU.y * 7.5 + vS.x * 3.)) * (.4 + .6 * vU.y) * (1. - uDay) * (1. - min(1., uSunC.r)); // the moon on the upper side of every branch
       gl_FragColor = vec4(fogged(part < 2.5 ? depth(c, vWp, 1. - vU.y) : c, vWp), 1.); }`,
 });

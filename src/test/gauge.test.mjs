@@ -4,18 +4,18 @@ const store = {}; let less = false, frames = 0; const real = globalThis.setTimeo
 globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }; globalThis.setTimeout = (f, ms, ...a) => real(f, ms > 9000 ? ms : ms / 50, ...a); // waiting goes fifty times as quick, the ropes do not
 let t = 0; globalThis.window = { innerWidth: 1000, innerHeight: 500, devicePixelRatio: 2, document: { hidden: false }, matchMedia: () => ({ matches: less }), requestAnimationFrame: (f) => setImmediate(() => { frames++; f((t += window.gap)); }), gap: 16.7 };
 const { sunny, effects, why, rows } = await import('../src/lib/gauge.js'), { keep, known } = await import('../src/game/render/prices.js');
-const PRICE = { base: 3.9, fog: 0.15, coat: 0.02, relief: 0.5, shadow: 1.2, ao: 0.7, rays: -0.04, blur: 0.6, all: 7.03 };
+const PRICE = { base: 3.9, fog: 0.15, coat: 0.02, relief: 0.5, shadow: 1.2, ao: 0.7, rays: -0.04, blur: 0.6, beam: 0.04, night: 0.2, skin: 0.06, sky: 0.12, all: 7.41 };
 const paper = ({ clock = true, phone = false, busy = false } = {}) => { const L = createLadder({ strong: true, phone }), said = [], S = { d: 0, x: 3, auto: { d: 0 } }, fx = { get pin() { return this.p ?? null; }, set pin(v) { this.p = v; L.pin(v); said.push(v === null ? 'free' : [].concat(v).join('+')); window.gap = v === 'none' ? 10 : 20; } };
   return { S, said, fx, ladder: L, effects: () => L.all(), state: () => S, configure(c) { said.push(c.time); }, restart() { S.d = 40; }, world: { snap() {} }, stats: () => ({ size: [1700, 850], clock }), costs: async (n, go) => (busy || !clock || phone || !go() ? null : PRICE) }; };
 const say = (s) => Object.fromEntries(effects(s)); let n = 0; const check = async (name, f) => { await f(); n++; console.log(`ok ${name}`); };
 
 await check('a card with a clock: a line for each effect, the whole picture, what stands and how large it is', async () => {
   const g = paper(), s = await sunny(g, () => {}, () => true), l = say(s); assert.equal(why(s), ''); assert.equal(g.said[0], 'outrun', 'where the sun is out'); assert.deepEqual([g.S.d, g.S.auto.d], [330, 330], 'always the same picture');
-  for (const k of ['Shadows from the sun', 'Mist', 'Light rays', 'Dark corners', 'Road and rock detail', 'Lacquer on the paint', 'Motion blur']) assert.ok(k in l, k);
-  assert.equal(l['Shadows from the sun'], '1.20 ms'); assert.equal(l['Light rays'], 'next to nothing', 'no effect costs less than nothing'); assert.match(l['One whole picture, everything on'], /^7\.0 ms/); assert.equal(l['On while it drove'], 'all seven'); assert.equal(l['Size of the picture'], "1700 by 850, 85 of 100 of this screen's sharpness"); assert.equal(g.fx.p, undefined, 'nothing is held by hand');
+  for (const k of ['Shadows from the sun', 'Mist', 'Light rays', 'Dark corners', 'Road and rock detail', 'Lacquer on the paint', 'Motion blur', 'Headlight beams in the air', 'Light through skin and leaves', 'The sky in the paint']) assert.ok(k in l, k);
+  assert.equal(l['Shadows from the sun'], '1.20 ms'); assert.equal(l['Light rays'], 'next to nothing', 'no effect costs less than nothing'); assert.match(l['One whole picture, everything on'], /^7\.4 ms/); assert.equal(l['On while it drove'], 'all eleven'); assert.equal(l['Size of the picture'], "1700 by 850, 85 of 100 of this screen's sharpness"); assert.equal(g.fx.p, undefined, 'nothing is held by hand');
 });
 await check('no clock, a phone, a busy machine: one line says so, and the pictures are counted with and without', async () => {
-  for (const [o, word, mine] of [[{ clock: false }, /does not say/, 7], [{ clock: false, phone: true }, /does not say/, 2], [{ phone: true }, /light version/, 2], [{ busy: true }, /too busy/, 7]]) {
+  for (const [o, word, mine] of [[{ clock: false }, /does not say/, 11], [{ clock: false, phone: true }, /does not say/, 2], [{ phone: true }, /light version/, 2], [{ busy: true }, /too busy/, 11]]) {
     const g = paper(o), s = await sunny(g, () => {}, () => true), l = say(s); assert.match(why(s), word); assert.equal(l['With its effects'], '50 pictures a second'); assert.equal(l['Without them'], '100 pictures a second'); assert.ok(!('Mist' in l)); assert.equal(g.said[1].split('+').length, mine, 'a phone is given nothing that it never has'); assert.equal(g.fx.pin, null, 'and afterwards the game decides again'); assert.equal(g.ladder.pinned, null);
   }
 });

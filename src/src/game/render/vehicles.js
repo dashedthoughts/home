@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { U, COMMON, LAMP_H, TUBE_H } from './lib.js';
 import { COAT } from './coat.js';
+import { ENV, THIN } from './env.js';
 import { MARQUES, WHEELS, tag } from './marques.js';
 import { ATLAS, drawWrap } from './liveries.js';
 import { helmet, forge } from './helmet.js';
@@ -163,6 +164,8 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
     fragmentShader: /* glsl */ `
       #define STEADY
       ${COMMON}
+      ${ENV}
+      ${THIN}
       uniform vec3 uRp, uRc; uniform vec2 uRd; uniform vec4 uRs, uEnv, uSg[4]; uniform vec3 uSgC[4]; uniform float uLamp, uSt, uFuzz, uBend; float gBend = 0., gSeen = 1.; // gSeen: does the sun reach this point
       varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL, vT; varying float vK;${glass || instanced ? '' : FILM}${instanced ? '' : DAMAGE_DECL + DAMAGE_FRAG}
       float soft(float a, float w, float b){ return smoothstep(w + b, max(0., w - b), abs(a)); }
@@ -173,12 +176,20 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         vec3 q = vec3(ac + uRs.y, d.y, al + uRs.x), v = vec3(rc, r.y, ra);
         float bl = .15 + rough * 3.;
         vec3 sky = mix(uFog * 1.3, uFogTop * 1.25, smoothstep(-.02, .5, r.y));
+        #if defined(LEAN) || defined(EARLY)
+        #else
+          vec3 skyR = vec3(0.); if (uFxSky > 0. && uPass < .5) { skyR = skyLit(r, max(rough, min(gBend * 2., .9))); sky = mix(sky, skyR, uFxSky); } // SKY: the real one, as sharp as the panel is polished
+        #endif
         vec3 c = sky;
         if (uEnv.w > .5) { // the showroom: long softboxes over a dark floor, city behind
           float t = (4.2 - d.y) / max(r.y, .02); vec2 h = d.xz + r.xz * t;
           float b = 0.; for (int i = 0; i < 3; i++) b += soft(h.x - (float(i) - 1.) * 3.1, .34, .1 + rough) * soft(h.y, 3.4, .5);
           c = vec3(.012, .014, .022) + sky * .5 * smoothstep(.5, .0, abs(r.y - .08)) + vec3(1., .97, .92) * b * step(.02, r.y) * 7.;
           c += vec3(1., .72, .45) * soft(r.y - .07, .05, .05 + rough * .2) * (.35 + .5 * vn(vec2(atan(r.x, r.z) * 9., 2.)));
+          #if defined(LEAN) || defined(EARLY)
+          #else
+            c += skyR * uFxSky * .65 * smoothstep(-.02, .06, r.y); // it stands in the open: the sky and the town are all round it
+          #endif
           if (r.y < 0.) c = mix(c, vec3(.02, .021, .026), smoothstep(0., -.12, r.y));
           return c;
         }
@@ -228,6 +239,10 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         float glow = mt.w;
         if (glow > .001) { // a lamp: hot in the middle, coloured at the edge
           float f = spow(clamp(dot(n, V), .001, 1.), .6); vec3 c = vC * glow * (.55 + .6 * f) + vec3(1.) * max(0., glow - 2.) * .12 * f;
+          #if defined(LEAN) || defined(EARLY)
+          #else
+            if (uFxSkin > 0.) { float hi = max(vC.r, max(vC.g, vC.b)), way = 1. / max(.28, dot(n, V)) - 1.; c = mix(c, c * exp(-(1. - vC / max(hi, .001)) * way * .9) * (1. + .12 * way), uFxSkin * step(uEnv.w, 2.)); } // coloured plastic: the longer the way through it, the deeper the colour
+          #endif
           gOut = vec4(c + vC * .05, 1.); return; }
         ${instanced ? '' : glass ? DAMAGE_GLASS : DAMAGE_PAINT}
         gSeen = sunSeen(vP, n);                                      // SUN

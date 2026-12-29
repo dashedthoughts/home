@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { main, paths, sample, SCENE } from '../../track/circuit.js';
 import { U, COMMON, MASTS } from '../lib.js';
+import { THIN } from '../env.js';
 import { Batch } from '../batch.js';
 import { beside } from './slip.js';
 
@@ -104,6 +105,7 @@ export function* buildTrees({ addBatch, land, r, free, sea, count, avoid }) {
     vertexShader: /* glsl */ `attribute vec2 aU; attribute vec4 aV; uniform float uTime; varying vec2 vU; varying vec4 vV; varying vec3 vWp; void main(){ vU = aU; vV = aV; vec3 p = position; float k = max(0., aU.y - .25); p.x += sin(uTime * 1.1 + aV.x * 40.) * .16 * k; vWp = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
+      ${THIN}
       varying vec2 vU; varying vec4 vV; varying vec3 vWp; // seed, conifer, floodlight, metres high
       void main(){
         vec2 u = vec2(vU.x - .5, vU.y), q = vU * vec2(7., 9.) + vV.x * 91.; float fine = vn(q * 3.1), n = vn(q) * .6 + fine * .4, lit;
@@ -116,6 +118,10 @@ export function* buildTrees({ addBatch, land, r, free, sea, count, avoid }) {
         vec3 alb = mix(vec3(.02, .04, .018), vec3(.05, .08, .026), fine) * (.7 + .6 * fract(vV.x * 17.)) * (trunk > .5 && body < .02 ? .5 : lit);
         vec3 c = alb * (uAmb * 1.1 + vec3(.95, .98, 1.) * vV.z * 2.2 * smoothstep(1.15, .1, u.y) + vec3(1., .6, .4) * uDay);
         c += alb * sunFall(vWp, vec3(0., 1., 0.), sunSeen(vWp, vec3(0., 1., 0.))); // SUN
+        #if defined(LEAN) || defined(EARLY)
+        #else
+          if (uFxSkin > 0.) c += alb * vec3(1.5, 1.25, .5) * (uSunC * 1.6 + vec3(.5, .64, 1.) * .35 * (1. - uDay)) * through(normalize(cameraPosition - vWp), uSunD) * (.35 + .65 * smoothstep(.7, .1, body)) * (1. - trunk) * uFxSkin; // light behind a leaf comes through it, yellower than it went in
+        #endif
         gl_FragColor = vec4(fogged(c, vWp), 1.);
       }`,
   });
