@@ -51,6 +51,7 @@
   .rl.rl--race.rl--touch .rl-tb--slow { width: 60px; height: 60px; right: calc(var(--gr) + var(--tb) + 16px); bottom: calc(var(--gb) + var(--tb) + 10px); }
   .rl.rl--race.rl--touch .rl-tb--gear { width: 46px; height: 50px; right: calc(var(--gr) + 2 * var(--tb) + 16px); bottom: calc(var(--gb) + 58px); } .rl.rl--race.rl--touch .rl-tb--gear.down { bottom: var(--gb); }
 
+  .rl.rl--race.rl--touch .rl-tb--wheel { width: 54px; height: 54px; right: calc(var(--gr) + 2 * var(--tb) + 12px); bottom: calc(var(--gb) + 2px); } .rl.rl--race.rl--touch:has(.rl-tb--gear) .rl-tb--wheel { bottom: calc(var(--gb) + 116px); } /* bikes: beside the brake, over the gears if they are yours */
   .rl.rl--race.rl--touch.rl--grid .rl-tb--slow { visibility: hidden; } /* nothing to slow down yet */
 
   /* ---- somebody wants to race: what it is about in the middle, yes and no under the left thumb */
@@ -64,6 +65,7 @@
 }
 @media (max-aspect-ratio: 9/10) {
   .rl.rl--race.rl--touch { --map: 84px; --dial: 84px; --top: calc(var(--g) + var(--map) + 50px); --ask: calc(var(--g) + var(--tb) + 8px); --note: calc(var(--gb) + var(--tb) + 8px); --ask-w: calc(100vw - var(--gl) - var(--gr) - var(--tb) - 12px); } .rl.rl--race.rl--touch:has(.rl-ask.show, .rl-duel, .rl-stick__note) :is(.rl-tb--slow, .rl-tb--gear) { visibility: hidden; } /* a question may be as wide as the space beside the pedals */
+  .rl.rl--race.rl--touch .rl-tb--wheel, .rl.rl--race.rl--touch:has(.rl-tb--gear) .rl-tb--wheel { right: calc(var(--gr) + var(--tb) / 2 - 27px); bottom: calc(var(--gb) + 2 * var(--tb) + 18px); } /* upright there is room over the drift */
   .rl.rl--race.rl--touch .rl-tb--gear, .rl.rl--race.rl--touch .rl-tb--gear.down { right: calc(var(--gr) + var(--tb) + 84px); bottom: calc(var(--gb) + var(--tb) + 15px); } .rl.rl--race.rl--touch .rl-tb--gear.down { right: calc(var(--gr) + var(--tb) + 142px); }
   .rl.rl--race.rl--touch[data-chase='1']:not(.rl--roam) { --top: calc(var(--g) + var(--row) + 74px); }
   .rl.rl--race.rl--touch .rl-rear b { display: none; } /* between two thumbs there is no room for a number: the marks grow, and the map has them */
