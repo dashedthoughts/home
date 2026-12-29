@@ -22,15 +22,17 @@
 .rl-shop .no { color: #9b9ca8; } .rl-shop .have { background: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); cursor: default; }
 .rl-shop [aria-pressed='true']:not(.no) { background: var(--signal); color: #0d0d0d; }
 .rl-shop button { position: relative; } .rl-shop em { position: absolute; inset: auto 0 0; display: flex; gap: 2px; } .rl-shop u { flex: 1; height: 3px; background: rgba(255, 255, 255, .16); } .rl-shop u.on { background: var(--signal); } .rl-shop [aria-pressed='true']:not(.no) u { background: rgba(0, 0, 0, .3); } .rl-shop [aria-pressed='true']:not(.no) u.on { background: #0d0d0d; } /* the steps you have, along the foot of it */
-.rl--season .rl-panel > .rl-story { display: none; }
-@media (min-aspect-ratio: 9/10) and (min-height: 521px) { .rl--season.rl--garage .rl-panel > .rl-cars { grid-template-columns: repeat(5, minmax(0, 1fr)); } .rl--season .rl-panel > .rl-cars button { padding: 0; text-align: center; } .rl--season .rl-panel > .rl-cars b { font-size: 1.02rem; white-space: nowrap; } } /* five bikes over five roads */
+.rl--bikes .rl-panel > .rl-story { display: none; }
+@media (min-aspect-ratio: 9/10) and (min-height: 521px) { .rl--bikes.rl--garage .rl-panel > .rl-cars { grid-template-columns: repeat(5, minmax(0, 1fr)); } .rl--bikes .rl-panel > .rl-cars button { padding: 0; text-align: center; } .rl--bikes .rl-panel > .rl-cars b { font-size: 1.02rem; white-space: nowrap; } } /* five bikes over five roads */
 @media (max-aspect-ratio: 9/10), (max-height: 520px) { /* phones: the roads by their first name, the line about the road beside the paint */
   .rl-roads, .rl-shop { gap: 5px; } .rl-roads b span { display: none; } .rl-roads button { padding: 9px 3px 8px; grid-template-rows: 34px auto auto; } .rl-roads .rl-map { height: 34px; }
   .rl-shop > * { min-height: 46px; padding-left: 6px !important; } .rl-shop b { font-size: .92rem; } .rl-shop span { font-size: .88rem; }
   .rl-season .rl-mode { min-height: 0; font-size: .9rem; line-height: 1.25; align-self: center; } .rl--season .rl-panel > .rl-line { display: none; }
 }
-@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl-roads button { grid-template-rows: auto auto; padding: 4px 0 0; min-height: 44px; align-content: center; gap: 4px; } .rl-roads .rl-map { display: none; } .rl--season .rl-panel.rl-panel { gap: 6px; }
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl-roads button { grid-template-rows: auto auto; padding: 4px 0 0; min-height: 44px; align-content: center; gap: 4px; } .rl-roads .rl-map { display: none; } .rl--bikes .rl-panel.rl-panel { gap: 6px; }
   .rl-season .rl-pair { position: absolute; left: calc(100% + 12px); top: 0; width: min(312px, calc(100vw - var(--gl) - var(--gr) - min(390px, 50vw) - 110px)); grid-template-columns: 128px minmax(0, 1fr); gap: 12px; } .rl-season .rl-pair .rl-mode { text-shadow: 0 1px 4px rgba(0, 0, 0, .8); } .rl.rl--season button.rl-coat { min-height: 46px; background: rgba(12, 13, 20, .72) !important; } .rl--season .rl-coat span { display: none; } .rl--season .rl-coat b { grid-row: 1 / 3; } } /* on its side there is no row left for them: they stand in the sky beside the menu */
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) and (max-width: 800px) { .rl-season .rl-pair { grid-template-columns: minmax(0, 1fr); gap: 8px; } .rl-season .rl-pair .rl-mode { font-size: .86rem; line-height: 1.2; } .rl.rl--season button.rl-coat { justify-self: start; } } /* small ones: one under the other */
+@media (max-height: 380px) and (min-aspect-ratio: 9/10) { .rl--season .rl-panel > h1 { display: none; } }
 
 /* ---- the results: the bill */
 .rl-bill { margin: 0; display: grid; font: 500 1.08rem / 1.2 var(--f-display); font-variant-numeric: tabular-nums; }

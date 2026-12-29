@@ -247,8 +247,9 @@ export default function Shell({ front }) {
   const tilt = useTilt({ touch, want: !!cfg.tilt, driving: phase === 'race' && !paused && !panel && !final && !nab, input, onWant: (v) => update({ tilt: v }) });
 
   // ---------------------------------------------------------------- the end of a run: what happened, what is new
+  const ahead = useRef(null); // the season: the road that comes after the one you have just come through on; the garage puts you there
   const settle = useCallback((e) => {
-    const bill = e.mode === 'brawl' && e.route ? bookIn(e) : null; if (bill) { setBook((n) => n + 1); if (arrest.current && e.reason === 'busted') arrest.current.note = `Fine ${yen(bill.fine)}${bill.repair ? `, repairs ${yen(bill.repair)}` : ''}. You have ${yen(bill.total)}.`; }
+    const bill = e.mode === 'brawl' && e.route ? bookIn(e) : null; if (bill) { setBook((n) => n + 1); ahead.current = bill.passed ? bill.next : null; if (arrest.current && e.reason === 'busted') arrest.current.note = `Fine ${yen(bill.fine)}${bill.repair ? `, repairs ${yen(bill.repair)}` : ''}. You have ${yen(bill.total)}.`; }
     const { cfg: c, unlocks: u } = live.current, news = [], key = keyFor('lap', c), ghostKey = keyFor('ghost2', c), R = raceOf(c), plan = R && !R.full ? planOf(R) : null, way = plan ? R : null, prev = getBestBy(key) || null;
     const quickest = (ok) => e.laps.reduce((b, t, i) => (ok(i) && (b < 0 || t < e.laps[b]) ? i : b), -1), lapI = quickest(() => true), fairI = quickest((i) => !e.slowed[i]); // a lap with slow time in it is no record and no ghost
     const best = e.laps[lapI] || 0, fair = e.laps[fairI] || 0, splits = e.splits[lapI] || null, sat = e.mode === 'race' || e.mode === 'trial', isNew = !!(sat && fair && (!prev || fair < prev.t)), isBest = isNew && fairI === lapI;
@@ -368,6 +369,7 @@ export default function Shell({ front }) {
   }, [diary]);
   const again = useRef(null), arrest = useRef(null), origin = useRef(null); // the place on the road where you stopped at a race's gate: free drive goes on from there
   const begin = useCallback((patch, atGate) => {
+    ahead.current = null;
     tilt.take(); tilt.straight(); // first of all: an iPhone listens only while the tap is still going on
     const g = eng(); if (!g) { if (patch && patch.mode) update(patch); if (live.current.off) game.current?.wake(); /* it had stopped: Drive means try again */ setWant(true); return; } const c = { ...live.current.cfg, ...(patch && patch.mode ? patch : {}) }; if (patch && patch.mode) update(patch); if (patch && patch.mode && !atGate) origin.current = null;
     if (live.current.phase === 'garage' && (mapOf(c.map) !== mapOf(g.mapId()) || g.stocking(true))) { setWant(true); return; } // the road is still being laid, or a car on it is still being painted: it starts by itself in a moment
@@ -389,9 +391,9 @@ export default function Shell({ front }) {
   const where = () => { const g = eng(), S = g.state(), w = S.pi ? g.ways()[S.pi - 1] : null; let link = null; if (w?.link) { const P = w.path.twin || w.path, bs = w.path.twin ? P.L - S.bs : S.bs, out = w.link.dir === 'out', a = bs - P.mouth; if (out ? a > 0 : a < 0) link = { road: w.link.road, u: out ? Math.min(0.5, a / (P.L - P.mouth) / 2) : 0.5 * Math.max(0, bs / P.mouth) }; if (link && !out) link.u = 0.5 - link.u; if (link) link.back = out === !!w.path.twin; } return { map: g.mapId(), pi: S.pi, s: S.pi ? S.bs : S.d, x: S.x, link }; };
   /** no to whoever is waiting, or the card about the last race put away */
   const refuse = useCallback(() => { eng()?.sim.duel.decline(); }, []);
-  const garage = useCallback(() => { const g = eng(); if (!g) return; keep(); setPanel(null); setDuel(null); live.current.panel = null; origin.current = null; clearTimeout(shownT.current); setNab(null); live.current.nab = null; setFinal(null); setShown(false); setToast(null); setPaused(false); setMore(false); setHow(-1); setCount(0); setIntro(null); live.current.intro = false; g.setMode('attract'); g.restart(); g.setView('showroom'); setPhase('garage'); }, [keep]);
+  const garage = useCallback(() => { const g = eng(); if (!g) return; keep(); if (ahead.current) { update(streetPatch(live.current.cfg, ahead.current)); ahead.current = null; } setPanel(null); setDuel(null); live.current.panel = null; origin.current = null; clearTimeout(shownT.current); setNab(null); live.current.nab = null; setFinal(null); setShown(false); setToast(null); setPaused(false); setMore(false); setHow(-1); setCount(0); setIntro(null); live.current.intro = false; g.setMode('attract'); g.restart(); g.setView('showroom'); setPhase('garage'); }, [keep]);
   /** the season: the next road, at once if it lies on this map, by way of the garage if another has to be laid first */
-  const rideOn = useCallback((r) => { const patch = streetPatch(live.current.cfg, r); if (mapOf(eng()?.mapId()) === r.map) { begin({ mode: 'brawl', ...patch }); return; } garage(); update(patch); setWant(true); }, [begin, garage, update]);
+  const rideOn = useCallback((r) => { const patch = streetPatch(live.current.cfg, r); if (mapOf(eng()?.mapId()) === r.map) { begin({ mode: 'brawl', ...patch }); return; } ahead.current = r; garage(); setWant(true); }, [begin, garage, update]);
   /** back to the road where the race began */
   const driveOn = useCallback(() => { const st = origin.current; begin({ mode: 'roam', map: st.map, start: st }); }, [begin]);
   /** after an arrest: on from where they let you go, or, when it cost you a race, a free drive from that spot */
@@ -511,7 +513,7 @@ export default function Shell({ front }) {
   );
 
   return (
-    <main className={`rl rl--${phase} ${roam ? 'rl--roam' : ''} ${panel ? 'rl--panel' : ''} ${panel === 'photo' ? 'rl--photo' : ''} ${intro ? 'rl--intro' : ''} ${street ? 'rl--season' : ''} ${paused ? 'rl--paused' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 && !duel ? 'rl--grid' : ''} ${duel ? `rl--duel rl--duel-${duel.phase}` : phase === 'race' && way?.kind === 'duel' ? 'rl--duel rl--duel-race' : ''} ${cfg.effects === 'reduced' ? 'rl--calm' : ''} ${nab ? 'rl--nabbed' : ''}`} ref={rootRef} onPointerDown={skip}>
+    <main className={`rl rl--${phase} ${roam ? 'rl--roam' : ''} ${panel ? 'rl--panel' : ''} ${panel === 'photo' ? 'rl--photo' : ''} ${intro ? 'rl--intro' : ''} ${street ? 'rl--season' : ''} ${cfg.mode === 'brawl' ? 'rl--bikes' : ''} ${paused ? 'rl--paused' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 && !duel ? 'rl--grid' : ''} ${duel ? `rl--duel rl--duel-${duel.phase}` : phase === 'race' && way?.kind === 'duel' ? 'rl--duel rl--duel-race' : ''} ${cfg.effects === 'reduced' ? 'rl--calm' : ''} ${nab ? 'rl--nabbed' : ''}`} ref={rootRef} onPointerDown={skip}>
       <GameCanvas ref={game} mode="attract" view="showroom" frame={() => lensFor(window.innerWidth, window.innerHeight)} config={engineCfg} autoPause={false} label="REDLINE, a night racing game" onReady={() => setReady(true)} onState={(s) => { const o = s === 'lost' || s === 'failed'; setOff(o); if (o) { setWant(false); broke.current = false; } }} onStep={(v) => { bar.current?.style.setProperty('--p', v); lamps.current?.step(v); front.step(v); }} onTick={onTick} onEvent={onEvent} />
 
       {phase === 'race' && <Hud ref={hud} touch={touch} metric={metric} map={mapOf(cfg.map)} race={way} duel={duel && duel.phase !== 'offer' ? duel.route : null} roam={roam} hold={hold} />}
@@ -557,7 +559,7 @@ export default function Shell({ front }) {
               <g transform={flat.move}>{way ? <RouteLines route={way} k={1} /> : <><Loop {...loop} />{roam ? <g className="rl-pin" transform={`translate(${start.x.toFixed(0)} ${start.z.toFixed(0)}) rotate(${(start.h * 57.2958 + (from?.flip ? 180 : 0)).toFixed(0)}) scale(.62)`}><circle r="70" /><path d="M0 -150L62 -60H-62Z" /></g> : <path className="rl-map__start" d={loop.START} />}</>}</g>
               {!way && flat.NAMES.map(([t, x, y]) => <text key={t} x={x} y={y}>{t}</text>)}
             </svg>
-            {way ? <p><b>{way.name}</b><span>{street ? street.line : about(way)}</span><span>{street ? standing(street) : bestOf(way, cfg, metric) || 'Not raced yet'}</span>{way.map === 'tokyo' && <small className="rl-credit">{credit}</small>}</p> : <p><b>{loop.name}</b><span>{loop.km} km{cuts.length ? `, ${['', 'one shortcut', 'two shortcuts', 'three shortcuts', 'four shortcuts', 'five shortcuts', 'six shortcuts'][cuts.length] || 'many shortcuts'}` : ', no shortcuts'}</span><span>{roam ? ((g) => `${g.n} of ${g.of} roads driven`)(goals(diary.get()).find((g) => g.id === 'roads')) : bestLap ? `Your best ${clock(bestLap.t)}` : 'No lap set yet'}</span>{mapOf(cfg.map) === 'tokyo' && <small className="rl-credit">{credit}</small>}</p>}
+            {way ? <p><b>{way.name}</b><span>{street ? street.line.replace(/\.$/, '') : about(way)}</span><span>{street ? standing(street) : bestOf(way, cfg, metric) || 'Not raced yet'}</span>{way.map === 'tokyo' && <small className="rl-credit">{credit}</small>}</p> : <p><b>{loop.name}</b><span>{loop.km} km{cuts.length ? `, ${['', 'one shortcut', 'two shortcuts', 'three shortcuts', 'four shortcuts', 'five shortcuts', 'six shortcuts'][cuts.length] || 'many shortcuts'}` : ', no shortcuts'}</span><span>{roam ? ((g) => `${g.n} of ${g.of} roads driven`)(goals(diary.get()).find((g) => g.id === 'roads')) : bestLap ? `Your best ${clock(bestLap.t)}` : 'No lap set yet'}</span>{mapOf(cfg.map) === 'tokyo' && <small className="rl-credit">{credit}</small>}</p>}
           </aside>
         </div>
       )}
