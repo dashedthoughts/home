@@ -310,9 +310,10 @@ function carStep(B, inp, env, h, drive, air, coast, shove) {
 const HANG = 1.02;
 /**
  * The front wheel in the air because the rider wants it there. B.up: 0 = he does not, 1 = he does; B.wheelie is the angle. Holding the key pulls it up to HOLD and keeps it there by itself for EASY seconds.
+ * There is no speed at which it says no (to = more than any of them does): on a fast straight the key did nothing, and nobody was told why.
  * After that the hand has to do it: held, the front goes on rising a little at a time, let go, it sinks. Past BACK it falls backwards by itself and only the back brake brings it home; at OVER it is too late
  */
-export const WHEELIE = { from: 5.5, to: 56, hold: 0.84, easy: 2.8, back: 1.06, over: 1.42, counts: 0.35 };
+export const WHEELIE = { from: 5.5, to: 130, hold: 0.84, easy: 2.8, back: 1.06, over: 1.42, counts: 0.35 };
 const upTo = (car) => WHEELIE.hold + 0.05 * clamp(((car.pop ?? 1) - 1) * 2, -1, 1);
 function wheelie(B, inp, env, dt, ev, V) {
   const W = WHEELIE, pop = clamp(B.car.pop ?? 1, 0.7, 1.3), pull = !!inp.wheel, gas = inp.throttle, brake = inp.brake > 0.1 ? inp.brake : inp.hand ? 0.8 : 0;
