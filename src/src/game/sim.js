@@ -422,7 +422,7 @@ export function createSim(opts = {}) {
     if (t > 0.2 && V > 2) S.rubs = { t: S.time, ds: 0, x: S.downSide * 0.5, v: V, mat: 'road' };
     if (f.phase === 'mount') { const h = wrapA(B.phi + B.beta) * Math.exp(-dt * 8); B.V = 0; B.phi = 0; B.beta = h; }
     if (!foot.step(null, dt, S.over || S.done ? null : { steer: inp.steer, gas: inp.throttle, brake: inp.brake })) return;
-    const v = clamp(S.downV * 0.5, 10, 17); still(v); B.gear = 1; while (B.gear < gearsOf(S.car) && gearTop(S.car, B.gear) < v + 2) B.gear++; S.foot = null; S.down = S.tipR = S.tipP = 0; S.safe = Math.max(S.safe, 2); S.again = AGAIN.t; S.againV = clamp(S.downV * AGAIN.share, 24, 48); emit({ type: 'up', foot: true }); // off with a push: back in the race, and never past the speed he had
+    const v = clamp(S.downV * 0.5, 10, 17); still(v); B.gear = 1; while (B.gear < gearsOf(S.car) && gearTop(S.car, B.gear) < v + 2) B.gear++; S.foot = null; S.down = S.tipR = S.tipP = 0; S.safe = Math.max(S.safe, 2); S.again = AGAIN.t; S.againV = clamp(S.downV * AGAIN.share, 24, 48); emit({ type: 'up', foot: true }); // off with a push: with the throttle open he is back in the race in two seconds
   }
   const ease01 = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
   function fallen(dt) {

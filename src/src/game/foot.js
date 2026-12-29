@@ -131,7 +131,7 @@ export function createFoot(ctx) {
   }
   /** a rival who is down, from the blow to the moment he rides again. Once a step instead of stepDriver */
   function rival(R, dt, stay) {
-    const w = R.brawl; if (!w.foot) { fall(R, w.to || w.side || 1, Math.max(Math.abs(R.V), w.was || 0)); R.plan = R.aim = null; R.boost = R.defend = 0; }
+    const w = R.brawl; if (!w.foot) { fall(R, w.to || w.side || 1, Math.abs(R.V)); R.plan = R.aim = null; R.boost = R.defend = 0; }
     const f = w.foot; w.down += dt; slip(R, f, dt); if (!step(R, dt, null, stay)) return false;
     w.foot = null; w.down = w.t = w.stun = 0; w.hp = w.hpMax ?? 1; w.cd = 4; w.slot = -10; w.back = S.time; R.V = 13; R.vx = R.yaw = R.yawR = R.beta = 0; R.x = clamp(R.x, -(Q.bl - 0.9), Q.br - 0.9); R.tx = R.x; return true;
   }
