@@ -1,7 +1,7 @@
 // The livery row of the garage: what goes over the paint. Small pictures drawn by the same hand as the car itself (render/liveries.js), one at a time, when the page has a moment.
 // Arrow keys move along it, the bumpers of a pad too (Shell.jsx). A locked one says how to earn it, also to a finger.
 import { useEffect, useRef, useState } from 'react';
-import { CARS, LIVERIES, WRAPS, isPale, paintNo } from './config.js';
+import { CARS, WRAPS, isPale, coatOf } from './config.js';
 
 const W = 112, H = 80, shelf = new Map(); // the pictures already drawn: livery and paint, since the paint shows through some of them
 const ALL = [{ id: '', name: 'NO LIVERY', note: 'Just the paint.' }, ...WRAPS];
@@ -10,7 +10,7 @@ export const isShut = (w, unlocks) => !!w.lock && !unlocks[w.lock];
 export const nextWrap = (id, d, unlocks) => { const open = ALL.filter((w) => !isShut(w, unlocks)); return open[(Math.max(0, open.findIndex((w) => w.id === id)) + d + open.length) % open.length].id; };
 
 export default function LiveryRow({ cfg, unlocks, onPick, paintAsked = null, onAsk }) {
-  const [told, setTold] = useState(null), row = useRef(null), paint = LIVERIES[paintNo(cfg)] || LIVERIES[0], now = ALL.find((w) => w.id === (cfg.wrap || '')) || ALL[0], shown = (told && ALL.find((w) => w.id === told)) || now, shut = isShut(shown, unlocks);
+  const [told, setTold] = useState(null), row = useRef(null), paint = coatOf(cfg), now = ALL.find((w) => w.id === (cfg.wrap || '')) || ALL[0], shown = (told && ALL.find((w) => w.id === told)) || now, shut = isShut(shown, unlocks);
   useEffect(() => { if (paintAsked) setTold(null); }, [paintAsked]); // a locked paint is answered on the same line: the last one you asked about
   useEffect(() => {
     let gone = false, t = 0; const list = [...row.current.querySelectorAll('canvas')];

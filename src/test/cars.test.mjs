@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { createVehicle, buildCar, shapes, SPECS, SLOT } from '../src/game/render/vehicles.js';
 import { SEATS } from '../src/game/render/cockpit.js';
 import { MARQUES } from '../src/game/render/marques.js';
-import { CARS, LIVERIES } from '../src/game/config.js';
+import { CARS, LIVERIES, coatOf, paintFor, rideIn } from '../src/game/config.js';
 import { U } from '../src/game/render/lib.js';
 import { freshBody, stepBody, gearTop, gearsOf, gripAt } from '../src/game/physics.js';
 import { lap, keysLap, EXPERT } from './hands.mjs';
@@ -111,6 +111,16 @@ check('a saved game with a car that has left opens on another, and its laps and 
   const box = new Map(), was = globalThis.localStorage; globalThis.localStorage = { get length() { return box.size; }, key: (i) => [...box.keys()][i], getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k) };
   const put = (k, v) => box.set(`nc2:${k}`, JSON.stringify(v)); put('redline', { v: 2, car: 'hibari', livery: 3 }); put('best:rl:lap:hibari', { t: 100, splits: [1] }); put('best:rl:lap:yoru', { t: 101 }); put('best:rl:ghost2:tokyo:hibari', { t: 180, rec: [1, 2] }); put('best:rl:lap:suzuka:hibari', { t: 110 }); put('best:rl:lap:suzuka:yoru', { t: 105 });
   const { getRaceConfig, getBestBy } = STORE, c = getRaceConfig(); assert.equal(c.car, 'yoru'); assert.equal(c.livery, 3); assert.deepEqual([getBestBy('rl:lap:yoru').t, getBestBy('rl:ghost2:tokyo:yoru').rec.length, getBestBy('rl:lap:suzuka:yoru').t], [100, 2, 105]); assert.ok(![...box.keys()].some((k) => k.includes('hibari')), 'nothing left behind'); put('redline', { v: 2, car: 'nobody' }); assert.equal(getRaceConfig().car, 'wedge'); globalThis.localStorage = was;
+});
+check('a saved game with the twin that has left opens on the four in its place: the choice and the paint go along, the laps stay as they were and count for nobody', () => {
+  const box = new Map(), was = globalThis.localStorage; globalThis.localStorage = { get length() { return box.size; }, key: (i) => [...box.keys()][i], getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k) };
+  const put = (k, v) => box.set(`nc2:${k}`, JSON.stringify(v)); put('redline', { v: 2, car: 'kolben', livery: 2 }); put('rl:bike', 'kolben'); put('best:rl:lap:kolben', { t: 90 }); put('best:rl:ghost2:tokyo:kolben', { t: 170, rec: [1] });
+  const { getRaceConfig, getBestBy } = STORE, c = getRaceConfig(); assert.equal(c.car, 'diva'); assert.equal(c.livery, 2); assert.ok(!getBestBy('rl:lap:diva') && !getBestBy('rl:ghost2:tokyo:diva'), 'a slower machine holds no record of the new one'); assert.equal(getBestBy('rl:lap:kolben').t, 90); globalThis.localStorage = was;
+  assert.equal(rideIn('brawl', 'wedge', 'kolben'), 'diva'); assert.equal(rideIn('sprint', 'kolben', null), 'diva'); assert.equal(rideIn('brawl', 'wedge', 'nobody'), 'bike');
+});
+check('the four in a row stands in its maker\'s red and silver, not in the dark red of the others, on the bike and on the chip alike; any other paint is everybody\'s', () => {
+  const own = coatOf({ car: 'diva' }), hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), [r, g, b] = hex(own.body); assert.ok(r > 205 && g < 50 && b < 50, own.body); assert.ok(Math.min(...hex(own.stripe)) > 180); assert.equal(own.name, LIVERIES[3].name); assert.equal(paintFor({ car: 'diva' }).body, own.body);
+  assert.equal(paintFor({ car: 'veleno' }).body, LIVERIES[3].body); assert.equal(paintFor({ car: 'diva', livery: 3 }).body, own.body); for (const i of [0, 1, 2]) assert.equal(paintFor({ car: 'diva', livery: i, painted: true }).body, LIVERIES[i].body);
 });
 // ALISEO V6, the open one: sky over the seats until it rains, and then a roof that costs no more pieces
 check('ALISEO V6 is open: sky over both seats and the driver in plain view, a hard roof for rain, and the engine under glass', () => {

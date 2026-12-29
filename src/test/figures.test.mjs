@@ -17,7 +17,7 @@ export const SHEET = {
   aliseo:  { t100: 2.4, t200: 3.35, mile: 9.2, top: 395, stop: 19.5, g: 1.8 },
   bike:    { t100: 2.35, t200: 3.25, mile: 9.1, top: 356, stop: 21.5, g: 1.85 },
   veleno:  { t100: 2.3, t200: 3.15, mile: 9.0, top: 362, stop: 22.5, g: 1.9 },
-  kolben:  { t100: 2.6, t200: 3.65, mile: 9.6, top: 358, stop: 22, g: 1.7 },
+  diva:    { t100: 2.5, t200: 3.45, mile: 9.35, top: 368, stop: 22, g: 1.78 },
   vektor:  { t100: 2.4, t200: 3.1, mile: 9.1, top: 378, stop: 23, g: 1.66 },
   kurenai: { t100: 2.3, t200: 3.4, mile: 9.2, top: 360, stop: 23, g: 1.68 },
 };

@@ -34,8 +34,8 @@ export const VOICES = {
   // ---- the four other bikes. Two of them have no pulses at all: their row is only there to make a hum, and nothing changes gear
   // a V4 whose pins stand so that it fires in two close pairs, 0, 90, 290 and 380 degrees: a big twin that revs like a four
   veleno: { red: 14000, idle: 1450, fire: [[0, 1], [90 / 720, 0.9], [290 / 720, 1], [380 / 720, 0.88]], edge: 13, tail: 52, own: 0.08, rough: [0.05, 0.15], rasp: [0.2, 0.12], pipe: [[170, 1.1, 7], [1250, 1.2, 5]], open: [700, 4300, 3300], gain: 0.92, dump: 0, crackle: 0.9, box: 'quick' },
-  // a boxer: one cylinder, then the other, every 360 degrees. Slow, soft and even
-  kolben: { red: 8500, idle: 1050, fire: even(2, [1, 0.93]), edge: 24, tail: 74, own: 0.06, rough: [0.05, 0.14], rasp: [0.14, 0.1], pipe: [[120, 1.1, 8], [420, 1.2, 4]], open: [380, 1900, 1900], gain: 0.98, whine: [11, 0.12, 'road'], dump: 0, crackle: 0.5, box: 'gate' },
+  // four in a row on a flat crank, one push every half turn: a thin, clean note low down, and at the top the highest scream in the garage, out of four short pipes
+  diva: { red: 13500, idle: 1200, fire: even(4, [1, 0.95]), edge: 12, tail: 38, own: 0.03, rough: [0.03, 0.11], rasp: [0.12, 0.09], pipe: [[620, 1.1, 5], [2150, 1.2, 7]], open: [800, 4900, 3700], gain: 0.8, whine: [14, 0.16, 'revs'], dump: 0, crackle: 0.7, box: 'quick' },
   // a clean hum that only ever rises, and a second voice a little off it
   vektor: { red: 9600, idle: 600, fire: even(6, [1, 0.97]), edge: 52, tail: 26, own: 0, rough: [0.004, 0.004], rasp: [0, 0], pipe: [[430, 0.8, 4], [1300, 0.9, 3]], open: [900, 2600, 1500], gain: 0.62, whine: [16.7, 1.1, 'road'], turbo: [640, 2300, 0.8], dump: 0, crackle: 0, box: 'snap' },
   // a deep growl like a turbine running up, and the whine of its gear wheels

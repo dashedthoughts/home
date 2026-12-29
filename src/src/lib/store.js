@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, CARS, MODES, WRAPS } from '../game/config.js';
+import { DEFAULT_CONFIG, CARS, nowIs, MODES, WRAPS } from '../game/config.js';
 
 // Per-viewer conveniences only. Everything must still work if storage throws or is empty.
 const KEY = 'nc2:';
@@ -55,6 +55,7 @@ export const getRaceConfig = () => {
   const c = { ...DEFAULT_CONFIG, ...saved };
   if (saved.v !== 2) c.quality = 'auto';
   if (LEFT[c.car]) c.car = LEFT[c.car];
+  c.car = nowIs(c.car); // and one whose place another machine has: the choice goes on, the laps do not, for the new one is quicker
   if (!CARS[c.car]) c.car = 'wedge'; // the coupe and kei retired from the garage
   if (!MODES[c.mode] || MODES[c.mode].hidden) c.mode = 'roam'; // the old free run is part of it now
   if (!WRAPS.some((w) => w.id === c.wrap)) c.wrap = ''; // a livery that is not there any more
