@@ -27,7 +27,7 @@ export const THIN = /* glsl */ `
 #if defined(LEAN) || defined(EARLY)
 #else
 uniform float uFxSkin;
-vec3 fleshed(float nl, float bend){ float c = clamp(bend * .07, .25, 1.); vec3 w = vec3(.62, .2, .1) * c, a = max(vec3(0.), (nl + w) / (1. + w)); return max(vec3(0.), a * a * (3. - 2. * min(a, vec3(1.))) - max(0., nl)) * smoothstep(.75, .1, nl) + vec3(.34, .05, .02) * c * smoothstep(-.5, .02, nl) * smoothstep(.5, .02, nl); }
+vec3 fleshed(float nl, float bend){ float c = clamp(bend * .07, .25, 1.); vec3 w = vec3(.62, .2, .1) * c, a = max(vec3(0.), (nl + w) / (1. + w)); return max(vec3(0.), a * a * (3. - 2. * min(a, vec3(1.))) - max(0., nl)) * smoothstep(.75, .1, nl) + vec3(.24, .04, .015) * c * smoothstep(-.5, .02, nl) * smoothstep(.5, .02, nl); }
 float through(vec3 V, vec3 l){ float t = max(0., dot(-V, normalize(l))); return .15 * t + .85 * t * t * t * t; }
 #endif
 `;

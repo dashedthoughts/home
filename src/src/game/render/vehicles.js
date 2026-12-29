@@ -188,7 +188,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
           c += vec3(1., .72, .45) * soft(r.y - .07, .05, .05 + rough * .2) * (.35 + .5 * vn(vec2(atan(r.x, r.z) * 9., 2.)));
           #if defined(LEAN) || defined(EARLY)
           #else
-            c += skyR * uFxSky * .9 * smoothstep(-.02, .06, r.y); // it stands in the open: the sky and the town are all round it
+            c += skyR * uFxSky * .65 * smoothstep(-.02, .06, r.y); // it stands in the open: the sky and the town are all round it
           #endif
           if (r.y < 0.) c = mix(c, vec3(.02, .021, .026), smoothstep(0., -.12, r.y));
           return c;
