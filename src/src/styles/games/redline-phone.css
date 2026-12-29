@@ -49,7 +49,7 @@
   /* ---- right thumb */
   .rl.rl--race.rl--touch .rl-tb { margin: 0; width: var(--tb); height: var(--tb); } .rl.rl--race.rl--touch .rl-tb--boost { right: var(--gr); bottom: var(--gb); } .rl.rl--race.rl--touch .rl-tb--brake { right: calc(var(--gr) + var(--tb) + 10px); bottom: var(--gb); } .rl.rl--race.rl--touch .rl-tb--drift { right: var(--gr); bottom: calc(var(--gb) + var(--tb) + 10px); }
   .rl.rl--race.rl--touch .rl-tb--slow { width: 60px; height: 60px; right: calc(var(--gr) + var(--tb) + 16px); bottom: calc(var(--gb) + var(--tb) + 10px); }
-  .rl.rl--race.rl--touch .rl-tb--gear { width: 50px; height: 50px; right: calc(var(--gr) + 2 * var(--tb) + 20px); bottom: calc(var(--gb) + 58px); } .rl.rl--race.rl--touch .rl-tb--gear.down { bottom: var(--gb); }
+  .rl.rl--race.rl--touch .rl-tb--gear { width: 46px; height: 50px; right: calc(var(--gr) + 2 * var(--tb) + 16px); bottom: calc(var(--gb) + 58px); } .rl.rl--race.rl--touch .rl-tb--gear.down { bottom: var(--gb); }
 
   .rl.rl--race.rl--touch.rl--grid .rl-tb--slow { visibility: hidden; } /* nothing to slow down yet */
 
@@ -69,7 +69,8 @@
   .rl.rl--race.rl--touch .rl-rear b { display: none; } /* between two thumbs there is no room for a number: the marks grow, and the map has them */
 }
 @media (max-aspect-ratio: 9/10) and (max-height: 640px) { .rl.rl--race.rl--touch { --tb: 78px; } .rl.rl--race.rl--touch .rl-bl { bottom: calc(var(--g) + 62px); } .rl.rl--race.rl--touch .rl-duel .rl-duel__way { display: none; } } /* little height: everything closer together */
-@media (max-width: 350px) and (max-aspect-ratio: 9/10) { .rl.rl--race.rl--touch { --tb: 74px; --wheel: 132px; --left: 144px; } .rl.rl--race.rl--touch .rl-pos b { font-size: 2.1rem; } .rl.rl--race.rl--touch .rl-tl { gap: 8px; } }
+@media (max-aspect-ratio: 9/10) and (max-height: 600px) { .rl.rl--race.rl--touch { --map: 68px; } .rl.rl--race.rl--touch :is(.rl-tr, .rl-mapbtn) { width: var(--dial); } .rl.rl--race.rl--touch .rl-tr .rl-mini { width: var(--map); margin: 0 auto; } .rl.rl--race.rl--touch .rl-pausebtn { right: calc(var(--g) + var(--dial) + 6px); } } /* a flatter map, so that a message still ends above the road */
+@media (max-width: 350px) and (max-aspect-ratio: 9/10) { .rl.rl--race.rl--touch { --tb: 74px; --wheel: 132px; --left: 144px; } .rl.rl--race.rl--touch .rl-bl .rl-hp.rl-hp i { width: 84px; } .rl.rl--race.rl--touch .rl-pos b { font-size: 2.1rem; } .rl.rl--race.rl--touch .rl-tl { gap: 8px; } }
 @media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl.rl--race.rl--touch .rl-dial.inside { opacity: 0; } .rl.rl--race.rl--touch.rl--seat .rl-tr > .rl-map:not(.rl-mini) { border-radius: 6px; } } /* in the seat the car's own dials say it, and no empty plate stays behind */
 @media (max-height: 350px) and (min-aspect-ratio: 9/10) { .rl.rl--race.rl--touch { --tb: 72px; } } /* a small phone on its side with the browser's bar on it */
 @media (max-height: 520px) and (min-aspect-ratio: 9/10) { /* on its side the three places stand next to each other */
