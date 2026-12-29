@@ -141,7 +141,7 @@ function* build(D) {
   m.bake(); w.bake({ cell: 0.008, reach: 6, strength: 0.9 });
   const turning = w.build();
   const panes = glazing(D, belt); for (const [k, g] of panes.glass.entries()) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) { u.setX(i, k ? 0.03 + u.getX(i) * 0.94 : mix(0.02, 0.98, u.getX(i))); if (!k) u.setY(i, mix(0.035, 1, u.getY(i))); } }
-  panes.wipers = [new THREE.Vector4(0, -1e9, 0.001, 0), new THREE.Vector4(0.42, 0.02, Math.min(0.72, panes.slope * 0.74), 0.12)]; // one long blade does it all. Its rings are measured from the first place, so that lies beyond the world and the glass stays clear
+  panes.clear = true; // new glass: no rings from old wipers in the light
   // the painted border of a side pane would stand alone beside the pillar like a wire
   for (const [i, p] of elbows.entries()) { const a = new THREE.Vector3(D.wheel[0] + (i ? -1 : 1) * 0.24, 0.6, -0.12); p.sub(a).multiplyScalar(1.75).add(a); } // the sleeves run on past the elbow, out of every view
   yield;

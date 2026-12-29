@@ -154,7 +154,7 @@ export const tenrai = {
       // under all of it a flat floor
       m.surf((z, k) => { const e = abs(z - ZF) < AF ? 0.64 : abs(z - ZR) < AR ? 0.6 : max(0.02, (z < -2.1 ? 0.4 : sideX(z, 0.16)) - 0.02); return [e * k, 0.128, z]; }, [-2.2, -2.0, -1.8, ZF - AF - 0.001, ZF - AF + 0.001, ZF + AF - 0.001, ZF + AF + 0.001, -0.3, 0.5, ZR - AR - 0.001, ZR - AR + 0.001, 1.62], [0, 1], RUBBER);
     });
-    if (mid) wiper({ m, hi, top: height, RUBBER, TRIM });
+    if (mid && !hi) wiper({ m, hi, top: height, RUBBER, TRIM });
     // the well under the bonnet's outlet, and one bridge in the body's colour across it
     m.surf((z, x) => [x * 0.225, height(0, z) - 0.11, z], [-2.04, -1.85, -1.66], [-1, 1], RUBBER);
     for (const [z0, w, chord, up_, slot] of [[-1.905, 0.184, 0.098, 0.002, PAINT], [-1.755, 0.203, 0.024, -0.012, TRIM]]) if (hi || slot === PAINT) m.surf((x, a) => { const X = x * w, c = 0.5 + 0.5 * cos(a), z = z0 + chord * c + 0.25 * X * X; return [X, height(X * 0.86, z) + up_ + 0.13 * chord * c * (1 - x ** 4) + 0.006 * sin(a) * (1 - 0.6 * c), z]; }, lin(-1, 1, n(9, 3)), lin(0, PI * 2, n(11, 5)), slot);

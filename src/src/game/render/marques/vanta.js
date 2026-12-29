@@ -106,8 +106,6 @@ function* own(c) {
   // ---- mirrors on thin arms
   mirror(c); small({ c, line, bend, topY });
   lay(m, half.splice(0)); yield;
-  // ---- wipers, asleep in the black
-  if (hi) for (const [a, b] of [[[0.6, -0.72], [0.02, -0.832]], [[-0.1, -0.86], [-0.6, -0.735]]]) { const P = lin(0, 1, 6).map((t) => { const x = mix(a[0], b[0], t), z = mix(a[1], b[1], t) - 0.012 * sin(PI * t); return [x, topY(x, z) + 0.011, z]; }); rod(P, 0.0055, RUBBER, 6); }
   // ---- through the glass: a dark tub, the dash, two seats, a wheel and somebody at it
   { const fl = 0.56; m.surf((x, z) => [x * 0.8, fl, z], [-1, 1], [-0.7, 1.9], TRIM); m.surf((x, t) => [x * 0.78, mix(0.93, fl, t), -0.72 + 0.42 * (t > 0.01 ? 1 : 0) + 0.06 * abs(x)], lin(-1, 1, hi ? 9 : 3), [0, 0.02, 1], RUBBER); m.surf((x, t) => [x * 0.74, mix(0.945, 0.9, t), mix(1.0, 1.92, t)], [-1, 1], [0, 1], TRIM); m.surf((x, t) => [x * 0.74, mix(fl, 0.945, t), 1.0], [1, -1], [0, 1], TRIM); m.mirrorX(() => m.surf((z, t) => [0.8, mix(fl, 0.93, t), z], [-0.48, 1.0], [1, 0], TRIM)); }
   if (mid) {

@@ -50,10 +50,9 @@ export function front(c, k) {
   if (mid) m.mirrorX(() => { const cz = -1.762, cy = 0.493, L = 0.056, H = 0.0175; for (const [g, up, slot] of [[0.001, 0.001, PAINT + 0.29], [0, 0.005, AMBER + 0.13]]) m.surf((u, t) => { const z = cz + u * (L + g), h = (H + g) * Math.sqrt(max(0, 1 - Math.abs(u) ** 5)), y = cy + t * h + 0.05 * (z - cz), p = at(0, 1, y, z); return [(p ? p[0] : 0.85) + up * (1 - t * t * 0.8) * (1 - u ** 6), y, z]; }, lin(-1, 1, hi ? 17 : 5), hi ? [-1, -0.6, 0, 0.6, 1] : [-1, 0, 1], slot); });
   // ---- the bonnet: its front edge runs from lamp to lamp; under the lamp the bumper meets the wing
   if (hi) { line(lin(0.319, 0.0005, 24).map((x) => [x, 0.651 + 0.003 * (x / 0.33) ** 2]), 2, -1, 0.0015); const x0 = 0.714, x1 = at(0, 1, 0.578, -1.92)?.[0] ?? 0.78; line(lin(x0, x1, 6).map((x) => [x, mix(0.578, 0.58, (x - x0) / (x1 - x0))]), 2, -1, 0.0015); line(lin(0, 1, 9).map((t) => [mix(0.58, 0.584, t), mix(-1.922, -1.65, t)]), 0, 1, 0.0015); }
-  // ---- the foot of the screen: the bonnet ends in a bow, behind it a black tray with the wipers, on the bonnet two small jets
+  // ---- the foot of the screen: the bonnet ends in a bow, behind it the black tray the wipers stand in (wipers.js), on the bonnet two small jets
   if (mid) { sk.cut(round([[-0.2, -0.792], [0.3, -0.772, 0.2], [0.6, -0.7, 0.1], [0.7, -0.648, 0.02], [0.722, -0.58], [-0.2, -0.58]], hi ? 5 : 2), XZ, (x, y, z) => y > 0.8 && z < -0.5, RUBBER);
-    if (hi) { m.mirrorX(() => { const p = at(1, 1, 0.285, -1.0); if (p) m.ball(p[0], p[1] + 0.001, p[2], 0.009, 0.005, 0.012, RUBBER, 10, 6); });
-      for (const [a, b] of [[[0.6, -0.665], [0.06, -0.69]], [[-0.02, -0.73], [-0.57, -0.625]]]) { const f = (t, up) => { const x = mix(a[0], b[0], t), z = mix(a[1], b[1], t) - 0.035 * sin(t * PI) * (b[0] < 0 ? 0.6 : 1), q = at(1, 1, Math.abs(x), z); return [x, (q ? q[1] : 0.9) + up, z]; }; m.tube(lin(0, 1, 7).map((t) => [...f(t, 0.014), 0.005, 0.006]), TRIM, 14, 6); m.ball(...f(0, 0.01), 0.018, 0.014, 0.018, TRIM, 10, 6); } } }
+    if (hi) { m.mirrorX(() => { const p = at(1, 1, 0.285, -1.0); if (p) m.ball(p[0], p[1] + 0.001, p[2], 0.009, 0.005, 0.012, RUBBER, 10, 6); }); } }
   // ---- the kit: splitter and canards, the vents in the bonnet
   blades(c, k); vents(c, k);
 }

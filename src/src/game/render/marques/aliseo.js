@@ -123,7 +123,6 @@ export const aliseo = {
     strip([[-0.004, 0.006], [0.008, 0.013], [0.028, 0.013], [0.041, 0.002]], TRIM); strip([[0.041, 0.002], [0.042, -0.018], [0.026, -0.034], [-0.012, -0.03], [-0.02, -0.006]], TRIM); strip([[-0.034, 0.003], [-0.004, 0.006]], TRIM); rail(m, { bar, lin, far, TRIM, RUBBER });
     m.surf((x, t) => { const z = cowl(x) + 0.052 * t; return [x, 0.765 + 0.02 * t, z - 0.004]; }, lin(-0.72, 0.72, far(23, 9)), [0, 1], RUBBER); // the trough where the wipers lie
     if (some) m.surf((x, t) => [x, mix(0.78, 0.745, t), mix(cowl(x) + 0.046, max(-0.94, cowl(x) + 0.07), t)], lin(-0.71, 0.71, far(15, 7)), [0, 1], CLOTH); // and black from there to the dashboard
-    if (hi) for (const [a0, a1, k1] of [[0.62, -0.12, 0.055], [-0.1, -0.72, 0.075]]) { m.tube(lin(0, 1, 6).map((t) => { const p = W(mix(a0, a1, t), 0.02 + k1 * sin(t * 2.2)), n = N(mix(a0, a1, t), 0.05); return [p[0] + n.x * 0.012, p[1] + abs(n.y) * 0.012, p[2] - abs(n.z) * 0.012, 0.005, 0.007]; }), RUBBER, 9, 5); }
     m.mirrorX(() => { // the little fixed window in the corner of the door, and the mirror in front of it
       const T3 = [[-0.72, 0.785], [-0.42, 0.785], [-0.42, 0.97]]; m.surf((u, v) => { const z = mix(T3[0][0], T3[1][0], u), y = mix(mix(T3[0][1], T3[1][1], u), mix(0.8, T3[2][1], u), v); return [0.742 - (y - 0.77) * 0.36, y, z]; }, lin(0, 1, 4), [0, 1], LENS); m.surf((v, k) => [0.742 - v * 0.07 + 0.004 * k, 0.78 + 0.19 * v, -0.428 + 0.016 * k], [0, 1], [0, 1], TRIM);
       mirror(m, { lin, far, PAINT, TRIM, LENS, RUBBER });

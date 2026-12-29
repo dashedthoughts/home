@@ -38,6 +38,7 @@ import { createRush } from './rush.js';
 import { ask, slices } from './shop.js';
 import { createEntrance } from './entrance.js';
 import { wire } from './bikes/index.js';
+import { motor } from './wipers.js';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
@@ -87,6 +88,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const sharpen = (ms) => { if (!fine) return true; const f = fine; if (!f(ms)) return false; if (fine === f) fine = null; return true; };
   makePlayer();
   // ---- the seat: a cabin of its own, drawn over the world (cockpit.js)
+  const sweep = motor(); // turns the wipers of your car, seen from the seat or from outside
   let cabin = bare ? null : cockpitOf(renderer), gone = false, came = 0; let seated = false, unit = 'kmh', radio = null;
   // The menu shows one car. All the others are made a little at a time behind it (stock, below), and whoever drives off sooner gets the rest at once: update
   // never draws a street with one of them missing. Each entry is called with the milliseconds it may take, and says true when it is done
@@ -483,7 +485,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     races?.update(S, sim.mode === 'play');
     glows.begin(); flames.begin(); pools.begin(); shades.begin(); night.begin(); houses.update(S, sim.mode === 'play' && S.roam ? sim.den : null, clock, camera, !fx.full);
     if (later.length && fx.view !== 'showroom' && !fx.peek) makeLater(); else if (swap) swap = !makeLater(4); // peek: only a look at where the drive will start (engine.js)
-    if (fx.view === 'showroom') { seated = false; aside(0, false); showroom(dt, fx); finish(dt); return; }
+    if (fx.view === 'showroom') { seated = false; me.wipe(0); aside(0, false); showroom(dt, fx); finish(dt); return; }
     if (park) { seated = false; aside(0, false); closing(sim, dt, fx); finish(dt); return; }
     roadUniforms.uRush.value = lines(S.B.V, fx.smears || 0);
     district(S, dt); { const race = !place.race || (sim.mode === 'play' && !S.roam && !S.route?.back); roadUniforms.uRace.value = race ? 1 : 0; if (place.race) place.race.visible = race; } // kerbs and arrows come out for a race; an ordinary night has neither
@@ -493,7 +495,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     sideBySide(S, dt); me.leanNow = me.bike ? me.lean_ + wobble(me) : 0; // the sim leans the bike: the lean leads the turn
     if (S.foot) lastSeen(me); seat(me.root, path, comes ? s - enter.behind() : s, S.x, B.phi + B.beta, me.bike ? me.leanNow : 0); const pit = me.root.rotation.x; seam.x = seam.pi === S.pi ? seam.x * Math.exp(-dt * 12) : clamp(seam.at + seam.x - pit, -0.05, 0.05); seam.pi = S.pi; seam.at = pit; me.root.rotation.x += seam.x; if (S.house) houses.level(me.root, S); else if ((fx.full || S.down) && !S.foot) tip(me.root, S, me.W * 0.8, me.L * 0.3, seated ? 0.3 : 1);
     const most = Math.max(0.62, B.car?.lock || 0), steer = clamp(B.delta * (me.bike ? 1 : 1.1), -most, most); // the real angle of the front wheels, slides and all
-    me.pose(B.pitch * (me.bike ? 0.8 : 1.25), B.roll * 1.35, B.heave + (fx.full ? B.bump : 0), steer, B.wf * dt * slowed, B.wr * dt * slowed, B.wheelie); me.air(Math.abs(B.V), B.brake || 0, dt);
+    me.pose(B.pitch * (me.bike ? 0.8 : 1.25), B.roll * 1.35, B.heave + (fx.full ? B.bump : 0), steer, B.wf * dt * slowed, B.wr * dt * slowed, B.wheelie); me.air(Math.abs(B.V), B.brake || 0, dt); sweep.step(dt * slowed, S.wetNow && !S.tunnel ? 1 : 0, B.V); if (!seated) me.wipe(sweep.swing); // the glass is wiped by the clock of the sim
     const slow = me.bike ? slowing(me, B.V, dt) : 0; me.speed_ = B.V; if (!me.bike || !S.foot) me.ride(me.leanNow, B.up || S.looped ? B.wheelie : 0, me.bike ? pose(me, S.brawl, dt, B.V) : null, slow); if (me.bike) { if (S.foot) onFoot(me, S.foot, path, dt, S, !fx.full, s - S.d); else offFoot(me); }
     light(me, path, s, S.x, S); if (S.house) houses.light(me.mat.uniforms, S); me.brake(S.brakeLight ? 1 : 0); const lit = S.house ? houses.lamps(S) : 1; if (lit < 1 || out) douse(lit); if (comes && enter.step(dt, me, !fine, -me.root.rotation.y)); /* it is on its way in, and shows its own lamps */ else if (!me.root.visible) me.root.updateMatrixWorld(); else if (lit > 0.5) tails(me, S.brakeLight ? 1 : 0.12, true); else plant(me);
     // its headlights
@@ -568,7 +570,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     aside(dt, play && !comes && !fx.photo && !fx.sweep && !S.house && !seated && fx.cam !== 'bonnet');
     weather(S, dt, path, s); if (S.house && houses.roofed(camera.position, S)) rain.mesh.visible = rain.group.visible = false;
     finish(dt, path, s);
-    if (seated) { cabin.update(me, camera, { neonL: NEL, neonR: NER, B, S, dt, steer: clamp(B.steer - (B.drift ? B.beta * 1.5 : 0), -1, 1), unit, rain: S.wetNow, tunnel: S.tunnel, lamps: LP, lampC: lampK.c, neon: S.tunnel ? 0 : clamp(lampK.env.x, 0.15, 1.6), s, half: (o.wl + o.wr) / 2, radio, lite: mk < 0.3 }); cabin.sync(camera); }
+    if (seated) { cabin.update(me, camera, { neonL: NEL, neonR: NER, B, S, dt, steer: clamp(B.steer - (B.drift ? B.beta * 1.5 : 0), -1, 1), unit, rain: S.wetNow, tunnel: S.tunnel, wipers: sweep, lamps: LP, lampC: lampK.c, neon: S.tunnel ? 0 : clamp(lampK.env.x, 0.15, 1.6), s, half: (o.wl + o.wr) / 2, radio, lite: mk < 0.3 }); cabin.sync(camera); }
   }
   // what the weather needs to know: which lamps are near, what the signs are lit with, how fast the lens is going, and where the next roof is
   let sprayK = 0; const NEL = new THREE.Color(), NER = new THREE.Color(), WV = new THREE.Vector3();
@@ -783,7 +785,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     /** gives everything back to the graphics card, so another map can be built with the same renderer */
     /** where on the screen the head of a rider is who is drawing back to strike you, shares of its width and height */
     marks(S) { let k = null; S.rivals.forEach((r, i) => { const b = r.brawl, v = rivals[S.roam || S.duel ? r.idx : i]; if (k || !b || b.phase !== 'hold' || (b.mark && b.mark !== 'YOU') || b.down > 0 || b.stun > 0 || !v?.root.visible) return; W3.copy(v.root.position); W3.y += 1.95; W3.project(camera); if (W3.z < 1 && Math.abs(W3.x) < 1 && Math.abs(W3.y) < 1) k = [(W3.x + 1) / 2, (1 - W3.y) / 2]; }); return k; },
-    get ink() { return ink; }, dispose() { gone = true; sun.dispose(); env.dispose(); ink?.dispose(); me?.dispose(); races?.dispose(); houses.dispose(); roadUniforms.tMirror.value = null; roadUniforms.uMirror.value = 0; scene.traverse((m) => { m.geometry?.dispose?.(); if (m.isInstancedMesh) m.dispose(); const a = m.material; if (a) (Array.isArray(a) ? a : [a]).forEach((k) => { for (const u in k.uniforms || {}) k.uniforms[u].value?.isTexture && k.uniforms[u].value.dispose(); k.dispose(); }); }); for (const p of [place, ...leaving]) p.free(); mirror?.dispose(); soft?.dispose(); wipe.material.dispose(); wipe.dispose(); cabin?.dispose(); mirror = soft = null; scene.clear(); },
+    get ink() { return ink; }, sweep, dispose() { gone = true; sun.dispose(); env.dispose(); ink?.dispose(); me?.dispose(); races?.dispose(); houses.dispose(); roadUniforms.tMirror.value = null; roadUniforms.uMirror.value = 0; scene.traverse((m) => { m.geometry?.dispose?.(); if (m.isInstancedMesh) m.dispose(); const a = m.material; if (a) (Array.isArray(a) ? a : [a]).forEach((k) => { for (const u in k.uniforms || {}) k.uniforms[u].value?.isTexture && k.uniforms[u].value.dispose(); k.dispose(); }); }); for (const p of [place, ...leaving]) p.free(); mirror?.dispose(); soft?.dispose(); wipe.material.dispose(); wipe.dispose(); cabin?.dispose(); mirror = soft = null; scene.clear(); },
   };
 }
 export { lerp };

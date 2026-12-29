@@ -14,6 +14,7 @@ import { helmet, forge } from './helmet.js';
 import { order } from './shop.js';
 import { BIKES, isBike } from './bikes/index.js';
 import { kitOf, room, VIEW } from './bikes/kit.js';
+import { OUTSIDE, createWipers, screenOf } from './wipers.js';
 import { createDamage, worked, wreckSteps, damageUniforms, DAMAGE_DECL, DAMAGE_VERT, DAMAGE_MOVE, DAMAGE_FRAG, DAMAGE_PAINT, DAMAGE_GLASS } from './damage.js';
 
 export const SLOT = { PAINT: 0, STRIPE: 1, TRIM: 2, RUBBER: 3, METAL: 4, HEAD: 5, TAIL: 6, CLOTH: 7, DRL: 8, LENS: 9, CALIPER: 10, RED: 11, BLUE: 12, RIM: 13, LINE: 14 };
@@ -756,6 +757,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const rideGeo = bike ? G.rider.clone() : null; let hung = 0, rose = 0, sat = 0, fought = false;
   if (bike) { body.add(rider); add(rideGeo, mat, rider); }
   const gl = add(G.glass, glass); gl.renderOrder = 6;
+  const wipers = q > 0.7 && !police && OUTSIDE[kind] ? createWipers(kind, (G.screen ||= screenOf(G.glass, G.body)), OUTSIDE) : null; if (wipers) add(wipers.geometry, mat).name = 'wipers'; // they lie at rest until somebody moves them (wipe)
   const wheels = G.wheels.map(([x, y, z, sg, tw = G.tw, camber = 0], i) => {
     const hub = new THREE.Group(); hub.position.set(x, y, z); hub.rotation.z = sg * camber; frame.add(hub);
     const spin = new THREE.Group(); hub.add(spin);
@@ -782,6 +784,8 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     damage: hurt,
     /** one blow by depth, metres: nothing under a centimetre and a half. The cut form of the body is there afterwards: world.js asks for one behind the cover (stock) */
     dent(p, a, deep) { if (!hurt || !(deep > 0.015)) return false; hurt.prepare(true); return hurt.hit(p, a, 9 + deep * 160); },
+    /** the wipers: swing 0 = at rest at the foot of the screen, 1 = where they turn round */
+    wipe(swing) { wipers?.set(swing); },
     /** as it left the works */
     heal() { return hurt ? hurt.heal() : false; },
     /** the body as it was made. What a crash does to it is done by the graphics card, point by point */
@@ -857,7 +861,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
       if (!leg) { const at_ = L.la / (L.la + L.lb), ln = g.userData.line, eye = [E.x, E.y, E.z]; for (let c = 0; c + 4 < ln.length; c += 5) { const w = near[ln[c]], up = 1 - w < at_, u = up ? (1 - w) / at_ : (1 - w - at_) / (1 - at_), a = K[up ? 0 : 1], b = K[up ? 1 : 2]; let m = 0, h = 0, off = 0; const mid = [0, 0, 0], ax = [0, 0, 0], seg = b.map((x, e) => x - a[e]), way = Math.abs(1 - w - at_) < 0.12 ? K[2].map((x, e) => x - K[0][e]) : seg, len = Math.hypot(...way) || 1, to = [0, 0, 0], thin = 0.75 - 0.45 * w; for (let e = 0; e < 3; e++) { for (let k = 0; k < 4; k++) mid[e] += A[ln[c + k] * 3 + e] / 4; ax[e] = a[e] + seg[e] * u + d[e] * w; to[e] = eye[e] - ax[e]; m += (to[e] * way[e]) / len; off += (mid[e] - ax[e]) ** 2; }
         for (let e = 0; e < 3; e++) { to[e] -= (way[e] / len) * m; h += to[e] ** 2; } h = Math.sqrt(h) || 1; off = Math.min(0.09, Math.sqrt(off) + 0.004); for (let k = 0; k < 5; k++) for (let e = 0; e < 3; e++) A[ln[c + k] * 3 + e] = ax[e] + (to[e] / h) * off + (A[ln[c + k] * 3 + e] - mid[e]) * thin; } } /* the light line of the suit runs on the outside, where he does not see it himself: here it lies on the side towards him, or his arm is black on black */
       g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; const { limb, ware } = own1; limb.geometry = g; limb.visible = true; limb.matrix.copy(body.matrixWorld); limb.matrixWorldNeedsUpdate = true; const o = leg ? null : v.weapon; if ((ware.visible = !!o)) { ware.geometry = o.geometry; ware.material = arms.mat; o.updateMatrix(); ware.matrix.multiplyMatrices(body.matrixWorld, o.matrix); ware.matrixWorldNeedsUpdate = true; } return own1; },
-    dispose() { if (own1) { for (const o of [own1.limb, own1.ware]) o.removeFromParent(); for (const k in own1.geo) own1.geo[k].dispose(); } undress(mat); mat.dispose(); glass.dispose(); rideGeo?.dispose(); hurt?.dispose(); if (legs_) { legs_.root.removeFromParent(); legs_.mesh.geometry.dispose(); legs_.mat.dispose(); } arms?.all.chain?.geometry.dispose(); arms?.mat.dispose(); },
+    dispose() { if (own1) { for (const o of [own1.limb, own1.ware]) o.removeFromParent(); for (const k in own1.geo) own1.geo[k].dispose(); } undress(mat); mat.dispose(); glass.dispose(); rideGeo?.dispose(); wipers?.geometry.dispose(); hurt?.dispose(); if (legs_) { legs_.root.removeFromParent(); legs_.mesh.geometry.dispose(); legs_.mat.dispose(); } arms?.all.chain?.geometry.dispose(); arms?.mat.dispose(); },
   };
   wear(mat, paint, kind, G);
   v.roof(false);
