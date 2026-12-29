@@ -2,7 +2,7 @@
 // No picture is taken here. Whether it looks right somebody has to look at; that nothing slides, stretches, sinks or bends the wrong way can be measured.
 import assert from 'node:assert/strict'; import * as THREE from 'three';
 import { createBody, BONES, TIMES, plainHinge, strideLen, liftFor } from '../src/game/render/afoot.js'; import { createVehicle, PATROL, SLOT } from '../src/game/render/vehicles.js'; import { createRope, shareOf, apart, over, WHEN, BACK, jointsOf } from '../src/game/render/fight.js'; import { BLOWS } from '../src/game/brawl.js'; import { LIVERIES } from '../src/game/config.js'; import { isBike } from '../src/game/render/bikes/index.js';
-let n = 0; const check = (name, f) => { f(); n++; console.log('ok', name); }, KIN = ['bike', 'veleno', 'kolben', 'vektor', 'kurenai'], P = LIVERIES[0], V = Object.fromEntries(KIN.map((k) => [k, createVehicle(k, P, { q: 0.5 })])), COP = createVehicle('bike', PATROL, { q: 0.5, police: true });
+let n = 0; const check = (name, f) => { f(); n++; console.log('ok', name); }, KIN = ['bike', 'veleno', 'diva', 'vektor', 'kurenai'], P = LIVERIES[0], V = Object.fromEntries(KIN.map((k) => [k, createVehicle(k, P, { q: 0.5 })])), COP = createVehicle('bike', PATROL, { q: 0.5, police: true });
 const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), near = (a, b, e, t) => assert.ok(Math.abs(a - b) <= e, `${t}: ${a.toFixed(4)} and not ${b.toFixed(4)}`), DT = 1 / 60;
 const world = (F) => new THREE.Matrix4().compose(new THREE.Vector3(F.x, 0, -F.d), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -F.h, 0)), new THREE.Vector3(1, 1, 1)), put = (M, p) => new THREE.Vector3(...p).applyMatrix4(M).toArray();
 /** how far a middle joint is bent, in degrees: 0 = straight */
@@ -16,7 +16,7 @@ function evening(k, side, fast, each) {
   go('mount'); F.V = 0; const at = { x: F.x - side * 0.55, d: bike, h: 0.2 }, W = world(at), stood = new THREE.Group(); while (F.t < TIMES.mount) { const u = F.t / TIMES.mount; v.root.position.set(0, 0, 0); v.root.rotation.set(0, 0, 0); v.lay(side, 1 - LIFT_(u)); step(W); } v.root.position.set(0, 0, 0); v.root.rotation.set(0, 0, 0); v.laid = null; void stood; return body;
 }
 import { liftOf as LIFT_ } from '../src/game/render/afoot.js';
-const least = { leg: 1 }, SOME = [['bike', 1, 28], ['bike', -1, 9], ['veleno', 1, 14], ['kolben', -1, 30], ['vektor', 1, 5], ['kurenai', -1, 20]];
+const least = { leg: 1 }, SOME = [['bike', 1, 28], ['bike', -1, 9], ['veleno', 1, 14], ['diva', -1, 30], ['vektor', 1, 5], ['kurenai', -1, 20]];
 
 check('in the run a foot that stands on the road stands still, at every pace, straight on and round a bend', () => {
   for (const pace of [1.2, 3.4, 5, 6.6, 8, 11]) for (const bend of [0, 0.6]) { const b = createBody(), F = { phase: 'run', t: 0, x: 0, d: 0, y: 0, V: pace, h: 0, side: 1 }, was = [null, null]; let worst = 0, stood = 0, both = 0;

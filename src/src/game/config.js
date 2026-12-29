@@ -18,6 +18,7 @@
 // pedal it comes: 3, or 4 for a car with far more engine than tyre · bias = brakes at the front · trail (optional) = how much of them moves to the back with the wheel turned · hang (optional) = how much longer it stays sideways once you let go of the wheel · counter, caster = how the wheel follows a slide · calm = yaw damping · fin = the air on the tail · rest (optional) = how firmly it settles with the foot off the gas
 // electric = no gears and no torque curve: the speed (m/s) up to which its motor shoves with all it has, and from which on it keeps its power
 // two wheels only: tip = how quickly it leans over (1 = as the physics has it; a sharp one more, a long one is slow and steady) · pop = how readily a wheel leaves the road · skid = how far the back steps out under hard brakes in a bend (rad)
+// paint = the paint it stands in until you pick one · works (optional) = its maker's own tone of that paint
 // papers = what the garage says about it: PS, kg on the road, seconds to 100, km/h, g round a bend at 100
 export const CARS = {
   wedge: {
@@ -88,11 +89,11 @@ export const CARS = {
     mass: 0.28, kw: 167.564, eta: 0.92, speeds: [0, 118, 176, 234, 288, 340, 398], cut: 0.03, engine: [0.66, 0.8, 1.25, 1.1], top: 101, grip: 18.441, aero: 0.0005, brake: 16.717, bite: 0.68,
     field: 0.95, turn: 0.8, charge: 0.8, tough: 1.8, w: 0.76, l: 2.105, bike: true, tip: 1.12, lean: 0.95, rwd: 1, power: 1, bias: 0.75, peakF: 0.15, peakR: 0.15, cda: 0.232,
   },
-  // two fists in the wind and a shaft: all its strength is low down, and nothing it does is sudden
-  kolben: {
-    name: 'KOLBEN 12', kind: 'Boxer roadster', blurb: 'Two big cylinders, one in each wind. Pulls from nothing, sits upright, lets you off lightly.', papers: [182, 231, 2.6, 358, 1.7],
-    mass: 0.311, kw: 134.011, eta: 0.95, speeds: [0, 112, 166, 222, 280, 334, 392], cut: 0.09, engine: [0.9, 0.5, 0.9, 0.9], top: 99.6, grip: 16.614, aero: 0.0003, brake: 17.223, bite: 0.746,
-    field: 0.95, turn: 0.8, charge: 0.95, tough: 1.25, w: 0.88, l: 2.17, bike: true, tip: 0.96, pop: 0.7, lean: 0.88, rwd: 1, power: 1, bias: 0.72, peakF: 0.15, peakR: 0.15, cda: 0.206,
+  // four in a row and four short pipes: next to nothing down low, a long first gear, five more close behind it, and everything it has at the very top of the revs
+  diva: {
+    name: 'DIVA 4', paint: 3, works: { body: '#d8201a', stripe: '#c8ccd2', line: '#fff3ea' }, kind: 'Inline four superbike', blurb: 'Quiet until ten thousand, then it howls. Keep the needle up there and no other bike with pipes is faster.', papers: [210, 208, 2.5, 368, 1.78],
+    mass: 0.288, kw: 154.454, eta: 0.95, speeds: [0, 126, 186, 244, 298, 350, 398], cut: 0.035, engine: [0.62, 0.88, 1.2, 1.1], top: 102.8, grip: 17.252, aero: 0.0005, brake: 16.908, bite: 0.694,
+    field: 0.95, turn: 0.8, charge: 0.9, tough: 1.6, w: 0.75, l: 2.115, bike: true, tip: 1, pop: 1.1, lean: 0.94, rwd: 1, power: 1, bias: 0.74, peakF: 0.15, peakR: 0.15, cda: 0.209,
   },
   // one gear and no pause in it. Fastest of the five in a line, and in no hurry to leave that line
   vektor: {
@@ -186,10 +187,12 @@ export const wrapOf = (lock) => WRAPS.find((w) => w.lock === lock);
 export const isPale = (hex) => { const n = parseInt(hex.slice(1), 16); return 0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255) > 128; };
 /** the number of the paint it wears. Until you pick one yourself (painted), a vehicle that has a colour of its own (CARS.paint) stands in that */
 export const paintNo = (c) => c.livery || (c.painted ? 0 : CARS[c.car]?.paint ?? 0);
+/** that paint as this vehicle has it: its own first one may be a tone of its maker's */
+export const coatOf = (c, n = paintNo(c)) => { const L = LIVERIES[n] || LIVERIES[0], own = CARS[c.car]; return own?.works && own.paint === n ? OWN[c.car] ||= { ...L, ...own.works } : L; }, OWN = {};
 let lastPaint = null;
 /** what the car wears: its paint, and the livery over it. The same object as long as nothing changes */
 export function paintFor(c) {
-  const L = c.livery === 'white' ? (c.time === 'outrun' ? SUNSET : WHITE) : LIVERIES[paintNo(c)] || LIVERIES[0], W = WRAPS.find((w) => w.id === c.wrap), small = !!W && resolveQuality(c.quality) === 'low', key = `${L.name}|${W?.id || ''}|${small}`;
+  const L = c.livery === 'white' ? (c.time === 'outrun' ? SUNSET : WHITE) : coatOf(c), W = WRAPS.find((w) => w.id === c.wrap), small = !!W && resolveQuality(c.quality) === 'low', key = `${L.name}${L.body}|${W?.id || ''}|${small}`;
   if (lastPaint?.key !== key) lastPaint = W ? { ...L, stripe: W.stripe, line: W.line, wrap: W.id, seen: W.seen || L.body, small, pale: isPale(L.body), key } : { ...L, seen: L.body, key };
   return lastPaint;
 }
@@ -260,7 +263,7 @@ export const RIVALS = [
 ];
 // who turns up for a street fight, each on one of the five bikes. The three couriers and three who only come for this. manner = whose way of riding he has (racers.js)
 export const BRAWLERS = [
-  { ...RIVALS[0], car: 'veleno', manner: 'kurogane' }, { ...RIVALS[1], car: 'vektor', manner: 'mira' }, { ...RIVALS[2], car: 'kolben', manner: 'otto' },
+  { ...RIVALS[0], car: 'veleno', manner: 'kurogane' }, { ...RIVALS[1], car: 'vektor', manner: 'mira' }, { ...RIVALS[2], car: 'diva', manner: 'otto' },
   { id: 'tetsu', name: 'TETSU', car: 'kurenai', body: '#8f1a22', stripe: '#f2efe6', pace: 0.96, bold: 0.9, manner: 'kurogane' },
   { id: 'sable', name: 'SABLE', car: 'bike', body: '#23262e', stripe: '#8fd3ff', pace: 0.95, bold: 0.7, manner: 'mira' },
   { id: 'juno', name: 'JUNO', car: 'veleno', body: '#d9a514', stripe: '#15161a', pace: 0.94, bold: 0.5, manner: 'otto' },
@@ -287,8 +290,10 @@ export const STAKES = { start: 10000, through: 3, purse: [50000, 35000, 25000, 1
 export const SHOP = { bat: { name: 'Bat', weapon: true, price: [12000], note: 'For one race' }, chain: { name: 'Chain', weapon: true, price: [18000], note: 'For one race' }, armour: { name: 'Armour', price: [80000, 220000], note: 'You take more' }, tune: { name: 'Engine', price: [110000, 300000], note: 'A little quicker' } };
 /** the bike with the engine work you have paid for, 0 to 2 steps of it: a hand's breadth, never a different machine */
 export const worked = (car, n = 0) => { const k = Math.max(0, Math.min(2, n | 0)); return !k || !car.bike ? car : { ...car, top: car.top * (1 + 0.01 * k), kw: car.kw * (1 + 0.025 * k), ...(car.electric ? { electric: car.electric * (1 + 0.02 * k) } : null), brake: car.brake * (1 + 0.015 * k), grip: car.grip * (1 + 0.01 * k) }; };
+/** what has left the garage, and what stands in its place: whoever had the one picked, in a save or a link, gets the other. Its records stay its own (lib/store.js) */
+export const PLACE = { kolben: 'diva' }, nowIs = (car) => (Object.hasOwn(PLACE, car) ? PLACE[car] : car);
 /** what you ride in this mode: whoever comes to a street fight with a car gets a bike, the one used last if there is one */
-export const rideIn = (mode, car, last) => (!MODES[mode]?.bikes || CARS[car]?.bike ? car : CARS[last]?.bike ? last : 'bike');
+export const rideIn = (mode, was, before) => { const car = nowIs(was), last = nowIs(before); return !MODES[mode]?.bikes || CARS[car]?.bike ? car : CARS[last]?.bike ? last : 'bike'; };
 
 // Render budgets are in pixels, not device ratios: a 4K laptop and a phone both get a frame they can hold at 60.
 // HIGH is every point of the screen up to 2560x1440 (what AUTO may climb to on a strong card), so choosing it by hand is never less sharp than AUTO.

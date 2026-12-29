@@ -43,8 +43,8 @@ const EVEN = { street: 0.012, circuit: -0.01, two: -0.01, slide: -0.006 }, evene
 const TANK = { start: 0.35, burn: 0.34, fill: 0.02, tow: 0.06 }; // the same bottle as yours
 
 /** races are run in one class. Each of them has a car for every class, and turns up in the one that belongs beside yours */
-const CLASS = { tenrai: 'hyper', skadi: 'hyper', aliseo: 'hyper', vespera: 'classic', bike: 'two', veleno: 'two', kolben: 'two', vektor: 'two', kurenai: 'two' };
-const RIDES = { hyper: { kurogane: 'tenrai', mira: 'skadi', otto: 'wedge' }, sport: { kurogane: 'yoru', mira: 'ryusei', otto: 'vespera' }, classic: { kurogane: 'ryusei', mira: 'yoru', otto: 'vespera' }, two: { kurogane: 'veleno', mira: 'vektor', otto: 'kolben' } }; // two wheels race two wheels
+const CLASS = { tenrai: 'hyper', skadi: 'hyper', aliseo: 'hyper', vespera: 'classic', bike: 'two', veleno: 'two', diva: 'two', vektor: 'two', kurenai: 'two' };
+const RIDES = { hyper: { kurogane: 'tenrai', mira: 'skadi', otto: 'wedge' }, sport: { kurogane: 'yoru', mira: 'ryusei', otto: 'vespera' }, classic: { kurogane: 'ryusei', mira: 'yoru', otto: 'vespera' }, two: { kurogane: 'veleno', mira: 'vektor', otto: 'diva' } }; // two wheels race two wheels
 export const classOf = (car) => CLASS[car] || 'sport';
 export const rideOf = (id, car) => RIDES[classOf(car)][id];
 

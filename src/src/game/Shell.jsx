@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { Link } from 'react-router-dom';
 import GameCanvas from '../components/GameCanvas.jsx';
 import { projects } from '../data/content.js';
-import { LAUNCH, SLOW, CARS, rideIn, LIVERIES, WRAPS, wrapOf, paintNo, GLOWS, TIMES, WEATHER, DIFFICULTY, MODES, QUALITY } from './config.js';
+import { LAUNCH, SLOW, CARS, rideIn, LIVERIES, WRAPS, wrapOf, paintNo, coatOf, GLOWS, TIMES, WEATHER, DIFFICULTY, MODES, QUALITY } from './config.js';
 import { MAPS, mapOf, DISTRICTS, main } from './track/circuit.js';
 import { art, plan, routeArt, spot, placeOn } from './map.js';
 import { STORY, ENDS, GOAL, HOW, SLIDE, PAD, ROAM, DUEL } from './story.js';
@@ -515,12 +515,12 @@ export default function Shell({ front }) {
   const wrapsRow = <LiveryRow cfg={cfg} unlocks={unlocks} paintAsked={LIVERIES[hint]} onAsk={() => setHint(-1)} onPick={(wrap) => { update({ wrap }); eng()?.uiSound('ui'); }} />;
   const paintsRow = (
     <div className="rl-paints" role="radiogroup" aria-label="Paint">
-      {LIVERIES.map((l, i) => { const shut = l.lock && !unlocks[l.lock]; return <button key={l.name} type="button" role="radio" aria-checked={paintNo(cfg) === i} aria-label={shut ? `${l.name}, locked. ${l.how}` : l.name} title={shut ? l.how : l.name} aria-disabled={shut || undefined} className={shut ? 'shut' : ''} style={{ '--a': l.body, '--b': l.stripe }} onClick={() => { setHint(shut ? i : -1); if (!shut) update({ livery: i, painted: true }); }} />; })}
-      <span>{LIVERIES[paintNo(cfg)]?.name.toLowerCase()}</span>
+      {LIVERIES.map((_, i) => coatOf(cfg, i)).map((l, i) => { const shut = l.lock && !unlocks[l.lock]; return <button key={l.name} type="button" role="radio" aria-checked={paintNo(cfg) === i} aria-label={shut ? `${l.name}, locked. ${l.how}` : l.name} title={shut ? l.how : l.name} aria-disabled={shut || undefined} className={shut ? 'shut' : ''} style={{ '--a': l.body, '--b': l.stripe }} onClick={() => { setHint(shut ? i : -1); if (!shut) update({ livery: i, painted: true }); }} />; })}
+      <span>{coatOf(cfg).name.toLowerCase()}</span>
     </div>
   );
 
-  const coatBtn = <button type="button" className="rl-coat" aria-expanded={coat} onClick={() => { setMore(false); setBench(false); setCoat(true); }}><i style={{ '--a': LIVERIES[paintNo(cfg)]?.body, '--b': LIVERIES[paintNo(cfg)]?.stripe }} aria-hidden="true" /><span>{over ? 'Livery' : 'Paint'}</span><b>{(over || LIVERIES[paintNo(cfg)])?.name.toLowerCase()}</b></button>;
+  const coatBtn = <button type="button" className="rl-coat" aria-expanded={coat} onClick={() => { setMore(false); setBench(false); setCoat(true); }}><i style={{ '--a': coatOf(cfg).body, '--b': coatOf(cfg).stripe }} aria-hidden="true" /><span>{over ? 'Livery' : 'Paint'}</span><b>{(over || coatOf(cfg)).name.toLowerCase()}</b></button>;
   const mapsRow = (
     <div className="rl-maps" role="radiogroup" aria-label="Map">
       {Object.entries(MAPS).map(([k, m]) => <button key={k} type="button" role="radio" aria-checked={mapOf(cfg.map) === k} title={m.blurb} onClick={() => { if (mapOf(cfg.map) !== k) { update({ map: k, start: null, route: k }); eng()?.uiSound('ui'); } }}><CircuitMap id={k} /><span><b>{m.name.replace(' Loop', '')}</b><i lang="ja">{m.jp}</i></span></button>)}
