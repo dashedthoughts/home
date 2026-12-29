@@ -413,7 +413,7 @@ export function createSim(opts = {}) {
   function fall(side) { S.down = 1e-4; S.downV = S.vWas || 0; S.again = 0; S.downSide = side; S.downR = -Math.sign(wrapA(S.B.phi + S.B.beta) || side) * 1.3; S.B.wob = S.B.lean = S.B.leanR = S.B.wheelie = S.B.up = S.B.upR = 0; S.jam = S.tryT = 0; if (S.brawl) { off(side); return; } emit({ type: 'down' }); }
   /** the same in a street fight: rider and bike part company, and the bike has a share less to give */
   function off(side) {
-    const was = Math.max(S.downV, Math.abs(S.B.V)), cost = foot.price(was) * (cfg.difficulty === 'chill' ? 0.6 : cfg.difficulty === 'redline' ? 0.62 : 0.6); foot.fall(null, side, was); S.hp = Math.max(0, S.hp - cost); if (S.hp < 0.005) S.hp = 0; S.hurtT = S.time; emit({ type: 'down', cost, foot: true }); if (S.hp <= 0) end('wreck');
+    const was = Math.max(S.downV, Math.abs(S.B.V)), cost = foot.price(was) * (cfg.difficulty === 'chill' ? 0.6 : cfg.difficulty === 'redline' ? 0.62 : 0.72); foot.fall(null, side, was); S.hp = Math.max(0, S.hp - cost); if (S.hp < 0.005) S.hp = 0; S.hurtT = S.time; emit({ type: 'down', cost, foot: true }); if (S.hp <= 0) end('wreck');
   }
   function afoot(dt) {
     const B = S.B, f = S.foot, t = (S.down += dt), V = Math.abs(B.V), k = f.phase === 'mount' ? 1 - ease01(f.t / (ON_FOOT.mount * 0.7)) : 1;
@@ -451,6 +451,7 @@ export function createSim(opts = {}) {
   }
   /** you and somebody else. dt = the step to look back over, 0 = only as they stand */
   function contact(o, dt = 0) {
+    if (o.brawl && o.near && (S.down || Math.abs(S.B.V) < 8)) return 0; // he comes up to you on foot pace: nobody is knocked over by that
     if (S.car.bike && !S.down && !S.over && graze(o, dt)) return 0;
     const A = meBox(), b = boxOf(o, boxB); const folk = !S.car.bike && o.kind !== 'rival' && o.kind !== 'cop'; if (folk) { A.m *= PLOUGH; b.m = light(b.m); } else if (!S.car.bike && o.kind === 'cop') A.m *= PUNCH; const sa = A.s, sb = b.s, vs = A.vs, vx = A.vx, ws = b.vs, wx = b.vx, r0 = S.B.r, hit = strike(A, b, dt); if (hit === null) return 0;
     const side = Math.abs(way.nx) > Math.abs(way.ns), at = spot(A, way); meBack(A, sa); boxBack(o, b, sb); moved = true;
@@ -478,6 +479,7 @@ export function createSim(opts = {}) {
   /** any two others (police.js looks after its own) */
   function between(a, b, dt = 0) {
     const g = at(a) - at(b), far = (a.l + b.l) / 2 + 2.5; if (g > far || g < -far) return;
+    if ((a.brawl && a.near) || (b.brawl && b.near)) return; // a police rider turning round at walking pace looks out for himself (patrol.js)
     if (a.brawl && b.brawl) { const dx = a.x - b.x, ov = (a.w + b.w) / 2 + 0.1 - Math.abs(dx); if (dt && ov > 0 && Math.abs(g) < (a.l + b.l) / 2) { const m = Math.min(ov / 2, 2.2 * dt) * (dx < 0 ? -1 : 1); a.x += m; b.x -= m; } return; } // in a street fight they lean past each other: a heap of six is nobody's fun
     const p = boxOf(a, boxA), q = boxOf(b, boxC), sa = p.s, sb = q.s, v0 = p.vs, v1 = p.vx, w0 = q.vs, w1 = q.vx, u = strike(p, q, dt); if (u === null) return; boxBack(a, p, sa); boxBack(b, q, sb); moved = true; if (u < 0.5) return;
     const da = Math.hypot(p.vs - v0, p.vx - v1), db = Math.hypot(q.vs - w0, q.vx - w1); struck(a, da); struck(b, db); fold(a, p.h, p.hl, way.cs, way.cx, u); fold(b, q.h, q.hl, way.bs, way.bx, u); if (da > 2) jar(a, p.h, p.vs - v0, p.vx - v1, p.m); if (db > 2) jar(b, q.h, q.vs - w0, q.vx - w1, q.m);
