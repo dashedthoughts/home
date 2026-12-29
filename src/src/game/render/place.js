@@ -34,7 +34,7 @@ function homeScope() {
 
 function* build(P, lite, quality) {
   const { root, statics, hideInMirror } = P, waiting = [];
-  let on = root; const add = (o, { mirror = true } = {}) => { on.add(o); if (!mirror) hideInMirror.push(o); return o; };
+  let on = root; const add = (o, { mirror = true } = {}) => { on.add(o); if (o.userData.stump) P.posts.push(o); if (!mirror) hideInMirror.push(o); return o; };
   const addStatic = (o) => { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); statics.push(o); return add(o); };
   const addBatch = (b, m) => { waiting.push([b, m]); }; // turned into meshes at the end, a tile at a time
   // lamp colours by district. Cars stand in the same whitened light as the road
@@ -75,7 +75,7 @@ function* build(P, lite, quality) {
 }
 
 export function createPlace(id, lite, quality = 'high') {
-  const P = { id, root: new THREE.Group(), statics: [], hideInMirror: [], LAMPC: {}, props: [], shut: [], bundles: [], textures: [], city: {}, tick() {}, files: 0, made: false, half: false, one: false /* all of it in one go: nobody is looking on */, rest: new THREE.Group(), old: new THREE.Group() }; P.rest.visible = false;
+  const P = { id, root: new THREE.Group(), statics: [], hideInMirror: [], LAMPC: {}, props: [], posts: [], shut: [], bundles: [], textures: [], city: {}, tick() {}, files: 0, made: false, half: false, one: false /* all of it in one go: nobody is looking on */, rest: new THREE.Group(), old: new THREE.Group() }; P.rest.visible = false;
   const steps = build(P, lite, quality); let made = false, gone = null, kept = null, scope = null, first = id === 'tokyo' && !lite && MANY;
   let what = '', road = false; const step = () => { if (first) { first = false; if (!P.one) askStreets(isPhone(), quality); } return next(); }, next = () => !road ? (what = 'roads', (road = sketch(1.5, id, true)), false) : within(id, !lite, () => { if (lite && HOME.to) only(scope ||= homeScope()); try { const r = steps.next(); what = r.value || what; if (r.done) drain(); return (P.made = r.done); } finally { only(null); } });
   const rest = () => { waited(); made = patiently(step); P.idle = waited(); return made; }; // a step for whoever comes back later
@@ -119,7 +119,7 @@ export function createPlace(id, lite, quality = 'high') {
     enter(scene) { scene.add(P.root); trackLight(); setAir(P.city.air); const f = P.city.before || []; scene.onBeforeRender = (gl, _s, cam) => { for (const g of f) g(gl, cam); lookAll(P.bundles, cam); }; },
     /** give it back to the graphics card: all of it at once, or with a number, that many things and true when there is nothing left. now = the place in use: what the two share stays */
     free(some = Infinity, now = null) {
-      if (!gone) { P.root.removeFromParent(); gone = []; P.root.traverse((o) => { if (o.geometry) gone.push(o); }); P.root.clear(); kept = new Set(); now?.root.traverse((o) => { if (o.geometry) kept.add(o.geometry); for (const k of matsOf(o)) { kept.add(k); texturesOf(k).forEach((t) => kept.add(t)); } }); P.statics.length = P.hideInMirror.length = P.props.length = P.shut.length = P.bundles.length = 0; P.tick = () => {}; P.signsAt = P.cones = null; }
+      if (!gone) { P.root.removeFromParent(); gone = []; P.root.traverse((o) => { if (o.geometry) gone.push(o); }); P.root.clear(); kept = new Set(); now?.root.traverse((o) => { if (o.geometry) kept.add(o.geometry); for (const k of matsOf(o)) { kept.add(k); texturesOf(k).forEach((t) => kept.add(t)); } }); P.statics.length = P.hideInMirror.length = P.props.length = P.posts.length = P.shut.length = P.bundles.length = 0; P.tick = () => {}; P.signsAt = P.cones = null; }
       for (let n = 0; n < some && gone.length; n++) { const m = gone.pop(); if (!kept.has(m.geometry)) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); for (const k of matsOf(m)) if (!kept.has(k)) { for (const t of texturesOf(k)) if (!kept.has(t)) t.dispose(); k.dispose(); } }
       if (gone.length) return false; for (const x of P.textures) x.dispose(); P.textures.length = 0; P.city.forget?.(); P.city = {}; return true;
     },

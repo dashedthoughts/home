@@ -1,12 +1,12 @@
 // REDLINE, what is heard as VEKTOR and KURENAI come in (entry.js has the times). Everything is made here from oscillators and noise and laid down in one go, on a tap of its own, so that it can be shut at once.
 import { BURSTS, LONG, RINGS, STEPS, sounds } from './entry.js';
 
-/** bus: { ac, out, noise } of audio.js, null while the page may not make sound. → stop(), or null */
-export function arrive(bus, kind) {
-  if (!bus) return null; const { ac, out, noise } = bus, t0 = ac.currentTime + 0.02, tap = ac.createGain(), long = LONG[kind] + 0.9, made = []; tap.gain.value = kind === 'vektor' ? 0.29 : 0.55; /* measured: neither is louder than its own engine at full throttle */ tap.connect(out);
-  const gain = (to = tap) => { const g = ac.createGain(); g.gain.value = 0; g.connect(to); return g; }, filter = (type, f, q, to) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; }, osc = (type, f, to) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.connect(to); o.start(t0); o.stop(t0 + long); made.push(o); return o; }, hiss = (to, at = 0) => { const s = ac.createBufferSource(); s.buffer = noise; s.loop = true; s.connect(to); s.start(t0, at); s.stop(t0 + long); made.push(s); return s; };
+/** bus: { ac, out, noise } of audio.js, null while the page may not make sound. from: seconds of it that are over already, when it goes on after a pause. → stop(), or null */
+export function arrive(bus, kind, from = 0) {
+  if (!bus || from >= LONG[kind] + 0.8) return null; const { ac, out, noise } = bus, at0 = ac.currentTime + 0.02, t0 = at0 - from, tap = ac.createGain(), long = LONG[kind] + 0.9, made = []; tap.gain.value = kind === 'vektor' ? 0.29 : 0.55; /* measured: neither is louder than its own engine at full throttle */ tap.connect(out);
+  const gain = (to = tap) => { const g = ac.createGain(); g.gain.value = 0; g.connect(to); return g; }, filter = (type, f, q, to) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; }, osc = (type, f, to) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.connect(to); o.start(at0); o.stop(t0 + long); made.push(o); return o; }, hiss = (to, at = 0) => { const s = ac.createBufferSource(); s.buffer = noise; s.loop = true; s.connect(to); s.start(at0, at); s.stop(t0 + long); made.push(s); return s; };
   /** a line of [seconds, value] for a knob. exp: for pitches */
-  const line = (p, K, exp) => { p.setValueAtTime(K[0][1], t0 + K[0][0]); for (const [t, v] of K.slice(1)) exp ? p.exponentialRampToValueAtTime(Math.max(1e-4, v), t0 + t) : p.linearRampToValueAtTime(v, t0 + t); };
+  const line = (p, K, exp) => { if (from > K[0][0]) { let i = 0; while (i < K.length - 1 && K[i + 1][0] <= from) i++; const [a, u] = K[i], [b, w] = K[i + 1] || [a + 1, u], q = (from - a) / (b - a); K = [[from, exp ? Math.max(1e-4, u) * (Math.max(1e-4, w) / Math.max(1e-4, u)) ** q : u + (w - u) * q], ...K.slice(i + 1)]; } p.setValueAtTime(K[0][1], t0 + K[0][0]); for (const [t, v] of K.slice(1)) exp ? p.exponentialRampToValueAtTime(Math.max(1e-4, v), t0 + t) : p.linearRampToValueAtTime(v, t0 + t); };
   if (kind === 'vektor') {
     // his feet as they come down and the push of the last one, the rod that comes alight, a note that climbs while the lines are drawn and locks in as the rings do, and a wave under it
     for (const [t, k] of [[STEPS[1][1], 0.8], [STEPS[2][1], 0.8], [0.55, 1]]) { const g = gain(), f = filter('lowpass', 900, 0.7, g); hiss(f, t); line(g.gain, [[0, 0], [t, 0], [t + 0.006, 0.27 * k], [t + 0.07, 0]]); }
@@ -22,6 +22,6 @@ export function arrive(bus, kind) {
     for (const t of BURSTS) { const h = gain(), f = filter('highpass', 2600, 0.8, h); hiss(f, t); line(h.gain, [[0, 0], [t, 0], [t + 0.004, 0.1], [t + 0.02, 0.01], [t + 0.03, 0.07], [t + 0.075, 0]]); } // current
     { const h = gain(); line(osc('sine', 80, h).frequency, [[0, 80], [1.84, 80], [2.05, 44]], true); line(h.gain, [[0, 0], [1.82, 0], [1.84, 0.2], [2.12, 0]]); } // it sits down on its springs
   }
-  const end = setTimeout(() => tap.disconnect(), (long + 0.3) * 1000);
+  const end = setTimeout(() => tap.disconnect(), (long - from + 0.3) * 1000); if (from) { const v = tap.gain.value; tap.gain.setValueAtTime(0, ac.currentTime); tap.gain.linearRampToValueAtTime(v, at0 + 0.06); } // it is under way: faded in
   return () => { clearTimeout(end); tap.gain.cancelScheduledValues(ac.currentTime); tap.gain.setTargetAtTime(0, ac.currentTime, 0.03); setTimeout(() => { for (const o of made) try { o.stop(); } catch { /* over */ } tap.disconnect(); }, 200); };
 }

@@ -1,5 +1,6 @@
 // The picture: builds the map in use once, then every frame puts the vehicles, lights, effects and camera where the sim says.
 import { pass } from './tokyo/blocks.js';
+import { flyPost } from './posts.js';
 import * as THREE from 'three';
 import { paths, main, sample, wrap, roofAt, LAP_LENGTH, LOOKOUT, FILE_SPOTS, BLOCKS, SCENE, mapId, flipped, linksOpen } from '../track/circuit.js';
 import { rideOf, classOf } from '../racers.js';
@@ -496,6 +497,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
       glows.add(x, y + 1.3, z, 3.6, YEL, 0.2); pools.add(x, y + 0.04, z, 5, YEL, 0.32, 5); for (let k = 0; k < 5; k++) glows.add(x, y + 3 + k * 1.7, z, 1.6, YEL, 0.16 * (1 - k / 5));
     });
     files.count = nf; files.visible = nf > 0; if (nf) fresh(files.instanceMatrix, nf);
+    for (const m of place.posts) { const at = m.userData.stump.s, q = S.snapped?.length && S.snapped.find((q) => Math.abs(q.at - at) < 2); if (q || m.userData.stump.was || !m.visible) flyPost(m, q || null, S.time); } // the yellow posts at the splits
     for (const p of place.props) { const b = S.blocks[p.b.i]; if (!b) continue; sample(paths[b.p], b.s, o); const g = b.gone; p.m.visible = g < 1.6; if (!p.m.visible) continue; const fw = g * b.vs * 0.85, up = g * 7 - g * g * 9; p.m.position.set(o.x + Math.cos(o.h) * (b.x + b.vx * g * 3) + Math.sin(o.h) * fw, o.y + Math.max(0, up), o.z + Math.sin(o.h) * (b.x + b.vx * g * 3) - Math.cos(o.h) * fw); p.m.rotation.set(-g * 6, -o.h, b.vx * g * 3, 'YXZ'); }
 
     // the start lights

@@ -8,6 +8,7 @@ import { beamAir } from './beam.js';
 
 const mix = (a, b, t) => a + (b - a) * t;
 export const AIR_U = {
+  uAirS: { value: 0 }, // 1 = a road along a mountain: the slope stands right beside it
   uFxFog: { value: 0 }, uAirY: { value: 0 },
   uAirK: { value: new THREE.Vector4(0, 8, 1, 0) },     // the mist on the ground: how high its upper edge lies (world), how soft that edge is (metres), how much of the even haze is left, how much thicker the mist is than that haze
   uAirC: { value: new THREE.Color(0, 0, 0) },          // the light it holds of its own: lamps and sky, seen through it
@@ -60,7 +61,7 @@ let open = 1, shot = -1;
 export function airLies({ map, time, y, tunnel = false, rain = false, park = false, dt = 0, cut = 0 }) {
   const L = LIES[map] || LIES.tokyo, H = HOURS[time] || HOURS.tokyo, K = AIR_U.uAirK.value;
   open += ((tunnel ? 0 : 1) - open) * (cut === shot ? Math.min(1, dt * 3) : 1); shot = cut;   // a tunnel keeps its own even haze
-  beamAir.k = park ? 0 : Math.max(1 - open, rain ? 1 : map === 'pass' ? 0.36 : map === 'suzuka' ? 0.22 : 0.16); /* how much hangs in the air for a headlight to find: rain and a tunnel most, a clear street almost nothing */ AIR_U.uAirY.value = y; K.set((L.at ?? y) + L.over, L.soft, mix(1, H.even, open), H.more * open * (rain ? 0.5 : 1) * (park ? 0.35 : 1)); AIR_U.uAirC.value.set(H.light).multiplyScalar(H.k * open);
+  beamAir.k = park ? 0 : Math.max(1 - open, rain ? 1 : map === 'pass' ? 0.36 : map === 'suzuka' ? 0.22 : 0.16); /* how much hangs in the air for a headlight to find: rain and a tunnel most, a clear street almost nothing */ AIR_U.uAirY.value = y; AIR_U.uAirS.value = map === 'pass' ? 1 : 0; K.set((L.at ?? y) + L.over, L.soft, mix(1, H.even, open), H.more * open * (rain ? 0.5 : 1) * (park ? 0.35 : 1)); AIR_U.uAirC.value.set(H.light).multiplyScalar(H.k * open);
 }
 
 /** THE RAYS: the sun between houses, trees and gantries. Walked along every line of sight through the shadow map of the sun, at a quarter of the width and height; then the grain is
@@ -99,21 +100,22 @@ void main(){
 }`;
 // the square averaged, and then what makes it a beam: how much more light there is than in the air round it. A place that lies open to the sun gets nothing, one in the shade of a house loses a little
 const SMOOTH = /* glsl */ `
-uniform highp sampler2D t; uniform vec3 uSunC; uniform float uFxRays; uniform mat4 uInvP, uCamW;
+uniform highp sampler2D t; uniform vec3 uSunC; uniform float uFxRays, uAirS; uniform mat4 uInvP, uCamW;
 void main(){ ivec2 p = ivec2(gl_FragCoord.xy), top = textureSize(t, 0) - 1; vec4 me = texelFetch(t, p, 0); float z = me.a, sum = 0., R = float(top.x) * .1; vec3 a = vec3(0.); vec2 wide = vec2(0.);
   for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) { vec4 q = texelFetch(t, clamp(p + ivec2(x, y), ivec2(0), top), 0); float w = 1. / (.08 + abs(q.a - z) / z); a.xy += q.rg * w; sum += w; a.z += q.b / 16.; }
   a.xy /= sum;                                                     // the shafts lie across the picture, near and far alike: all sixteen count the same, or their grain shows on a slope
   for (int i = 0; i < 16; i++) { float f = float(i), g = f * 2.39996; vec2 o = vec2(cos(g), sin(g)) * sqrt((f + .5) / 16.) * R; wide += texelFetch(t, clamp(p + ivec2(floor(o / 4.)) * 4 + ivec2(i & 3, i >> 2), ivec2(0), top), 0).rb; } // one of each of the sixteen starts, so this is smooth too
   wide /= 16.; vec2 n = (vec2(p) + .5) / vec2(top + 1) * 2. - 1.; float up = normalize(mat3(uCamW) * vec3(n * vec2(uInvP[0][0], uInvP[1][1]) + uInvP[3].xy, -1.)).y;
   // in front of a slope or a tree beside the road there are only a few metres of air, and a shaft on it stood there like smoke over a fire
-  float beam = (a.g * (2.4 * (a.r - wide.x) + .4 * (a.r - .85)) + 1.15 * (a.b - wide.y) * (.05 + .95 * smoothstep(-.03, .04, up)) * smoothstep(50., 320., z)) * (z > 1500. ? .6 : 1.); beam /= 1. + 1.6 * max(beam, 0.); // never so much that what stands behind it is gone, and less of it on the bare sky
+  float cut = 2.4 * (a.r - wide.x) + .4 * (a.r - .85); if (cut > 0.) cut *= mix(1., smoothstep(50., 320., z), uAirS);   // along the mountain the sun that comes through a gap lay on the slope as a warm stripe
+  float beam = (a.g * cut + 1.15 * (a.b - wide.y) * (.05 + .95 * smoothstep(-.03, .04, up)) * smoothstep(50., 320., z)) * (z > 1500. ? .6 : 1.); beam /= 1. + 1.6 * max(beam, 0.); // never so much that what stands behind it is gone, and less of it on the bare sky
   gl_FragColor = vec4(uSunC * uFxRays * beam, z); }`;
 /** Made by post.js, and only where the ladder has rungs (never on LOW, a phone or the home page).
  *  E = { renderer, U, u, draw(material, target) }: u are the uniforms every pass over the finished picture shares (screen.js, EYE_U), draw paints one over a target. head: COMMON (lib.js) and DEPTH (screen.js), handed in because both of them read this file */
 export function createRays(E, head) {
   const pic = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   const a = pic(), b = pic(), flat = { vertexShader: PAINT, depthTest: false, depthWrite: false }; let there = false;
-  const walk = new THREE.ShaderMaterial({ ...flat, uniforms: { ...E.U, ...E.u }, fragmentShader: head + WALK }), smooth = new THREE.ShaderMaterial({ ...flat, uniforms: { t: { value: a.texture }, uSunC: E.U.uSunC, uFxRays: E.u.uFxRays, uInvP: E.u.uInvP, uCamW: E.u.uCamW }, fragmentShader: SMOOTH });
+  const walk = new THREE.ShaderMaterial({ ...flat, uniforms: { ...E.U, ...E.u }, fragmentShader: head + WALK }), smooth = new THREE.ShaderMaterial({ ...flat, uniforms: { t: { value: a.texture }, uSunC: E.U.uSunC, uFxRays: E.u.uFxRays, uAirS: AIR_U.uAirS, uInvP: E.u.uInvP, uCamW: E.u.uCamW }, fragmentShader: SMOOTH });
   return {
     /** the picture as a texture, or null while there is none */
     get texture() { return there ? b.texture : null; },
