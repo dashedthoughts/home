@@ -21,6 +21,7 @@
 /* ink on paper: its words stand on the empty paper above the swords */
 .poster[data-game='kaze'] { --shade: 244, 241, 230; --at: 50% 100%; color: #15120f; } .poster[data-game='kaze']::before { background: linear-gradient(180deg, rgba(var(--shade), .9) 0, rgba(var(--shade), .6) 36%, rgba(var(--shade), 0) 58%); }
 .poster[data-game='kaze'] .poster__words { bottom: auto; top: clamp(14px, 1.3vw, 24px); } .poster[data-game='kaze'] .poster__line { color: #37312a; } .poster[data-game='kaze'] .poster__go { color: #15120f; }
+@media (max-width: 760px), (max-height: 500px) { .poster[data-game='redline'] .poster__pic img { transform: scale(1.3); transform-origin: 60% 100%; } .poster[data-game='redline'] .poster__line { display: none; } } /* on a phone the car stands above its name, not behind it */
 html:has(.arcade) body::before { background: none; } /* no screen lines over the pictures */
 @media (hover: hover) { .poster:hover .poster__pic img { transform: scale(1.03); } .poster:hover .poster__go { color: var(--signal); } .poster[data-game='kaze']:hover .poster__go { color: #b3121f; } .poster:first-child:hover .poster__go { color: #0b0910; background: var(--signal); } }
 .poster:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
