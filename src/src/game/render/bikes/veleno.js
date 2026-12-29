@@ -31,7 +31,7 @@ function build(q, given) {
   const { Mesh, hi, rider, whole } = given, m = new Mesh(), glass = new Mesh(), parts = [], part = (n) => { parts.push([n, m.c]); }; // which points belong to what, so that it can be measured
   const K = { ...given, pair: (M, f) => { if (M !== m) return M.mirrorX(f); const i0 = parts.length, a = m.c, name = parts[i0 - 1]?.[0]; M.mirrorX(f); const n = (m.c - a) / 2, own = parts.slice(i0); parts.push([name, a + n], ...own.map(([k, c]) => [k, c + n])); return M; } };
   works(K, m, part); bodywork(K, m, glass, part, hi ? 15 : 46);
-  const man = rider({ hip: [0.955, 0.4], chest: [1.075, 0.13], neck: [1.12, -0.12], head: { y: 1.185, z: -0.285, pitch: -0.1 }, shoulder: [0.172, 1.1, -0.09], elbow: [0.38, 0.895, -0.14], hand: [0.315, 0.872, -0.41], knee: [0.262, 0.8, 0.055], ankle: [0.226, 0.485, 0.362], toe: [0.234, 0.408, 0.218], back: 0.05, hump: 1 }, { hip: 0.14, chest: 0.26, head: 0.33, drop: 0.1, knee: 0.27 });
+  const man = rider({ hip: [0.955, 0.4], chest: [1.075, 0.13], neck: [1.12, -0.12], head: { y: 1.206, z: -0.3, pitch: 0.15 }, shoulder: [0.172, 1.1, -0.09], elbow: [0.38, 0.895, -0.14], hand: [0.315, 0.872, -0.41], knee: [0.262, 0.8, 0.055], ankle: [0.226, 0.485, 0.362], toe: [0.234, 0.408, 0.218], back: 0.05, hump: 1 }, { hip: 0.14, chest: 0.26, head: 0.33, drop: 0.1, knee: 0.27 });
   const g = whole({ m, bars: (b) => cockpit(K, b, part), glass, man, L: 2.105, W: 0.33, wheels: [{ geo: wheel(K, { back: false }), z: ZF, R: RF, w: 0.121 }, { geo: wheel(K, { back: true }), z: ZR, R: RR, w: 0.2 }],
     lamps: { halo: 0.5, head: [[-0.13, 0.75, -0.8], [0.13, 0.75, -0.8]], tail: [[0, 0.98, 0.72]], pipe: [[0.14, 0.225, 0.36], [-0.14, 0.225, 0.36]] }, view: { back: -0.05 } });
   g.body.userData.parts = parts; return g;
