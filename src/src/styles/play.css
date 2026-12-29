@@ -99,7 +99,7 @@
 .rl-chain b { font-size: clamp(2.2rem, 4vw, 3.1rem); line-height: .85; letter-spacing: -.02em; font-style: italic; }
 .rl-chain em { font-style: italic; font-weight: 700; font-size: clamp(1.4rem, 2.4vw, 1.9rem); line-height: 1; padding: 2px 14px 3px 12px; color: #0d0d0d; background: var(--signal); text-shadow: none; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
 .rl-chain i { grid-column: 1 / -1; height: 4px; margin-top: 8px; background: linear-gradient(90deg, #f3f1ea calc(var(--held, 1) * 100%), rgba(255, 255, 255, .22) 0); }
-.rl-chain span { grid-column: 1 / -1; justify-self: center; margin-top: 6px; font-size: 1.05rem; font-weight: 600; line-height: 1; }
+.rl-chain span { grid-column: 1 / -1; justify-self: center; margin-top: 6px; font-size: 1.05rem; font-weight: 600; line-height: 1; } .rl--race:not(.rl--touch) .rl-chain span:not(:empty) { padding: 5px 10px; background: var(--glass); border-radius: 4px; }
 .rl-hud:has(.rl-chain.show) ~ .rl-toast { top: calc(var(--g) + 168px); }
 
 /* ---------------------------------------------------------------- the car radio */
@@ -130,6 +130,7 @@
 .rl--end .rl-fm { left: var(--g); }
 .rl--paused .rl-fm { left: max(560px, 44vw); }
 .rl--race:not(.rl--touch) .rl-how { bottom: calc(var(--g) + 92px); }
+@media (max-width: 900px), (max-height: 520px) { .rl-hud:not(.rl-hud--touch) .rl-dial { transform: scale(.6); transform-origin: 100% 100%; } } /* a very small window: the dials keep clear of the car */
 @media (max-width: 1340px) { .rl--race:not(.rl--touch) .rl-how { top: calc(var(--g) + 66px); bottom: auto; } .rl--race:not(.rl--touch) .rl-toast.low { top: calc(var(--g) + 124px); } .rl--race:not(.rl--touch):has(.rl-chain.show, .rl-sign.show, .rl-ask.show) .rl-how { visibility: hidden; } } /* a small window: beside the dials there is no room for a sentence, so it stands under the sign, and waits while something is going on */
 
 /* ---------------------------------------------------------------- the bench */
