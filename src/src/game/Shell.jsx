@@ -510,14 +510,15 @@ export default function Shell({ front }) {
     </div>
   );
   const wrapsRow = <LiveryRow cfg={cfg} unlocks={unlocks} paintAsked={LIVERIES[hint]} onAsk={() => setHint(-1)} onPick={(wrap) => { update({ wrap }); eng()?.uiSound('ui'); }} />;
+  const second = (i) => (CARS[cfg.car].paint === i && CARS[cfg.car].second) || LIVERIES[i]?.stripe; // the other half of the swatch: some vehicles have a colour of their own there
   const paintsRow = (
     <div className="rl-paints" role="radiogroup" aria-label="Paint">
-      {LIVERIES.map((l, i) => { const shut = l.lock && !unlocks[l.lock]; return <button key={l.name} type="button" role="radio" aria-checked={paintNo(cfg) === i} aria-label={shut ? `${l.name}, locked. ${l.how}` : l.name} title={shut ? l.how : l.name} aria-disabled={shut || undefined} className={shut ? 'shut' : ''} style={{ '--a': l.body, '--b': l.stripe }} onClick={() => { setHint(shut ? i : -1); if (!shut) update({ livery: i, painted: true }); }} />; })}
+      {LIVERIES.map((l, i) => { const works = CARS[cfg.car].paint === i /* what it left the works in is always open on it, and only on it */, shut = l.lock && !unlocks[l.lock] && !works; return <button key={l.name} type="button" role="radio" aria-checked={paintNo(cfg) === i} aria-label={shut ? `${l.name}, locked. ${l.how}` : l.name} title={shut ? l.how : l.name} aria-disabled={shut || undefined} className={shut ? 'shut' : ''} style={{ '--a': l.body, '--b': second(i) }} onClick={() => { setHint(shut ? i : -1); if (!shut) update(works ? { livery: 0, painted: false } : { livery: i, painted: true }); }} />; })}
       <span>{LIVERIES[paintNo(cfg)]?.name.toLowerCase()}</span>
     </div>
   );
 
-  const coatBtn = <button type="button" className="rl-coat" aria-expanded={coat} onClick={() => { setMore(false); setBench(false); setCoat(true); }}><i style={{ '--a': LIVERIES[paintNo(cfg)]?.body, '--b': LIVERIES[paintNo(cfg)]?.stripe }} aria-hidden="true" /><span>{over ? 'Livery' : 'Paint'}</span><b>{(over || LIVERIES[paintNo(cfg)])?.name.toLowerCase()}</b></button>;
+  const coatBtn = <button type="button" className="rl-coat" aria-expanded={coat} onClick={() => { setMore(false); setBench(false); setCoat(true); }}><i style={{ '--a': LIVERIES[paintNo(cfg)]?.body, '--b': second(paintNo(cfg)) }} aria-hidden="true" /><span>{over ? 'Livery' : 'Paint'}</span><b>{(over || LIVERIES[paintNo(cfg)])?.name.toLowerCase()}</b></button>;
   const mapsRow = (
     <div className="rl-maps" role="radiogroup" aria-label="Map">
       {Object.entries(MAPS).map(([k, m]) => <button key={k} type="button" role="radio" aria-checked={mapOf(cfg.map) === k} title={m.blurb} onClick={() => { if (mapOf(cfg.map) !== k) { update({ map: k, start: null, route: k }); eng()?.uiSound('ui'); } }}><CircuitMap id={k} /><span><b>{m.name.replace(' Loop', '')}</b><i lang="ja">{m.jp}</i></span></button>)}
