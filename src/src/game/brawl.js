@@ -251,16 +251,16 @@ export function createBrawl(ctx) {
     }
     part(dt);
     if (racing) { places(dt, left); if (left > RUN) quarrel(dt, quiet); speak(); } foe();
-    lonely = by ? 0 : S.down ? 3.1 : grace > 0 && !S.pi && lonely > 3 ? lonely : quiet ? 0 : lonely + dt * 1.35; if (lonely > 3) next = Math.min(next, 0.2); // nobody at your elbow for a while: the next one does not wait his turn
+    lonely = by ? 0 : S.down ? 3.1 : S.pi ? Math.min(4.6, lonely + dt) /* a side road is quiet, but they have not forgotten you: they are there when you come out of it */ : grace > 0 && lonely > 3 ? lonely : quiet ? 0 : lonely + dt * 1.35; if (lonely > 3) next = Math.min(next, 0.2); // nobody at your elbow for a while: the next one does not wait his turn
     if (quiet || next > 0 || busy >= L.crowd + (lonely > 4.5 && L.crowd > 1 ? 1 : 0)) return; // the ones on their way stand in each other's way: one more may come
-    let pick = null, best = 1e9; const open = lonely > 3 ? 30 : 0; for (const R of all) { const w = R.brawl, g = R.d - S.d, a = Math.abs(g); if (w.down || w.phase !== 'far' || w.cd > (lonely > 4 ? 12 : 0) || (w.truce > S.time && lonely < 8) || R.loose > 0 || a > (g > 0 ? 26 - 18 * w.grudge : 48) + open) continue; const c = a + 22 * w.grudge + (R === last && lonely < 5 ? 40 : 0) - (R.cop ? 8 : 0); if (c < best) { best = c; pick = R; } }
+    let pick = null, best = 1e9; const open = lonely > 3 ? 30 : 0; for (const R of all) { const w = R.brawl, g = R.d - S.d, a = Math.abs(g); if (w.down || w.phase !== 'far' || w.cd > (lonely > 4 ? 12 : 0) || (w.truce > S.time && lonely < 15) || R.loose > 0 || a > (g > 0 ? 26 - 18 * w.grudge : 48) + open) continue; const c = a + 22 * w.grudge + (R === last && lonely < 5 ? 40 : 0) - (R.cop ? 8 : 0); if (c < best) { best = c; pick = R; } }
     if (!pick || !goFor(pick, you)) return; last = pick; next = L.rest;
   }
   /** the most he may do now: in the field he keeps his distance from you, at somebody's elbow he keeps that one's pace, on the last stretch he rides for himself. Nobody up the road stops to wait for you: he only takes it easy */
   const ahead = (R) => { let n = 0; for (const o of S.rivals) if (o !== R && !o.brawl.down && o.d > S.d - 60 && o.d < R.d) n++; return n < 2; }; // one of the two nearest up the road, when you are far behind them all
   function cap(R) {
     const w = R.brawl, g = R.d - S.d, v = V(); if (S.end - S.d < RUN || S.done || S.over) { R.chase = false; return 999; } R.chase = R.chase ? g < -16 : g < -30; /* left behind: he comes after you with all he has */
-    if (w.phase !== 'far') { const T = who(w.mark), q = T ? R.d - T.d : 0, u = T ? T.V : v; return w.phase === 'blow' ? Math.max(8, u - q) : Math.max(8, u + clamp(-q * 0.9, -13, T?.you && lonely > 3 ? 21 : 16)); }
+    if (w.phase !== 'far') { const T = who(w.mark), q = T ? R.d - T.d : 0, u = T ? T.V : v; if (w.phase === 'blow') return Math.max(8, u - q); if (!T?.you || lonely < 3) return Math.max(8, u + clamp(-q * 0.9, -13, 16)); return Math.max(8, u + (Math.abs(q) < 1.2 ? -q * 0.9 : -Math.sign(q) * clamp(Math.abs(q) * 1.5, 3, q > 0 ? 22 : 26))); /* you have been alone for a while: he does not creep up over the last few metres, he arrives */ }
     const near = g >= (S.down || grace > 0 ? 0 : 70) && ahead(R); /* you are on the ground: two of them sit up and look round */ let easy = g > 6 || v < 15 ? (lonely > 3 || S.down || grace > 0 ? (near ? 0.36 : g < 70 ? 0.5 : 0.62) : 0.7) * (ctx.speed ? ctx.speed(R) : 0) : 12; if (near && (lonely > 3 || S.down || grace > 0)) easy = Math.min(easy, 8 + 0.3 * v); return Math.max(12, easy, v + clamp((w.slot * clamp(v / 45, 0.5, 1.3) - g) * 0.25, -12, 18)); // a distance on the road is a time: in a hairpin it is a few lengths, flat out it is a hundred metres
   }
   /** how hard he rides: to stay with you he may use all the bike has, and a breath more when he is out of your sight */
@@ -268,6 +268,6 @@ export function createBrawl(ctx) {
   /** what the end of a race is told besides: the purse, blows struck and landed, how often you were on the ground (falls) and how often somebody put you there (knocked), and who thinks what of you now */
   const tally = () => ({ cash: S.brawl.cash, swings: S.brawl.swings, lands: S.brawl.lands, falls: S.brawl.falls, knocked: S.brawl.knocked, snatches: S.brawl.snatches, grudges: Object.fromEntries(S.rivals.map((R) => [R.id, +R.brawl.grudge.toFixed(2)])) });
   /** nobody has been beside you for a while and he is on his way up to you: a breath more than his bike has */
-  const eager = (R) => lonely > 2.5 && R.brawl.mark === 'YOU' && R.brawl.phase === 'close' && S.d - R.d > 2.5 && S.d - R.d < 70;
+  const eager = (R) => (lonely > 2.5 && R.brawl.mark === 'YOU' && R.brawl.phase === 'close' && S.d - R.d > 1.2 && S.d - R.d < 90 ? (lonely > 6 ? 9 : 6) : 0);
   return { reset, join, eager, step, slide, cap, pace, clear, tally };
 }
