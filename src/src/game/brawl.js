@@ -77,7 +77,7 @@ export function createBrawl(ctx) {
     TRACK.sample(TRACK.main, TRACK.wrap(R.d), Q); if (p.v && dir * R.x > (dir > 0 ? Q.wr + Q.gr : Q.wl + Q.gl) - R.w / 2 - 0.35) { const at = post(R.d, dir) ? 'post' : 'wall'; crash(R, dir, 0, 0.45, 'stone'); floor(R, dir, p.by, at); return; }
     for (const o of ctx.others()) {
       if (o.me || o.brawl || o === R || (o.pi || 0) !== 0 || (o.x - R.x) * dir <= (p.v ? 0 : -9) || (!p.v && (o.d < R.d || R.V - o.V < 4)) || Math.abs(o.x - R.x) > (across(o) + R.w) / 2 + 0.22 || Math.abs(o.d - R.d) > (along(o) + R.l) / 2 + 0.25 + (p.v ? 0 : 0.25)) continue;
-      crash(R, dir, clamp(o.d - R.d, -1, 1), 0.5, 'car'); if (o.cruise != null) { o.hit ||= 0.001; o.vx += dir * 1.1; o.yawR += (o.d > R.d ? -1 : 1) * dir * 0.22; } /* whoever drives it stops where he can */ if (o.d > R.d + 1) R.V = Math.min(R.V, Math.max(0, o.V) * 0.85); else R.V *= 0.8; R.vx = -dir * 1.5; floor(R, dir, p.by, 'traffic'); w.to = -dir; return; // he bounces off it, back towards the road he came from
+      crash(R, dir, clamp(o.d - R.d, -1, 1), 0.5, 'car'); if (o.cruise != null) { o.hit ||= 0.001; o.vx += dir * 1.1; o.yawR += (o.d > R.d ? -1 : 1) * dir * 0.22; } /* whoever drives it stops where he can */ if (o.V < 0) R.V *= 0.3; else if (o.d > R.d + 1) R.V = Math.min(R.V, o.V * 0.85); else R.V *= 0.8; R.vx = -dir * 1.5; floor(R, dir, p.by, 'traffic'); w.to = -dir; return; // he bounces off it, back towards the road he came from
     }
   }
   const crash = (R, dir, ds, sev, mat) => emit({ type: 'clash', ds, x: R.x + (dir * R.w) / 2, ns: 0, nx: dir, cs: ds, cx: (dir * R.w) / 2, h: 0, slip: R.V * 0.6, sev, pi: 0, s: R.d, mat });
@@ -197,6 +197,7 @@ export function createBrawl(ctx) {
     const f = S.brawl, left = S.end - S.d; all = fighters(); for (const R of all) if (!R.brawl?.ready) join(R); you.d = S.d; you.x = S.x; you.V = V(); you.vx = S.B.V * Math.sin(S.B.phi); you.w = S.car.w; you.l = S.car.l;
     mine(dt, racing, input); if (S.down) { if (!f.lay) { f.lay = true; f.weapon = null; f.uses = f.t = f.want = f.combo = 0; } grace = Math.max(grace, 2); if (f.hp <= 0) f.hp = f.hpMax * 0.7; } else { f.lay = false; grace -= dt; f.hp = Math.min(f.hpMax, f.hp + dt * 0.015); }
     if (racing && !S.pi && S.d - S.from > 200 && left > RUN + 200) S.rivals.forEach((R, i) => { // lost in the dark behind you: the next one out of it is nearer. Never closer than your mirror shows
+      if (R.d < S.d - 38 && !R.brawl.down && R.loose > 0) { R.loose = R.hit = R.yaw = R.yawR = R.vx = 0; R.V = Math.max(R.V, Math.min(V(), 0.8 * (ctx.speed ? ctx.speed(R) : 30))); } // and a knock he takes back there costs him a moment, not the race
       const to = S.d - 88 - i * 7; if (R.d < S.d - 125 && !R.brawl.down && !ctx.others().some((o) => o !== R && Math.abs(o.d - to) < 9)) { R.d = to; R.x = R.tx = clamp(TRACK.lineAt(to), -3, 3); R.vx = R.think = R.loose = R.hit = R.yaw = R.yawR = 0; R.V = Math.max(R.V, Math.min(V(), 45)); }
     });
     const quiet = !racing || S.pi || S.down || grace > 0 || left < RUN; next -= dt; let busy = 0, by = false;

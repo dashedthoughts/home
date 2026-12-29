@@ -4,6 +4,10 @@ import { createSim, STEP } from '../src/game/sim.js';
 import { CARS, MODES, BRAWLERS } from '../src/game/config.js';
 import { driver } from './hands.mjs';
 import * as T from '../src/game/track/circuit.js';
+import { createBrawl, FIGHT, BLOWS } from '../src/game/brawl.js';
+import { LINES } from '../src/game/lines.js';
+import { WEAPONS } from '../src/game/config.js';
+import { mulberry } from '../src/game/sim.js';
 
 let n = 0, failed = 0; const say = (...a) => process.env.VERBOSE && console.log('   ', ...a), check = (name, f) => { try { f(); n++; console.log('ok', name); } catch (e) { failed++; console.log('FAILED', name, '\n   ', (e.stack || e.message).split('\n').slice(0, 4).join('\n    ')); } };
 const HANDS = { plain: { pace: 0.9, every: 0.6 }, poor: { pace: 0.82, every: 0.9 }, sharp: { pace: 0.95, every: 0.45, waits: true } };
@@ -28,4 +32,75 @@ check('a street fight is for bikes: a car stays outside, the bike used last is t
   const s = at({ car: 'veleno' }); s.configure({ car: 'wedge' }); assert.ok(CARS[s.config.car].bike); assert.equal(new Set(BRAWLERS.map((r) => r.car)).size, 5); assert.ok(BRAWLERS.every((r) => CARS[r.car].bike)); assert.ok(MODES.brawl.bikes);
 });
 check('no other mode knows about it', () => { T.useMap('kite'); for (const mode of ['race', 'trial', 'zen', 'roam']) { const s = createSim({ mode: 'play', seed: 1, config: { mode, map: 'kite', car: 'wedge' } }); s.input.punchL = true; for (let i = 0; i < 1200; i++) s.step(STEP); assert.equal(s.S.brawl, null); assert.equal(s.config.car, 'wedge'); assert.ok(s.S.rivals.every((r) => !r.brawl && !r.aim)); } });
+
+// ---- rule by rule, on a stage: a straight road, one or two riders who do exactly as they are told, and nothing else (no engine, no tyres)
+const WHERE = 700; // a straight piece of the skyway on Kite Bay
+function stage(o = {}) {
+  T.useMap('kite'); const ev = [], cars = o.cars || [], man = (q, i) => ({ id: q.id, name: q.id.toUpperCase(), pace: 0.95, kind: 'rival', d: WHERE + (q.d || 0), x: q.x, V: 40, vx: 0, w: 0.7, l: 2.1, loose: 0, hit: 0, beta: 0, yaw: 0, yawR: 0, idx: i, ...(q.cop ? { cop: true } : {}) });
+  const S = { time: 0, raceT: 0, d: WHERE, x: o.x || 0, B: { V: 40, phi: 0, wob: 0 }, car: { w: 0.7, l: 2.1 }, from: 0, end: o.end || 1e6, down: 0, pi: 0, safe: 0, shake: 0, rivals: (o.riders || [{ id: 'tetsu', x: 3 }]).map(man), patrol: [] }, pushed = [], input = { punchL: false, punchR: false };
+  const F = createBrawl({ S, emit: (e) => ev.push({ ...e, at: S.time }), rnd: mulberry(o.seed || 3), fill() {}, others: () => [...cars, ...S.rivals, ...S.patrol], difficulty: () => o.difficulty || 'street', cfg: () => ({ fight: o.fight || null }), fall() { S.down = 1e-4; }, push: (v) => pushed.push(v) });
+  F.reset(true); (o.riders || []).forEach((q, i) => Object.assign(S.rivals[i].brawl, q.brawl || {})); for (const c of o.cops || []) S.patrol.push(man({ ...c, cop: true }, 9));
+  const step = (n = 1) => { for (let k = 0; k < n; k++) { S.time += STEP; S.raceT += STEP; if (S.down && (S.down += STEP) > (o.lies || 1.5)) S.down = 0; F.step(STEP, true, input); S.d += S.B.V * STEP; for (const c of cars) { c.d += c.V * STEP; c.x += c.vx * STEP; }
+    for (const R of [...S.rivals, ...S.patrol]) { if (R.brawl.down) { F.slide(R, STEP); continue; } const to = Math.min(F.cap(R), 60); R.V += Math.max(-14 * STEP, Math.min(12 * STEP, to - R.V)); if (R.aim) R.vx = Math.max(-7, Math.min(7, R.aim.v + (R.aim.x - R.x) * 2.4)); else R.vx *= 0.9; R.x += R.vx * STEP; R.d += R.V * STEP; } } };
+  const till = (f, s = 12) => { for (let t = 0; t < s; t += STEP) { if (f()) return true; step(); } return !!f(); }, got = (type, f = () => true) => ev.filter((e) => e.type === type && f(e)); return { S, F, ev, step, till, got, input, pushed, cars, hit(side) { input[side < 0 ? 'punchL' : 'punchR'] = true; } };
+}
+const secs = (t) => Math.round(t / STEP), beside = (g, i = 0) => { const R = g.S.rivals[i]; assert.ok(g.till(() => R.brawl.phase === 'hold', 20), 'he never came'); return R; }, sideOf = (g, R) => (R.x < g.S.x ? -1 : 1);
+
+check('snatch: hit him when his arm is right back and the bat is yours, uses and all. Too early he takes it on the arm and answers', () => {
+  const armed = () => stage({ riders: [{ id: 'tetsu', x: 2.4, d: 6, brawl: { weapon: 'bat', uses: 5, cd: 0, grudge: 0 } }] }); let g = armed(), R = beside(g); assert.equal(R.brawl.kind, 'bat'); assert.equal(R.brawl.ripe, false); const t0 = g.S.time; assert.ok(g.till(() => R.brawl.ripe, 2)); const sign = g.S.time - t0; assert.ok(sign > 0.35, `${sign.toFixed(2)} s of sign first`);
+  g.hit(sideOf(g, R)); g.step(secs(0.2)); assert.equal(g.got('snatch').length, 1); assert.deepEqual([g.S.brawl.weapon, g.S.brawl.uses, g.S.brawl.snatches, R.brawl.weapon], ['bat', 5, 1, null]); assert.ok(g.S.brawl.cash > 0); g.step(secs(0.8)); assert.equal(g.got('blow', (e) => e.on === 'YOU').length, 0, 'and he struck anyway');
+  g = armed(); R = beside(g); g.hit(sideOf(g, R)); g.step(secs(0.2)); assert.equal(g.got('snatch').length, 0); assert.equal(g.got('blow', (e) => e.guard).length, 1); assert.equal(R.brawl.weapon, 'bat'); assert.ok(g.till(() => g.got('blow', (e) => e.on === 'YOU').length, 1.5), 'he answers'); assert.equal(g.got('blow', (e) => e.on === 'YOU')[0].kind, 'bat'); assert.ok(g.S.brawl.hp < 0.8 && g.S.brawl.hp > 0.4);
+  // the window is wide enough for a person: from right back until it lands
+  for (const [k, least] of [['chill', 0.65], ['street', 0.45], ['redline', 0.35]]) { const g2 = stage({ difficulty: k, riders: [{ id: 'tetsu', x: 2.4, d: 6, brawl: { weapon: 'bat', uses: 5, cd: 0 } }] }), R2 = beside(g2); g2.till(() => R2.brawl.ripe, 3); const a = g2.S.time; g2.till(() => R2.brawl.hit || (R2.brawl.phase !== 'hold' && R2.brawl.phase !== 'blow'), 3); assert.ok(g2.S.time - a > least, `${k}: ${(g2.S.time - a).toFixed(2)} s`); }
+});
+check('hands and feet: the second quick one is the back of your hand, a double press ends in a boot, somebody further off gets the boot, and a button held down is not a double press', () => {
+  const near = (x = 1.5) => { const g = stage({ riders: [{ id: 'otto', x, brawl: { cd: 99, hp: 9, hpMax: 9 } }] }); g.S.rivals[0].V = 40; g.keep = (n) => { for (let i = 0; i < n; i++) { g.S.rivals[0].d = g.S.d; g.S.rivals[0].x = x; g.S.rivals[0].brawl.phase = 'far'; g.S.rivals[0].brawl.push = null; g.step(); } }; g.kinds = () => g.got('blow', (e) => e.by === 'YOU').map((e) => e.kind); return g; };
+  let g = near(); g.hit(1); g.keep(secs(0.55)); g.hit(1); g.keep(secs(0.55)); g.hit(1); g.keep(secs(0.55)); assert.deepEqual(g.kinds(), ['punch', 'backhand', 'punch']);
+  g = near(); g.hit(1); g.keep(secs(0.17)); g.hit(1); g.keep(secs(1)); assert.deepEqual(g.kinds(), ['punch', 'kick']);
+  g = near(2.3); g.hit(1); g.keep(secs(0.5)); assert.deepEqual(g.kinds(), ['kick']);
+  g = near(); for (let i = 0; i < secs(0.3); i++) { if (i % 2 === 0) g.hit(1); g.keep(1); } g.keep(secs(0.8)); assert.deepEqual(g.kinds(), ['punch'], 'one press of a third of a second');
+  g = near(); g.hit(-1); g.keep(secs(0.5)); assert.deepEqual(g.kinds(), [], 'nobody on that side');
+});
+check('a weapon lasts as many blows as it says, then it is gone; and it is gone when you go down', () => {
+  const g = stage({ fight: { level: 1, kit: { weapon: 'chain', armour: 2 } }, riders: [{ id: 'otto', x: 1.6, brawl: { cd: 99, hp: 99, hpMax: 99 } }] }), R = g.S.rivals[0]; assert.equal(g.S.brawl.weapon, 'chain'); assert.equal(g.S.brawl.uses, WEAPONS.chain.uses); assert.ok(Math.abs(g.S.brawl.hpMax - 1.3) < 1e-9 && g.S.brawl.hp === g.S.brawl.hpMax);
+  for (let i = 0; i < WEAPONS.chain.uses; i++) { g.hit(1); for (let k = 0; k < secs(0.9); k++) { R.d = g.S.d; R.x = 1.6; g.step(); } } assert.equal(g.got('blow', (e) => e.kind === 'chain').length, WEAPONS.chain.uses); assert.deepEqual(g.got('broke').map((e) => [e.by, e.weapon]), [['YOU', 'chain']]); assert.equal(g.S.brawl.weapon, null);
+  const h = stage({ fight: { level: 0, kit: { weapon: 'bat' } } }); h.S.down = 1e-4; h.step(3); assert.equal(h.S.brawl.weapon, null); const k = stage({ riders: [{ id: 'tetsu', x: 1.5, brawl: { weapon: 'bat', uses: 7, hp: 0.05 } }] }); k.hit(1); k.step(secs(0.3)); assert.equal(k.got('floored').length, 1); assert.equal(k.S.rivals[0].brawl.weapon, null);
+});
+check('a kick sends him into the wall, the lamp post or the traffic, and he goes down there however strong he is. A light punch never does, and nobody knocks you into anything', () => {
+  const near = (o, x) => { const g = stage({ x: o.x || 0, cars: o.cars, riders: [{ id: 'tetsu', x, d: 0, brawl: { cd: 99, hp: 1.6, hpMax: 1.6 } }] }); g.S.d += o.shift || 0; g.S.rivals[0].d = g.S.d; for (const c of g.cars) c.d = g.S.d + (c.off || 0); return g; };
+  const L = T.main.L, G = L / Math.round(L / 38), at = (s) => s - WHERE, right = Math.ceil(WHERE / G) * G + G / 2; // a post on the right hand side
+  const kick = (g) => { g.hit(1); g.step(secs(0.12)); g.S.brawl.kind === 'kick' || assert.fail(g.S.brawl.kind); g.step(secs(0.9)); return g.got('floored')[0]?.into; };
+  assert.equal(kick(near({ x: 3, shift: at(right + G / 2) - 6 }, 5.3)), 'wall'); assert.equal(kick(near({ x: 3, shift: at(right) - 17 }, 5.3)), 'post'); const van = { d: 0, x: 4.6, V: 38, vx: 0, yawR: 0, yaw: 0, w: 2, l: 5, kind: 'van', cruise: 38, hit: 0 }, g = near({ cars: [van] }, 2.2); assert.equal(kick(g), 'traffic'); assert.ok(van.hit > 0, 'whoever drives the van noticed'); assert.equal(g.got('floored')[0].by, 'YOU'); assert.ok(g.S.rivals[0].x < van.x - 0.9, 'he does not lie inside it');
+  assert.equal(kick(near({}, 2.2)), undefined, 'with road beside him he stays on'); const p = near({ x: 4.6 }, 6.05); p.hit(1); p.step(secs(0.8)); assert.equal(p.got('blow').length, 1); assert.equal(p.got('floored').length, 0, 'a light punch');
+  const car = { ...van, x: -2.6, V: 40, vx: 0, yawR: 0, hit: 0 }, w = stage({ x: -0.2, cars: [car], riders: [{ id: 'tetsu', x: 1.3, brawl: { cd: 0 } }] }); w.S.rivals[0].brawl.cd = 0; car.d = w.S.d; assert.ok(w.till(() => w.got('blow', (e) => e.on === 'YOU').length, 15)); assert.equal(w.pushed.length, 0, 'there is a car there'); const v = stage({ riders: [{ id: 'tetsu', x: 1.3, brawl: { cd: 0 } }] }); assert.ok(v.till(() => v.got('blow', (e) => e.on === 'YOU').length, 15)); assert.equal(v.pushed.length, 1); assert.ok(Math.abs(v.pushed[0]) < 3 && v.S.B.wob < 0.8, 'and it can be held');
+});
+check('take somebody off his back and he thanks you and leaves you alone; put him down and he comes for you sooner', () => {
+  const g = stage({ riders: [{ id: 'kurogane', x: 1.5, brawl: { hp: 0.05, cd: 99 } }, { id: 'mira', x: 3.4, d: 2, brawl: { cd: 0 } }] }), [K, M] = g.S.rivals; Object.assign(K.brawl, { phase: 'close', mark: 'mira', on: -1, wait: 0 }); g.hit(1); g.step(secs(0.3)); assert.equal(g.got('floored', (e) => e.who === 'KUROGANE').length, 1); assert.ok(M.brawl.grudge > 0.4); assert.ok(M.brawl.truce > g.S.time + 15); assert.ok(K.brawl.grudge < -0.3);
+  g.till(() => g.got('taunt').length, 3); const t = g.got('taunt')[0]; assert.deepEqual([t.id, t.mood], ['mira', 'thanks']); assert.ok(LINES.mira.thanks.includes(t.line)); g.step(secs(8)); assert.equal(g.got('alongside', (e) => e.id === 'mira').length, 0, 'he leaves you alone');
+  const h = stage({ fight: { level: 2, grudges: { sable: -0.9, otto: 0.5 } }, riders: [{ id: 'sable', x: 2 }, { id: 'otto', x: -2 }] }); assert.deepEqual(h.S.rivals.map((R) => R.brawl.grudge), [-0.9, 0.5]); assert.ok(h.S.rivals[0].brawl.weapon, 'somebody who hates you does not come with empty hands'); assert.ok(h.F.tally().grudges.sable < -0.8);
+});
+check('they fight each other when you are not there, and it hurts them', () => { const g = stage({ riders: [{ id: 'kurogane', x: 2, d: 60 }, { id: 'tetsu', x: -1, d: 66 }] }); g.S.rivals.forEach((R) => { R.brawl.slot = 60; R.brawl.cd = 1e6; }); assert.ok(g.till(() => g.got('blow', (e) => e.by !== 'YOU' && e.on !== 'YOU').length, 30)); const e = g.got('blow')[0]; assert.ok(['KUROGANE', 'TETSU'].includes(e.by) && e.on !== e.by && e.id === e.on.toLowerCase()); assert.equal(g.got('alongside').length, 0, 'none of your business'); });
+check('police on two wheels fight by the same rules: a baton, a sign first, and off he comes', () => {
+  const g = stage({ riders: [], cops: [{ id: 'unit-1', x: 3, d: -9 }] }); g.S.patrol[0].name = 'UNIT 1'; const U = g.S.patrol[0]; g.step(); assert.equal(U.brawl.weapon, 'baton'); assert.ok(g.till(() => U.brawl.phase === 'hold', 20)); assert.equal(g.S.foe.cop, true); assert.equal(g.S.foe.name, 'UNIT 1'); assert.ok(g.till(() => g.got('blow', (e) => e.on === 'YOU').length, 6)); assert.equal(g.got('blow')[0].kind, 'baton');
+  const cash = g.S.brawl.cash; U.brawl.hp = 0.05; assert.ok(g.till(() => { if (Math.abs(U.x - g.S.x) < 2.4 && Math.abs(U.d - g.S.d) < 1.6 && g.S.brawl.cd < 0) g.hit(sideOf(g, U)); return g.got('floored', (e) => e.id === 'unit-1').length; }, 25)); assert.ok(g.S.brawl.cash >= cash + 150); assert.equal(g.S.brawl.downs, 1);
+  g.S.patrol = []; g.step(60); // and the road is empty again: nothing falls over
+});
+check('six voices and the police: enough lines, all different, no dashes, short', () => {
+  const all = []; for (const id of [...BRAWLERS.map((r) => r.id), 'unit']) { const mine = Object.values(LINES[id]).flat(); assert.ok(mine.length >= (id === 'unit' ? 8 : 10), id); all.push(...mine); for (const k of ['threat', 'again', 'hurt', 'win', 'thanks']) assert.ok(LINES[id][k].length, `${id} ${k}`); }
+  assert.equal(new Set(all).size, all.length); for (const l of all) { assert.ok(!/[\u2013\u2014]/.test(l) && !/ - /.test(l), l); assert.ok(l.length <= 62, `${l.length}: ${l}`); }
+});
+
+// ---- whole races, several seeds, two maps, three pairs of hands
+const more = [...[2, 3, 4].map((seed) => ['kite', { seed }]), ...[1, 2, 3].map((seed) => ['kite', { seed, hands: 'poor' }]), ...[1, 2].map((seed) => ['kite', { seed, hands: 'sharp' }]), ['kite', { seed: 2, difficulty: 'redline' }], ['tokyo', { seed: 2 }], ['tokyo', { seed: 3, difficulty: 'redline' }]].map(([map, o]) => { let bad = 0; const q = run(map, { ...o, each(S) { const F = S.foe; if (F && !(typeof F.name === 'string' && F.hp >= 0 && F.hp <= 1 && Math.abs(F.side) === 1 && F.near < 40 && F.cop === false)) bad++; } }); return { map, o, bad, ...q }; });
+const everyRace = [...races, ...more], sum = (k, f = () => true) => everyRace.filter(f).reduce((n, q) => n + q[k], 0);
+check('always somebody to fight, and never unfair: he shows his arm before every single blow, at least four tenths of a second', () => {
+  for (const q of everyRace) { assert.ok(q.reach > 0.6, `${q.map}: somebody within reach ${q.reach.toFixed(2)} of the time`); assert.ok(q.most < 16, `alone for ${q.most.toFixed(1)} s`); assert.ok(q.crowd <= 2); assert.ok(!q.bad, 'S.foe'); let shown = {}; for (const e of q.ev) { if (e.type === 'alongside') shown[e.id] = e.at; if (e.type === 'blow' && e.on === 'YOU') { const t = e.at - shown[e.id]; assert.ok(t >= 0.4 && t < 6, `${e.by} after ${t?.toFixed?.(2)} s`); } } }
+});
+check('they come off by every cause, quarrel among themselves, and nobody is left standing in the road', () => {
+  const by = [0, 1, 2, 3].map((k) => everyRace.reduce((n, q) => n + q.into[k], 0)); say('floored by traffic, wall, post, blow', by.join(' ')); assert.ok(by.every((n) => n > 0), by.join(' ')); assert.ok(by[3] > by[0] + by[2]); assert.ok(sum('theirs') > everyRace.length * 4); assert.ok(sum('snatches') > everyRace.length * 0.8); assert.ok(sum('broke') > 3); for (const q of everyRace) assert.ok(q.crawl < 6, `${q.map}: ${q.crawl.toFixed(1)} s at a crawl`);
+});
+check('a line now and then: at most one in seven seconds, none of them twice', () => { for (const q of everyRace) { const said = q.ev.filter((e) => e.type === 'taunt'); assert.ok(said.length >= 4 && said.length <= 40); assert.equal(new Set(said.map((e) => e.line)).size, said.length); said.reduce((a, b) => (assert.ok(b.at - a.at >= 6.95, `${(b.at - a.at).toFixed(1)} s`), b)); } });
+check('where you finish is up to you: good hands are in front, poor ones are not, and first and last both happen', () => {
+  const place = (f) => everyRace.filter(f).map((q) => q.end?.pos ?? 7), mean = (a) => a.reduce((x, y) => x + y, 0) / a.length, all = place(() => true), sharp = place((q) => q.o?.hands === 'sharp'), poor = place((q) => q.o?.hands === 'poor'); say('places', all.join(' '), '· sharp', sharp.join(' '), '· poor', poor.join(' ')); for (const q of everyRace) assert.equal(q.end?.reason, 'finish'); assert.ok(Math.min(...all) <= 2 && Math.max(...all) >= 6, all.join(' ')); assert.ok(mean(sharp) + 1.5 < mean(poor), `${sharp} against ${poor}`);
+});
 console.log(failed ? `brawl: ${failed} FAILED, ${n} ok` : `brawl: ${n} checks ok`); process.exit(failed ? 1 : 0);

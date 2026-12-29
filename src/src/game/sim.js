@@ -146,6 +146,7 @@ export function createSim(opts = {}) {
       if (S.cars.some((c) => Math.abs(c.d - at) < 24)) continue;
       sample(main, s, Q);
       addCar(at, f, kind, V);
+      if (R.brawl && (slow || dist.lanes === 2) && rnd() < 0.55 && (sample(main, wrap(at + 40), Q), true)) addCar(at + 40, dist.lanes === 2 ? 0.5 : LANES4[2 + ((rnd() * 2) | 0)], rnd() < 0.3 ? 'van' : 'sedan', 14 + rnd() * 5, -1); // a street fight is on an open road: in the streets and on the mountain the other half of it comes towards you
     }
   }
   /** f = where across the road, -1..1. In free drive a car also has dir: -1 comes towards you, and its V is negative. pi: on that link road, at metres along it (S.through; everybody else is on the lap, S.cars) */
