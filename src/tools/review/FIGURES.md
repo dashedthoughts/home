@@ -15,7 +15,7 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 | RYUSEI TT | 2.7 s | 3.5 s | 9.6 s | 375 km/h | 21 m | 1.77 |
 | SKADI V8 | 2.45 s | 3.1 s | 9.1 s | 425 km/h | 20.5 m | 1.66 |
 | ALISEO V6 | 2.4 s | 3.35 s | 9.2 s | 395 km/h | 19.5 m | 1.8 |
-| TSUBAME | 2.35 s | 3.3 s | 9.1 s | 356 km/h | 23 m | 1.84 |
+| FALCE V4 | 2.35 s | 3.25 s | 9.1 s | 356 km/h | 21.5 m | 1.85 |
 | VELENO V4 | 2.3 s | 3.15 s | 9 s | 362 km/h | 22.5 m | 1.9 |
 | KOLBEN 12 | 2.6 s | 3.65 s | 9.6 s | 358 km/h | 22 m | 1.7 |
 | VEKTOR | 2.4 s | 3.1 s | 9.1 s | 378 km/h | 23 m | 1.66 |
@@ -52,10 +52,17 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 - How we read it: 1.6 g is with the air pressing down, so ours pulls the more the faster it goes: 1.66 at 100 km/h and 2.30 at 250, on arcade tyres.
 - 0-300 is claimed in 14.5 s. Ours takes 10.6, on 94 percent of its engine and 0.87 m² of air.
 
-## TSUBAME: a present day 1000 cc superbike
-- Published: 210 hp at 13,750, 113 Nm at 11,000, 198 kg fuelled, 303 km/h, 0-100 in 3.1 to 3.2 s: https://www.bmw-motorrad.co.uk and https://www.press.bmwgroup.com/global/article/detail/T0403947EN/the-new-bmw-s-1000-rr
-- Published: 0-200 in 7.0 s, from an older test of its kind: https://www.motorradonline.de/supersportler/top-test-bmw-s-1000-rr-was-kann-der-bmw-supersportler
-- Worked out: 100-0 in 38 m and 1.25 g, the usual for road tyres with a rider on.
+## FALCE V4: the winged Italian superbike with the narrow V4, 2021 on
+- The owner asked for "an Aprilia F4". There is no such model (the F4 is a four of MV Agusta); it was read as Aprilia's V4 superbike, the RSV4 and RSV4 Factory in the shape of 2021. It stands where TSUBAME stood and keeps that one's id (`bike`), so old saves and records open it. It carries no name and no badge.
+- Published: length 2,055 mm, wheelbase 1,435.8, bars 735 wide, seat 845, steering head 24.5 degrees, trail 103.8, fork 43, tyres 120/70 and 200/55 on 17 inch, discs 330 and 220, tank 17.9 l, 202 kg ready to ride and 177 dry, 1,099 cc, a V4 of 65 degrees, 81 by 53.3 mm, 13.6 to 1, 217 hp at 13,000, 125 Nm at 10,500: https://www.motoboom.ro/downloads/Aprilia_RSV4_1100_Factory_data_sheet_EN.pdf and https://motorcyclespecs.co.za/model/aprilia/aprilia-rsv-4-1100-21.html and https://cyclenews.com/2021/05/article/2021-aprilia-rsv4rsv4-factory-review and https://www.moto.it/news/aprilia-rsv4-factory-ecco-la-versione-2021.html
+- Published in one database only: 305 km/h (motorcyclespecs, above).
+- From the sheet of the generation before (2019 and 2020), not confirmed for 2021: gears 2.600, 2.063, 1.700, 1.476, 1.307, 1.222, primary 73 to 44, chain 16 and 41 teeth: https://apriliaindia.com/images/rsv4/RSV4_Factory_tech_spec_EN.pdf
+- Worked out: every time, the braking, the g and the speeds in gears of the table (arcade class). The 226 PS on its papers stand to the real 217 as VELENO's 228 stand to 218. Its character against the other bikes: the strongest pull in the middle, the shortest stop, less nervous in a turn than VELENO.
+- The sound. The firing at 0, 180, 425 and 605 degrees (each bank fires half a turn apart, the second bank a whole turn and 65 degrees after the first) follows from the 65 degrees between the banks and crank pins 180 degrees apart; that the engine fires so, in the order 1 3 2 4, and that it is held at 13,600 were read only in search results, and the firing in a text about the older 999 cc. VELENO fires at 0, 90, 290 and 380, so it gallops once in two turns; this one goes two and two, with nearly nothing at one beat a turn.
+- Measured on our own loops and model (`test/motor.test.mjs`): the once a turn note lies more than 12 dB under the loudest (VELENO's more than 6 dB above that), the notes at 1.5 and 2.5 lead; in thirds of an octave the two bikes lie 7 to 9 dB apart at rest, at half, at three quarters and at the top.
+- Not found: its idle speed (1,400 is ours), 0-100 and 0-200, the length of its pipes, how long its change of gear takes. No free recording of it was measured: how strong each order is was worked out from the firing.
+- The shape is measured from five press pictures (side, front, rear and two at an angle), shown at https://www.asphaltandrubber.com/?p=199959 and https://mcnews.com.au/?p=333695 . Where each camera stood was worked out from 294 points with the published measures held fixed; half of the points then agree within 2.0 mm. Height over the screen 1,170 and width over the mirrors 836 were read there; published heights disagree (1,090 to 1,165).
+- From the saddle: yoke, caps, lock, clocks, bars, levers, pot and mirrors stand where those pictures and photographs of the cockpit show them (stem 902 mm up at the yoke, caps 204 apart, ends of the bars 722 apart, clocks 176 by 104 with their glass). The picture on the clocks is our own drawing in the order of the real one: revs up the left side and along the top, speed in the middle, gear in a slanted red box. Sizes of small parts (nuts, switches) were judged by eye from the photographs, within a few millimetres at best.
 
 ## VELENO V4: a present day Italian V4 superbike
 - Published: wheelbase 1,469 mm, seat 850 mm: https://www.ducati.com/us/en/bikes/panigale/panigale-v4-2024

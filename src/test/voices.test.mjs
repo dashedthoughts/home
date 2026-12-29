@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { VOICES, STEPS, LAPS, cycleHz, pulses, cracks } from '../src/game/voices.js'; import { CARS } from '../src/game/config.js'; import { createAudio } from '../src/game/audio.js';
 let n = 0; const ok = (name, f) => { f(); n++; console.log('ok', name); };
-const ids = Object.keys(CARS), loops = Object.fromEntries(ids.map((id) => [id, [pulses(VOICES[id]), pulses(VOICES[id], true)]])), FIRES = { wedge: 8, yoru: 6, vespera: 12, tenrai: 12, ryusei: 4, skadi: 8, aliseo: 6, bike: 4, veleno: 4, kolben: 2, vektor: 6, kurenai: 5 }; const TWIN = ['veleno'], MOTOR = ['vektor', 'kurenai']; // a motor's pulses are only the way its hum is written down // in two turns. ryusei has two rotors, one push from each in every turn
+const ids = Object.keys(CARS), loops = Object.fromEntries(ids.map((id) => [id, [pulses(VOICES[id]), pulses(VOICES[id], true)]])), FIRES = { wedge: 8, yoru: 6, vespera: 12, tenrai: 12, ryusei: 4, skadi: 8, aliseo: 6, bike: 4, veleno: 4, kolben: 2, vektor: 6, kurenai: 5 }; const TWIN = ['veleno', 'bike'], MOTOR = ['vektor', 'kurenai']; // a motor's pulses are only the way its hum is written down // in two turns. ryusei has two rotors, one push from each in every turn
 /** how strong each multiple of half the crank's speed is, dB under the strongest */
 const orders = (a, top = 36) => { const h = []; for (let j = 1; j <= top; j++) { let c = 0, s = 0; for (let i = 0; i < a.length; i++) { const w = (2 * Math.PI * j * (i % STEPS)) / STEPS; c += a[i] * Math.cos(w); s += a[i] * Math.sin(w); } h.push(Math.hypot(c, s)); } const m = Math.max(...h); return h.map((x) => 20 * Math.log10(x / m)); };
 const heard = Object.fromEntries(ids.map((id) => [id, orders(loops[id][0])]));
@@ -13,6 +13,8 @@ ok('the V4 fires in two pairs, 0, 90, 290 and 380 degrees, so under the note of 
   assert.deepEqual(VOICES.veleno.fire.map(([w]) => Math.round(w * 720)), [0, 90, 290, 380]); assert.ok(heard.veleno[1] > -3 && heard.veleno[1] > heard.veleno[3], `${heard.veleno.slice(0, 6).map((x) => x.toFixed(1))}`); assert.deepEqual(VOICES.kolben.fire.map(([w]) => Math.round(w * 720)), [0, 360]);
   for (const id of MOTOR) { const v = VOICES[id]; assert.ok(!v.dump && !v.crackle && v.whine && v.turbo, id); assert.equal(CARS[id].speeds.length, 2, 'one gear'); assert.ok(Math.max(...heard[id].filter((_, i) => (i + 1) % FIRES[id])) < -8, `${id} beats like an engine`); }
 });
+ok('the narrow V4 fires two and two, half a turn apart in each bank: the note of a four with a growl on either side of it, and nothing once a turn', () => {
+  assert.deepEqual(VOICES.bike.fire.map(([w]) => Math.round(w * 720)), [0, 180, 425, 605]); const h = heard.bike; assert.ok(h[3] > -4 && Math.max(h[2], h[4]) > -1.5, `${h.slice(0, 8).map((x) => x.toFixed(1))}`); assert.ok(h[1] < -10 && h[5] < -10, `${h[1]} ${h[5]}`); });
 ok('the crosswise V8 burbles under its note, the high twelve does not', () => { const under = (id) => Math.max(...heard[id].slice(0, FIRES[id] - 1)); assert.ok(under('wedge') > -6, `${under('wedge')}`); assert.ok(under('tenrai') < -12, `${under('tenrai')}`); });
 ok('no two engines alike', () => { // in hertz at full revs, half an octave at a time
   const at = (id) => { const b = new Array(14).fill(-40); heard[id].forEach((x, i) => { const k = Math.round(2 * Math.log2(((i + 1) * VOICES[id].red) / 120 / 50)); if (k >= 0 && k < 14) b[k] = Math.max(b[k], x); }); return b; }, T = Object.fromEntries(ids.map((id) => [id, at(id)]));

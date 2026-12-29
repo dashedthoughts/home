@@ -29,8 +29,8 @@ export const VOICES = {
   skadi: { red: 8000, idle: 900, fire: crosswise(0.84, 3), edge: 11, tail: 70, own: 0.2, rough: [0.07, 0.2], rasp: [0.2, 0.14], pipe: [[92, 1.2, 9], [560, 1.4, 4]], open: [380, 2300, 2000], gain: 0.95, turbo: [1900, 6400, 1.1], dump: 1, crackle: 1, box: 'gate' },
   // a wide V6, evenly spaced, three to a turn: one clear note with its octave over it
   aliseo: { red: 8500, idle: 1000, fire: even(6, [1, 0.76]), edge: 9, tail: 30, own: 0.07, rough: [0.03, 0.12], rasp: [0.1, 0.07], pipe: [[215, 1.2, 5], [1500, 1.1, 5]], open: [450, 3700, 3000], gain: 0.8, turbo: [3400, 4200, 0.3], whine: [71, 0.35, 'road'], dump: 1, crackle: 0.6, box: 'snap' },
-  // four in a row, tiny and very fast, with the airbox under your chin
-  bike: { red: 14600, idle: 1350, fire: even(4, [1, 0.86, 0.95, 0.8]), edge: 10, tail: 44, own: 0.14, rough: [0.05, 0.16], rasp: [0.16, 0.1], pipe: [[250, 1.1, 5], [1900, 1.2, 4]], open: [900, 5200, 3400], gain: 0.93, whine: [6.2, 0.22, 'revs'], dump: 0, crackle: 0.5, box: 'quick' },
+  // a V4 of sixty five degrees: one bank at 0 and 180, the other at 425 and 605 degrees. The note of a four with a growl on either side of it
+  bike: { red: 13600, idle: 1400, fire: [[0, 1], [180 / 720, 0.94], [425 / 720, 0.97], [605 / 720, 0.9]], edge: 15, tail: 56, own: 0.09, rough: [0.05, 0.16], rasp: [0.2, 0.12], pipe: [[205, 1.1, 7], [900, 1.2, 5]], open: [650, 3900, 3200], gain: 0.92, whine: [5.4, 0.18, 'revs'], dump: 0, crackle: 0.95, box: 'quick' },
   // ---- the four other bikes. Two of them have no pulses at all: their row is only there to make a hum, and nothing changes gear
   // a V4 whose pins stand so that it fires in two close pairs, 0, 90, 290 and 380 degrees: a big twin that revs like a four
   veleno: { red: 14000, idle: 1450, fire: [[0, 1], [90 / 720, 0.9], [290 / 720, 1], [380 / 720, 0.88]], edge: 13, tail: 52, own: 0.08, rough: [0.05, 0.15], rasp: [0.2, 0.12], pipe: [[170, 1.1, 7], [1250, 1.2, 5]], open: [700, 4300, 3300], gain: 0.92, dump: 0, crackle: 0.9, box: 'quick' },

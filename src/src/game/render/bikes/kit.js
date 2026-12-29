@@ -52,6 +52,7 @@ export function kitOf(base, q) {
    * The rider, from his joints (metres). Each is [x, y, z] of the right side, or [y, z] on the middle line:
    *   hip, chest, neck [y, z] · head { y, z, pitch } · shoulder, elbow, hand, knee, ankle, toe [x, y, z] · hips = half the width between the hip joints
    *   back = how much the spine is arched (metres) · hump = the race hump on it, 0..1
+   *   force = true: he is of the patrol, plain and dark, with the word on his back
    *   suit = (mesh, P) => { back, head, arm, thigh, shin, foot }: a bike that draws parts of its rider itself. How he hangs off stays the same
    * hang = how far he goes into a bend at full lean, metres: { hip, chest, head, drop, knee, out = the outer knee, bones = true: his arms and legs keep their length, elbow and knee are worked out } (hands and feet always stay where they are)
    */
@@ -59,12 +60,14 @@ export function kitOf(base, q) {
     const r = new Mesh(), parts = [], own = P.suit?.(r, P) || {}, part = (name, f) => { const a = r.c; (own[name] || f)(); parts.push([name, a, r.c]); }, C = SLOT.CLOTH, D = SLOT.TRIM, a = hi ? 16 : 9, H = P.hip, T = P.chest, N = P.neck, hips = P.hips ?? 0.09, dz = N[1] - H[1], dy = N[0] - H[0], L = Math.hypot(dy, dz), out = [dz / L, -dy / L], bow = P.back ?? 0.03, up = out[0] * -1, bk = out[1] * -1; // [up, bk] = away from the chest, out of his back
     const spine = (t, d = 0) => { const y = t < 0.5 ? mix(H[0], T[0], t * 2) : mix(T[0], N[0], t * 2 - 1), z = t < 0.5 ? mix(H[1], T[1], t * 2) : mix(T[1], N[1], t * 2 - 1), k = bow * Math.sin(Math.PI * t) + d; return [y + up * k, z + bk * k]; }, V = (t, rx, ry, d) => { const [y, z] = spine(t, d); return [0, y, z, rx, ry]; };
     part('back', () => {
+      const word = P.force && ((u, v) => { const a = (0.5 - u) * 1.5, [y, z] = spine(0.58 + v * 0.2, 0.004 + 0.118 * Math.cos(a) ** 0.85); return [-Math.sin(a) * 0.182, y, z]; });
       tube(r, [V(-0.06, 0.12, 0.1), V(0.08, 0.16, 0.128), V(0.32, 0.15, 0.115), V(0.62, 0.182, 0.125), V(0.86, 0.178, 0.098), V(1, 0.082, 0.078), V(1.1, 0.062, 0.062)], C, a, a, 0.86);
+      if (P.force) { tube(r, [V(0.33, 0.158, 0.121, 0), V(0.41, 0.163, 0.124, 0)], SLOT.CALIPER, 3, hi ? 26 : 16, 0.86); base.patrolWord(r, word, SLOT.CALIPER, 0.004); return; } // the patrol: a plain dark back, one pale band, the word
       if (P.hump) tube(r, [V(0.38, 0.045, 0.02, 0.1), V(0.62, 0.075, 0.05, 0.11), V(0.84, 0.06, 0.042, 0.1), V(0.98, 0.03, 0.02, 0.07)], SLOT.PAINT, 8, 8); // the hump is in the colour of the machine: from behind it is most of what you see of him
       tube(r, [V(0.1, 0.008, 0.005, 0.125), V(0.4, 0.011, 0.006, P.hump ? 0.128 : 0.122), V(0.66, 0.012, 0.006, P.hump ? 0.162 : 0.128), V(0.88, 0.008, 0.005, P.hump ? 0.142 : 0.102)], SLOT.LINE, 12, 6);
     });
-        if (P.shell) part('back', () => P.shell(r)); // a piece of the machine he wears on his back: it goes with him
-    part('head', () => helmet(r, P.head, 'bike', q));
+    if (P.shell) part('back', () => P.shell(r)); // a piece of the machine he wears on his back: it goes with him
+    part('head', () => { const n = r.s.length; helmet(r, P.head, 'bike', q); if (P.force) base.plain(r.s, n, SLOT); });
     const lim = (pts, slot, seg = 9, ring = 9) => tube(r, pts, slot, seg, ring), S = P.shoulder, E = P.elbow, W = P.hand, K = P.knee, A = P.ankle, F = P.toe;
     part('arm', () => r.mirrorX(() => {
       r.ball(S[0] - 0.012, S[1] - 0.004, S[2] + 0.004, 0.078, 0.071, 0.084, C, 10, 7); lim([[S[0] - 0.02, S[1], S[2], 0.068, 0.07], [mix(S[0], E[0], 0.3), mix(S[1], E[1], 0.3), mix(S[2], E[2], 0.3), 0.063, 0.066], [mix(S[0], E[0], 0.72), mix(S[1], E[1], 0.72), mix(S[2], E[2], 0.72), 0.048, 0.051], [...E, 0.046, 0.047], [mix(E[0], W[0], 0.3), mix(E[1], W[1], 0.3), mix(E[2], W[2], 0.3), 0.05, 0.05], [...W, 0.031, 0.034]], C, 13, 10); /* shoulder and upper arm are one sleeve, fullest a third of the way down; the forearm is fullest under the elbow */
@@ -116,6 +119,6 @@ export function kitOf(base, q) {
 export function room(m, lean, up, y, head, drop, kx, ky, knee) {
   const c = Math.cos(lean), s = Math.sin(lean); return [Math.min(m, Math.max(0, (y * c - 0.16 + up - 0.25) / (head * s + drop * c))), Math.min(m, Math.max(0, ((ky - 0.06) * c - (kx + 0.07) * s + up - 0.015) / (knee * s + 0.05 * c)))];
 }
-/** how the lens stands to a bike (world.js). back, up = metres further off and higher than TSUBAME's behind it · hood = [ahead, height] of the view over the front ·
+/** how the lens stands to a bike (world.js). back, up = metres further off and higher than usual behind it · hood = [ahead, height] of the view over the front ·
  *  show, end, wreck = how far off in the garage, after a race and after a crash · aim = the height the garage looks at · box = [height, half width] for photo mode */
 export const VIEW = { back: 0, up: 0, hood: [0.5, 1.24], show: 4.6, end: 6.4, wreck: 7.4, aim: 0.72, box: [1.45, 0.42] };
