@@ -29,7 +29,7 @@ import Radio from './Radio.jsx';
 import SongPanel from './SongPanel.jsx';
 import { crowd, fingers, held, AGAIN } from './press.js';
 import { createBanner, PHONE } from './banner.js';
-import { ARTISTS } from './songs.js';
+import { ARTISTS, nextArtist } from './songs.js';
 import { parseYT, onYT } from './tunes.js';
 import { coarse } from './front.js';
 import { useTilt, Lean, TiltSwitch } from './Tilt.jsx';
@@ -376,6 +376,7 @@ export default function Shell({ front }) {
   useEffect(() => { songs?.volume(cfg.volume); }, [songs, cfg.volume]);
   useEffect(() => { if (!songs) return; if (!yt || !cfg.music) { if (songs.wanted()) songs.pause(); } else if (live.current.phase === 'race' && !songs.wanted()) songs.play(); }, [songs, yt, cfg.music]);
   const fixUp = useCallback(() => { const bike = !!CARS[live.current.cfg.car]?.bike; if (eng()?.fix()) say(bike ? 'Bike as new' : 'Car as new', '', 'good', 900); }, [say]);
+  const artist = useCallback((d = 1) => { const s = live.current.songs, id = nextArtist(live.current.yt ? s?.song().a : '', d); front.pick(id); say(ARTISTS.find((a) => a.id === id).name, '', '', 1100); }, [front, say]); // the radio, on to the next artist
   const nextCam = useCallback(() => { const c = eng()?.cycleCam(); if (!c) return; update({ cam: c }); say(VIEWS[c], '', '', 900); }, [say, update]);
   const setRadio = useCallback((patch, quiet) => { const c = live.current.cfg; if (quiet && c.track === patch.track) return; if (patch.radio && onYT(c)) patch = { music: true }; /* they only fill in */ update(patch); }, [update]);
   // ---------------------------------------------------------------- flow
@@ -464,6 +465,7 @@ export default function Shell({ front }) {
       else if (live.current.yt && (e.code === 'KeyM' || e.code === 'KeyN')) { const s = live.current.songs; if (e.code === 'KeyN') { update({ music: true }); s.next(e.shiftKey ? -1 : 1); } else if (s.wanted()) { s.pause(); update({ music: false }); } else { update({ music: true }); s.play(); } }
       else if (e.code === 'KeyM') { const c = live.current.cfg, playing = !!c.music && eng()?.radio?.playing(); update(playing ? { music: false } : { music: true }); if (!playing) eng()?.tune('play'); }
       else if (e.code === 'KeyN') { const c = live.current.cfg; if (!c.music) update({ music: true }); eng()?.tune(!eng()?.radio?.playing() ? 'play' : e.shiftKey ? 'prev' : 'next'); }
+      else if (e.code === 'KeyJ') artist(e.shiftKey ? -1 : 1);
       else if (e.code === 'KeyB') update({ sound: !live.current.cfg.sound });
       else if (e.code === 'Enter' && tag !== 'BUTTON' && tag !== 'A' && tag !== 'INPUT') { if (p === 'garage' || p === 'end') begin(); else if (z) togglePause(false); }
     };
@@ -474,7 +476,7 @@ export default function Shell({ front }) {
     const left = () => { keys.clear(); setTimeout(() => { const f = document.activeElement; if (f?.tagName === 'IFRAME' && f.closest('.rl-slit') && document.hasFocus()) { f.blur(); window.focus(); Object.keys(input() || {}).forEach((k) => { const i = input(); i[k] = typeof i[k] === 'boolean' ? false : 0; }); } else away(); }, 0); };
     window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', left); document.addEventListener('visibilitychange', vis);
     return () => { back.drop(); window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', left); document.removeEventListener('visibilitychange', vis); clearTimeout(toastT.current); clearTimeout(shownT.current); };
-  }, [begin, input, fixUp, nextCam, togglePause, update, drop, toggleMap, refuse, garage, photo]);
+  }, [begin, artist, input, fixUp, nextCam, togglePause, update, drop, toggleMap, refuse, garage, photo]);
   const pickRace = useCallback((r, go) => { const patch = { map: r.map, route: r.id, ...(live.current.cfg.map === r.map ? {} : { start: null }) }; eng()?.uiSound('ui'); if (go) begin({ mode: live.current.cfg.mode === 'trial' ? 'trial' : 'race', ...patch }); else { update(patch); setPanel(null); live.current.panel = null; } }, [begin, update]);
   useEffect(() => { if (shown || paused) mainBtn.current?.focus({ preventScroll: true }); }, [shown, paused]);
 
@@ -548,7 +550,7 @@ export default function Shell({ front }) {
       {phase === 'race' && !final && <button type="button" className="rl-pausebtn" aria-label="Pause" onPointerDown={(e) => e.stopPropagation()} onClick={() => togglePause()}><i /><i /></button>}
       {phase === 'race' && !final && touch && !paused && !panel && <button type="button" className="rl-viewbtn" aria-label="Change the view" onClick={nextCam}><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z" /><circle cx="12" cy="13" r="3.6" /></svg></button>}
       {phase === 'race' && roam && touch && !final && !panel && !paused && <button type="button" className="rl-mapbtn" aria-label="Open the map" onClick={toggleMap} />}
-      {yt && <SongPanel songs={songs} on={cfg.music} mode={paused ? 'pause' : phase} touch={touch} link={cfg.radio === 'link' ? cfg.radioLink : ''} hush={(phase === 'end' && !shown) || more || bench || !!panel} onPlay={() => update({ music: true })} onPause={() => { songs.pause(); update({ music: false }); }} onLink={front.tune} muteKey={cfg.mode !== 'roam'} />}
+      {yt && <SongPanel songs={songs} on={cfg.music} mode={paused ? 'pause' : phase} touch={touch} link={cfg.radio === 'link' ? cfg.radioLink : ''} hush={(phase === 'end' && !shown) || more || bench || !!panel} onPlay={() => update({ music: true })} onPause={() => { songs.pause(); update({ music: false }); }} onLink={front.tune} onArtist={() => artist()} muteKey={cfg.mode !== 'roam'} />}
       {ready && !yt && <Radio eng={eng} on={cfg.music} mode={paused ? 'pause' : phase} touch={touch} onSet={setRadio} muteKey={cfg.mode !== 'roam'} hush={(phase === 'end' && !shown) || more || bench || !!panel} />}
       {phase === 'race' && count !== 0 && <div className={`rl-count ${count < 0 ? 'go' : ''}`} role="status"><i className="on" /><i className={count < 3 ? 'on' : ''} /><i className={count < 2 ? 'on' : ''} /><b>{count < 0 ? 'Go' : duel ? `Beside ${cap(duel.who)}, to the line` : `Rev with ${pads ? PAD.rev : touch ? 'Nitro' : '↑'}, be in the green at Go`}</b>{count > 0 && !duel && <u ref={gauge} style={{ '--a': LAUNCH.perfect[0], '--b': LAUNCH.perfect[1] }} />}</div>}
       {phase === 'race' && intro && !paused && <Intro key={intro.i} e={intro} race={race} way={way} car={car} />}
@@ -611,7 +613,7 @@ export default function Shell({ front }) {
             </div>
             {touch && <div className="rl-switches"><TiltSwitch tilt={tilt} checked={cfg.tilt} /></div>}
             {touch && cfg.mode === 'brawl' && <ul className="rl-pause__fight">{FIGHT.touch.map((q) => <li key={q}>{q}</li>)}</ul>}
-            {!touch && <dl className="rl-keys">{(pads ? PAD.help(cfg, !!CARS[cfg.car]?.bike) : [['↑ ↓ ← →', cfg.mode === 'brawl' ? 'Ride (or WASD)' : 'Drive (or WASD)'], ...(cfg.mode === 'brawl' ? FIGHT.help : []), ['Space', 'Handbrake: turn and tap to drift'], ['Shift', 'Nitrous'], ...(CARS[cfg.car]?.bike ? [['Z', 'Hold for a wheelie. Let go or brake to come down']] : []), ...(cfg.mode === 'trial' ? [] : [['V', 'Slow time, while the meter lasts']]), ...(cfg.mode === 'brawl' ? [] : cfg.gears === 'manual' ? [['E and Q', 'Gear up, gear down']] : []), ['Tab', 'Change the view (or C)'], ['P', 'Take a photo'], ['T', 'Back on the road'], ...(cfg.mode === 'brawl' ? [] : [['H', CARS[cfg.car]?.bike ? 'Fix the bike' : 'Fix the car']]), ...(roam ? [['F', 'Say yes: race, garage, photo'], ['G', 'Say no to a race'], ['M', 'Map']] : [['R', 'Hold to restart. A tap helps if you are stuck'], ['M', 'Music on or off']]), ['N', 'Next track'], ['B', 'Sound on or off']]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+            {!touch && <dl className="rl-keys">{(pads ? PAD.help(cfg, !!CARS[cfg.car]?.bike) : [['↑ ↓ ← →', cfg.mode === 'brawl' ? 'Ride (or WASD)' : 'Drive (or WASD)'], ...(cfg.mode === 'brawl' ? FIGHT.help : []), ['Space', 'Handbrake: turn and tap to drift'], ['Shift', 'Nitrous'], ...(CARS[cfg.car]?.bike ? [['Z', 'Hold for a wheelie. Let go or brake to come down']] : []), ...(cfg.mode === 'trial' ? [] : [['V', 'Slow time, while the meter lasts']]), ...(cfg.mode === 'brawl' ? [] : cfg.gears === 'manual' ? [['E and Q', 'Gear up, gear down']] : []), ['Tab', 'Change the view (or C)'], ['P', 'Take a photo'], ['T', 'Back on the road'], ...(cfg.mode === 'brawl' ? [] : [['H', CARS[cfg.car]?.bike ? 'Fix the bike' : 'Fix the car']]), ...(roam ? [['F', 'Say yes: race, garage, photo'], ['G', 'Say no to a race'], ['M', 'Map']] : [['R', 'Hold to restart. A tap helps if you are stuck'], ['M', 'Music on or off']]), ['N', 'Next track'], ['J', 'Next artist'], ['B', 'Sound on or off']]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
           </section>
           {(duel || way) && <aside className="rl-pause__map"><p><b>{(duel ? duel.route : way).name}</b><span>{about(duel ? duel.route : way)}</span></p><DuelMap ref={(c) => { chart.current = c; if (c && ticked.current) c.tick(ticked.current); }} route={duel ? duel.route : way} whole /></aside>}
         </div>

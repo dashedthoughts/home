@@ -17,7 +17,7 @@ export function createFront({ make = createSongs, read = getRaceConfig, keep = s
     /** how far the loading is, 0 to 1 */ step(v) { step = v; front.deck.current?.step(v); }, far: () => step,
     /** the player, there from the first moment, so that a tap long before the game is one the song may start from */
     open() {
-      const songs = make({ onRefused: () => game.update({ radio: 'songs' }), onGone: () => { front.gone = performance.now(); game.gone(); } }); asked = ''; set({ songs }); front.use(at.cfg); songs.volume(at.cfg.volume);
+      const songs = make({ onRefused: () => game.update({ radio: 'songs' }), onRoll: (artist) => game.update({ artist }), onGone: () => { front.gone = performance.now(); game.gone(); } }); asked = ''; set({ songs }); front.use(at.cfg); songs.volume(at.cfg.volume);
       return () => { songs.destroy(); set({ songs: null }); };
     },
     /** a word for the settings, whoever keeps them now */ update: (p) => game.update(p),
