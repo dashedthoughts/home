@@ -13,6 +13,7 @@
 //   pace    how hard the others drive it, times what the map says (1 = nothing taken off). The climb is all hairpins, where keys lose most
 //   marks   speed (km/h) and drift (points): what the three couriers did there. Harder difficulty, higher marks (MARKS)
 import { getMap, sample, MAPS } from './circuit.js';
+import { STREETS } from '../config.js';
 
 export const ROUTES = [
   { id: 'tokyo', map: 'tokyo', name: 'Tokyo Night Loop', kind: 'circuit', full: true, line: 'All of it: the scramble, the ring, the bridge, the bay.' },
@@ -78,8 +79,11 @@ export const routeOf = (id, map) => (byId[id]?.map === map ? byId[id] : byId[map
 export const routesOf = (map, mode = 'race') => ROUTES.filter((r) => r.map === map && fits(r, mode));
 /** a clock can be raced on laps and sprints. The others need somebody to beat */
 const fits = (r, mode) => mode === 'race' || (mode === 'trial' && (r.kind === 'circuit' || r.kind === 'sprint'));
+/** the roads of the street fight season as races, a road and a level each: 'high-0' is High Road, level one. road = its id in STREETS, sky = what it is raced in */
+export const FIGHTS = STREETS.flatMap((r) => r.legs.map((q, level) => ({ id: `${r.id}-${level}`, road: r.id, level, map: r.map, name: r.name, line: r.line, kind: 'sprint', from: q.from, to: q.to, ways: r.ways, sky: q.time, ...(r.back ? { back: true } : null), ...(r.traffic ? { traffic: r.traffic } : null), ...(q.rain ? { rain: true } : null) })));
+export const fightOf = (road, level) => FIGHTS.find((r) => r.road === road && r.level === level) || null;
 /** the race these settings mean, or null where there are no races (free drive, zen). A full lap comes back as itself */
-export const raced = (mode, map, id) => { const r = mode === 'race' || mode === 'trial' ? routeOf(id, map) : null; return r && !fits(r, mode) ? byId[map] : r; };
+export const raced = (mode, map, id) => { if (mode === 'brawl') return FIGHTS.find((q) => q.id === id && q.map === map) || null; /* without one: a lap of the map */ const r = mode === 'race' || mode === 'trial' ? routeOf(id, map) : null; return r && !fits(r, mode) ? byId[map] : r; };
 
 const plans = {};
 /**
