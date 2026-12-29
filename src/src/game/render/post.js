@@ -9,18 +9,23 @@ import { CockpitPass } from './seats.js';
 import { U, COMMON } from './lib.js';
 import { SCREEN, DEPTH, EYE_U, opened, createAo } from './screen.js';
 import { createRays } from './air.js';
+import { createBeam } from './beam.js';
+import { GRADE, GRADE_U } from './grade.js';
 
 // One bad pixel (not a number) must never reach the blur: it takes the whole frame with it and the screen goes white. The usual test, !(x >= 0.),
 // is one that Windows drivers are allowed to throw away, and they do. This one reads the bits of the number, which nothing can optimise out.
 const SOUND = 'float okf(float x){ uint u = floatBitsToUint(x) & 0x7fffffffu; return u > 0x7f800000u ? 0. : clamp(x, 0., 64.); } vec3 ok3(vec3 c){ return vec3(okf(c.r), okf(c.g), okf(c.b)); }\n';
 
 const Final = {
-  uniforms: { ...EYE_U, uLaid: { value: 1 }, tDiffuse: { value: null }, tBloom: { value: null }, uSpeed: { value: 0 }, uStreak: { value: 0 }, uRun: { value: 1 }, uBoost: { value: 0 }, uFade: { value: 0 }, uExp: { value: 1 }, uAspect: { value: 1.7 }, uFlash: { value: 0 }, uLens: { value: 0 }, uT: { value: 0 } },
+  uniforms: { ...EYE_U, ...GRADE_U(), uLaid: { value: 1 }, tDiffuse: { value: null }, tBloom: { value: null }, uSpeed: { value: 0 }, uStreak: { value: 0 }, uRun: { value: 1 }, uBoost: { value: 0 }, uFade: { value: 0 }, uExp: { value: 1 }, uAspect: { value: 1.7 }, uFlash: { value: 0 }, uLens: { value: 0 }, uT: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse, tBloom; uniform float uSpeed, uStreak, uRun, uBoost, uFade, uExp, uAspect, uFlash, uLens, uT; varying vec2 vUv;
     #define WORLD tDiffuse
     ${SCREEN}
+    #ifndef BARE
+    ${GRADE}
+    #endif
     ${SOUND}float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     vec3 aces(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
     // a few drops on the lens: they land, sit, slip a little and dry. xy = how far each bends the picture, z = where it is
@@ -53,6 +58,9 @@ const Final = {
       col *= uExp * (1. - .34 * smoothstep(.6, 1.35, r));
       col = aces(col); col = col * col / (col + .0032); // a toe: the last of the haze goes to black, everything a driver reads stays where it was
       col = mix(pow(col * 12.92 / 12.92, vec3(1. / 2.2)), vec3(.027, .02, .04), uFade);
+      #ifndef BARE
+      if (uGrade > 0.) col = graded(col); // the colours of the hour (grade.js)
+      #endif
       gl_FragColor = vec4(col + (h(gl_FragCoord.xy + .5) - .5) / 255., 1.);
     }`,
 };
@@ -64,7 +72,7 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
   const world = make(), inside = make(); // the world, and the world with the cabin over it: that one is asked for behind the first pictures (prime)
   if (rungs) { world.depthTexture = new THREE.DepthTexture(W0, H0, THREE.UnsignedIntType); world.depthTexture.minFilter = world.depthTexture.magFilter = THREE.NearestFilter; }
   const quad = new FullScreenQuad(), draw = (material, target) => { const was = renderer.autoClear; renderer.autoClear = false; quad.material = material; renderer.setRenderTarget(target); quad.render(renderer); renderer.autoClear = was; };
-  const u = EYE_U, E = { renderer, U, u, draw }, ao = rungs ? createAo(E) : null, rays = rungs ? createRays(E, COMMON + DEPTH) : null, blank = { ao: u.tAo.value, rays: u.tRays.value };
+  const u = EYE_U, E = { renderer, U, u, draw }, ao = rungs ? createAo(E) : null, rays = rungs ? createRays(E, COMMON + DEPTH) : null, beam = rungs ? createBeam(E, DEPTH) : null, blank = { ao: u.tAo.value, rays: u.tRays.value, beam: u.tBeam.value };
   const cp = new CockpitPass(cabin); if (!rungs) cp.q.material.defines = { BARE: 1 }; else if (makes) cp.q.material.userData.pass = {};
   const bp = new UnrealBloomPass(new THREE.Vector2(size.x * bloom, size.y * bloom), 0.32, 0, 1.0);
   bp.materialHighPassFilter.fragmentShader = bp.materialHighPassFilter.fragmentShader.replace(/vec4 texel = ([^;]+);/, 'vec4 texel = $1; texel = vec4(ok3(texel.rgb), 1.); texel.rgb *= min(1., 1.9 / max(texel.r, max(texel.g, max(texel.b, .01))));'); bp.materialHighPassFilter.fragmentShader = SOUND + bp.materialHighPassFilter.fragmentShader.replace('float v = luminance( texel.xyz );', 'float v = mix(luminance(texel.xyz), max(texel.r, max(texel.g, texel.b)), .38);'); // it draws a picture a quarter the size, and one look a point sees four of its sixteen pixels: a thin tube was there in one picture and gone in the next, and its glow blinked. Four looks see them all
@@ -81,22 +89,22 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
   const last = { eye: new THREE.Matrix4(), turned: new THREE.Matrix4() }, from0 = new THREE.Vector3(), here0 = new THREE.Vector3(), step0 = new THREE.Matrix4(); /* where the lens stood in the last picture (screen.js, fill) */ let seen = camera, W = W0, H = H0, tick = 0, cuts = -1, first = true, wanted = 0, primed = false;
   /** what stands over a picture that has a depth of its own: the small pictures are drawn for it, and the shared uniforms tell of this lens. smear: 0..1. open: how much longer the shutter stays open (nitrous). feign: metres the lens is said to have come since, though everything stands (engine.js, costs). dt: seconds since the last one. For photo.js too */
   function sight(target, cam, on, { dt = 0, cut = false, smear = 0, open = 1, feign = 0 } = {}) {
-    u.uFxAo.value = ao ? on('ao') : 0; u.uFxRays.value = rays ? on('rays') : 0; u.uFxBlur.value = rungs && dt > 0 ? smear : 0; tick = (tick + 1) % 64; u.uTick.value = tick;
+    u.uFxAo.value = ao ? on('ao') : 0; u.uFxRays.value = rays ? on('rays') : 0; u.uFxBeam.value = beam ? on('beam') : 0; u.uFxBlur.value = rungs && dt > 0 ? smear : 0; tick = (tick + 1) % 64; u.uTick.value = tick;
     u.tDepth.value = target.depthTexture; u.uDots.value.set(1 / target.width, 1 / target.height, target.width, target.height); u.uNearFar.value.set(cam.near, cam.far); u.uInvP.value.copy(cam.projectionMatrixInverse); u.uCamW.value.copy(cam.matrixWorld);
     u.uCut.value = cut ? 1 : 0; u.uShut.value = opened(open, dt); here0.setFromMatrixPosition(cam.matrixWorld); if (cut) { from0.copy(here0); last.eye.copy(cam.matrixWorldInverse); }
     if (feign) { from0.setFromMatrixColumn(cam.matrixWorld, 2).multiplyScalar(feign).add(here0); u.uCut.value = 0; }
     last.turned.copy(cam.matrixWorldInverse).multiply(step0.makeTranslation(here0.x - from0.x, here0.y - from0.y, here0.z - from0.z)); if (feign) last.eye.copy(last.turned); u.uBack.value.copy(cam.projectionMatrix).multiply(step0.copy(last.turned).multiply(cam.matrixWorld)); seen = cam;
     if (u.uFxBlur.value > 0) movers?.fill(u, cam, last, dt);
-    if (u.uFxAo.value > 0) ao.render(u.uFxAo.value); if (u.uFxRays.value > 0) rays.render(u.uFxRays.value); u.tAo.value = ao?.texture || blank.ao; u.tRays.value = rays?.texture || blank.rays;
+    if (u.uFxAo.value > 0) ao.render(u.uFxAo.value); if (u.uFxRays.value > 0) rays.render(u.uFxRays.value); if (u.uFxBeam.value > 0) beam.render(u.uFxBeam.value); u.tBeam.value = beam?.texture || blank.beam; u.tAo.value = ao?.texture || blank.ao; u.tRays.value = rays?.texture || blank.rays;
   }
-  const small = (w, h) => { ao?.setSize(w, h); rays?.setSize(w, h); };
+  const small = (w, h) => { ao?.setSize(w, h); rays?.setSize(w, h); beam?.setSize(w, h); };
   /** this picture is now the last one */
   const turn = () => { from0.copy(here0); last.eye.copy(seen.matrixWorldInverse); movers?.turn(); };
   return {
     lens, bloom: bp, seat: cp, eye: u, sight, small, rungs, // small(W, H): the size of the picture the small ones belong to (photo.js has its own)
    
     /** every material the passes draw with, so that their shaders can be asked for in time: those of the first picture, the one that lays the seat over it, and those of the effects, which come behind (warm.js, lift) */
-    materials: () => [bp.materialHighPassFilter, ...bp.separableBlurMaterials, bp.compositeMaterial, fin], seats: () => (cabin ? [cp.q.material] : []), effects: () => [...(ao ? ao.materials() : []), ...(rays ? rays.materials() : [])],
+    materials: () => [bp.materialHighPassFilter, ...bp.separableBlurMaterials, bp.compositeMaterial, fin], seats: () => (cabin ? [cp.q.material] : []), effects: () => [...(ao ? ao.materials() : []), ...(rays ? rays.materials() : []), ...(beam ? beam.materials() : [])],
     setSize(w, h) {
       const p = renderer.getPixelRatio(); W = Math.max(1, Math.floor(w * p)); H = Math.max(1, Math.floor(h * p)); world.setSize(W, H); inside.setSize(W, H); small(W, H); const k = bloom * p; bp.setSize(w * k, h * k); lens.uAspect.value = w / h; first = true;
       if ((primed && cabin()) || cp.enabled) renderer.initRenderTarget(inside);
@@ -104,14 +112,14 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
     /** on: (rung) => 0..1. dt: seconds of the drive since the last picture. cuts: counts up whenever the lens jumps (world.js). smear: 0 = nothing may smear now (garage, reduced motion, a menu) */
     render({ on = () => 0, dt = 0, cut = 0, smear = 1, open = 1, feign = 0 } = {}) {
       const was = renderer.autoClear; renderer.autoClear = false; const cold = first || cut !== cuts; first = false; cuts = cut;
-      wanted = rungs ? on('ao') + on('rays') + on('blur') * smear : 0; world.resolveDepthBuffer = wanted > 0;
+      wanted = rungs ? on('ao') + on('rays') + on('beam') + on('blur') * smear : 0; world.resolveDepthBuffer = wanted > 0;
       renderer.setRenderTarget(world); renderer.clear(); renderer.render(scene, camera); let from = world;
       sight(world, camera, wanted > 0 ? on : () => 0, { dt, cut: cold, smear: on('blur') * smear, open, feign });
       if (cp.enabled) { cp.render(renderer, inside, world); from = inside; } lens.uLaid.value = wanted > 0 && !cp.enabled ? 1 : 0;
       bp.render(renderer, null, from, dt, false); lens.tDiffuse.value = from.texture; draw(fin, null); turn(); renderer.autoClear = was;
     },
     /** every pass of the small pictures once, where nobody sees it: many cards finish a shader with the first thing it draws, and a rung that comes back in a drive must not stop it */
-    prime() { primed = true; if (cabin()) renderer.initRenderTarget(inside); /* and the second picture, for the first time somebody sits down */ if (!rungs) return; const t = renderer.getRenderTarget(); ao.render(1); rays.render(1, true); renderer.setRenderTarget(t); },
-    dispose() { ao?.dispose(); rays?.dispose(); bp.dispose(); cp.dispose(); fin.dispose(); quad.dispose(); for (const t of [world, inside]) { t.depthTexture?.dispose(); t.dispose(); } u.tDepth.value = null; u.tAo.value = blank.ao; u.tRays.value = blank.rays; },
+    prime() { primed = true; if (cabin()) renderer.initRenderTarget(inside); /* and the second picture, for the first time somebody sits down */ if (!rungs) return; const t = renderer.getRenderTarget(); ao.render(1); rays.render(1, true); beam.render(1, true); renderer.setRenderTarget(t); },
+    dispose() { ao?.dispose(); rays?.dispose(); beam?.dispose(); bp.dispose(); cp.dispose(); fin.dispose(); quad.dispose(); for (const t of [world, inside]) { t.depthTexture?.dispose(); t.dispose(); } u.tDepth.value = null; u.tAo.value = blank.ao; u.tRays.value = blank.rays; u.tBeam.value = blank.beam; },
   };
 }
