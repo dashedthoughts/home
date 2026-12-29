@@ -1,117 +1,49 @@
 /* ---------- arcade hub + game host ---------- */
-.arcade { min-height: 100dvh; padding: calc(var(--bar, 61px) + clamp(20px, 4vh, 44px)) 0 0; overflow-x: clip; }
-.arcade__head { padding-inline: var(--gutter); }
-.arcade__title { margin: 0; font: 400 calc((100vw - 2 * var(--gutter)) / 6.6) / .8 var(--f-name); color: var(--signal); text-shadow: .045em .045em 0 var(--alert), -.014em 0 var(--data); white-space: nowrap; }
-.arcade__lede { margin: clamp(6px, 1vh, 12px) 0 clamp(20px, 3.4vh, 36px); font-size: clamp(1.0625rem, 1.35vw, 1.6rem); line-height: 1.4; color: var(--ink); }
-
-/* ---------- the hall: posters from wall to wall. One across, then two by two; the seams between them lean, each its own way.
-   What moves is transform and opacity ---------- */
-.hall { --lean: clamp(28px, 5vw, 96px); --seam: 5px; display: grid; grid-template-columns: repeat(100, minmax(0, 1fr)); row-gap: 10px; }
-.poster { position: relative; isolation: isolate; display: block; grid-column: 1 / -1; height: clamp(300px, 82vh, 58vw); overflow: hidden; color: #fff; background: rgb(var(--shade)); text-decoration: none; --hue: var(--accent); --on: #0b0910; --shade: 6, 4, 12; }
-.poster__pic { position: absolute; inset: 0 0 var(--foot, 0); z-index: -2; transition: transform .7s var(--ease-snap), opacity .35s; }
-.poster__pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--at, 50% 50%); }
-/* the dark the words stand on: one still picture, laid over the poster's foot */
-.poster::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgb(var(--shade)) 0, rgb(var(--shade)) var(--foot, 0%), rgba(var(--shade), .8) calc(var(--foot, 0%) + 14%), rgba(var(--shade), .3) calc(var(--foot, 0%) + 30%), rgba(var(--shade), 0) calc(var(--foot, 0%) + 44%)); }
-.poster__words { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(20px, 4.4vh, 48px); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: clamp(8px, 1.4vh, 16px) var(--sp-5); }
-.poster__name { grid-column: 1 / -1; font: 400 var(--large, 7vw) / .86 var(--f-name); color: var(--hue); white-space: nowrap; transform-origin: 0 100%; transition: transform .5s var(--ease-snap); }
-.poster__line { max-width: 34ch; font: 500 clamp(1.0625rem, 1.3vw, 1.6rem) / 1.35 var(--f-body); text-wrap: balance; }
-.poster__go { display: grid; place-items: center; min-width: clamp(112px, 9.4vw, 190px); min-height: clamp(50px, 4vw, 80px); font: 700 clamp(1.3rem, 1.7vw, 2.1rem) / 1 var(--f-display); letter-spacing: .02em; color: var(--on); background: var(--hue); clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); transition: transform .35s var(--ease-snap); }
-
-.poster[data-game='redline'] { --large: 8.2vw; --hue: #ff3b52; --at: 50% 100%; }
-.poster[data-game='kumite'] { --large: 4.3vw; --at: 74% 60%; }
-.poster[data-game='machi'] { --large: 8.8vw; --at: 40% 50%; }
-.poster[data-game='records'] { --large: 8vw; --hue: #ffd3a6; --at: 92% 40%; --shade: 14, 8, 44; }
-/* ink on paper: the one bright poster, its words above the swords */
-.poster[data-game='kaze'] { --large: 8.2vw; --hue: #15120f; --on: #f4f1e6; --shade: 244, 241, 230; --at: 50% 100%; color: #15120f; background: #f4f1e6; }
-.poster[data-game='kaze']::before { background: linear-gradient(180deg, rgba(var(--shade), .96) 0, rgba(var(--shade), .82) 34%, rgba(var(--shade), 0) 58%); }
-.poster[data-game='kaze'] .poster__words { bottom: auto; top: clamp(24px, 5vh, 56px); }
-
-@media (min-width: 761px), (orientation: landscape) {
-  /* the large one says it all in one line, under the car */
-  .poster:first-child { --foot: 5%; } .poster:first-child .poster__words { grid-template-columns: auto minmax(0, 1fr) auto; } .poster:first-child .poster__name { grid-column: auto; }
-  .poster:not(:first-child) { grid-row: 2; height: clamp(300px, 80vh, 50vw); } .poster:nth-child(2), .poster:nth-child(n+4) { --foot: 12%; }
-  .poster:nth-child(n+4) { grid-row: 3; }
-  .poster:nth-child(2) { grid-column: 1 / span 58; clip-path: polygon(0 0, 100% 0, calc(100% - var(--lean) * 2) 100%, 0 100%); }
-  .poster:nth-child(3) { grid-column: 59 / -1; margin-left: calc(var(--lean) * -2 + var(--seam) * 2); clip-path: polygon(calc(var(--lean) * 2) 0, 100% 0, 100% 100%, 0 100%); }
-  .poster:nth-child(4) { grid-column: 1 / span 50; clip-path: polygon(0 0, calc(100% - var(--lean) * 2) 0, 100% 100%, 0 100%); }
-  .poster:nth-child(5) { grid-column: 51 / -1; margin-left: calc(var(--lean) * -2 + var(--seam) * 2); clip-path: polygon(0 0, 100% 0, 100% 100%, calc(var(--lean) * 2) 100%); }
-  .poster:nth-child(2) .poster__words { right: calc(var(--lean) * 2 + 12px); }
-  .poster:nth-child(3) .poster__words { left: calc(var(--lean) * 2 + 8px); }
-  .poster:nth-child(4) .poster__words { right: calc(var(--lean) + 20px); }
-  .poster:nth-child(5) .poster__words { left: calc(var(--lean) * 2 + 24px); }
+/* The whole floor on one screen: a line of words, REDLINE large, the others two by two beside it, one bar at the foot. */
+.arcade { --ivory: #f3eee3; --top: var(--bar, 61px); display: flex; flex-direction: column; gap: 14px; height: 100dvh; min-height: 600px; box-sizing: border-box; padding: calc(var(--top) + 18px) var(--gutter) calc(14px + var(--sb, 0px)); background: #08070b; }
+.arcade__head { flex: none; display: flex; align-items: end; justify-content: space-between; gap: 24px; }
+.arcade__title { margin: 0; font: 400 clamp(2.4rem, 4.6vw, 5.4rem) / 1 var(--f-name); color: var(--ivory); }
+.arcade__lede { margin: 0; font-size: clamp(1rem, 1.05vw, 1.25rem); line-height: 1.35; color: #bdb6ab; }
+.hall { flex: 1; min-height: 0; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1.28fr) repeat(2, minmax(0, .72fr)); gap: 10px; }
+.poster { --shade: 7, 5, 11; position: relative; isolation: isolate; display: block; min-width: 0; overflow: hidden; color: var(--ivory); background: rgb(var(--shade)); text-decoration: none; border-radius: 4px; }
+.poster:first-child { grid-row: 1 / -1; }
+.poster__pic { position: absolute; inset: 0; z-index: -2; } .poster__pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--at, 50% 50%); transition: transform .9s cubic-bezier(.2, .7, .2, 1); }
+/* the dark the words stand on */
+.poster::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(var(--shade), .94) 0, rgba(var(--shade), .82) 24%, rgba(var(--shade), .3) 46%, rgba(var(--shade), 0) 62%); }
+.poster__words { position: absolute; inset: auto clamp(14px, 1.3vw, 26px) clamp(14px, 1.3vw, 24px); display: grid; gap: 8px; }
+.poster__name { font: 400 clamp(1.5rem, 2.15vw, 2.7rem) / .9 var(--f-name); white-space: nowrap; }
+.poster__line { font: 400 clamp(.9375rem, .98vw, 1.2rem) / 1.35 var(--f-body); color: #d8d1c5; text-wrap: pretty; }
+.poster__go { justify-self: start; font: 600 1rem / 1 var(--f-display); letter-spacing: .08em; color: var(--ivory); transition: color .2s; }
+.poster:first-child .poster__words { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px 24px; } .poster:first-child .poster__name { grid-column: 1 / -1; font-size: clamp(2.8rem, 5.6vw, 7rem); } .poster:first-child .poster__line { max-width: 36ch; font-size: clamp(1.0625rem, 1.2vw, 1.45rem); }
+.poster:first-child .poster__go { display: grid; place-items: center; min-height: 50px; padding: 0 28px; color: #0b0910; background: var(--ivory); border-radius: 99px; transition: background .2s; }
+.poster[data-game='redline'] { --at: 38% 60%; } .poster[data-game='ito'] { --at: 50% 40%; } .poster[data-game='machi'] { --at: 40% 40%; } .poster[data-game='records'] { --at: 74% 20%; }
+@media (min-width: 761px) and (min-height: 501px) and (orientation: landscape) { .poster:first-child::before { background: linear-gradient(0deg, rgba(var(--shade), .92) 0, rgba(var(--shade), .66) 17%, rgba(var(--shade), .16) 34%, rgba(var(--shade), 0) 46%); } }
+/* ink on paper: its words stand on the empty paper above the swords */
+.poster[data-game='kaze'] { --shade: 244, 241, 230; --at: 50% 100%; color: #15120f; } .poster[data-game='kaze']::before { background: linear-gradient(180deg, rgba(var(--shade), .9) 0, rgba(var(--shade), .6) 36%, rgba(var(--shade), 0) 58%); }
+.poster[data-game='kaze'] .poster__words { bottom: auto; top: clamp(14px, 1.3vw, 24px); } .poster[data-game='kaze'] .poster__line { color: #37312a; } .poster[data-game='kaze'] .poster__go { color: #15120f; }
+html:has(.arcade) body::before { background: none; } /* no screen lines over the pictures */
+@media (hover: hover) { .poster:hover .poster__pic img { transform: scale(1.03); } .poster:hover .poster__go { color: var(--signal); } .poster[data-game='kaze']:hover .poster__go { color: #b3121f; } .poster:first-child:hover .poster__go { color: #0b0910; background: var(--signal); } }
+.poster:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
+.footbar { flex: none; display: flex; align-items: center; gap: 4px clamp(14px, 2vw, 32px); min-height: 48px; padding: 0 clamp(14px, 1.3vw, 26px); color: var(--ivory); background: #14111c; border-radius: 4px; text-decoration: none; font: 400 1rem / 1.3 var(--f-body); transition: background .2s; }
+.footbar b { font: 700 1.25rem / 1 var(--f-display); white-space: nowrap; color: #ffb54d; } .footbar > span { color: #bdb6ab; } .footbar em { margin-left: auto; font: 600 1rem / 1 var(--f-display); letter-spacing: .08em; white-space: nowrap; }
+.footbar:hover { background: #1e1929; } .footbar:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
+@media (max-width: 1500px) { .poster:not(:first-child) .poster__line { font-size: .9375rem; } }
+/* an upright screen: REDLINE across, the others two by two under it. A phone: names and pictures, the words wait in the games */
+@media (max-width: 760px), (orientation: portrait) {
+  .arcade { gap: 10px; min-height: 560px; padding-bottom: calc(var(--dock, 60px) + 12px + var(--sb, 0px)); } .arcade__head { display: block; } .arcade__title { font-size: clamp(2.2rem, 11.6vw, 6rem); } .arcade__lede { margin-top: 8px; font-size: 1rem; }
+  .hall { grid-template: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: 8px; } .poster:first-child { grid-area: 1 / 1 / 2 / -1; }
+  .poster__name { font-size: clamp(1.35rem, 6vw, 3rem); } .poster:first-child .poster__name { font-size: clamp(2.2rem, 11.4vw, 6rem); }
+  .footbar > span { display: none; }
 }
-
-/* the tube over a poster comes on as it is walked up to: two soft blinks, then steady */
-.hall .poster.reveal { opacity: 1; transform: none; }
-.poster::after { content: ''; position: absolute; inset: 0; z-index: -1; background: #050308; opacity: .62; pointer-events: none; }
-.poster[data-game='kaze']::after { background: #f4f1e6; }
-.poster.in::after { opacity: 0; animation: tube 1.3s linear; }
-@keyframes tube { 0% { opacity: .62; } 12% { opacity: .2; } 22% { opacity: .56; } 48% { opacity: .5; } 58% { opacity: .1; } 68% { opacity: .3; } 100% { opacity: 0; } }
-
-@media (hover: hover) {
-  .hall:hover .poster:not(:hover) .poster__pic { opacity: .5; }
-  .poster:hover .poster__pic { transform: scale(1.045); }
-  .poster:hover .poster__go { transform: translateX(8px); }
-}
-.poster:focus-visible { outline: none; }
-.poster:focus-visible .poster__pic { transform: scale(1.045); }
-.poster:focus-visible .poster__go { outline: none; background: #fff; color: #0b0910; transform: translateX(8px) scale(1.12); }
-.poster[data-game='kaze']:focus-visible .poster__go { background: #c4122a; color: #fff; }
-.poster:active .poster__go { transform: scale(.95); }
-
-/* the piece at the foot: one bar */
-.footbar { display: flex; align-items: center; gap: 8px clamp(16px, 3vw, 48px); min-height: 64px; margin-top: 10px; padding: 12px var(--gutter) calc(12px + var(--sb, 0px)); color: #140c30; background: #ffb54d; text-decoration: none; font: 500 1.0625rem / 1.3 var(--f-body); transition: background .2s; }
-.footbar b { font: 700 1.6rem / 1 var(--f-display); white-space: nowrap; } .footbar em { margin-left: auto; font: 700 1.25rem / 1 var(--f-display); white-space: nowrap; transition: transform .35s var(--ease-snap); }
-.footbar:hover { background: #ffd08a; } .footbar:hover em { transform: translateX(8px); } .footbar:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
-
-/* ---------- play: the letters, the tricks, the roll ---------- */
-.trick { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; } .poster__words { z-index: 1; }
-.poster[data-game='records'] .trick { z-index: -2; } /* under the dark the words stand on */
-.poster__name i, .arcade__title i { display: inline-block; font-style: normal; transition: transform .45s var(--ease-snap); }
-.poster.on .poster__name i { animation: hop .62s calc(var(--n) * 38ms) var(--ease-snap); }
-@keyframes hop { 0%, 100% { transform: none; } 38% { transform: translateY(-.2em) rotate(-4deg); } 70% { transform: translateY(.04em) scaleY(.94); } }
-.arcade__title i { animation: drop .7s calc(var(--n) * 65ms) both cubic-bezier(.2, 1.5, .4, 1); transform-origin: 50% 100%; }
-@keyframes drop { 0% { transform: translateY(-1.1em) rotate(-7deg); } 100% { transform: none; } }
-.arcade__title i:hover { animation: none; transform: translateY(-.1em) rotate(-5deg); transition-duration: .12s; } .arcade__title i:nth-child(even):hover { transform: translateY(-.1em) rotate(5deg); }
-.poster.on .poster__pic { transform: scale(1.06) translate(calc(var(--px, 0) * -1.2%), calc(var(--py, 0) * -1.2%)); }
-.poster.boom .poster__go { transform: scale(.9); }
-.arcade__head { display: flex; flex-wrap: wrap; } .arcade__title { width: 100%; }
-.roll { position: relative; z-index: 2; display: flex; align-items: center; gap: 14px; min-height: 56px; margin: 0 var(--gutter) clamp(20px, 3.4vh, 36px); padding: 0 30px 0 22px; font: 700 1.3rem / 1 var(--f-display); color: #0b0910; background: var(--signal); border: 0; cursor: pointer; clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%); transition: transform .3s var(--ease-snap); }
-.roll:hover { transform: translateX(6px); } .roll:active { transform: scale(.96); } .roll:focus-visible { outline: none; background: #fff; }
-.roll__coin { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--signal); background: #0b0910; font-size: 1.1rem; } .roll:is(:hover, :disabled) .roll__coin { animation: coin .8s linear infinite; }
-@keyframes coin { 50% { transform: scaleX(.06); } }
-.hall--rolling .poster { pointer-events: none; } .hall--rolling .poster:not(.lit)::after { opacity: .72; animation: none; } .hall--rolling .poster.lit::after { opacity: 0; animation: none; }
-@media (min-width: 761px), (orientation: landscape) { .arcade__lede { margin-bottom: clamp(20px, 3.4vh, 36px); } .roll { float: right; margin-top: calc(-1 * clamp(20px, 3.4vh, 36px) - 50px); margin-bottom: 14px; } .hall { clear: both; } }
-
-/* a phone held upright: one poster under the other, the seams still leaning */
-@media (max-width: 760px) and (orientation: portrait) {
-  .arcade { padding-top: calc(var(--bar, 61px) + 18px); }
-  .hall { row-gap: 0; }
-  .poster { --foot: 26%; height: min(122vw, 80vh); }
-  .poster + .poster { margin-top: calc(8px - 9vw); clip-path: polygon(0 9vw, 100% 0, 100% 100%, 0 100%); }
-  .poster:nth-child(odd) { clip-path: polygon(0 0, 100% 9vw, 100% 100%, 0 100%); }
-  .poster__words { bottom: calc(9vw + 22px); gap: 10px 16px; }
-  .poster[data-game='redline'] { --large: 14vw; --at: 42% 50%; clip-path: none; }
-  .poster[data-game='kumite'] { --large: 8.6vw; }
-  .poster[data-game='kaze'] { --foot: 0%; --large: 21.4vw; } .poster[data-game='kaze'] .poster__pic { inset: 30% 0 0; -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%); mask-image: linear-gradient(180deg, transparent, #000 30%); } .poster[data-game='kaze'] .poster__words { top: calc(9vw + 20px); }
-  .poster[data-game='machi'] { --large: 20vw; }
-  .poster[data-game='records'] { --large: 18vw; --at: 60% 50%; }
-  .poster__line { font-size: 1.0625rem; }
-  .footbar { flex-wrap: wrap; margin-top: 0; } .footbar > span { order: 3; width: 100%; }
-}
-/* a phone on its side */
+@media (max-width: 760px) { .poster:not(:first-child) .poster__line { display: none; } .poster:first-child .poster__line { font-size: .9375rem; } .poster:first-child .poster__go { min-height: 44px; padding: 0 20px; } }
+@media (min-width: 761px) and (orientation: portrait) { .arcade { padding-top: calc(var(--top) + 52px); padding-bottom: 14px; } }
+/* a phone on its side: everything in one row of three by two */
 @media (max-height: 500px) and (orientation: landscape) {
-  .arcade { padding-top: 66px; }
-  .arcade__title { font-size: 26vh; }
-  .arcade__lede { margin: 10px 0 14px; font-size: 1rem; }
-  .poster, .poster:not(:first-child) { height: 86vh; }
-  .poster__line { font-size: 1rem; } .poster__go { min-width: 96px; min-height: 46px; font-size: 1.2rem; }
+  .arcade { min-height: 0; gap: 8px; padding-inline: max(var(--gutter), var(--sl, 0px), var(--sr, 0px)); padding-top: calc(var(--top) + 8px); padding-bottom: calc(8px + var(--sb, 0px)); } .arcade__title { font-size: 1.5rem; } .arcade__lede { font-size: .9375rem; } .arcade__head { display: flex; align-items: center; }
+  .hall { grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1.28fr) repeat(2, minmax(0, .72fr)); gap: 6px; } .poster:first-child { grid-area: 1 / 1 / -1 / 2; } .poster:not(:first-child) .poster__line, .poster:not(:first-child) .poster__go { display: none; }
+  .poster__name { font-size: 1.35rem; } .poster:first-child .poster__name { font-size: 2.4rem; } .footbar { min-height: 44px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .poster.in::after { animation: none; } .poster__pic, .poster__name, .poster__go { transition: none; }
-  .poster:is(:hover, :focus-visible) :is(.poster__pic, .poster__name, .poster__go) { transform: none; }
-  .poster.on .poster__pic { transform: none; } .poster.on .poster__name i, .arcade__title i, .roll .roll__coin.roll__coin { animation: none; }
-}
+@media (prefers-reduced-motion: reduce) { .poster__pic img { transition: none; } .poster:hover .poster__pic img { transform: none; } }
 
 /* ---------- the row of cabinets on the home page (Cabinets.jsx) ---------- */
 .cabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4); margin-top: var(--sp-6); }
