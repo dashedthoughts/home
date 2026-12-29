@@ -41,7 +41,7 @@ export const RADIO = {
 };
 export const POLICE_WORDS = {
   title: 'Police', heat: 'Heat', bounty: 'Bounty', best: 'Best chase', hide: 'Lose them', cooling: 'Lie low', search: 'They are looking for you', hidden: 'Hidden. Stay still',
-  boxed: 'Boxed in. Get moving', out: 'Boost to break out', flat: 'Tyres gone', takedown: 'Takedown', wrecked: 'They crashed', block: 'Road block',
+  boxed: 'Boxed in. Get moving', out: 'Nitro to break out', flat: 'Tyres gone', takedown: 'Takedown', wrecked: 'They crashed', block: 'Road block',
   heat1: ['Police behind you', 'Break their sight, then lie low'], heat2: ['Heat 2', 'They work in pairs now'], heat3: ['Heat 3', 'Fast cars. Moving road blocks'],
   heat4: ['Heat 4', 'Spikes, heavy trucks, a helicopter'], heat5: ['Heat 5', 'Captain Arakawa wants you herself'],
   escaped: ['You lost them', '{n} bounty is yours'], bored: ['They gave up on you', '{n} bounty is yours'],
