@@ -233,6 +233,10 @@ export function createCockpit(renderer) {
       me.root.updateMatrixWorld(); v.set(D.eye[0] + head.x + jx, D.eye[1] + head.y + jy, D.eye[2] + head.z).applyMatrix4(me.body.matrixWorld); cam.position.copy(v);
       me.root.getWorldQuaternion(q); me.body.getWorldQuaternion(q2); q.slerp(q2, 0.45); q.multiply(q2.setFromEuler(e.set(-D.tip - (lon < 0 ? lon * 0.03 : lon * 0.012), -head.look, (bike ? (me.leanNow || 0) * 0.5 : 0) - head.roll, 'YXZ'))); cam.quaternion.copy(q);
     },
+    /** the arm (or the leg) of that side is busy with somebody: it is drawn out there, in the world, so the sleeve, the glove on the bar or the knee at the tank go away meanwhile. 0 = both are back */
+    hand(side = 0, leg = false) {
+      if (!cab?.wrists?.[0]?.glove) return; const key = side ? (leg ? 'k' : 'h') + side : ''; if (cab.gone !== key) { for (const [g, r, was] of cab.away || []) { g.index.array.set(was, r[0]); g.index.needsUpdate = true; } cab.away = []; cab.gone = key; if (side) { const g = leg ? cab.shell : cab.wheel, r = leg ? cab.knees?.[side] : cab.wrists[side > 0 ? 0 : 1].glove; if (r) { const I = g.index.array; cab.away.push([g, r, I.slice(...r)]); I.fill(I[r[0]], ...r); g.index.needsUpdate = true; } } }
+      for (let i = 0; i < 2; i++) arms[i].visible = !(side && !leg && i === (side > 0 ? 0 : 1)); },
     /** every frame while you sit in it. info: { B, S, steer, dt, unit, rain, tunnel, lamps: [[x,y,z,k]] world, lampC, neon 0..1, s, radio } */
     update(me, cam, info) {
       const { B, S, dt } = info, bike = !!D.bike; frame++; root.matrix.copy(me.body.matrixWorld); root.matrixWorldNeedsUpdate = true; inv.copy(me.body.matrixWorld).invert();

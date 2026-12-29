@@ -11,7 +11,7 @@ export const CUES = [[0, 'bust-in'], [CUTS[1], 'hush'], [LAMPS, 'bust-off'], [CU
 /** how fast the lamps on their roofs go round here, against the 6.6 radians a second of a chase: a red and a blue flash each time round, never near three a second */
 export const LAMP_PACE = 0.6;
 /** half width, half length and height of what may stand there */
-export const SIZE = { patrol: [0.95, 2.35, 1.7], swift: [1.0, 2.35, 1.4], heavy: [1.15, 2.7, 2.35], elite: [0.98, 2.3, 1.3] };
+export const SIZE = { patrol: [0.95, 2.35, 1.7], swift: [1.0, 2.35, 1.4], heavy: [1.15, 2.7, 2.35], elite: [0.98, 2.3, 1.3], rider: [0.42, 1.12, 1.55] };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t, ease = (t) => t * t * (3 - 2 * t), ROOM = 0.6, REACH = 26;
 
 /** the road round a place, and what stands on it. boxes[0] = you */
@@ -22,7 +22,17 @@ export function stage(S, size = [1, 2.35, 1.2]) {
   for (const u of S.cops) { if (u.out === 2 || u.pi !== S.pi) continue; const ds = S.pi ? u.bs - S.bs : u.d - S.d; if (Math.abs(ds) < REACH) boxes.push(box(ds, u.x, u.B.phi + u.B.beta, SIZE[u.role] || SIZE.patrol, u)); }
   if (!S.pi && S.closure) for (const b of S.closure.barriers || []) { const ds = b.d - S.d; if (!b.gone && Math.abs(ds) < REACH) boxes.push(box(ds, b.x, 0, [0.8, 0.3, 1.2], 'fence')); }
   for (const b of S.blocks || []) if (b.p === S.pi && !b.gone) { const ds = b.s - s; if (Math.abs(ds) < REACH) boxes.push(box(ds, b.x, 0, [1.4, 3.6, 3.4], 'lorry')); }
+  for (const b of S.others || []) boxes.push(box(b.d - S.d, b.x, b.turn || 0, b.size, b.who)); // a man on his feet, a police bike (cast)
   sample(path, s, o); return { path, s, line, boxes, me: boxes[0], h: o.h, y: o.y, tunnel: !!S.tunnel };
+}
+/** Caught in a street fight: who is there. The bike as it lies (or stands, if you were only too slow), you on your own feet beside it, and the one who has you on his machine. All of them where the race left them, and only
+ *  moved if one would stand in another. size = [half width, half length, height] of your bike upright. Hands back { S: what plan() reads, foot, man: { d, x, turn }, by, his: { d, x, turn }, size }. null: an arrest of the old kind */
+export function cast(S, size) {
+  const F = S.foot, D = F ? F.bd : S.d, X = F ? F.bx : S.x, by = (S.patrol || []).filter((R) => !R.brawl?.down && Math.abs(R.d - D) < 60).sort((a, b) => Math.abs(a.d - D) - Math.abs(b.d - D))[0] || null; if (!F && !by) return null;
+  const o = sample(paths[S.pi], (S.pi ? S.bs : S.d) + D - S.d, {}), l = Math.min(o.wl, o.bl ?? o.wl) - 0.8, r = Math.min(o.wr, o.br ?? o.wr) - 0.8, inn = X > (r - l) / 2 ? -1 : 1, gap = (a, d, x) => Math.hypot(a.d - d, a.x - x), T = { pi: S.pi, bs: (S.bs || 0) + D - S.d, d: D, x: X, B: { phi: F ? F.bh || 0 : S.B.phi, beta: F ? 0 : S.B.beta }, cops: S.cops, closure: S.closure, blocks: S.blocks, tunnel: S.tunnel, others: [] };
+  let man = null, his = null; if (F) { man = { d: F.d, x: clamp(F.x, -l, r), turn: 0 }; const g = gap(man, D, X); if (g < 1.3 || g > 3.4) man = { d: D + 0.1, x: X + inn * 1.45, turn: 0 }; }
+  if (by) { his = { d: by.d, x: clamp(by.x, -l, r), turn: by.near ? by.near.a : 0 }; const me = man || { d: D, x: X }, close = gap(his, me.d, me.x) < 1.5 || gap(his, D, X) < 2; if (close || Math.abs(his.d - D) > 9) his = { d: Math.min(me.d, D) - 4.2, x: clamp(me.x + inn * 0.9, -l, r), turn: 0 }; if (man) man.turn = Math.atan2(his.x - man.x, his.d - man.d) * 0.85; T.others.push({ ...his, size: SIZE.rider, who: { role: 'rider', lights: true, bike: true, name: by.name } }); }
+  if (man) T.others.push({ ...man, size: [0.32, 0.32, 1.8], who: 'man' }); return { S: T, foot: F || null, man, by, his, size: F ? [0.78, size[1], 0.85] : size };
 }
 const G = {};
 /** the road under a point: { y, u (metres right of the middle), ok (between the kerbs) } */
@@ -46,9 +56,9 @@ function fits(st, p, q, t, skip, free) {
 const world = (st, p) => [p[0], under(st, p[0], p[2]).y + p[1], p[2]];
 const polar = (c, az, d, h) => [c[0] + Math.sin(az) * d, h, c[2] - Math.cos(az) * d];
 /** the first of a list of places that will do, each { az, d, h, turn, push, up }: round c, looking at t. score(p) = how good a picture; the best of the first few wins */
-function look(st, c, t, list, { skip = null, free, score = () => 0, fov = 46, enough = 1e9 } = {}) {
+function look(st, c, t, list, { skip = null, free, score = () => 0, fov = 46, enough = 1e9, less = null } = {}) { // less(p0, p1) = what is wrong with one that would do
   let best = null, top = -1e9; for (const q of list) {
-    const p0 = polar(c, q.az, q.d, q.h), p1 = polar(c, q.az + (q.turn || 0), q.d - (q.push || 0), q.h + (q.up || 0)); const v = score(p0, q) - (q.cost || 0); if (v <= top || !fits(st, p0, p1, t, skip, free)) continue;
+    const p0 = polar(c, q.az, q.d, q.h), p1 = polar(c, q.az + (q.turn || 0), q.d - (q.push || 0), q.h + (q.up || 0)); let v = score(p0, q) - (q.cost || 0); if (v <= top || !fits(st, p0, p1, t, skip, free)) continue; if (less && (v -= less(p0, p1)) <= top) continue;
     best = { p0, p1, t0: t, t1: t, fov: q.fov || fov }; top = v; if (v >= enough) break;
   } return best;
 }
@@ -82,10 +92,12 @@ export function plan(S, size, free = null) {
   // 4. from above, with the road running out of the picture
   { let x = me.x * 2, z = me.z * 2, n = 2; for (const b of cars) if (Math.abs(b.ds) < 18) { x += b.x; z += b.z; n++; } const m = [mix(me.x, x / n, 0.8), 0.4, mix(me.z, z / n, 0.8)], list = []; for (const [h, up] of st.tunnel ? [[3.3, 0.6], [2.6, 0.5], [2.6, 0]] : [[9, 3.4], [7, 2.6], [5.4, 1.4], [4, 0.8], [3.2, 0.3]]) for (const d of [7.5, 9.5, 6, 4.6, 12]) for (const a of [0.3, -0.3, 0.12, -0.12, Math.PI + 0.3, Math.PI - 0.3, 0.6, -0.6, Math.PI, 0]) list.push({ az: st.h + a, d, h, up, turn: 0.1, cost: (9 - h) * 0.3 + Math.abs(d - 7.5) * 0.06 + (Math.abs(a) > 2 ? 0.1 : 0) }); /** cars in the picture from up there */
     const seenBy = (p) => { const v = [m[0] - p[0], m[1] - p[1], m[2] - p[2]], L = Math.hypot(...v); let n = 0; for (const b of cars) { const w = [b.x - p[0], 0.7 - p[1], b.z - p[2]]; if ((v[0] * w[0] + v[1] * w[1] + v[2] * w[2]) / L / Math.hypot(...w) > 0.93) n++; } return n * 0.55; };
-    shots[3] = look(st, m, m, list, { skip: me, free, fov: 50, score: seenBy }); }
+    /** the numbers stand in one half of it: no sign, no mast between the lens and the road there. Seven lines, at the end of the way, where it stays */
+    const inWay = (p0, p) => { const dx = m[0] - p[0], dz = m[2] - p[2], L = Math.hypot(dx, dz) || 1, R = [-dz / L, dx / L], F = [dx / L, dz / L]; let n = 0; for (const [u, f] of [[2, 0], [4, 2.5], [4, -1.5], [6, 0.5], [-2.5, 0], [-4.5, 1.5], [6.5, 4]]) { const q = [m[0] + R[0] * u + F[0] * f, 0.5, m[2] + R[1] * u + F[1] * f]; if (!free(world(st, p), world(st, q))) n++; } return n * 0.5; };
+    shots[3] = look(st, m, m, list, { skip: me, free, fov: 50, score: seenBy, less: free && inWay }); }
   // and one more of them, who stays by the door of the nearest car: on free road, out of the way of the one who walks and of every lens
   let mate = null; for (const b of [...lit].sort((p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z))) {
-    if (mate || Math.hypot(b.x - me.x, b.z - me.z) > 15) break; for (const side of [1, -1]) for (const al of [0.2, -0.5, 0.9]) {
+    if (mate || Math.hypot(b.x - me.x, b.z - me.z) > 15) break; if (b.who.bike) continue; /* he has no door */ for (const side of [1, -1]) for (const al of [0.2, -0.5, 0.9]) {
       if (mate) break; const w = side * (b.hw + 0.55), x = b.x + b.c * w + b.n * al, z = b.z + b.n * w - b.c * al; if (!under(st, x, z).ok || clearOf(st, x, z, 0.5) < 0.42 || (free && !free(world(st, [x, 1, z]), world(st, [x, 1.2, z + 0.05])))) continue;
       if (officer && [0, 0.5, 1].some((k) => Math.hypot(mix(officer.a[0], officer.b[0], k) - x, mix(officer.a[1], officer.b[1], k) - z) < 1.4)) continue;
       const near = (p, t) => { const dx = t[0] - p[0], dz = t[2] - p[2], k = clamp(((x - p[0]) * dx + (z - p[2]) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(p[0] + dx * k - x, p[2] + dz * k - z); }; if (shots[2] && [shots[2].p0, shots[2].p1].some((p) => near(p, shots[2].t1) < 0.9 || Math.hypot(p[0] - x, p[2] - z) < 2.2)) continue;

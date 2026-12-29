@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createSim, STEP } from '../src/game/sim.js';
-import { plan, shotAt, blackAt, lampsAt, walkAt, under, clearOf, report, WORDS, CUES, CUTS, LAMPS, STAMP, END, SKIP, LAMP_PACE } from '../src/game/busted.js';
+import { plan, cast, shotAt, blackAt, lampsAt, walkAt, under, clearOf, report, WORDS, CUES, CUTS, LAMPS, STAMP, END, SKIP, LAMP_PACE } from '../src/game/busted.js';
 import * as T from '../src/game/track/circuit.js';
 
 const only = process.argv[2], check = (name, f) => { f(); console.log(`ok ${name}`); }, say = (...a) => process.env.VERBOSE && console.log('   ', ...a);
@@ -32,6 +32,17 @@ if (!only) {
     for (let p = 0; p < 1; p += 0.05) for (const h of [1, 3, 5]) for (const t of [10, 90]) for (const k of [0, 3]) { const r = report({ lost: 10, time: t, heat: h, takedowns: k }, null, 0, p); assert.ok(r.line && r.officer && !/[{}]/.test(r.line + r.officer + r.note)); }
   });
 }
+if (!only) check('caught in a street fight: you stand on your feet beside the bike that lies there, he and his machine stand clear of both, all of it on the road, and four pictures can be made of it', () => {
+  let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, bad = [];
+  for (const map of ['kite', 'pass']) for (let i = 0; i < 24; i++) {
+    T.useMap(map, false); const d = 60 + rnd() * (T.main.L - 120), o = T.sample(T.main, d, {}), l = Math.min(o.wl, o.bl ?? o.wl), r = Math.min(o.wr, o.br ?? o.wr), at = () => -l + 1.4 + rnd() * (l + r - 2.8), bx = at(), afoot = i % 4 !== 3, near = i % 3 === 0;
+    const S = { pi: 0, bs: 0, d, x: bx, B: { phi: 0, beta: 0, V: 0 }, cops: [], blocks: [], closure: null, tunnel: false, foot: afoot ? { bd: d, bx, bh: rnd() * 3, side: i % 2 ? 1 : -1, d: d + (near ? 0.2 : (rnd() - 0.5) * 60), x: near ? bx + 0.2 : at() } : null, patrol: [{ id: 'u', name: 'Unit 1', d: d + (rnd() - 0.5) * (near ? 2 : 30), x: at(), brawl: { down: 0 } }] };
+    const C = cast(S, [0.45, 1.05, 1.5]), P = plan(C.S, C.size), w = `${map} ${d.toFixed(0)} ${i}`, gap = (a, b, x) => Math.hypot(a.d - b, a.x - x), on = (q, m) => q.x > -l + m && q.x < r - m;
+    if (!!C.man !== afoot || !!C.foot !== afoot || C.by !== S.patrol[0]) bad.push(`${w}: not the people who were there`); if (P.shots.length !== 4) bad.push(`${w}: ${P.shots.length} pictures`);
+    if (C.man && (gap(C.man, d, bx) < 1.29 || gap(C.man, d, bx) > 3.41 || !on(C.man, 0.7))) bad.push(`${w}: he stands ${gap(C.man, d, bx).toFixed(2)} m from his bike, at ${C.man.x.toFixed(2)} of ${(-l).toFixed(1)} to ${r.toFixed(1)}`);
+    if (gap(C.his, d, bx) < 1.99 || (C.man && gap(C.his, C.man.d, C.man.x) < 1.49) || gap(C.his, d, bx) > 14 || !on(C.his, 0.7)) bad.push(`${w}: the police bike, ${gap(C.his, d, bx).toFixed(2)} m from yours`);
+  } assert.deepEqual(bad, []); assert.equal(cast({ d: 9, x: 0, patrol: [] }, [1, 1, 1]), null, 'nobody there: an arrest of the old kind');
+});
 for (const map of only ? [only] : ['tokyo', 'kite', 'pass']) check(`${map}: at ${AT} arrests the lens is on the road side of every kerb, clear of every car, sees what it shows, and the officer walks on free road`, () => {
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, bad = [], n = { ok: 0, again: 0, officer: 0, mate: 0, seen: 0, back: 0, last: 0, ms: 0 }; let near = 9;
   for (let i = 0; i < AT; i++) {
