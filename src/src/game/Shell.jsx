@@ -27,7 +27,7 @@ import Wait from './Wait.jsx';
 import { MORE } from './lights.js';
 import Radio from './Radio.jsx';
 import SongPanel from './SongPanel.jsx';
-import { crowd, fingers } from './press.js';
+import { crowd, fingers, held, AGAIN } from './press.js';
 import { createBanner, PHONE } from './banner.js';
 import { ARTISTS } from './songs.js';
 import { parseYT, onYT } from './tunes.js';
@@ -208,7 +208,7 @@ export default function Shell({ front }) {
   const [paused, setPaused] = useState(false);
   const [more, setMore] = useState(false);
   const [ready, setReady] = useState(false), [laying, setLaying] = useState(false), [stocked, setStocked] = useState(false), [want, setWant] = useState(false), [off, setOff] = useState(false), bar = useRef(null), lamps = useRef(null); // off: there is no picture and none is coming, the canvas says why (GameCanvas.jsx). want: Drive was pressed before the city stood. lamps: the start lights to play with meanwhile (Wait.jsx)
-  const [toast, setToast] = useState(null);
+  const [toast, setToast] = useState(null), [anew, setAnew] = useState(false); // anew: R is being held, and a race is about to start afresh
   const [count, setCount] = useState(0), gauge = useRef(null), [intro, setIntro] = useState(null); // gauge: the needle beside the lights. intro: whose car the opening is looking at
   const [pads, setPads] = useState(false); // a gamepad is what is in your hands
   const [how, setHow] = useState(-1), [fightHint, setFightHint] = useState(false), firstFight = useRef(0), [left, setLeft] = useState(''); // fightHint: the one line of a first street fight. left: the car that had to stay in the garage for it
@@ -438,6 +438,9 @@ export default function Shell({ front }) {
   /** any key, tap or button while the shutter is down: open it */
   const skip = () => { const g = eng(); if (live.current.paused || live.current.panel) return; /* a tap in a menu, or a finger on the photograph, is not for the road */ if (live.current.nab) { nabKey(false); return; } if (live.current.intro) { g?.skipGrid(); return; } if (g?.state()?.house) g.sim.den.skip(); };
   useEffect(() => {
+    const back = held({ ring: setAnew, full: () => { if (live.current.phase === 'race') begin(); }, tap: () => {
+      const g = eng(), S = g?.sim?.S, i = input(); if (!S || live.current.phase !== 'race' || live.current.paused) return; const slow = !S.down && S.count <= 0 && (Math.abs(S.B.V) < 8 || S.wrong > 0); if (slow && i) { i.reset = true; release(i, 'reset'); } say(slow ? ROAM.recover : 'Hold R to restart', slow ? 'Hold R to restart' : '', '', 1500);
+    } });
     const down = (e) => {
       const { phase: p, paused: z } = live.current, tag = e.target?.tagName; if (tag === 'INPUT' && e.target.type === 'text') return; keys.down(e);
       if (live.current.nab) { const btn = tag === 'BUTTON' || tag === 'A', shut = !live.current.nab.stamped; if (e.repeat) { e.preventDefault(); return; } if (shut) { if (!e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); nabKey(false); } } else if (e.code === 'KeyR' || (e.code === 'Enter' && !btn)) nabKey(true); else if (e.code === 'Escape') garage(); else if (KEYS[e.code] && !(btn && e.code === 'Space')) e.preventDefault(); return; }
@@ -454,7 +457,8 @@ export default function Shell({ front }) {
       if (e.repeat) return;
       if (e.code === 'Escape' && p === 'race') togglePause();
       else if (e.code === 'KeyP') photo();
-      else if (e.code === 'KeyR' && p === 'race' && live.current.cfg.mode === 'roam') { const i = input(); if (i && !z) { i.reset = true; release(i, 'reset'); } } // nothing to restart here: it puts you back on the road
+      else if (e.code === 'KeyR' && p === 'race' && live.current.cfg.mode === 'roam') { const i = input(), S = eng()?.sim?.S; if (i && !z && S && (Math.abs(S.B.V) < 8 || S.wrong > 0)) { i.reset = true; release(i, 'reset'); } } // nothing to restart here: it puts you back on the road when you are stuck, and does not stop you dead when you are not
+      else if (e.code === 'KeyR' && p === 'race' && !z) back.down(); // nobody loses a race to one wrong key: a tap helps whoever is stuck, and only holding it starts again
       else if (e.code === 'KeyR' && (p === 'race' || p === 'end')) begin();
       else if (e.code === 'KeyM' && !e.shiftKey && live.current.cfg.mode === 'roam' && p !== 'end') toggleMap();
       else if (live.current.yt && (e.code === 'KeyM' || e.code === 'KeyN')) { const s = live.current.songs; if (e.code === 'KeyN') { update({ music: true }); s.next(e.shiftKey ? -1 : 1); } else if (s.wanted()) { s.pause(); update({ music: false }); } else { update({ music: true }); s.play(); } }
@@ -463,13 +467,13 @@ export default function Shell({ front }) {
       else if (e.code === 'KeyB') update({ sound: !live.current.cfg.sound });
       else if (e.code === 'Enter' && tag !== 'BUTTON' && tag !== 'A' && tag !== 'INPUT') { if (p === 'garage' || p === 'end') begin(); else if (z) togglePause(false); }
     };
-    const up = (e) => { keys.up(e); if (KEYS[e.code]) release(input(), KEYS[e.code]); };
-    const away = () => { if (live.current.phase === 'race' && !live.current.paused && !live.current.final && !live.current.panel) togglePause(true); };
+    const up = (e) => { keys.up(e); if (e.code === 'KeyR') back.up(); if (KEYS[e.code]) release(input(), KEYS[e.code]); };
+    const away = () => { back.drop(); if (live.current.phase === 'race' && !live.current.paused && !live.current.final && !live.current.panel) togglePause(true); };
     const vis = () => { if (document.hidden) away(); };
     // a click on the song's picture is not leaving: the keys come straight back to the car
     const left = () => { keys.clear(); setTimeout(() => { const f = document.activeElement; if (f?.tagName === 'IFRAME' && f.closest('.rl-slit') && document.hasFocus()) { f.blur(); window.focus(); Object.keys(input() || {}).forEach((k) => { const i = input(); i[k] = typeof i[k] === 'boolean' ? false : 0; }); } else away(); }, 0); };
     window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', left); document.addEventListener('visibilitychange', vis);
-    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', left); document.removeEventListener('visibilitychange', vis); clearTimeout(toastT.current); clearTimeout(shownT.current); };
+    return () => { back.drop(); window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', left); document.removeEventListener('visibilitychange', vis); clearTimeout(toastT.current); clearTimeout(shownT.current); };
   }, [begin, input, fixUp, nextCam, togglePause, update, drop, toggleMap, refuse, garage, photo]);
   const pickRace = useCallback((r, go) => { const patch = { map: r.map, route: r.id, ...(live.current.cfg.map === r.map ? {} : { start: null }) }; eng()?.uiSound('ui'); if (go) begin({ mode: live.current.cfg.mode === 'trial' ? 'trial' : 'race', ...patch }); else { update(patch); setPanel(null); live.current.panel = null; } }, [begin, update]);
   useEffect(() => { if (shown || paused) mainBtn.current?.focus({ preventScroll: true }); }, [shown, paused]);
@@ -549,7 +553,8 @@ export default function Shell({ front }) {
       {phase === 'race' && count !== 0 && <div className={`rl-count ${count < 0 ? 'go' : ''}`} role="status"><i className="on" /><i className={count < 3 ? 'on' : ''} /><i className={count < 2 ? 'on' : ''} /><b>{count < 0 ? 'Go' : duel ? `Beside ${cap(duel.who)}, to the line` : `Rev with ${pads ? PAD.rev : touch ? 'Nitro' : '↑'}, be in the green at Go`}</b>{count > 0 && !duel && <u ref={gauge} style={{ '--a': LAUNCH.perfect[0], '--b': LAUNCH.perfect[1] }} />}</div>}
       {phase === 'race' && intro && !paused && <Intro key={intro.i} e={intro} race={race} way={way} car={car} />}
       {phase === 'race' && intro && !paused && <small className="rl-skip">{pads ? PAD.skip : touch ? 'Tap to skip' : 'Any key skips'}</small>}
-      {toast && phase === 'race' && <div className={`rl-toast ${toast.tone} ${how >= 0 ? 'low' : ''}`} key={toast.k} role="status"><b>{toast.text}</b>{toast.sub && <span>{toast.sub}</span>}</div>}
+      {anew && phase === 'race' && <div className="rl-again" role="status"><kbd>R</kbd><b>Keep holding to restart</b><i style={{ animationDuration: `${AGAIN}ms` }} /></div>}
+      {toast && !anew && phase === 'race' && <div className={`rl-toast ${toast.tone} ${how >= 0 ? 'low' : ''}`} key={toast.k} role="status"><b>{toast.text}</b>{toast.sub && <span>{toast.sub}</span>}</div>}
       {phase === 'race' && how >= 0 && !paused && !duel && <div className="rl-how" key={how}><div className="rl-how__dots">{HOW.map((_, i) => <i key={i} className={i < how ? 'done' : i === how ? 'on' : ''} />)}</div>{touch && !pads ? <b>{(tilt.on && HOW[how].tilt) || HOW[how].touch}</b> : <><kbd>{HOW[how][pads ? 'pad' : 'keys']}</kbd><b>{HOW[how].text}</b></>}</div>}
 
       {phase === 'race' && fightHint && !paused && !final && <div className="rl-how rl-how--fight">{(pads || !touch) && <span><kbd>{pads ? PAD.left : 'Q'}</kbd><kbd>{pads ? PAD.right : 'E'}</kbd></span>}<b>{touch && !pads ? FIGHT.first.touch : FIGHT.first.keys}</b></div>}
@@ -606,7 +611,7 @@ export default function Shell({ front }) {
             </div>
             {touch && <div className="rl-switches"><TiltSwitch tilt={tilt} checked={cfg.tilt} /></div>}
             {touch && cfg.mode === 'brawl' && <ul className="rl-pause__fight">{FIGHT.touch.map((q) => <li key={q}>{q}</li>)}</ul>}
-            {!touch && <dl className="rl-keys">{(pads ? PAD.help(cfg, !!CARS[cfg.car]?.bike) : [['↑ ↓ ← →', cfg.mode === 'brawl' ? 'Ride (or WASD)' : 'Drive (or WASD)'], ...(cfg.mode === 'brawl' ? FIGHT.help : []), ['Space', 'Handbrake: turn and tap to drift'], ['Shift', 'Nitrous'], ...(CARS[cfg.car]?.bike ? [['Z', 'Hold for a wheelie. Let go or brake to come down']] : []), ...(cfg.mode === 'trial' ? [] : [['V', 'Slow time, while the meter lasts']]), ...(cfg.mode === 'brawl' ? [] : cfg.gears === 'manual' ? [['E and Q', 'Gear up, gear down']] : []), ['Tab', 'Change the view (or C)'], ['P', 'Take a photo'], ['T', 'Back on the road'], ...(cfg.mode === 'brawl' ? [] : [['H', CARS[cfg.car]?.bike ? 'Fix the bike' : 'Fix the car']]), ...(roam ? [['F', 'Say yes: race, garage, photo'], ['G', 'Say no to a race'], ['M', 'Map']] : [['R', 'Restart'], ['M', 'Music on or off']]), ['N', 'Next track'], ['B', 'Sound on or off']]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+            {!touch && <dl className="rl-keys">{(pads ? PAD.help(cfg, !!CARS[cfg.car]?.bike) : [['↑ ↓ ← →', cfg.mode === 'brawl' ? 'Ride (or WASD)' : 'Drive (or WASD)'], ...(cfg.mode === 'brawl' ? FIGHT.help : []), ['Space', 'Handbrake: turn and tap to drift'], ['Shift', 'Nitrous'], ...(CARS[cfg.car]?.bike ? [['Z', 'Hold for a wheelie. Let go or brake to come down']] : []), ...(cfg.mode === 'trial' ? [] : [['V', 'Slow time, while the meter lasts']]), ...(cfg.mode === 'brawl' ? [] : cfg.gears === 'manual' ? [['E and Q', 'Gear up, gear down']] : []), ['Tab', 'Change the view (or C)'], ['P', 'Take a photo'], ['T', 'Back on the road'], ...(cfg.mode === 'brawl' ? [] : [['H', CARS[cfg.car]?.bike ? 'Fix the bike' : 'Fix the car']]), ...(roam ? [['F', 'Say yes: race, garage, photo'], ['G', 'Say no to a race'], ['M', 'Map']] : [['R', 'Hold to restart. A tap helps if you are stuck'], ['M', 'Music on or off']]), ['N', 'Next track'], ['B', 'Sound on or off']]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
           </section>
           {(duel || way) && <aside className="rl-pause__map"><p><b>{(duel ? duel.route : way).name}</b><span>{about(duel ? duel.route : way)}</span></p><DuelMap ref={(c) => { chart.current = c; if (c && ticked.current) c.tick(ticked.current); }} route={duel ? duel.route : way} whole /></aside>}
         </div>

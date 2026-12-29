@@ -56,6 +56,8 @@
 .rl-files span { font-size: 1rem; font-weight: 600; opacity: .75; }
 .rl-hp { display: flex; align-items: center; gap: 10px; font-size: 1rem; font-weight: 600; }
 .rl-hp span { opacity: .8; }
+.rl-again { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; padding: 12px 20px 15px 14px; border-radius: 4px; overflow: hidden; background: rgba(10, 11, 14, .86); color: #f3f1ea; font: 700 1.35rem / 1 var(--f-display); white-space: nowrap; pointer-events: none; z-index: 5; }
+.rl-again kbd { padding: 7px 11px; border-radius: 3px; color: #0d0d0d; background: var(--signal); font: inherit; font-size: 1.1rem; } .rl-again i { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--signal); transform-origin: 0 50%; animation: rl-again linear both; } @keyframes rl-again { from { transform: scaleX(0); } }
 .rl-fix { order: -1; display: none; align-items: center; gap: 9px; justify-self: start; min-height: 34px; padding: 0 14px 0 6px; border: 0; border-radius: 4px; background: rgba(10, 11, 14, .62); color: #f3f1ea; font: 700 1rem / 1 var(--f-display); cursor: pointer; pointer-events: auto; }
 .rl-fix.on { display: inline-flex; } .rl-fix:hover { background: rgba(10, 11, 14, .85); } .rl-fix kbd { padding: 5px 8px; border-radius: 3px; color: #0d0d0d; background: #f3f1ea; font: inherit; font-size: .9rem; }
 .rl-hud--touch .rl-fix { position: relative; z-index: 6; margin-bottom: 8px; min-height: 44px; padding: 0 18px; touch-action: manipulation; }
