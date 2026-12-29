@@ -11,6 +11,7 @@ const WORDS = { close: 'Close pass', tow: 'Slipstream', drift: 'Drift', crest: '
 
 // why the nitrous is filling, in one word. Each word stays long enough to read
 export function why(t, w) {
+  if (t.wheelie > 0.2 && !t.over && !t.done) { w.hold = 0; return (w.word = t.tipping ? 'Too far back' : `Wheelie ${t.wheelie.toFixed(1)} s`); }
   const now = performance.now(), n = t.nearMisses || 0; if (w.nm == null || n < w.nm) w.nm = n; if (n > w.nm) { w.nm = n; w.close = now + 800; }
   const next = t.over || t.done ? '' : now < (w.close || 0) ? WORDS.close : t.draft > 0.4 ? WORDS.tow : t.drift > 0 ? WORDS.drift : t.pi && !t.roam ? WORDS.cut : '';
   if (next !== w.word && (now > (w.hold || 0) || next === WORDS.close)) { w.word = next; w.hold = now + 600; }

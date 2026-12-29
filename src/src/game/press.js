@@ -18,7 +18,7 @@ export function crowd(el) {
   return () => { el.removeEventListener('touchstart', start); el.removeEventListener('touchend', end); el.removeEventListener('touchcancel', gone); };
 }
 
-const HOLD = new Set(['left', 'right', 'up', 'down', 'hand', 'boost', 'slow']);
+const HOLD = new Set(['left', 'right', 'up', 'down', 'hand', 'boost', 'slow', 'wheel']);
 /** which keys are down, whatever is open. A pause lets go of all of them; whoever never took the finger off the gas is still on it afterwards. keys: code -> what it does */
 export function fingers(keys) {
   const on = new Set();

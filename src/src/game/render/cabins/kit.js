@@ -159,6 +159,11 @@ export function panel(out, M, w, h, uv, bow = 0, r = 0) {
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = i / (nx - 1), b = j / (ny - 1); v.set((a - 0.5) * w, (b - 0.5) * h, bow * (2 * a - 1) ** 2).applyMatrix4(M); out.p.push(v.x, v.y, v.z); out.u.push(...at(a, b)); }
   for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const k = st + j * nx + i; out.i.push(k, k + 1, k + nx + 1, k, k + nx + 1, k + nx); }
 }
+/** a round glass. uv = one patch of the canvas, or two: the upper half of the picture and the lower half, for twice the lines */
+export function disk(out, M, r, uv, two = null, n = 28) {
+  const v = new THREE.Vector3(); for (const [a0, q, lo] of two ? [[0, uv, 0], [Math.PI, two, 1]] : [[0, uv, -1]]) { const st = out.p.length / 3, m = two ? n : n * 2, put = (x, y) => { v.set(x * r, y * r, 0).applyMatrix4(M); out.p.push(v.x, v.y, v.z); const b = lo < 0 ? y * 0.5 + 0.5 : lo ? y + 1 : y; out.u.push(q[0] + (q[2] - q[0]) * (x * 0.5 + 0.5), q[1] + (q[3] - q[1]) * b); };
+    put(0, 0); for (let i = 0; i <= m; i++) { const a = a0 + (i / n) * Math.PI; put(Math.cos(a), i === 0 || i === n ? 0 : Math.sin(a)); } for (let i = 0; i < m; i++) out.i.push(st, st + 1 + i, st + 2 + i); }
+}
 /** a screen let into its frame: black glass, a bezel as thin as t round it, the picture in the middle. M = the middle of the glass */
 export function screen(m, out, M, w, h, uv, { t = 0.004, d = 0.008, r = 0.006, frame = S.DARK, rim = 0.0014 } = {}) { const o = rrect(w + t * 2 + rim * 2, h + t * 2 + rim * 2, r + t, 4); m.plate(on(M, 0, 0, -0.0012), inset(o, rim), d - 0.0012, S.GLOSS, { bevel: 0.0006 }); m.bezel(on(M, 0, 0, 0.0004), o, rim, d, frame, { lip: 0.002, bevel: 0.0004 }); panel(out, M, w, h, uv, 0, r); }
 

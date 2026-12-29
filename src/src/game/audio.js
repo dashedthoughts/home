@@ -257,6 +257,10 @@ export function createAudio() {
         case 'file':
           [0, 4, 7, 12].forEach((s, i) => tone('square', 523 * Math.pow(2, s / 12), 523 * Math.pow(2, s / 12), 0.14, 0.09, i * 0.07));
           break;
+        case 'chirp': // the front tyre as the road takes it again
+          tone('sawtooth', 1250, 620, 0.09, 0.05);
+          noise(0.13, 0.3, 2600, 900, 'bandpass');
+          break;
         case 'nearmiss':
           noise(0.35, 0.3, 300, 3200, 'bandpass');
           break;
@@ -283,6 +287,10 @@ export function createAudio() {
             tone('sawtooth', near(168, 0.2), 92 * low, 0.5, 0.035 * huge, 0.2); }
           if (k > 0.5) for (let i = 0; i < 2; i++) { const t = 0.42 + i * 0.26 + Math.random() * 0.12; tone('triangle', near(480, 0.3), 210, 0.07, 0.05, t); noise(0.05, 0.08, 1800, 700, 'bandpass', t); } // something came off and is still going
           break;
+        }
+        case 'blow': { // p = how hard. A fist on leather over ribs: a short low push, a dull slap on top, and no ring at all. A kick is lower and longer
+          const k = Math.max(0.2, Math.min(1, p || 0.6)), low = what === 'kick' ? 0.76 : 1, f = (0.94 + Math.random() * 0.12) * low;
+          tone('sine', 128 * f, 40 * f, 0.11 + 0.07 * k, 0.42 + 0.34 * k, 0.002); tone('triangle', 236 * f, 92 * f, 0.055, 0.2 * k, 0.002); noise(0.035, 0.75 * k, 1500 * f, 420, 'lowpass'); noise(0.1, 0.3 * k, 420 * f, 130, 'lowpass', 0.008); noise(0.05, 0.05, 2600, 1200, 'bandpass', 0.05); break;
         }
         case 'thump': // down on its wheels again
           tone('sine', 82, 34, 0.2, 0.42); noise(0.09, 0.2, 500, 160, 'lowpass'); noise(0.08, 0.08, 1500, 700, 'bandpass', 0.05);

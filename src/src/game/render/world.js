@@ -3,7 +3,7 @@ import { pass } from './tokyo/blocks.js';
 import * as THREE from 'three';
 import { paths, main, sample, wrap, roofAt, LAP_LENGTH, LOOKOUT, FILE_SPOTS, BLOCKS, SCENE, mapId, flipped, linksOpen } from '../track/circuit.js';
 import { rideOf, classOf } from '../racers.js';
-import { CARS, paintFor, GLOWS, TIMES, WEATHER, RIVALS, isPhone } from '../config.js';
+import { CARS, paintFor, GLOWS, TIMES, WEATHER, RIVALS, BRAWLERS, MODES, isPhone } from '../config.js';
 import { U, skyMaterial, roadUniforms, LAMP_H } from './lib.js';
 import { airLies } from './air.js';
 import { structBatch, box, mat as boxMat } from './batch.js';
@@ -92,8 +92,9 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const makeLater = (ms = Infinity) => { const t0 = performance.now(); while (later.length) { if (!later[0](ms)) break; later.shift(); if (performance.now() - t0 >= ms) break; } return !later.length; };
   // the three of them, each in the car that belongs beside yours (racers.js). A car of another class picked in the garage changes theirs, a little at a time
   const rivals = []; let swap = false;
-  const hire = (r, i) => { const car = rideOf(r.id, cfg.car); if (rivals[i]?.kind !== car) ask('car', car, 0.5, false); later.push(sliced(shapes(car, 0.5)), all(() => { if (car !== rideOf(r.id, cfg.car) || rivals[i]?.kind === car) return; const v = createVehicle(car, { body: r.body, stripe: r.stripe, trim: '#111', flake: 0.5 }, { q: 0.5 }), old = rivals[i]; if (old) { scene.remove(old.root); old.dispose(); } v.root.visible = false; add(v.root); rivals[i] = v; })); };
-  if (!bare) RIVALS.forEach(hire);
+  const field = () => (MODES[cfg.mode]?.brawl ? BRAWLERS : RIVALS), rides = (r) => (MODES[cfg.mode]?.brawl ? r.car || '' : rideOf(r.id, cfg.car)); // a street fight has a field of its own, six of them, each on his bike. The last three are only built for it
+  const hire = (r, i) => { const car = rides(r); if (rivals[i]?.kind !== car) ask('car', car, 0.5, false); later.push(sliced(shapes(car, 0.5)), all(() => { if (car !== rides(r) || rivals[i]?.kind === car) return; const v = createVehicle(car, { body: r.body, stripe: r.stripe, trim: '#111', flake: 0.5 }, { q: 0.5 }), old = rivals[i]; if (old) { scene.remove(old.root); old.dispose(); } v.root.visible = false; add(v.root); rivals[i] = v; })); };
+  if (!bare) field().forEach(hire);
   let ghost = null, tow = null;
   const fleet = {};
   for (const k of KINDS) later.push(all(() => {
@@ -132,7 +133,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   }
   function applyConfig(next) {
     const p = cfg, was = paintOf(); cfg = next; if (cfg.inked === true) ink?.fetch();
-    if (!bare && classOf(next.car) !== classOf(p.car)) { RIVALS.forEach(hire); swap = later.length > 0; }
+    if (!bare && (classOf(next.car) !== classOf(p.car) || !!MODES[next.mode]?.brawl !== !!MODES[p.mode]?.brawl)) { field().forEach(hire); swap = later.length > 0; }
     if (next.car !== p.car) makePlayer(); else if (paintOf() !== was) me.paint(paintOf());
     setTime(next.time); const W = WEATHER[next.weather] || WEATHER.clear; unit = next.units || 'kmh'; U.uWet.value = W.wet; rain.mesh.visible = !!W.rain; me.roof(!!W.rain); // the open car puts its hard roof on
   }
@@ -174,7 +175,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const was1 = [], was2 = [], note = (l, w) => { for (let i = 0; i < l.length; i++) w[i] = l[i].visible; }, again = (l, w) => { for (let i = 0; i < l.length; i++) l[i].visible = w[i]; };
 
   // ---- placing
-  const o = {}, o2 = {}, e = new THREE.Euler(0, 0, 0, 'YXZ'), W3 = new THREE.Vector3(), mI = new THREE.Matrix4(), qI = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), tc = new THREE.Color();
+  const o = {}, o2 = {}, e = new THREE.Euler(0, 0, 0, 'YXZ'), W3 = new THREE.Vector3(), mI = new THREE.Matrix4(), qI = new THREE.Quaternion(), qF = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), tc = new THREE.Color();
   function seat(root, path, s, x, rel, lean = 0, lift = 0) {
     sample(path, s, o); return stand(root, o, x, rel, lean, lift);
   }
@@ -235,6 +236,25 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   }
 
   /** how far a rival on two wheels leans: what the bend asks of him at his speed, and what he does to change sides */
+  // ---- the fight (brawl.js has the rules, fight.js the pose): how a rider strikes, is thrown aside by a blow, and comes off
+  const eased = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, thrown = (v) => { const h = v.struck; if (!h) return 0; const e = clock - h.at; if (e > 0.62 || e < 0) { v.struck = null; return 0; } return h.side * h.k * eased(0, 0.08, e) * (1 - eased(0.2, 0.62, e)); };
+  const wobble = (v) => { const h = v.struck; if (!h) return 0; const e = clock - h.at; return h.side * h.k * (0.1 * eased(0, 0.1, e) + 0.11 * Math.sin(e * 21)) * (1 - eased(0.25, 0.62, e)); };
+  function pose(v, b) { const sway = thrown(v), on = b && b.t > 0, cocked = !on && b?.phase === 'hold' && !(b.stun > 0); if (!on && !sway && !cocked) return null; const f = (v.pose_ ||= {}); f.side = b?.side || 1; f.kind = b?.kind; f.u = cocked ? 0.265 * clamp(b.wait / 0.16, 0, 1) : on ? clamp(1 - b.t / (b.dur || 0.4), b.phase === 'blow' ? 0.265 : 0, 0.999) : 1; /* he shows his arm before he strikes: brawl.js, hold */ f.sway = sway; return f; }
+  /** he is off: the machine lies on its side and slides ahead of him, and he slides after it on his side */
+  function fall(v, r, dt) {
+    const t = r.brawl?.down || 0; if (!(t > 0)) { if (v.off) { v.off = false; v.body.add(v.rider); v.rider.position.set(0, 0, 0); v.rider.rotation.set(0, 0, 0); } return; }
+    const s = r.brawl.fell || r.brawl.side || 1, k = eased(0, 0.3, t); if (!v.off) { v.off = true; v.root.add(v.rider); }
+    v.body.rotation.z = 0; v.root.rotateZ(-s * 1.38 * k); v.root.position.y += 0.1 * k; v.root.updateMatrixWorld();
+    // where he lies, seen from the machine: undo its roll, go back along the road and lay him on his side
+    const q = qI.setFromAxisAngle(v1.set(0, 0, 1), s * 1.38 * k); qF.setFromEuler(e.set(0, s * 1.5 * eased(0.1, 1.4, t), -s * 1.5 * k)); // on his side, turning slowly
+    v2.set(0, 1 - 0.72 * k + 0.4 * Math.sin(Math.min(1, t / 0.42) * Math.PI), 0.1 + 0.6 * k + 5.2 * eased(0.05, 1.3, t)).sub(v1.set(0, 1, 0.1).applyQuaternion(qF)).applyQuaternion(q); v.rider.position.copy(v2); v.rider.quaternion.copy(q).multiply(qF);
+    if (dt > 0 && r.V > 3) for (let i = 0; i < 3; i++) { v1.set(0, 0, -1).transformDirection(v.root.matrixWorld); W3.set(s * 0.45, 0.3, (Math.random() - 0.5) * 1.2).applyMatrix4(v.root.matrixWorld); sparks.emit(W3.x, v.root.position.y + 0.06, W3.z, v1.x * r.V * 0.6 + rnd() * 2, 0.8 + Math.random() * 2.4, v1.z * r.V * 0.6 + rnd() * 2, 0.25 + Math.random() * 0.4, v.root.position.y); }
+  }
+  /** a blow has landed: on = 'YOU' or the name of a rival, id = which of them it is about */
+  function blow(ev, S) {
+    const mine = ev.on === 'YOU', i = mine ? -1 : S.rivals.findIndex((r) => r.id === ev.id), v = mine ? me : rivals[S.roam || S.duel ? S.rivals[i]?.idx : i], k = ev.hard ? 1 : 0.75; if (!v?.bike) return;
+    v.struck = { at: clock, side: ev.side || 1, k }; if (mine || ev.by === 'YOU') { cam.blowT = clock; cam.blow = (ev.side || 1) * k * (mine ? 1 : 0.55); }
+  }
   function leanOf(v, r, dt) { sample(main, wrap(r.d), o2); const V = Math.max(0, r.V), to = r.dir < 0 ? 0 : clamp(Math.atan((o2.k * V * V) / 10) + clamp((r.vx || 0) * 0.07, -0.3, 0.3), -0.95, 0.95) * (v.view?.lean || 1); v.leanNow = (v.leanNow || 0) + (to - (v.leanNow || 0)) * (1 - Math.exp(-dt * 5)); return v.leanNow; }
   /** on nitrous VEKTOR draws its two rear lights out into a band of light that stands where it drove and is gone in under two seconds (fx.js, createRibbon). Light only: nobody can touch it */
   // KURENAI's two round tail lamps draw the same, but short, red, and whenever it is fast: they are gone in a third of a second
@@ -283,14 +303,14 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
       const f = (fx.full ? seatFov(V) + (B.boosting ? 6 : 0) : 60) + (me.bike ? 4 : 0); cam.fov += (f - cam.fov) * (cam.first ? 1 : ease(4, dt)); if (fine) sharpen(Infinity); cabin.fit(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf());
       if (cam.first) { cam.slid = 0; cam.hitT = -9; } else if (clock - (cam.hitT ?? -9) > 0.4) cam.slid += clamp(clamp(B.beta, -0.8, 0.8) * 0.62 * Math.min(1, V / 12) - cam.slid, -dt * 2.2, dt * 2.2); // a driver looks into a slide; he does not spin his head round in a crash
       cabin.look(camera, me, B, cam.look * 0.9 - (cam.slid || 0), dt, { full: fx.full, shake: fx.full ? S.shake : 0, buzz: fx.full ? (S.kerb && V > 12 ? 0.012 : 0) + shiver(V, 0.35) : 0, first: cam.first, t: clock });
-      shaken(S, V, dt, fx, me.bike ? 0.8 : 0.6, push, true); cam.first = false; camera.fov = fovFor(cam.fov); knocked(dt, fx, 0.14); return;
+      shaken(S, V, dt, fx, me.bike ? 0.8 : 0.6, push, true); cam.first = false; camera.fov = fovFor(cam.fov); knocked(dt, fx, 0.14); punched(fx, 0.5); return;
     }
     const bike = me.bike, far = mode === 'far' ? 1.38 : 1, lens = lite && !bike ? atHome(V) : behind(V, bike);
     const distW = (lens.dist + (bike ? me.view.back : 0) + clamp(B.long / 17, -0.7, 0.8) * 1.1 + (B.boosting ? 0.35 : 0) + 2.7 * (S.tail || 0)) * far; // police right behind you: back and up, so you can see their roof lights
     cam.dist += (distW - cam.dist) * (cam.first ? 1 : ease(5, dt));
     const fovW = (fx.full ? lens.fov + (B.boosting ? thrown(lens.fov) : 0) : 60 + 8 * Math.min(1, V / FLAT)) + (mode === 'bonnet' ? 4 : 0) - (fx.full ? 7 * (S.deep || 0) : 0); // slow time: the lens closes in a little
     cam.fov += (fovW - cam.fov) * (cam.first ? 1 : ease(4, dt));
-    const hW = lens.h + (bike ? me.view.up : 0) + 0.75 * (S.tail || 0); cam.h += (hW - cam.h) * (cam.first ? 1 : ease(4, dt)); // the lens sinks as you go faster, and the road rushes up
+    const lifted = bike ? clamp((B.wheelie - 0.2) / 0.5, 0, 1) : 0, hW = (lens.h + (bike ? me.view.up : 0)) * (1 - 0.42 * lifted) + 0.75 * (S.tail || 0); /* on one wheel: from low down the road is seen under the front */ cam.h += (hW - cam.h) * (cam.first ? 1 : ease(4, dt)); // the lens sinks as you go faster, and the road rushes up
     cam.roll += (clamp(-B.lat / 17, -1, 1) * 0.038 - cam.roll) * ease(lite ? 5 : 3.2, dt);
     cam.shake = fx.full ? S.shake : 0;
     const buzz = fx.full ? (S.kerb && V > 12 ? 0.006 : 0) + shiver(V, lite ? 0.75 : 0.3) : 0, t = clock;
@@ -304,13 +324,15 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     } else {
       const tall = lite && fx.frame, D = cam.dist + 0.9 * push * far, h = tall ? 1.35 : cam.h * (far > 1 ? 1.35 : 1); // on a phone the home page has a letterbox of sky to fill: low camera, the Tower over the roof
       let cy0 = py + h - tp * D * 0.8 + jy + cam.bob; if (S.tunnel) cy0 = Math.min(cy0, py + 4.4);
-      camera.position.set(px - sy * D + jx * -cy, cy0, pz - cy * D + jx * sy);
-      const ya = y + cam.look * (lite ? 1 : GLANCE), L = 14; camera.up.set(0, 1, 0); camera.lookAt(px + Math.sin(ya) * L * 1.0 - sy * 2, py + (tall ? 1.35 : 1.1) + tp * L + jy * 0.5 + cam.bob * 0.6, pz - Math.cos(ya) * L - cy * 2); camera.rotateZ(cam.roll);
+      cam.lift = cam.first ? lifted : (cam.lift || 0) + (lifted - (cam.lift || 0)) * ease(3, dt); const by = 1.5 * cam.lift * to; /* and a step to the side with more room: from straight behind the rider hides the wheel that is up */ camera.position.set(px - sy * D + (jx - by) * -cy, cy0, pz - cy * D + (jx - by) * sy);
+      const ya = y + cam.look * (lite ? 1 : GLANCE), L = 14; camera.up.set(0, 1, 0); camera.lookAt(px + Math.sin(ya) * L * 1.0 - sy * 2 - by * 0.75 * cy, py + (tall ? 1.35 : 1.1) + tp * L + jy * 0.5 + cam.bob * 0.6, pz - Math.cos(ya) * L - cy * 2 + by * 0.75 * sy); camera.rotateZ(cam.roll);
     }
-    if (!lite && fx.road && mode !== 'bonnet') shift.y = fx.road; shaken(S, V, dt, fx, bike ? 0.8 : 1, push); knocked(dt, fx, mode === 'bonnet' ? 0.3 : 1); cam.first = false; camera.fov = fovFor(cam.fov); if (lite && fx.frame) { camera.fov /= fx.frame.zoom; shift.x = fx.frame.x; shift.y = fx.frame.y; } else if (lite && aspect > 1.1) { shift.x = 0.21; shift.y = 0.02; } // the home page keeps its words on the left, so the car drives on the right (tall screens send their own frame)
+    if (!lite && fx.road && mode !== 'bonnet') shift.y = fx.road; shaken(S, V, dt, fx, bike ? 0.8 : 1, push); knocked(dt, fx, mode === 'bonnet' ? 0.3 : 1); punched(fx); cam.first = false; camera.fov = fovFor(cam.fov); if (lite && fx.frame) { camera.fov /= fx.frame.zoom; shift.x = fx.frame.x; shift.y = fx.frame.y; } else if (lite && aspect > 1.1) { shift.x = 0.21; shift.y = 0.02; } // the home page keeps its words on the left, so the car drives on the right (tall screens send their own frame)
   }
   /** the road in the lens (lens.js): a fine nod by speed and ground, a knock at every joint where the road has one, a dip under the brakes, and a shudder as the nitrous lights. It turns the lens by a line or two and
    *  moves it nowhere, and the smear knows nothing of turns, so the picture stays sharp. From the seat the head dips by itself (cockpit.js, look) */
+  /** a blow, given or taken, kicks the lens over by a hand and lets it swing back */
+  function punched(fx, k = 1) { const e = clock - (cam.blowT ?? -9); if (!fx.full || e < 0 || e > 0.45) return; const a = cam.blow * k * Math.sin(e * 22) * Math.exp(-e * 9); camera.rotateZ(-a * 0.05); camera.rotateY(-a * 0.022); }
   function shaken(S, V, dt, fx, k, push, seat = false) {
     if (!fx.full || lite || fx.back) { cam.nod = 0; return; } const g = surface(S, SCENE), j = Math.floor((S.pi ? S.bs : S.d) / JOINT); if (j !== cam.joint) { cam.jointT = cam.first || Math.abs(j - cam.joint) > 1 ? 9 : 0; cam.joint = j; } else cam.jointT += dt;
     cam.nod = cam.first ? 0 : cam.nod + (dip(S.B.long) - cam.nod) * ease(8, dt); const t = clock, A = (tremble(V, g.rough) + 0.0014 * push) * k * (0.75 + 0.45 * Math.sin(t * 2.9) * Math.sin(t * 1.7));
@@ -359,14 +381,14 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     const B = S.B, path = paths[S.pi], s = S.pi ? S.bs : S.d, play = sim.mode === 'play', comes = !!enter?.on && !fx.peek; if (enter && !fx.peek) enter.after(dt, Math.abs(B.V));
     // the hero car
     { const was = seated; seated = play && !comes && !fx.photo && fx.cam === 'cockpit' && !fx.sweep && !S.down && S.house?.phase !== 'held' && sit(); /* off the bike there is no seat to look from */ if (!seated && fx.cam !== 'cockpit') asked = 0; if (was !== seated) cam.first = true; } me.root.visible = !!fx.photo || (!seated && !(play && me.bike && fx.cam === 'bonnet' && !fx.sweep && !S.down));
-    me.leanNow = me.bike ? B.lean * (me.view.lean || 1) : 0; /* a long, wide one needs less of it for the same bend */ // the sim leans the bike: the lean leads the turn
+    me.leanNow = me.bike ? B.lean * (me.view.lean || 1) + wobble(me) : 0; /* a long, wide one needs less of it for the same bend */ // the sim leans the bike: the lean leads the turn
     seat(me.root, path, comes ? s - enter.behind() : s, S.x, B.phi + B.beta, me.bike ? me.leanNow : 0); const pit = me.root.rotation.x; seam.x = seam.pi === S.pi ? seam.x * Math.exp(-dt * 12) : clamp(seam.at + seam.x - pit, -0.05, 0.05); seam.pi = S.pi; seam.at = pit; me.root.rotation.x += seam.x; if (S.house) houses.level(me.root, S); else if (fx.full || S.down) tip(me.root, S, me.W * 0.8, me.L * 0.3, seated ? 0.3 : 1);
     const most = Math.max(0.62, B.car?.lock || 0), steer = clamp(B.delta * (me.bike ? 1 : 1.1), -most, most); // the real angle of the front wheels, slides and all
     me.pose(B.pitch * (me.bike ? 0.8 : 1.25), B.roll * 1.35, B.heave + (fx.full ? B.bump : 0), steer, B.wf * dt * slowed, B.wr * dt * slowed, B.wheelie); me.air(Math.abs(B.V), B.brake || 0, dt);
-    me.ride(me.leanNow);
+    me.ride(me.leanNow, B.up || S.looped ? B.wheelie : 0, me.bike ? pose(me, S.brawl) : null);
     light(me, path, s, S.x, S); if (S.house) houses.light(me.mat.uniforms, S); me.brake(S.brakeLight ? 1 : 0); const lit = S.house ? houses.lamps(S) : 1; if (lit < 1 || out) douse(lit); if (comes && enter.step(dt, me, !fine, -me.root.rotation.y)); /* it is on its way in, and shows its own lamps */ else if (!me.root.visible) me.root.updateMatrixWorld(); else if (lit > 0.5) tails(me, S.brakeLight ? 1 : 0.12, true); else plant(me);
     // its headlights
-    const R = me.root; W3.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(W3); v1.set(0, 0, -1).transformDirection(R.matrixWorld); U.uHeadD.value.copy(v1); beamAir.wide = me.bike ? 0.05 : 0.62; U.uHeadI.value = (1 - U.uDay.value * 0.7) * lit * (comes ? enter.lamp : 1);
+    const R = me.root; W3.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(W3); v1.set(0, 0, -1); if (me.bike && B.wheelie > 0.25) v1.set(0, Math.sin(B.wheelie - 0.25), -Math.cos(B.wheelie - 0.25)); /* the lamp goes up with the front */ v1.transformDirection(R.matrixWorld); U.uHeadD.value.copy(v1); beamAir.wide = me.bike ? 0.05 : 0.62; U.uHeadI.value = (1 - U.uDay.value * 0.7) * lit * (comes ? enter.lamp : 1);
     const gl = GLOWS[cfg.glow]; if (gl && gl.color && !(comes && enter.lamp < 1)) pools.add(R.position.x, R.position.y + 0.05, R.position.z, me.W * 4.4, tc.set(gl.color), 0.5, me.L * 1.5, -R.rotation.y, R.rotation.x, R.userData.roll || 0);
     if (me.root.visible && (B.boosting || B.kick > 0.02)) flame(me, B.boosting ? 1 + (fx.full ? 0.8 * Math.max(0, 1 - (clock - cam.kickT) / 0.55) : 0) : 0.6, fx.full, !me.trail && !(ink?.on && B.boosting), B.boosting ? 1 : 0.15);
     fade(dt); if (me.trail) trail(me, (B.boosting || (enter?.rush && B.V > 1.5)) && me.root.visible && !(comes && enter.lamp < 1), dt, !fx.full, B.V); // no band behind a machine that is not there yet
@@ -392,7 +414,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
 
     sprayK = S.tunnel ? 0 : S.wetNow ? 1 : 0.22 * U.uWet.value; if (!seated) rain.fan(R.position, -R.rotation.y, B.V, me.bike ? 0.1 : me.W, me.bike ? 0.75 : 1.4, 0.5 + 0.5 * !!S.brakeLight, sprayK * 0.8, R.rotation.x);
     // the others
-    for (let i = 0; i < rivals.length; i++) { const r = S.roam || S.duel ? S.rivals.find((q) => q.idx === i) : S.rivals[i], v = rivals[i]; v.root.visible = !!r && Math.abs(r.d - S.d) < 420; if (v.root.visible) { seat(v.root, main, r.d, r.x, Math.atan2(r.vx, r.dir < 0 ? Math.min(-8, r.V) : Math.max(8, r.V)) + r.beta + r.yaw + (r.nose || 0), v.bike ? leanOf(v, r, dt) : 0); if (v.bike) v.ride(v.leanNow); tip(v.root, r, v.W * 0.8, v.L * 0.3); v.pose(r.brake ? -0.02 : 0.008, r.roll * 1.3, 0, v.bike ? v.leanNow * 0.06 : 0.1, r.V * dt); v.air(r.V, r.brake ? 1 : 0, dt); light(v, main, r.d, r.x, S); v.brake(r.brake ? 1 : 0); tails(v, r.brake ? 1 : 0.12, Math.abs(r.d - S.d) < 60); if (r.boost > 0) flame(v, 0.9, fx.full, !v.trail); if (r.flash) hail(v, !fx.full); if (Math.abs(r.d - S.d) < 110) rain.fan(v.root.position, -v.root.rotation.y, r.V, v.bike ? 0.1 : v.W, v.bike ? 0.75 : 1.4, r.brake ? 1 : 0.5, sprayK, v.root.rotation.x); } }
+    for (let i = 0; i < rivals.length; i++) { const r = S.roam || S.duel ? S.rivals.find((q) => q.idx === i) : S.rivals[i], v = rivals[i]; v.root.visible = !!r && Math.abs(r.d - S.d) < 420; if (v.root.visible) { seat(v.root, main, r.d, r.x, Math.atan2(r.vx, r.dir < 0 ? Math.min(-8, r.V) : Math.max(8, r.V)) + r.beta + r.yaw + (r.nose || 0), v.bike ? leanOf(v, r, dt) + wobble(v) : 0); if (v.bike) { v.ride(v.leanNow, 0, pose(v, r.brawl)); fall(v, r, dt); } tip(v.root, r, v.W * 0.8, v.L * 0.3); v.pose(r.brake ? -0.02 : 0.008, r.roll * 1.3, 0, v.bike ? v.leanNow * 0.06 : 0.1, r.V * dt); v.air(r.V, r.brake ? 1 : 0, dt); light(v, main, r.d, r.x, S); v.brake(r.brake ? 1 : 0); tails(v, r.brake ? 1 : 0.12, Math.abs(r.d - S.d) < 60); if (r.boost > 0) flame(v, 0.9, fx.full, !v.trail); if (r.flash) hail(v, !fx.full); if (Math.abs(r.d - S.d) < 110) rain.fan(v.root.position, -v.root.rotation.y, r.V, v.bike ? 0.1 : v.W, v.bike ? 0.75 : 1.4, r.brake ? 1 : 0.5, sprayK, v.root.rotation.x); } }
     if (S.house) police?.guest(houses.passing(S)); police?.update(S, dt, { play, still: !fx.full, on: cfg.police !== false && sim.config.mode !== 'trial' && sim.config.mode !== 'zen' });
     if (!fx.peek) for (const k of KINDS) fleet[k].n = 0;
     for (const c of fx.peek ? [] : S.through.length ? [...S.cars, ...S.through] : S.cars) {
@@ -594,11 +616,13 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   }
 
   function burst(type, x, ev = {}) {
+    if (type === 'blow') { blow(ev, ev.S || now); return; }
     const S = ev.S; const V = S ? S.B.V : 20;
     if (type === 'hit' || type === 'wall' || type === 'clash') impact(ev, S);
     else if (type === 'police') { if (ev.ds != null) impact(ev, S); if (ev.ds == null || ev.type === 'takedown') police?.burst(ev, S); }
     else if (type === 'near') ink?.pass(x);
     else if (type === 'smash') { const R = me.root.position; for (let i = 0; i < 10; i++) smoke.emit(R.x, R.y + 0.8, R.z, (Math.random() - 0.5) * 6 + V * 0.3 * Math.sin(cam.yaw), Math.random() * 2, (Math.random() - 0.5) * 6 - V * 0.3 * Math.cos(cam.yaw), 0.4, 2, 0.3, 0.8, 0.2, 0.14, 0.09); }
+    else if (type === 'chirp') { const f = me.wheels[0].hub.position; W3.set(f.x, 0.1, f.z).applyMatrix4(me.root.matrixWorld); for (let i = 0; i < 9; i++) smoke.emit(W3.x + (Math.random() - 0.5) * 0.3, W3.y, W3.z + (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 2.4 + V * 0.35 * Math.sin(cam.yaw), 0.4 + Math.random() * 0.6, (Math.random() - 0.5) * 2.4 - V * 0.35 * Math.cos(cam.yaw), 0.3, 1.5, 0.3 * (ev.hard || 0.5), 0.7, 0.2, 0.2, 0.215); }
     else if (type === 'file') { const R = me.root.position; for (let i = 0; i < 24; i++) sparks.emit(R.x, R.y + 1, R.z, (Math.random() - 0.5) * 8 + V * Math.sin(cam.yaw), 2 + Math.random() * 5, (Math.random() - 0.5) * 8 - V * Math.cos(cam.yaw), 0.5 + Math.random() * 0.3, R.y); }
   }
 
@@ -640,6 +664,8 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     },
     get houses() { return houses; }, get races() { return races; }, get place() { return place; }, leaving: () => leaving.length,
     /** gives everything back to the graphics card, so another map can be built with the same renderer */
+    /** where on the screen the head of a rider is who is drawing back to strike you, shares of its width and height */
+    marks(S) { let k = null; S.rivals.forEach((r, i) => { const b = r.brawl, v = rivals[S.roam || S.duel ? r.idx : i]; if (k || !b || b.phase !== 'hold' || b.down > 0 || b.stun > 0 || !v?.root.visible) return; W3.copy(v.root.position); W3.y += 1.95; W3.project(camera); if (W3.z < 1 && Math.abs(W3.x) < 1 && Math.abs(W3.y) < 1) k = [(W3.x + 1) / 2, (1 - W3.y) / 2]; }); return k; },
     get ink() { return ink; }, dispose() { gone = true; sun.dispose(); env.dispose(); ink?.dispose(); me?.dispose(); races?.dispose(); houses.dispose(); roadUniforms.tMirror.value = null; roadUniforms.uMirror.value = 0; scene.traverse((m) => { m.geometry?.dispose?.(); if (m.isInstancedMesh) m.dispose(); const a = m.material; if (a) (Array.isArray(a) ? a : [a]).forEach((k) => { for (const u in k.uniforms || {}) k.uniforms[u].value?.isTexture && k.uniforms[u].value.dispose(); k.dispose(); }); }); for (const p of [place, ...leaving]) p.free(); mirror?.dispose(); soft?.dispose(); wipe.material.dispose(); wipe.dispose(); cabin?.dispose(); mirror = soft = null; scene.clear(); },
   };
 }
