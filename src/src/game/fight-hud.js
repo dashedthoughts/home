@@ -17,7 +17,7 @@ export const WORDS = {
   into: { traffic: 'Into the traffic', wall: 'Into the wall', post: 'Into a lamp post', taxi: 'Into a taxi', bus: 'Into a bus', truck: 'Into a lorry', van: 'Into a van', car: 'Into a parked car' },
   run: 'Run to your bike', runKeys: 'Hold the throttle and steer', runTouch: 'Steer. Your legs do the rest', up: 'Get up', beat: 'Hit first', take: 'Take the {w}',
   arrest: ['He has you', 'Get away from him', 'He is right beside you'],
-  help: [['Q and E', 'Hit left, hit right. Again at once: harder'], ['As he draws back', 'Hit him then, and what he holds is yours'], ['Off the bike', 'Steer and hold the throttle: run back to it']],
+  help: [['Q and E', 'Hit left, hit right'], ['In time', 'As he draws back: take his weapon'], ['On foot', 'Steer, and hold ↑ to run']],
   touch: ['Hit as he draws back, and what he holds is yours.', 'Off the bike you run back to it. Steer.', 'Police beside you while you stand or run: arrested.'],
   first: { keys: 'As he draws back, hit first', touch: 'Hit as he draws back, and what he holds is yours' },
 };

@@ -806,7 +806,7 @@
 .rl-arm.last b { color: var(--signal); }
 .rl--brawl:not(.rl--touch) .rl-bl { bottom: calc(var(--g) + 12px); } .rl-wear { position: absolute; left: calc(var(--g) + 46px); bottom: calc(var(--g) - 1px); display: none; } .rl-wear.show { display: block; } .rl-wear span { position: absolute; right: calc(100% + 12px); top: -6px; width: 34px; font-size: .95rem; font-weight: 600; opacity: .8; line-height: 1; } .rl-wear i { position: relative; display: block; width: 172px; height: 4px; background: linear-gradient(90deg, #b9bcc6 calc(var(--v, 1) * 100%), rgba(255, 255, 255, .2) 0); } .rl-wear.low i { background: linear-gradient(90deg, #ff5a4a calc(var(--v, 1) * 100%), rgba(255, 255, 255, .2) 0); }
 /* he draws back: on his side, beside the road and not on it */
-.rl-draw { position: absolute; top: 41%; opacity: 0; transition: opacity 90ms; } .rl-draw.l { right: calc(50% + 19vw); } .rl-draw.r { left: calc(50% + 19vw); } .rl-draw.show { opacity: 1; transition: none; }
+.rl-draw { position: absolute; z-index: 1; top: 41%; opacity: 0; transition: opacity 90ms; } .rl-draw.l { right: calc(50% + 19vw); } .rl-draw.r { left: calc(50% + 19vw); } .rl-draw.show { opacity: 1; transition: none; }
 .rl-draw p { display: flex; align-items: center; gap: 11px; margin: 0; padding: 9px 24px 9px 15px; background: #d4101f; text-shadow: none; clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 0 100%); } .rl-draw.l p { padding: 9px 15px 9px 24px; clip-path: polygon(13px 0, 100% 0, 100% 100%, 13px 100%, 0 50%); } .rl-draw.r p { flex-direction: row-reverse; } .rl-draw.r kbd { margin-right: 2px; }
 .rl-draw b { font-size: 1.45rem; line-height: 1; white-space: nowrap; } .rl-draw kbd { font: 700 1.15rem / 1 var(--f-display); color: #0d0d0d; background: #f3f1ea; border-radius: 3px; padding: 6px 9px; } .rl-draw svg { width: 10px; height: 17px; fill: none; stroke: #f3f1ea; stroke-width: 3; }
 /* what they say: the same corner as the voices on the radio */
@@ -839,7 +839,8 @@
 }
 @media (max-aspect-ratio: 9/10) { /* upright: the plate stands between the place and the pause, what is said has a row of its own under it, then the bend and the messages */
   .rl.rl--race.rl--touch.rl--brawl .rl-tl { flex-direction: column; gap: 5px; } .rl.rl--race.rl--touch.rl--brawl .rl-lap span { font-size: .85rem; white-space: nowrap; } .rl.rl--race.rl--touch.rl--brawl .rl-lap.cash span { display: none; } .rl.rl--race.rl--touch.rl--brawl .rl-lap b { font-size: 1.05rem; line-height: 1; } .rl-rival { left: calc(50% + 12px); }
-  .rl--touch .rl-taunt { left: 0; top: calc(var(--g) + 78px); max-width: calc(100% - 2 * var(--g)); margin-left: var(--g); } .rl.rl--race.rl--touch.rl--brawl { --top: calc(var(--g) + 136px); }
-  .rl--touch .rl-draw { top: 39%; } .rl--touch .rl-draw.l { right: auto; left: var(--g); } .rl--touch .rl-draw.r { left: auto; right: var(--g); } .rl-run { left: calc(50% + 14px); }
+  .rl--touch .rl-taunt { left: 0; top: calc(var(--g) + 78px); max-width: calc(100% - 2 * var(--g)); margin-left: var(--g); } .rl.rl--race.rl--touch.rl--brawl { --top: calc(var(--g) + 152px); }
+  .rl--touch .rl-draw { top: max(33%, calc(var(--top) + 56px)); } .rl--touch .rl-draw.l { right: auto; left: var(--g); } .rl--touch .rl-draw.r { left: auto; right: var(--g); } .rl-run { left: calc(50% + 14px); }
 }
-@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl--touch .rl-taunt { top: calc(var(--g) + 58px); max-width: 236px; } .rl--touch .rl-draw { top: 34%; } }
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl--touch .rl-taunt { top: calc(var(--g) + 58px); max-width: 236px; } .rl--touch .rl-draw { top: 39%; } }
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) and (max-width: 740px) { .rl--touch .rl-taunt { max-width: calc(50vw - 118px); } .rl--touch .rl-taunt span { font-size: .9rem; } } /* the narrowest phones on their side: clear of the arrest in the middle */
