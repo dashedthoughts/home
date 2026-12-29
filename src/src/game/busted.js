@@ -11,7 +11,7 @@ export const CUES = [[0, 'bust-in'], [CUTS[1], 'hush'], [LAMPS, 'bust-off'], [CU
 /** how fast the lamps on their roofs go round here, against the 6.6 radians a second of a chase: a red and a blue flash each time round, never near three a second */
 export const LAMP_PACE = 0.6;
 /** half width, half length and height of what may stand there */
-export const SIZE = { patrol: [0.95, 2.35, 1.7], swift: [1.0, 2.35, 1.4], heavy: [1.15, 2.7, 2.35], elite: [0.98, 2.3, 1.3] };
+export const SIZE = { patrol: [0.94, 2.47, 1.7], swift: [0.97, 2.38, 1.56], heavy: [1.0, 2.64, 1.66], elite: [1.0, 2.34, 1.27] };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t, ease = (t) => t * t * (3 - 2 * t), ROOM = 0.6, REACH = 26;
 
 /** the road round a place, and what stands on it. boxes[0] = you */

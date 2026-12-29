@@ -26,10 +26,10 @@ export const DRAWN = { patrol: 8, swift: 7, heavy: 5, elite: 5 };
 // in the same arcade class as yours: a V6 saloon, a fast coupe, a van full of people, and the best the prefecture could buy
 const BASE = { grip: 10, brake: 11, tc: 1.6, turn: 1, charge: 1, tough: 1, wb: 2.75, front: 0.53, shift: 0.17, turnInertia: 2, lock: 0.62, gripF: 1, gripR: 1.12, barF: 0.1, barR: 0.08, peakF: 0.13, peakR: 0.1, fallF: 1.45, fallR: 1.2, rwd: 0.55, power: 0.92, bias: 0.64, counter: 0.95, caster: 0.4, calm: 1.6, fin: 5, wide: 0.36, soft: 0.06 };
 export const UNITS = {
-  patrol: { ...BASE, name: 'police patrol', shape: 'patrol', top: 92, kw: 640, grip: 15.4, aero: 0.0006, brake: 17, bite: 0.72, mass: 1.75, w: 1.86, l: 4.6, soft: 0.085, hp: 1, skill: 0.72, pace: 0.86, pay: 500 },
-  swift: { ...BASE, name: 'police swift', shape: 'swift', top: 106, kw: 900, grip: 16.8, aero: 0.0008, brake: 18.6, bite: 0.66, mass: 1.65, w: 1.96, l: 4.6, hp: 1.15, skill: 0.86, pace: 0.955, pay: 1000 },
-  heavy: { ...BASE, name: 'police heavy', shape: 'heavy', top: 80, kw: 1050, grip: 13.6, aero: 0.0004, brake: 15.4, bite: 0.76, mass: 3.4, w: 2.12, l: 5.2, wb: 3.1, turnInertia: 2.8, soft: 0.1, hp: 2.8, skill: 0.7, pace: 0.85, pay: 1800 },
-  elite: { ...BASE, name: 'police elite', shape: 'elite', top: 114, kw: 1100, grip: 17.6, aero: 0.001, brake: 19.6, bite: 0.62, mass: 1.6, w: 1.92, l: 4.5, hp: 1.7, skill: 0.98, pace: 0.99, pay: 3000 },
+  patrol: { ...BASE, name: 'police patrol', shape: 'patrol', top: 92, kw: 640, grip: 15.4, aero: 0.0006, brake: 17, bite: 0.72, mass: 1.75, w: 1.8, l: 4.9, wb: 2.85, soft: 0.085, hp: 1, skill: 0.72, pace: 0.86, pay: 500 },
+  swift: { ...BASE, name: 'police swift', shape: 'swift', top: 106, kw: 900, grip: 16.8, aero: 0.0008, brake: 18.6, bite: 0.66, mass: 1.65, w: 1.9, l: 4.71, wb: 2.78, hp: 1.15, skill: 0.86, pace: 0.955, pay: 1000 },
+  heavy: { ...BASE, name: 'police heavy', shape: 'heavy', top: 80, kw: 1050, grip: 13.6, aero: 0.0004, brake: 15.4, bite: 0.76, mass: 3.4, w: 1.91, l: 5.24, wb: 3.05, turnInertia: 2.8, soft: 0.1, hp: 2.8, skill: 0.7, pace: 0.85, pay: 1800 },
+  elite: { ...BASE, name: 'police elite', shape: 'elite', top: 114, kw: 1100, grip: 17.6, aero: 0.001, brake: 19.6, bite: 0.62, mass: 1.6, w: 1.94, l: 4.63, wb: 2.72, hp: 1.7, skill: 0.98, pace: 0.99, pay: 3000 },
 };
 // ---------------------------------------------------------------- the levels
 // squad = who should be after you · every = seconds between calls · boxes, pits, brakes = how often they try it, per second near you · trap = share of new

@@ -2,8 +2,8 @@
 // world.js hands over its helpers (seat a car on the road, light it, ground it) and calls update() once a frame. Logic is in ../police.js.
 import * as THREE from 'three';
 import { paths, main, sample, wrap } from '../track/circuit.js';
-import { U } from './lib.js';
-import { createVehicle, vehicleMaterial, dress, SLOT } from './vehicles.js';
+import { U, LEAN } from './lib.js';
+import { createVehicle, vehicleMaterial, dress, SLOT, carForm, made } from './vehicles.js';
 import { createGlows, createSkids } from './fx.js';
 import { DRAWN } from '../police.js';
 import { LAMP_PACE } from '../busted.js';
@@ -11,17 +11,19 @@ import { LAMP_PACE } from '../busted.js';
 const { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, RED, BLUE, LENS } = SLOT;
 const col = (h) => new THREE.Color(h), clamp = (v, a, b) => (v < a ? a : v > b ? b : v), PI = Math.PI;
 const CR = col('#ff1424'), CB = col('#2448ff'), WHITE = col('#dfeaff'), AMBER = col('#ff8a1c'), FLARE = col('#ff3a22'), FIRE = col('#ff7a2a'), GREENL = col('#36ff8c');
-// An invented night patrol: pale cars with a violet flank, graphite for the quick ones, black for the captain. No crest, no real force.
+// Four cars that really are used for this, drawn by us (cops/): the black and white saloon, the fast coupe beside it, the American bruiser with a frame of steel on its nose, and the
+// captain's black one with nothing on its roof. The word on them is the game's own; no crest, no real force. bar = where its lamps shine from: [_, y, z, half their distance],
+// top = how high the light over the street hangs, red = both its lamps are red, nose = where it smokes from
 const LOOK = {
-  patrol: { kind: 'sedan', police: true, paint: { body: '#c3cad2', stripe: '#3a1aa0', trim: '#101018', flake: 0.05 }, y: 0, plate: '#f4f1ff', bar: [0, 1.5, 0.45, 0.34] },
-  swift: { kind: 'wedge', police: true, paint: { body: '#1d2129', stripe: '#7a4dff', trim: '#0b0b10', flake: 0.4 },  plate: '#ffffff', bar: [0, 1.24, 0.45, 0.34] },
-  heavy: { kind: 'hatch', police: true, scale: [1.2, 1.3, 1.31], paint: { body: '#23262d', stripe: '#c3cad2', trim: '#0a0a0e', flake: 0 }, plate: '#16121f', bar: [0, 1.62, 0.45, 0.34], ram: true },
-  elite: { kind: 'yoru', police: false, paint: { body: '#060609', stripe: '#c0122a', trim: '#050507', flake: 0.55 }, bar: [0, 0.62, -2.08, 0.42], hidden: true },
+  patrol: { kind: 'copPatrol', police: true, red: true, paint: { body: '#dfe2e6', stripe: '#08080b', trim: '#0e0e12', flake: 0 }, plate: '#d3121e', bar: [0, 1.625, 0.13, 0.42], top: 1.6, tall: 1.45, roof: [1.457, 0.66, 0], nose: -1.55 },
+  swift: { kind: 'copSwift', police: true, red: true, paint: { body: '#dfe2e6', stripe: '#08080b', trim: '#0e0e12', flake: 0 }, plate: '#d3121e', bar: [0, 1.485, 0.28, 0.42], top: 1.46, tall: 1.37, roof: [1.366, 0.54, 0.09], nose: -1.45 },
+  heavy: { kind: 'copHeavy', police: true, paint: { body: '#dfe2e6', stripe: '#08080b', trim: '#0e0e12', flake: 0 }, plate: '#0b0b10', bar: [0, 1.585, 0.35, 0.42], top: 1.58, tall: 1.5, roof: [1.474, 0.8, 0.13], nose: -1.6 },
+  elite: { kind: 'copElite', police: true, paint: { body: '#08080b', stripe: '#050507', trim: '#0b0b0e', flake: 0.45 }, bar: [0, 0.41, -2.18, 0.31], back: [1.1, 1.03, 0.17], top: 0.8, tall: 1.23, nose: 1.0, hidden: true },
 };
 
 /** the shapes these cars are made of, for whoever builds them ahead of time (shapes in vehicles.js) */
-const fine = (role) => (role === 'elite' ? 0.6 : 0.5);
-export const COP_SHAPES = Object.entries(LOOK).map(([role, l]) => [l.kind, fine(role), !!l.police]);
+const NEAR = 0.5, FAR = 0.3, AWAY = LEAN ? 14 : 38; // far off a car is a simpler drawing of itself: half the work, and nobody can see it
+export const COP_SHAPES = [NEAR, FAR].flatMap((q) => Object.values(LOOK).map((l) => [l.kind, q, !!l.police]));
 
 /** boxes, balls and rods with a paint slot, joined into one shape the vehicle shader can draw */
 export function joined(list) {
@@ -44,14 +46,15 @@ export function createPoliceView(h) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (numbers[k] = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, color: '#8c8c96', polygonOffset: true, polygonOffsetFactor: -2 }));
   }
   const plateG = new THREE.PlaneGeometry(1, 0.5);
-  const ramG = joined([[Bx(1.5, 0.12, 0.1), TRIM, 0, 0.52, -2.12], [Bx(1.5, 0.12, 0.1), TRIM, 0, 0.78, -2.1], [Bx(0.11, 0.62, 0.12), TRIM, -0.52, 0.6, -2.09], [Bx(0.11, 0.62, 0.12), TRIM, 0.52, 0.6, -2.09], [Bx(1.62, 0.2, 0.08), STRIPE, 0, 0.36, -2.08], [Bx(1.0, 0.07, 0.08), HEAD, 0, 1.62, -0.52]]);
-  const grilleG = joined([[Bx(0.24, 0.06, 0.03), RED, -0.42, 0.62, -2.17], [Bx(0.24, 0.06, 0.03), BLUE, 0.42, 0.62, -2.17], [Bx(0.3, 0.05, 0.03), RED, -0.3, 1.12, 1.18], [Bx(0.3, 0.05, 0.03), BLUE, 0.3, 1.12, 1.18]]);
   // the cars come from a pool that grows as they are needed, so a run that never meets the captain never builds her car
   const pool = { patrol: [], swift: [], heavy: [], elite: [] }, held = new Map(); let no = 11;
   function make(role) {
-    const L = LOOK[role], v = createVehicle(L.kind, L.paint, { q: fine(role), police: !!L.police }); v.role = role; v.look = L; v.root.visible = false; if (L.scale) v.root.scale.set(...L.scale);
-    if (L.ram) v.body.add(new THREE.Mesh(ramG, v.mat)); if (L.hidden) v.body.add(new THREE.Mesh(grilleG, v.mat));
-    if (L.plate) { no += 7; const m = number(String(no % 90 + 10), L.plate); for (const sg of [-1, 1]) { const d = new THREE.Mesh(plateG, m); d.scale.set(0.72, 0.8, 1); d.position.set(sg * (v.W + 0.012), 0.64, 0.12); d.rotation.set(0, (sg * PI) / 2, 0); d.renderOrder = 5; v.body.add(d); (v.signs ||= []).push(d); } }
+    const L = LOOK[role], v = createVehicle(L.kind, L.paint, { q: NEAR, police: true }); v.role = role; v.look = L; v.root.visible = false;
+    if (L.red) for (const k of ['uCol', 'uMt']) v.mat.uniforms[k].value[BLUE].copy(v.mat.uniforms[k].value[RED]); // in the east every lamp on them is red
+    if (L.plate) { no += 7; const d = new THREE.Mesh(plateG, number(String(no % 90 + 10), L.plate)); d.scale.set(0.62, 0.66, 1); d.position.set(0, L.roof[0], L.roof[1]); d.rotation.set(-PI / 2 + L.roof[2], 0, 0); d.renderOrder = 5; v.body.add(d); (v.signs ||= []).push(d); } // its number, on the roof, for the helicopter
+    const [skin, glass] = v.body.children, own = [skin.geometry, glass.geometry, ...v.wheels.map((w) => w.spin.children[0].geometry)]; let far = false;
+    /** m metres off: from AWAY on the simpler drawing of it, if that is made already, and back a little nearer than that, so nothing flickers */
+    v.away = (m) => { const on = m > (far ? AWAY - 6 : AWAY); if (on === far || (on && !made(L.kind, FAR, true))) return; far = on; let g = own; if (on) { const { G, parts } = carForm(L.kind, FAR, true); g = [G.body, G.glass, ...v.wheels.map((w) => parts[`w${L.kind}${FAR}${w.r}${w.tw}`])]; } skin.geometry = g[0]; glass.geometry = g[1]; v.wheels.forEach((w, i) => { if (g[i + 2]) w.spin.children[0].geometry = g[i + 2]; }); };
     add(v.root); pool[role].push(v); v.id = 0; return v;
   }
   const duo = [make('patrol'), make('patrol')];
@@ -65,21 +68,21 @@ export function createPoliceView(h) {
   function lamps(v, t, x, y, z, k, back = 0) {
     const g = v.mat.uniforms.uSee.value; k *= 0.45 + 0.55 * g; // a car that stands aside for the lens (world.js) lights the road less: nobody can see where so much light would come from
     const L = v.look, a = L.hidden && !calm ? (Math.floor(t * 9) % 4 < 2 ? 0 : PI) + (Math.floor(t * 18) % 2) * 0.3 : t * 6.6, face = v.root.rotation.y, m = v.mat.uniforms.uMt.value, ra = a - face, ba = PI - a * 1.07 - face;
-    const rx = Math.sin(ra), rz = -Math.cos(ra), bx = Math.sin(ba), bz = -Math.cos(ba), cx = camera.position.x - x, cz = camera.position.z - z, cd = Math.hypot(cx, cz) || 1, fr = Math.max(0, (rx * cx + rz * cz) / cd) ** 10, fb = Math.max(0, (bx * cx + bz * cz) / cd) ** 10;
-    m[RED].w = (1.2 + 7 * fr) * k; m[BLUE].w = (1.6 + 9 * fb) * k;
+    const rx = Math.sin(ra), C2 = L.red ? CR : CB, rz = -Math.cos(ra), bx = Math.sin(ba), bz = -Math.cos(ba), cx = camera.position.x - x, cz = camera.position.z - z, cd = Math.hypot(cx, cz) || 1, fr = Math.max(0, (rx * cx + rz * cz) / cd) ** 10, fb = Math.max(0, (bx * cx + bz * cz) / cd) ** 10;
+    m[RED].w = (1.2 + 7 * fr) * k; m[BLUE].w = (L.red ? 1.2 + 7 * fb : 1.6 + 9 * fb) * k;
     const far = 1 + cd * 0.012;
-    if (g > 0.05) for (const [sg, c, f] of [[-1, CR, fr], [1, CB, fb]]) { V.set(sg * L.bar[3], L.bar[1], L.bar[2]).applyMatrix4(v.body.matrixWorld); glows.add(V.x, V.y, V.z, (1.3 + 5.2 * f) * far, c, (0.35 + 1.0 * f) * k * g); if (f > 0.5) glows.add(V.x, V.y, V.z, (0.5 + 0.9 * f) * far, WHITE, 0.5 * f * k * g); }
-    if (L.hidden && g > 0.05) for (const [sg, c, f] of [[-0.3, CR, fr], [0.3, CB, fb]]) { V.set(sg, 1.12, 1.2).applyMatrix4(v.body.matrixWorld); glows.add(V.x, V.y, V.z, 1.2 + 3 * f, c, (0.3 + 0.7 * f) * k * g); }
+    if (g > 0.05) for (const [sg, c, f] of [[-1, CR, fr], [1, C2, fb]]) { V.set(sg * L.bar[3], L.bar[1], L.bar[2]).applyMatrix4(v.body.matrixWorld); glows.add(V.x, V.y, V.z, (1.3 + 5.2 * f) * far, c, (0.35 + 1.0 * f) * k * g); if (f > 0.5) glows.add(V.x, V.y, V.z, (0.5 + 0.9 * f) * far, WHITE, 0.5 * f * k * g); }
+    if (L.hidden && g > 0.05) for (const [sg, c, f] of [[-1, CR, fr], [1, CB, fb]]) { V.set(sg * L.back[2], L.back[0], L.back[1]).applyMatrix4(v.body.matrixWorld); glows.add(V.x, V.y, V.z, 1.2 + 3 * f, c, (0.3 + 0.7 * f) * k * g); }
     // light on the road lies as the road does: on a climb a level patch would be cut off where it goes under the asphalt
     const e = v.root.matrixWorld.elements, flat = e[5] < 0.9 * Math.hypot(e[4], e[5], e[6]), nx = flat ? 0 : -e[4] / e[5], nz = flat ? 0 : -e[6] / e[5]; lie[0] = nx; lie[1] = nz;
     const cast = (ax, az, d, s, c, a, len) => { const pitch = Math.atan(nx * ax + nz * az); pools.add(x + ax * d, y - 1.3 + (nx * ax + nz * az) * d, z + az * d, s, c, a, len, Math.atan2(ax, -az), pitch, Math.atan((nz * ax - nx * az) * Math.cos(pitch))); };
-    if (cd < 130) { cast(rx, rz, 5.5, 5.5, CR, 0.2 * k, 12); cast(bx, bz, 5.5, 5.5, CB, 0.26 * k, 12); }
+    if (cd < 130) { cast(rx, rz, 5.5, 5.5, CR, 0.2 * k, 12); cast(bx, bz, 5.5, 5.5, C2, (L.red ? 0.12 : 0.26) * k, 12); }
     // a car right behind you: its beams run on past yours, down the road in front, each time they come round
-    if (back > 0) { const h = v.root.rotation.y, fx = Math.sin(-h), fz = -Math.cos(h); for (const [ax, az, c] of [[rx, rz, CR], [bx, bz, CB]]) { const f = ax * fx + az * fz; if (f > 0.35) cast(ax, az, 17, 7, c, 0.2 * back * (f - 0.35) * k, 34); } }
-    near.push({ d: cd, x, y, z, rx, rz, bx, bz, k: k * (1 + 0.4 * back) });
+    if (back > 0) { const h = v.root.rotation.y, fx = Math.sin(-h), fz = -Math.cos(h); for (const [ax, az, c] of [[rx, rz, CR], [bx, bz, C2]]) { const f = ax * fx + az * fz; if (f > 0.35) cast(ax, az, 17, 7, c, 0.2 * back * (f - 0.35) * k, 34); } }
+    near.push({ d: cd, x, y, z, rx, rz, bx: L.red ? 0 : bx, bz: L.red ? 0 : bz, k: k * (1 + 0.4 * back) * (L.red ? 0.65 : 1) });
   }
   /** used by the closing shot, where the sim has stopped */
-  function beacon(v, t) { v.root.updateMatrixWorld(); lamps(v, t, v.root.position.x, v.root.position.y + 1.5, v.root.position.z, 1); }
+  function beacon(v, t) { v.root.updateMatrixWorld(); lamps(v, t, v.root.position.x, v.root.position.y + v.look.top, v.root.position.z, 1); }
 
   // ---- things on the road
   const propM = dress(vehicleMaterial(), { body: '#e8e6df', stripe: '#d4141e', trim: '#0d0d10', flake: 0 }), P2 = { uniforms: propM.uniforms };
@@ -124,21 +127,21 @@ export function createPoliceView(h) {
     cops = all; for (const u of cops) u.gap = Math.abs(u.d - S.d);
     for (const u of all) {
       const v = take(u); if (!v) continue; const g = u.d - S.d; v.root.visible = Math.abs(g) < 900; if (!v.root.visible) continue;
-      const path = paths[u.pi], s = u.pi ? u.bs : u.d, B = u.B, sc = v.look.scale ? v.look.scale[1] : 1; let lift = 0, flip = 0;
+      const path = paths[u.pi], s = u.pi ? u.bs : u.d, B = u.B, sc = v.look.tall / 1.4; v.away(Math.abs(g)); let lift = 0, flip = 0;
       if (u.out === 2) { const t = clamp(u.outT / 1.35, 0, 1), a = (u.spin > 0 ? 1 : -1) * PI * (u.id % 2 ? 2 : 3) * (1 - (1 - t) ** 2.2); flip = a; lift = ((1 - Math.cos(a)) / 2) * 1.32 * sc + Math.abs(Math.sin(a)) * 0.55 * (1.4 - t); }
       seat(v.root, path, s, u.x, B.phi + B.beta, 0, lift); if (flip) v.root.rotation.z += flip; else if (u.tipR || u.tipP) { v.root.rotation.z -= u.tipR; v.root.rotation.x += u.tipP; v.root.position.y += Math.sin(Math.abs(u.tipR)) * v.W * 0.8 + Math.max(Math.sin(Math.abs(u.tipP)) * 1.4, Math.sin(Math.abs(u.tipP)) * 2.45 - 0.08); }
       const steer = clamp(B.steer * 0.42 / (1 + Math.abs(B.V) * 0.012), -0.6, 0.6); if (scene) v.pose(0, 0, 0, clamp(B.steer * 0.42, -0.5, 0.5), 0); else v.pose(B.pitch * 1.4, B.roll * 1.5, B.heave + B.bump + (u.scrape && B.V > 5 ? Math.sin(clock * 60) * 0.006 : 0), steer, B.wf * dt, B.wr * dt);
       light(v, path, s, u.x, S); v.brake(u.out || u.job === 'parked' ? 0 : u.brake ? 1 : 0); v.root.updateMatrixWorld();
       if (flip) { v.mat.uniforms.uMt.value[TAIL].w = 0.2; } else tails(v, u.out ? 0.02 : u.job === 'parked' ? 0.04 : u.brake ? 1 : 0.12, Math.abs(g) < 70 && !u.out && u.job !== 'parked');
       const R = v.root.position;
-      if (u.lights && !u.out) lamps(v, clock + u.id * 0.37, R.x, R.y + (v.look.hidden ? 0.8 : 1.55 * sc), R.z, 1, u.pi === S.pi && g < -3 ? clamp(1.35 + g / 32, 0, 1) : 0); else { v.mat.uniforms.uMt.value[RED].w = 0.04; v.mat.uniforms.uMt.value[BLUE].w = 0.04; }
+      if (u.lights && !u.out) lamps(v, clock + u.id * 0.37, R.x, R.y + v.look.top, R.z, 1, u.pi === S.pi && g < -3 ? clamp(1.35 + g / 32, 0, 1) : 0); else { v.mat.uniforms.uMt.value[RED].w = 0.04; v.mat.uniforms.uMt.value[BLUE].w = 0.04; }
       if (u.job === 'parked' || Math.abs(g) > 160 || dt <= 0 || scene) continue;
       // rubber, smoke and sparks: the same signs your own car gives
       const sin = Math.sin(o2h(path, s) + B.phi), cos = -Math.cos(o.h + B.phi), slide = Math.abs(B.V) > 3 ? B.rubR : 0, slot = (u.id % 40) * 2;
       if (!flip) for (let k = 0; k < 2; k++) { V.set((k ? 1 : -1) * (v.W - 0.12), 0.02, v.wheels[2].hub.position.z).applyMatrix4(v.root.matrixWorld); skids.lay(slot + k, V.x, V.y, V.z, -cos * 0.12, sin * 0.12, slide * 0.55); if (slide > 0.35 && Math.random() < dt * 30) smoke.emit(V.x, V.y + 0.15, V.z, sin * B.V * 0.2 + (Math.random() - 0.5) * 1.6, 0.8, cos * B.V * 0.2 + (Math.random() - 0.5) * 1.6, 0.6, 3.2, 0.42 * slide, 1.1, 0.16, 0.16, 0.18); else if (B.V > 24 && !S.tunnel && Math.random() < dt * (S.wet ? 26 : 5)) smoke.emit(V.x, V.y + 0.1, V.z, sin * B.V * 0.35, 0.9, cos * B.V * 0.35, 0.3, 1.9, S.wet ? 0.14 : 0.06, 0.55, 0.13, 0.13, 0.16); }
       if (u.scrape && B.V > 8 && Math.random() < dt * 80) spray(v, u.scrape * v.W, 0.5, 2, B.V, sin, cos);
-      if (u.out) { if (u.outT < 1.2 && B.V > 6 && Math.random() < dt * 90) spray(v, (Math.random() - 0.5) * 1.6, 0.2, 3, B.V, sin, cos); if (Math.random() < dt * 15) { V.set(0, 0.9, -1.4).applyMatrix4(v.root.matrixWorld); smoke.emit(V.x, V.y, V.z, sin * B.V * 0.3 + (Math.random() - 0.5) * 0.5, 1.5, cos * B.V * 0.3 + (Math.random() - 0.5) * 0.5, 0.5, 3, 0.34, 1.8, 0.07, 0.068, 0.072); } if (u.outT > 0.2 && u.outT < 6) { V.set(0, 0.7, -1.5).applyMatrix4(v.root.matrixWorld); glows.add(V.x, V.y, V.z, 1.6 + Math.random() * 0.8, FIRE, 0.5 * (1 - u.outT / 6)); } }
-      else if (u.hp < u.car.hp * 0.45 && Math.random() < dt * 14) { V.set(0, 0.95, -1.4).applyMatrix4(v.root.matrixWorld); smoke.emit(V.x, V.y, V.z, sin * B.V * 0.45, 1.3, cos * B.V * 0.45, 0.35, 2.4, 0.24, 1.0, 0.08, 0.08, 0.09); }
+      if (u.out) { if (u.outT < 1.2 && B.V > 6 && Math.random() < dt * 90) spray(v, (Math.random() - 0.5) * 1.6, 0.2, 3, B.V, sin, cos); if (Math.random() < dt * 15) { V.set(0, 0.9, v.look.nose).applyMatrix4(v.root.matrixWorld); smoke.emit(V.x, V.y, V.z, sin * B.V * 0.3 + (Math.random() - 0.5) * 0.5, 1.5, cos * B.V * 0.3 + (Math.random() - 0.5) * 0.5, 0.5, 3, 0.34, 1.8, 0.07, 0.068, 0.072); } if (u.outT > 0.2 && u.outT < 6) { V.set(0, 0.7, v.look.nose).applyMatrix4(v.root.matrixWorld); glows.add(V.x, V.y, V.z, 1.6 + Math.random() * 0.8, FIRE, 0.5 * (1 - u.outT / 6)); } }
+      else if (u.hp < u.car.hp * 0.45 && Math.random() < dt * 14) { V.set(0, 0.95, v.look.nose).applyMatrix4(v.root.matrixWorld); smoke.emit(V.x, V.y, V.z, sin * B.V * 0.45, 1.3, cos * B.V * 0.45, 0.35, 2.4, 0.24, 1.0, 0.08, 0.08, 0.09); }
     }
     road(S, dt); fly(S, dt); if (scene) { U.uHeliI.value *= 0.4; for (const q of near) q.k *= 0.34; } /* close up they would burn every white door pink */ if (guest) { const a = clock * 6.6; near.push({ d: 0, x: guest.x, y: guest.y, z: guest.z, rx: Math.sin(a), rz: -Math.cos(a), bx: Math.sin(PI - a), bz: -Math.cos(PI - a), k: guest.k * 1.4 }); guest = null; }
     near.sort((a, b) => a.d - b.d); for (let i = 0; i < 4; i++) { const q = near[i], p = U.uCopP.value[i], d = U.uCopD.value[i]; if (q && q.d < 150) { p.set(q.x, q.y, q.z, q.k); d.set(q.rx, q.rz, q.bx, q.bz); } else p.w = 0; }
