@@ -91,8 +91,8 @@ export const CARS = {
   },
   // four in a row and four short pipes: little down low, a long first gear, five more close behind it, and everything it has at the very top of the revs
   diva: {
-    name: 'DIVA 4', paint: 3, works: { body: '#d8201a', stripe: '#c8ccd2', line: '#fff3ea' }, kind: 'Inline four superbike', blurb: 'Quiet until ten thousand, then it howls. Keep the needle up there and no other bike with pipes is faster.', papers: [210, 208, 2.5, 368, 1.78],
-    mass: 0.288, kw: 154.454, eta: 0.95, speeds: [0, 126, 186, 244, 298, 350, 398], cut: 0.035, engine: [0.62, 0.88, 1.2, 1.1], top: 102.8, grip: 17.252, aero: 0.0005, brake: 16.908, bite: 0.694,
+    name: 'DIVA 4', paint: 3, works: { body: '#d8201a', stripe: '#c8ccd2', line: '#fff3ea' }, kind: 'Inline four superbike', blurb: 'Quiet until ten thousand, then it howls. Keep the needle up there and no other bike with pipes is faster.', papers: [210, 211, 2.5, 368, 1.78],
+    mass: 0.291, kw: 154.454, eta: 0.95, speeds: [0, 126, 186, 244, 298, 350, 398], cut: 0.035, engine: [0.62, 0.88, 1.2, 1.1], top: 102.8, grip: 17.252, aero: 0.0005, brake: 16.908, bite: 0.694,
     field: 0.95, turn: 0.8, charge: 0.9, tough: 1.6, w: 0.75, l: 2.115, bike: true, tip: 1, pop: 1.1, lean: 0.94, rwd: 1, power: 1, bias: 0.74, peakF: 0.15, peakR: 0.15, cda: 0.209,
   },
   // one gear and no pause in it. Fastest of the five in a line, and in no hurry to leave that line
