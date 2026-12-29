@@ -2,7 +2,7 @@
 // its lamps, the cars that really stand round it (render/police.js draws them, exactly where the chase left them), and an officer with a torch.
 // No shader of its own, no light of its own: the torch borrows the beam of your headlamps, which are out by then.
 import * as THREE from 'three';
-import { plan, shotAt, blackAt, lampsAt, walkAt, under, CUTS } from '../busted.js';
+import { plan, cast, shotAt, blackAt, lampsAt, walkAt, under, CUTS } from '../busted.js';
 import { paths } from '../track/circuit.js';
 import { joined } from './police.js';
 import { vehicleMaterial, dress, SLOT } from './vehicles.js';
@@ -73,21 +73,29 @@ function solids(root, c, R = 15, H = 16) {
 export function createBusted(h) {
   /** a patch of light that lies as the road does under it, uphill and across: a level one would be cut off where it goes under the asphalt */
   const lay = (x, z, up, s, c, a, len, t) => { const f = [Math.sin(t), -Math.cos(t)], y = under(P.st, x, z).y, pitch = Math.atan(under(P.st, x + f[0], z + f[1]).y - y), roll = Math.atan((under(P.st, x - f[1], z + f[0]).y - y) * Math.cos(pitch)); h.pools.add(x, y + up, z, s, c, a, len, t, pitch, roll); };
-  const { add, camera, glows, shades } = h, cop = officer(), V = new THREE.Vector3(), R0 = new THREE.Vector3(), D = new THREE.Vector3(), A = {}, L = {}; add(cop.root); const mate = cop.root.clone(); mate.children[0].children[1].rotation.x = -0.95; add(mate); let P = null, lamp = null;
+  const { add, camera, glows, shades } = h, cop = officer(), V = new THREE.Vector3(), R0 = new THREE.Vector3(), D = new THREE.Vector3(), A = {}, L = {}; add(cop.root); const mate = cop.root.clone(); mate.children[0].children[1].rotation.x = -0.95; add(mate); let P = null, lamp = null, C = null;
   /** put your car back as it was */
-  function end() { P = null; cop.root.visible = mate.visible = false; if (lamp) { lamp.m[HEAD].w = lamp.head; lamp.m[DRL].w = lamp.drl; lamp = null; } }
+  function end() { if (C) { h.offFoot(h.me()); if (C.unit) { C.unit.rider.visible = true; C.unit.root.visible = false; } C = null; } P = null; cop.root.visible = mate.visible = false; if (lamp) { lamp.m[HEAD].w = lamp.head; lamp.m[DRL].w = lamp.drl; lamp = null; } }
+  /** off the bike: it lies there, you stand beside it, and the one who caught you sits on his behind the lamp until he comes over with the torch */
+  function people(S, path, off, t, dt, still) {
+    const me = h.me(), { foot: F, man, his, unit: v } = C;
+    if (F) { const side = F.side < 0 ? -1 : 1, w = me.afoot(); w.on = true; me.rider.visible = false; me.pose(0, 0, 0, side * 0.42, 0); h.seat(me.root, path, F.bd + off, F.bx, F.bh || 0); me.lay(side, 1); if (!w.root.parent) add(w.root); h.seat(w.root, path, man.d + off, man.x, man.turn); w.root.visible = true; w.step(STAND, dt, side); w.root.updateMatrixWorld(); h.light(w, path, man.d + off, man.x, S); const p = w.root.position; shades.add(p.x, p.y + 0.014, p.z, 0.72, BLACK, 0.7, 0.72, -w.root.rotation.y);
+      const b = me.root.position; shades.add(b.x, b.y - me.laid[2] + 0.012, b.z, 1, BLACK, 0.8, me.L * 0.98, -me.root.rotation.y); }
+    if (v) { v.root.visible = true; h.offFoot(v); v.rider.visible = !(P.officer && t >= CUTS[2]); v.pose(0, 0, 0, 0.08, 0); h.seat(v.root, path, his.d + off, his.x, his.turn); v.ride(0); v.root.updateMatrixWorld(); h.light(v, path, his.d + off, his.x, S); v.brake(0); h.plant(v); h.lampsOf(v, still); }
+  }
+  const STAND = { phase: 'run', V: 0, side: 1, t: 0 };
   return {
-    get plan() { return P; }, end, cop,
+    get plan() { return P; }, get cast() { return C; }, end, cop,
     /** t = seconds into the scene, dt = since the last picture. still = no movement and no quick lights */
     draw(S, t, dt, still, frame) {
-      const me = h.me(), path = paths[S.pi], s = S.pi ? S.bs : S.d, B = S.B; if (!P) { h.seat(me.root, path, s, S.x, B.phi + B.beta, 0); me.root.updateMatrixWorld(); P = plan(S, [me.W + 0.02, me.L / 2, me.bike ? 1.2 : 1.25], solids(h.root(), R0.copy(me.root.position))); }
+      const me = h.me(), path = paths[S.pi], s = S.pi ? S.bs : S.d, B = S.B; if (!P) { h.seat(me.root, path, s, S.x, B.phi + B.beta, 0); me.root.updateMatrixWorld(); const size = [me.W + 0.02, me.L / 2, me.bike ? 1.2 : 1.25]; C = me.bike && S.brawl ? cast(S, size) : null; P = plan(C ? C.S : S, C ? C.size : size, solids(h.root(), R0.copy(me.root.position))); if (C) C.unit = C.by ? h.unit(S.patrol.indexOf(C.by)) : null; }
       if (!lamp || lamp.car !== me) { if (lamp) { lamp.m[HEAD].w = lamp.head; lamp.m[DRL].w = lamp.drl; } const m = me.mat.uniforms.uMt.value; lamp = { car: me, m, head: m[HEAD].w, drl: m[DRL].w }; }
-      const on = lampsAt(t, L), R = me.root; h.seat(R, path, s, S.x, B.phi + B.beta, 0); me.root.visible = true; me.pose(0, 0, 0, Math.max(-0.5, Math.min(0.5, B.delta)), 0); me.ride(0); h.light(me, path, s, S.x, S); me.brake(on.brake); lamp.m[TAIL].w *= 0.05 + 0.95 * Math.max(on.brake, on.head); lamp.m[HEAD].w = Math.max(0.02, lamp.head * on.head); lamp.m[DRL].w = Math.max(0.02, lamp.drl * on.head);
+      const on = lampsAt(t, L), R = me.root; h.seat(R, path, s, S.x, B.phi + B.beta, 0); me.root.visible = true; me.pose(0, 0, 0, Math.max(-0.5, Math.min(0.5, B.delta)), 0); me.ride(0); if (C) people(S, path, s - S.d, t, dt, still); h.light(me, path, s, S.x, S); me.brake(on.brake); lamp.m[TAIL].w *= 0.05 + 0.95 * Math.max(on.brake, on.head); lamp.m[HEAD].w = Math.max(0.02, lamp.head * on.head); lamp.m[DRL].w = Math.max(0.02, lamp.drl * on.head);
       if (on.head > 0.5) h.tails(me, on.brake, true); else h.plant(me);
       V.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(V); D.set(0, 0, -1).transformDirection(R.matrixWorld); U.uHeadD.value.copy(D); U.uHeadI.value = on.head;
       h.police.update(S, dt, { play: true, on: true, still, scene: true });
       // their headlamps on the wet road, as far as they reach
-      for (const b of P.st.boxes) if (b.who && b.who.role && b.who.lights && !b.who.out) { const f = b.hl + 4.6, x = b.x + b.n * f, z = b.z - b.c * f; lay(x, z, 0.04, 5.2, BEAM, 0.16, 9, b.h); for (const sd of [-1, 1]) glows.add(b.x + b.n * b.hl + b.c * sd * b.hw * 0.7, b.y + 0.68, b.z - b.c * b.hl + b.n * sd * b.hw * 0.7, 2.1, BEAM, 0.55); }
+      for (const b of P.st.boxes) if (b.who && b.who.role && b.who.lights && !b.who.out) { const one = b.who.bike, f = b.hl + 4.6, x = b.x + b.n * f, z = b.z - b.c * f; lay(x, z, 0.04, 5.2, BEAM, 0.16, 9, b.h); for (const sd of one ? [0] : [-1, 1]) glows.add(b.x + b.n * b.hl + b.c * sd * b.hw * 0.7, b.y + (one ? 0.95 : 0.68), b.z - b.c * b.hl + b.n * sd * b.hw * 0.7, one ? 1.7 : 2.1, BEAM, 0.55); }
       // the officer
       const O = P.officer; shotAt(t, still, A); cop.root.visible = !!O && t >= CUTS[1]; if (cop.root.visible) {
         const w = still ? 0.62 : walkAt(t), x = mix(O.a[0], O.b[0], w), z = mix(O.a[1], O.b[1], w), g = under(P.st, x, z).y, far = Math.hypot(O.b[0] - O.a[0], O.b[1] - O.a[1]), step = still ? 0.7 : (w * far) / 0.7 * Math.PI, go = still ? 0.7 : w < 1 ? Math.min(1, (1 - w) * 6) : 0, q = Math.sin(step) * 0.34 * go;

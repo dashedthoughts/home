@@ -27,12 +27,13 @@ export function sleeve() {
 }
 // ---- the glove: the shared hand, its wrist brought in behind the bar, a hard shell on the knuckles, and a gauntlet of its own that runs down the arm
 export function glove(m, M, elbow) {
+  const first = m.i.length; // which of the triangles are this glove: a hand that strikes is not on the bar (cockpit.js, hand)
   const h = new Parts(); hand(h, new THREE.Matrix4()); { const I = []; for (let i = 0; i < h.i.length; i += 3) if (h.s[h.i[i]] === GLOVE) I.push(h.i[i], h.i[i + 1], h.i[i + 2]); h.i = I; } // its short cuff makes room for the long one
   const shell = (y, z, a, b, c) => h.ball(0.049, y, z, a, b, c, ARMOUR, 12, 7); shell(0.004, 0.012, 0.0075, 0.036, 0.0145); for (let k = 0; k < 3; k++) h.tube([[0.0572, 0.026 - k * 0.0212, 0.003, 0.0016, 0.0016], [0.0572, 0.026 - k * 0.0212, 0.021, 0.0016, 0.0016]], RUBBER, 2, 5);
   const k = 0.92; for (let i = 0; i < h.c; i++) { const z = h.p[i * 3 + 2], d = z - 0.02; if (d <= 0) continue; h.p[i * 3 + 1] += k * d; h.n[i * 3 + 2] -= k * h.n[i * 3 + 1]; const l = Math.hypot(h.n[i * 3], h.n[i * 3 + 1], h.n[i * 3 + 2]) || 1; for (let j = 0; j < 3; j++) h.n[i * 3 + j] /= l; }
   m.join(h, M); const W = V(0.088, -0.12 + k * 0.083, 0.103).applyMatrix4(M), A = V(0.054, -0.044 + k * 0.032, 0.052).applyMatrix4(M), out = elbow.clone().sub(W).normalize(), Q = (p, q, r) => [p.x, p.y, p.z, q, r];
   m.sweep([Q(A, 0.026, 0.0235), Q(A.clone().lerp(W, 0.45), 0.0312, 0.0275), Q(W.clone().addScaledVector(out, -0.012), 0.0322, 0.0292), Q(W.clone().addScaledVector(out, 0.008), 0.031, 0.028)], oval().map(([x, y]) => [x, y]), GLOVE, { n: 8, up: [0, 1, 0], cap: 0, hard: 70 }); // it ends inside the strap, which belongs to the arm (sleeve above)
-  return W;
+  W.glove = [first, m.i.length]; return W;
 }
 
 /** the top yoke with all that stands on it, round the stem at 0: a bike of another kind may have it too (saddle.js) */

@@ -39,6 +39,31 @@ export function fighter(rest, parts, J) {
 }
 
 /** how far he is with it, by its kind: when the arm is back, when it is out, when it has gone through, when it starts home (shares of the whole swing) */
+/** The share of a swing at which it meets him (WHEN), and the share up to which the arm is only drawn back (BACK). */
+export const BACK = 0.265, WHEN = { punch: 0.4, backhand: 0.4, kick: 0.4, bat: 0.42, chain: 0.42, baton: 0.4 };
+/** seconds of a swing into that share. The rules say when a blow lands (land); at that very moment the fist is there. drawn = his arm was back already (a rival shows it before he strikes): he lets go shortly before he lands */
+export function shareOf(kind, gone, land, dur, drawn = false) {
+  const C = WHEN[kind] ?? 0.4; if (gone >= land) return C + (1 - C) * clamp((gone - land) / Math.max(1e-3, dur - land), 0, 0.999); const from = drawn ? Math.max(0, land - 0.09) : Math.min(land * 0.65, dur * 0.26); /* so far it only goes back, and there it may wait for him (brawl.js) */
+  return gone < from ? (drawn ? BACK : (BACK * gone) / from) : BACK + (C - BACK) * ((gone - from) / Math.max(1e-3, land - from));
+}
+/** who strikes brings his machine over with him, this much (radians); for a kick hardly at all: there he leans the other way himself */
+export const over = (kind) => (kind === 'kick' ? 0.02 : 0.13);
+/** How far two riders side by side lean in the picture. dx = metres from the first to the second (+ right), a and b = how far each would lean (right +). Their shoulders keep their distance: whoever would come through the other
+ *  is held up, and gives him half of it. Two who lean the same way side by side touch nobody and lean as they like. Back: what is to be added to a and to b */
+export function apart(dx, a, b) {
+  const s = dx < 0 ? -1 : 1, top = (l) => 1.2 * Math.sin(l) + 0.27 * clamp(l / 0.85, -1, 1), room = Math.min(0.62, Math.abs(dx) * 0.6); let x = a, y = b;
+  for (let i = 0; i < 4; i++) { const short = room - (Math.abs(dx) + (top(y) - top(x)) * s); if (short <= 1e-4) break; x -= (s * short * 0.5) / (1.2 * Math.cos(x) + 0.3); y += (s * short * 0.5) / (1.2 * Math.cos(y) + 0.3); } return [x - a, y - b];
+}
+/** where the joints of a rider are just now */
+export const jointsOf = (F, Q) => { const { limbs, rest } = F, joints = {}; for (const k in limbs) { const L = limbs[k]; joints[k] = L.P.map((p, j) => { const o = [0, 0, 0], n = L.near[j].length || 1; for (const i of L.near[j]) for (let e = 0; e < 3; e++) o[e] += (Q[i * 3 + e] - rest[i * 3 + e]) / n; return add(p, o); }); } return joints; };
+/** a place on him somebody else aims at, on his side s: { p, r = from there to his skin }. Taken off his points as they are, so it goes with him wherever he leans */
+export function markOf(F, Q, what, s) {
+  if (what === 'head') { const [, a, b] = F.parts.find((q) => q[0] === 'head'), n = Math.max(1, Math.floor((b - a) / 48)), lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = a; i < b; i += n) for (let e = 0; e < 3; e++) { const v = Q[i * 3 + e]; if (v < lo[e]) lo[e] = v; if (v > hi[e]) hi[e] = v; } return { p: to(lo, hi, 0.5), r: 0.12 }; }
+  const j = jointsOf(F, Q), A = j['arm' + s], L = j['leg' + s]; if (what === 'thigh') return { p: add(to(L[0], L[1], 0.88), [0, 0.02, 0]), r: 0.08 }; if (what === 'guard') return { p: to(A[1], A[2], 0.4), r: 0.05 };
+  return { p: add(A[0], [-s * 0.01, -0.07, 0.02]), r: 0.085 };
+}
+/** from the wrist to what strikes: the front of the fist, the back of the hand · from the grip to the part of the thing that meets him · from the ankle to the sole */
+const FRONT = { punch: 0.115, backhand: 0.075, bat: 0.56, chain: 0.62, baton: 0.4, kick: 0.1 };
 const ARMS = new Set(['bat', 'chain', 'baton']), STAGES = { bat: [0.26, 0.42, 0.62, 0.68], chain: [0.26, 0.42, 0.64, 0.7], baton: [0.26, 0.4, 0.58, 0.64] };
 /** where the thing points while the hand goes through the places of a swing: back over the shoulder, out at him, through and down in front. [across, up, along], + across is towards him he hits */
 const WAYS = { bat: [[0.42, 0.86, 0.3], [0.96, -0.1, -0.24], [0.1, -0.42, -0.9]], chain: [[0.5, 0.62, 0.6], [0.99, 0.02, -0.1], [0.3, -0.5, -0.8]], baton: [[0.12, 0.9, 0.42], [0.95, 0.12, -0.28], [0.16, -0.5, -0.86]] };
@@ -47,17 +72,22 @@ const HANDS = { bat: [[0.36, 0.1, 0.16], [0.52, -0.12, -0.2], [0.02, -0.26, -0.4
 const LOW = { bat: [0.1, -0.8, -0.6], chain: [0.12, -0.99, 0.05], baton: [0.12, -0.72, -0.68] }, LOWB = { bat: [0.34, -0.55, 0.76], chain: [0.2, -0.97, 0.15], baton: [0.3, -0.6, 0.74] };
 export const lowWay = (J, arm, s) => { const d = (J.ankle[2] < (J.wrist || J.hand)[2] ? LOWB : LOW)[arm] || LOW.bat; return unit([d[0] * s, d[1], d[2]]); };
 
-/** f = { side, u: 0..1 how far the blow is, kind, sway: -1..1 thrown to a side by a blow he took, arm: what is in his hand, hand: which hand, -1 or 1, show: 0..1 carried on the shoulder, for everybody to see } · Q = his points as the lean left them, changed here · N = the way they look */
+/** f = { side, u: 0..1 how far the blow is, kind, sway: -1..1 thrown to a side by a blow he took, arm: what is in his hand, hand: which hand, -1 or 1, show: 0..1 carried on the shoulder, for everybody to see,
+ *  aim: { p, r } the place on the other man he strikes at, in the metres of this machine (null: nobody there), level: how far the machine leans (right +), so that a blow at nobody is level with the world,
+ *  hit: what became of it: undefined = not there yet, 1 = it landed, 0 = through the air, guard: 0..1 he takes one on the raised arm } · Q = his points as the lean left them, changed here · N = the way they look */
 export function fight(F, Q, f, N = null) {
-  const { J, rest, parts, limbs } = F, s = f.side || 1, u = f.u ?? 1, on = u < 1, arm = f.arm || null, armed = on && ARMS.has(f.kind), kick = on && f.kind === 'kick', back_ = on && f.kind === 'backhand', at = armed ? STAGES[f.kind] : null, w1 = on ? ss(0, 0.26, u) : 0, w2 = on ? (at ? ss(at[0], at[1], u) : ss(0.27, 0.4, u)) : 0, w3 = on ? (at ? ss(at[3], 1, u) : ss(0.58, 1, u)) : 1, w4 = at ? ss(at[1] + 0.03, at[2], u) : 0, back = w1 * (1 - w2), out = w2 * (1 - w3), sway = f.sway || 0;
+  const { J, parts, limbs } = F, s = f.side || 1, u = f.u ?? 1, on = u < 1, arm = f.arm || null, armed = on && ARMS.has(f.kind), kick = on && f.kind === 'kick', back_ = on && f.kind === 'backhand', at = armed ? STAGES[f.kind] : null, w1 = on ? ss(0, 0.26, u) : 0, w2 = on ? clamp((u - BACK) / ((WHEN[f.kind] ?? 0.4) - BACK), 0, 1) ** 1.7 : 0, /* it is at its fastest when it gets there */ w3 = on ? (at ? ss(at[3], 1, u) : ss(0.58, 1, u)) : 1, w4 = (at ? ss(at[1] + 0.03, at[2], u) : on ? ss(0.42, 0.6, u) : 0) * (f.hit ? (at ? 0.1 : 0) : at ? 1 : f.hit === 0 ? 1 : 0), /* what meets a man stops there; what meets nobody goes on through and takes him with it */ back = w1 * (1 - w2), out = w2 * (1 - w3), sway = f.sway || 0;
   const H = J.hip, D = J.neck, dy = D[0] - H[0], dz = D[1] - H[1], tall = dy * dy + dz * dz, busy = Math.max(back, out), hz = J.head.z, show = on ? (f.show || 0) * (1 - w1) : f.show || 0, hs = f.hand || s;
-  const joints = {}; for (const k in limbs) { const L = limbs[k]; joints[k] = L.P.map((p, j) => { const o = [0, 0, 0], n = L.near[j].length || 1; for (const i of L.near[j]) for (let e = 0; e < 3; e++) o[e] += (Q[i * 3 + e] - rest[i * 3 + e]) / n; return add(p, o); }); } // where they are just now, before anything is moved
+  const joints = jointsOf(F, Q); // where they are just now, before anything is moved
+  const lc = Math.cos(f.level || 0), ls = Math.sin(f.level || 0), level = (v) => [v[0] * lc - v[1] * ls, v[0] * ls + v[1] * lc, v[2]], A = on ? f.aim || null : null, hitAt = A ? A.r + (FRONT[f.kind] || 0) : 0; /* hitAt: how far from the middle of what he aims at his wrist, his grip or his ankle ends up */
   // the upper body: up out of the crouch, over to that side, the shoulder drawn back and then thrown out. For a kick he goes the other way, off the seat and against his own leg. A club takes all of him round
   const big = armed ? 1.2 : 1; let rise = (armed ? 0.13 : 0.09) * busy + 0.07 * Math.abs(sway) + 0.05 * show, side = s * (kick ? -0.3 * out - 0.1 * back : back_ ? 0.13 * out - 0.04 * back : armed ? 0.2 * out * (1 - 0.5 * w4) + 0.03 * back : 0.17 * out + 0.03 * back) + sway * 0.27, yaw = (kick ? s * 0.2 * out : back_ ? s * (-0.5 * back + 0.35 * out) : s * (0.42 * big * back - (0.5 * big + 0.35 * w4) * out)) + sway * 0.2;
-  const cz = mix(H[1], D[1], 0.8), hipX = kick ? -s * (0.13 * out + 0.03 * back) : 0, hipY = kick ? 0.03 * out : 0; // the seat of his trousers slides off to the other side
-  const upper = (p, h) => { const a = yaw * h, c = Math.cos(a), n = Math.sin(a), x = p[0], z = p[2] - cz; return [x * c - z * n * 0.6 + side * h + hipX * (1 - h), p[1] + rise * h - 0.05 * Math.abs(side) * h - (kick ? (0.12 * out * h + s * x * -0.35 * out * h) : 0) + hipY * (1 - h), cz + z * c + x * n]; };
+  const cz = mix(H[1], D[1], 0.8), far_ = kick && A ? clamp(len(sub(A.p, add(joints['leg' + s][0], [-s * 0.1, 0, 0]))) - hitAt - 0.97 * (limbs['leg' + s].la + limbs['leg' + s].lb), 0, 0.42) : 0, hipX = kick ? -s * (0.13 * out + 0.03 * back) + s * far_ * out : 0, hipY = kick ? 0.03 * out : 0; // the seat of his trousers slides off to the other side, or after his foot when the other one is far away
+  let ex = [0, 0, 0]; // and as far over to him as it takes
+  const upper = (p, h) => { const a = yaw * h, c = Math.cos(a), n = Math.sin(a), x = p[0], z = p[2] - cz; return [x * c - z * n * 0.6 + (side + ex[0]) * h + hipX * (1 - h), p[1] + (rise + ex[1]) * h - 0.05 * Math.abs(side) * h - (kick ? (0.12 * out * h + s * x * -0.35 * out * h) : 0) + hipY * (1 - h), cz + z * c + x * n + ex[2] * h]; };
+  if (A && !kick && out > 0) { const L = limbs['arm' + s], S = upper(joints['arm' + s][0], 1), d = sub(A.p, S), D = len(d) || 1, need = clamp(D - hitAt - (L.la + L.lb) * 0.985, 0, 0.5) * out; ex = d.map((v) => (v / D) * need); }
   // no further than the arm that holds on reaches: on a machine with a wide bar he turns less
-  { const Y = yaw, X = side, Z = rise, set = (g) => { yaw = Y * g; side = X * g; rise = Z * g; }, holds = () => [-1, 1].every((o) => (on && !kick && o === s) || (show > 0 && o === hs) || len(sub(joints['arm' + o][2], upper(joints['arm' + o][0], 1))) < (limbs['arm' + o].la + limbs['arm' + o].lb) * 0.998); if (!holds()) { let a = 0, b = 1; for (let i = 0; i < 7; i++) { const m = (a + b) / 2; set(m); if (holds()) a = m; else b = m; } set(a); } }
+  { const Y = yaw, X = side, Z = rise, R = ex, set = (g) => { yaw = Y * g; side = X * g; rise = Z * g; ex = R.map((v) => v * g); }, holds = () => [-1, 1].every((o) => (on && !kick && o === s) || (show > 0 && o === hs) || len(sub(joints['arm' + o][2], upper(joints['arm' + o][0], 1))) < (limbs['arm' + o].la + limbs['arm' + o].lb) * 0.998); if (!holds()) { let a = 0, b = 1; for (let i = 0; i < 7; i++) { const m = (a + b) / 2; set(m); if (holds()) a = m; else b = m; } set(a); } }
   const high = (p) => ss(0, 1, ((p[1] - H[0]) * dy + (p[2] - H[1]) * dz) / tall);
   // the head looks at the one he hits, and is knocked over by the one who hits him
   const hy = -s * (kick ? 0.95 : 0.85) * Math.max(back * 0.8, out * (1 - 0.6 * w4)) - sway * 0.35, hr = -sway * 0.5 + s * (kick ? 0.32 * out : 0), cy = Math.cos(hy), sy = Math.sin(hy), cr = Math.cos(hr), sr = Math.sin(hr);
@@ -68,30 +98,33 @@ export function fight(F, Q, f, N = null) {
   }
   const lay = (L, was, is, foot = null) => { const A = turn(sub(was[1], was[0]), sub(is[1], is[0])), B = turn(sub(was[2], was[1]), sub(is[2], is[1])), C = foot || B; L.at.forEach((i, k) => { const p = [Q[i * 3], Q[i * 3 + 1], Q[i * 3 + 2]], w = L.on[k], q = to(by(A, p, was[0], is[0]), by(B, p, was[1], is[1]), w); Q[i * 3] = q[0]; Q[i * 3 + 1] = q[1]; Q[i * 3 + 2] = q[2]; if (N) spin(w < 0.5 ? A : B, N, i * 3); });
     for (const i of L.foot) { const q = by(C, [Q[i * 3], Q[i * 3 + 1], Q[i * 3 + 2]], was[2], is[2]); Q[i * 3] = q[0]; Q[i * 3 + 1] = q[1]; Q[i * 3 + 2] = q[2]; if (N) spin(C, N, i * 3); } };
+  /** where the wrist is to be: at him, or straight out into the air. And when it meets nobody it goes on, forward and in */
+  let swung = null; const at_ = (S, air) => { if (!A) return add(S, air); const d = sub(A.p, S), D = len(d) || 1; return add(S, d.map((v) => (v / D) * Math.max(0.2, D - hitAt))); }, through = (o) => (w4 ? level([-o * 0.2 * w4, -0.12 * w4, -0.4 * w4]) : [0, 0, 0]);
   for (const o of [-1, 1]) {
     const L = limbs['arm' + o], j = joints['arm' + o], S = upper(j[0], 1), full = L.la + L.lb; let W = j[2], E = add(j[1], [o * 0.03 * busy, 0.4 * (S[1] - j[0][1]), 0]);
     if (show > 0 && o === hs && !(on && o !== s)) { W = to(W, add(S, [o * 0.15, -0.13, -0.19]), show); E = to(E, add(S, [o * 0.3, -0.45, 0.12]), show); } // carried on the shoulder, elbow down
     if (on && !kick && o === s) {
-      if (armed) { const P = HANDS[f.kind].map((h) => add(S, [o * h[0] * full / 0.56, h[1], h[2] * full / 0.56])), wind = P[0], w = to(to(to(W, wind, w1), P[1], w2), P[2], w4); W = to(w, j[2], w3); E = to(to(to(E, add(S, [o * 0.55, -0.12, 0.3]), w1), add(S, [o * 0.3, 0.05, 0.5]), w2), j[1], w3); }
-      else if (back_) { const wind = add(S, [-o * 0.27, -0.03, -0.27]), hit = add(S, [o * 0.97 * full, 0.03, -0.12]); W = to(to(to(W, wind, w1), hit, w2), W, w3); E = to(to(E, add(S, [o * 0.35, 0.12, -0.35]), Math.min(1, w1 * 1.2)), E, w3); } // across his own chest first, elbow to the front; the back of the fist leads
-      else { const wind = add(S, [o * 0.13, -0.05, 0.27]), hit = add(S, [o * 0.985 * full, 0.0, -0.1]); W = to(to(to(W, wind, w1), hit, w2), W, w3); E = to(to(E, add(S, [o * 0.4, 0.05, 0.4]), Math.min(1, w1 * 1.2)), E, w3); }
+      if (armed) { const P = HANDS[f.kind].map((h, i) => { const q = [o * h[0] * full / 0.56, h[1], h[2] * full / 0.56]; return add(S, i === 1 ? level(q) : q); }), D = A && sub(A.p, S), DL = A && (len(D) || 1); if (A) { const go = clamp(DL - hitAt, 0.16, full * 0.985), more = hitAt * hitAt - (DL - go) ** 2, w = D.map((v) => v / DL), up = [0, 0.4, 0.92], k = dot(up, w), b = more > 0 && DL - hitAt < 0.16 ? Math.min(0.42, Math.sqrt(more)) : 0; P[1] = add(S, w.map((v, i) => v * go + (b ? ((up[i] - v * k) / (Math.sqrt(1 - k * k) || 1)) * b : 0))); } /* somebody very near is not run through with it: the hand stays further back, and the same part of the thing meets him */ const wind = P[0], w = to(to(to(W, wind, w1), P[1], w2), P[2], w4); W = to(w, j[2], w3); swung = P[1]; E = to(to(to(E, add(S, [o * 0.55, -0.12, 0.3]), w1), add(S, [o * 0.3, 0.05, 0.5]), w2), j[1], w3); }
+      else if (back_) { const wind = add(S, [-o * 0.27, -0.03, -0.27]), hit = add(at_(S, level([o * 0.97 * full, 0.03, -0.12])), through(o)); W = to(to(to(W, wind, w1), hit, w2), W, w3); E = to(to(E, add(S, [o * 0.35, 0.12, -0.35]), Math.min(1, w1 * 1.2)), E, w3); } // across his own chest first, elbow to the front; the back of the fist leads
+      else { const wind = add(S, [o * 0.13, -0.05, 0.27]), hit = add(at_(S, level([o * 0.985 * full, 0.0, -0.1])), through(o)); W = to(to(to(W, wind, w1), hit, w2), W, w3); E = to(to(E, add(S, [o * 0.4, 0.05, 0.4]), Math.min(1, w1 * 1.2)), E, w3); }
     }
+    if (f.guard > 0 && o === s && !(on && u > BACK + 0.02)) { W = to(W, add(S, level([o * 0.2, 0.12, -0.2])), f.guard); E = to(E, add(S, level([o * 0.34, -0.3, -0.12])), f.guard); } // the forearm up between them
     const M = joint(S, W, L.la, L.lb, E); W = add(S, sub(W, S)); const far = len(sub(W, S)), most = full * 0.999; if (far > most) W = to(S, W, most / far); lay(L, j, [S, M, W]); // an arm is as long as it is
     if (arm && o === hs) { // what he has in his hand
-      const g = F.grip, low = lowWay(J, arm, o), sho = unit([-o * 0.16, 0.5, 0.85]); let d = unit(to(low, sho, show)); if (armed && o === s) { const K = WAYS[f.kind].map((k) => [k[0] * o, k[1], k[2]]); d = unit(to(to(to(d, K[0], w1), K[1], w2), K[2], w4)); d = unit(to(d, low, w3)); } if (f.whirl) d = unit([Math.cos(f.whirl) * o, 0.38, Math.sin(f.whirl)]); /* he swings it round over his head while he waits */
+      const g = F.grip, low = lowWay(J, arm, o), sho = unit([-o * 0.16, 0.5, 0.85]); let d = unit(to(low, sho, show)); if (armed && o === s) { const K = WAYS[f.kind].map((k) => [k[0] * o, k[1], k[2]]); K[1] = A && swung ? unit(sub(A.p, swung)) : level(K[1]); F.at = A && swung ? A : null; d = unit(to(to(to(d, K[0], w1), K[1], w2), K[2], w4)); d = unit(to(d, low, w3)); } if (f.whirl) d = unit([Math.cos(f.whirl) * o, 0.38, Math.sin(f.whirl)]); /* he swings it round over his head while he waits */
       const fore = unit(sub(W, M)); g.dir = d; g.at = add(W, fore.map((v) => v * 0.045)); g.hand = fore; }
   }
   if (kick) { // the leg goes out from the hip: knee up and drawn in first, then straight, the sole first and the toes up
-    const L = limbs['leg' + s], j = joints['leg' + s], full = L.la + L.lb, K = add(j[0], [hipX * 0.8, hipY + 0.02 * out, 0]), cock = add(K, [s * 0.3, -0.16, -0.16]), hit = add(K, [s * 0.94 * full, 0.02, -0.2]), A = to(to(to(j[2], cock, w1), hit, w2), j[2], w3), M = joint(K, A, L.la, L.lb, to(j[1], add(K, [s * 0.35, 0.55, -0.6]), busy)), toe = J.toe || add(J.ankle, [0, -0.06, -0.18]), t0 = sub([toe[0] * s, toe[1], toe[2]], [J.ankle[0] * s, J.ankle[1], J.ankle[2]]), sh = unit(sub(A, M)), k = Math.max(w1 * 0.7 * (1 - w2), w2) * (1 - w3);
-    const up0 = unit(cross(t0, [1, 0, 0])), t1 = unit(to(t0, [s * 0.12, 0.62, -0.78], k)), sole = to([0, -1, 0].map((v, i) => (up0[1] > 0 ? -up0[i] : up0[i])), sh, k); lay(L, j, [K, M, A], frame(t0, up0[1] > 0 ? up0.map((v) => -v) : up0, t1, sole));
+    const L = limbs['leg' + s], j = joints['leg' + s], full = L.la + L.lb, K = add(j[0], [hipX * 0.8, hipY + 0.02 * out, 0]), cock = add(K, [s * 0.3, -0.16, -0.16]), dk = A && sub(A.p, K), Dk = A && (len(dk) || 1), hit = A ? add(K, dk.map((v) => (v / Dk) * clamp(Dk - hitAt, 0.3, full * 0.985))) : add(add(K, level([s * 0.94 * full, 0.02, -0.2])), w4 ? level([0, -0.12 * w4, -0.3 * w4]) : [0, 0, 0]), An = to(to(to(j[2], cock, w1), hit, w2), j[2], w3), M = joint(K, An, L.la, L.lb, to(j[1], add(K, [s * 0.35, 0.55, -0.6]), busy)), toe = J.toe || add(J.ankle, [0, -0.06, -0.18]), t0 = sub([toe[0] * s, toe[1], toe[2]], [J.ankle[0] * s, J.ankle[1], J.ankle[2]]), sh = unit(sub(An, M)), k = Math.max(w1 * 0.7 * (1 - w2), w2) * (1 - w3);
+    const up0 = unit(cross(t0, [1, 0, 0])), t1 = unit(to(t0, level([s * 0.12, 0.62, -0.78]), k)), sole = to([0, -1, 0].map((v, i) => (up0[1] > 0 ? -up0[i] : up0[i])), sh, k); lay(L, j, [K, M, An], frame(t0, up0[1] > 0 ? up0.map((v) => -v) : up0, t1, sole));
     const I = limbs['leg' + -s], q = joints['leg' + -s], K2 = add(q[0], [hipX * 0.8, hipY, 0]); lay(I, q, [K2, joint(K2, q[2], I.la, I.lb, add(q[1], [hipX, 0, 0])), q[2]], [1, 0, 0, 0, 1, 0, 0, 0, 1]); // the other one stays on its peg
   }
 }
 
 // ---------------------------------------------------------------- what he may have in his hand
 /** colours and surfaces of the three, for the slots of the vehicle shader: [slot name, colour, mirror, roughness] */
-export const WARES = [['PAINT', '#a8713c', 0.045, 0.42], ['STRIPE', '#201d1d', 0.03, 0.9], ['TRIM', '#0c0d10', 0.05, 0.3], ['RUBBER', '#17171a', 0.03, 0.85], ['METAL', '#868c96', 0.5, 0.34], ['RIM', '#c9ced6', 0.5, 0.25], ['CALIPER', '#7a1c18', 0.04, 0.5]];
-const TAU = Math.PI * 2, LINK = { n: 19, pitch: 0.047, wire: 0.0092, half: 0.0195 };
+export const WARES = [['PAINT', '#a8713c', 0.045, 0.42], ['STRIPE', '#201d1d', 0.03, 0.9], ['TRIM', '#0c0d10', 0.05, 0.3], ['RUBBER', '#17171a', 0.03, 0.85], ['METAL', '#c9cfd8', 0.5, 0.36], ['RIM', '#c9ced6', 0.5, 0.25], ['CALIPER', '#7a1c18', 0.04, 0.5]];
+const TAU = Math.PI * 2, LINK = { n: 13, pitch: 0.071, wire: 0.0145, half: 0.029 };
 /** a thing as a mesh, its grip at 0 and its length along +y. m = a Mesh of vehicles.js. Hands back how long it is */
 export function ware(m, name, SLOT, lin) {
   const turned = (rows, slot, seg = 14, shade = null) => { const a = m.c; m.surf((i, t) => { const k = clamp(Math.floor(i), 0, rows.length - 2), u = i - k, r = mix(rows[k][1], rows[k + 1][1], u * u * (3 - 2 * u)), y = mix(rows[k][0], rows[k + 1][0], u); return [Math.cos(t) * r, y, Math.sin(t) * r]; }, lin(0, rows.length - 1, (rows.length - 1) * 2 + 1), lin(0, TAU, seg + 1), slot); if (shade) { const w = seg + 1; for (let i = a; i < m.c; i++) m.s[i] = slot + shade(Math.floor((i - a) / w), (i - a) % w); } };
@@ -109,13 +142,13 @@ export function ware(m, name, SLOT, lin) {
 export function createRope(n = LINK.n, pitch = LINK.pitch) {
   const P = Array.from({ length: n + 1 }, () => [0, 0, 0]), O = P.map((p) => [...p]); let set = false;
   return { P, pitch, reset() { set = false; },
-    /** at, dir = the fist and which way it points · pull = 0..1 how hard the swing throws it that way · wind = m/s from the front · ground = the height nothing gets under */
-    step(at, dir, dt, pull = 0, wind = 0, ground = 0.02) {
+    /** at, dir = the fist and which way it points · pull = 0..1 how hard the swing throws it that way · man = { p, r } a body it does not go through: it lies round him · wind = m/s from the front · ground = the height nothing gets under */
+    step(at, dir, dt, pull = 0, wind = 0, ground = 0.02, man = null) {
       if (!set) { set = true; const hang = pull > 0.2 ? dir : unit([dir[0] * 0.5, dir[1] - 0.6, dir[2] * 0.5 + 0.1]); P.forEach((p, i) => { for (let e = 0; e < 3; e++) p[e] = O[i][e] = at[e] + hang[e] * i * pitch; }); }
       const N = dt > 0 ? Math.max(1, Math.min(4, Math.ceil(dt * 120))) : 0, h = N ? Math.min(0.05, dt) / N : 0, drag = Math.exp(-h * (1.6 + wind * 0.05));
       for (let k = 0; k < N; k++) {
         for (let i = 1; i <= n; i++) { const p = P[i], o = O[i], t = i / n, a = [0, -9.8, Math.min(9, wind * 0.16) * t]; for (let e = 0; e < 3; e++) { const v = (p[e] - o[e]) * drag; o[e] = p[e]; p[e] += v + a[e] * h * h + (pull > 0 ? (at[e] + dir[e] * i * pitch - p[e]) * Math.min(0.5, pull * h * (20 - 9 * t)) : 0); } }
-        for (let r = 0; r < 6; r++) { for (let e = 0; e < 3; e++) P[0][e] = at[e]; for (let i = 1; i <= n; i++) { const a = P[i - 1], b = P[i], d = sub(b, a), l = len(d) || 1e-6, m = (l - pitch) / l, w = i === 1 ? 1 : 0.5; for (let e = 0; e < 3; e++) { b[e] -= d[e] * m * w; if (i > 1) a[e] += d[e] * m * (1 - w); } if (b[1] < ground) b[1] = ground; } }
+        for (let r = 0; r < 6; r++) { for (let e = 0; e < 3; e++) P[0][e] = at[e]; for (let i = 1; i <= n; i++) { const a = P[i - 1], b = P[i], d = sub(b, a), l = len(d) || 1e-6, m = (l - pitch) / l, w = i === 1 ? 1 : 0.5; for (let e = 0; e < 3; e++) { b[e] -= d[e] * m * w; if (i > 1) a[e] += d[e] * m * (1 - w); } if (b[1] < ground) b[1] = ground; if (man) { const e = sub(b, man.p), q = len(e) || 1e-6, m = man.r + 0.02; if (q < m) for (let i = 0; i < 3; i++) b[i] += (e[i] / q) * (m - q); } } }
       }
       for (let e = 0; e < 3; e++) P[0][e] = at[e]; for (let i = 1; i <= n; i++) { const d = sub(P[i], P[i - 1]), l = len(d) || 1; for (let e = 0; e < 3; e++) P[i][e] = P[i - 1][e] + (d[e] / l) * pitch; } return P; // no link is ever longer than it is
     } };

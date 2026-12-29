@@ -93,7 +93,7 @@ const GLASS = [[-0.069, -0.052], [0.069, -0.052], [0.088, -0.027], [0.088, 0.037
 function* build(D) {
   const m = new Parts(D.eye), w = new Parts([0, 0.4, 0.45]), t = new Parts([0, 0.35, 0.5]), scr = panels(), mir = panels(), wrists = [], elbows = [], inStem = mat4(0, 0, 0, RAKE).invert();
   yield; yoke(w);
-  for (const s of [1, -1]) { yield; const o = bar(t, s); wrists.push(o.wrist.applyMatrix4(inStem)); elbows.push(o.elbow); } w.join(t, inStem);
+  for (const s of [1, -1]) { yield; const o = bar(t, s); wrists.push(o.wrist.applyMatrix4(inStem)); elbows.push(o.elbow); } const base = w.i.length; w.join(t, inStem); for (const q of wrists) q.glove = q.glove.map((i) => i + base);
 
   yield;
   // ---- the display, its frame, the stepped hood over it, and the two arms that hold it
@@ -114,12 +114,12 @@ function* build(D) {
     m.sweep([[s * 0.15, 0.888, -0.7, 1.5, 1.2], [s * 0.19, 0.93, -0.682, 1.15, 1], [s * 0.24, 0.972, -0.662, 1, 1], [s * 0.284, 1.0, -0.644, 1.05, 1.1], [s * 0.318, 1.016, -0.634, 1.3, 1.5]], fillet([[-0.0125, -0.0022], [0.011, -0.0046], [0.0125, 0], [0.011, 0.0046], [-0.0125, 0.0022]], 0.002, 2), SOFT, { n: 16, up: [0, 0, 1] });
   }
   yield;
-  for (const s of [1, -1]) m.tube([[0.12, 0.93, 0.45, 0.1, 0.1], [0.21, 0.865, 0.2, 0.085, 0.09], [0.258, 0.79, 0.045, 0.066, 0.07], [0.238, 0.61, 0.19, 0.06, 0.06]].map(([x, ...r]) => [s * x, ...r]), SLEEVE, 14, 12); // the rider's knees
+  const knees = {}; for (const s of [1, -1]) { const a = m.i.length; m.tube([[0.12, 0.93, 0.45, 0.1, 0.1], [0.21, 0.865, 0.2, 0.085, 0.09], [0.258, 0.79, 0.045, 0.066, 0.07], [0.238, 0.61, 0.19, 0.06, 0.06]].map(([x, ...r]) => [s * x, ...r]), SLEEVE, 14, 12); knees[s] = [a, m.i.length]; } // the rider's knees
 
   const shield = pane((u, v) => { const [x, y, z] = screenAt(u, v); return [x, y + stand(z), z]; }, (u, v) => [(u * 2 - 1) * 0.16, v * 0.3], 33, 11); { const q = shield.attributes.uv.array; for (let i = 0; i < q.length; i += 2) { q[i] = 0.03 + q[i] * 0.94; q[i + 1] = 0.04 + q[i + 1] * 0.93; } }
   m.bake(); w.bake({ cell: 0.008, reach: 6, strength: 0.9 }); yield;
   const shell = m.build(); yield;
-  return { shell, wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, glass: [shield], smoke: 0.25, wipers: null, dash: [0, 0.975, -0.52], pivot: PIV, rake: RAKE, arm: 0.041, sleeve: sleeve(), slope: 0.3 };
+  return { shell, wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, knees, glass: [shield], smoke: 0.25, wipers: null, dash: [0, 0.975, -0.52], pivot: PIV, rake: RAKE, arm: 0.041, sleeve: sleeve(), slope: 0.3 };
 }
 
 // ---------------------------------------------------------------- the display: 1024 by 605. The picture in the middle, the warning lamps in the black on either side of it
