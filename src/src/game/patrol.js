@@ -13,7 +13,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrapA = (a) => a - 2 * M
 /** hold = seconds beside you until it is an arrest · near = metres · slow = m/s: faster than that he is riding by · warn = as far as the meter goes while you are still quick · grace = seconds you may be later than the quickest, on the three levels of difficulty · least = m/s: slower than that you stand */
 export const ARREST = { hold: 1.1, near: 3.5, slow: 4.5, warn: 0.62, grace: { chill: 1.6, street: 0.9, redline: 0.5 }, least: 2.5, stand: 0.6 };
 /** first, then = seconds after the start, and between two of them · behind = metres: where one joins, out of the reach of your mirror · left = no use any more this close to the end · falls = how often he can be knocked off · room = metres he leaves you while you are quick · turn, back = how far ahead of you he turns round, and from how far behind he comes */
-export const UNIT = { first: [24, 12], then: 32, behind: 105, left: 700, falls: 2, room: 2.2, turn: 75, back: 150 };
+export const UNIT = { first: [24, 12], then: 32, behind: 105, left: 700, falls: 2, room: 2.2, turn: 80, back: 150 };
 
 export function createPatrol(ctx) {
   const { S, emit, rnd } = ctx; let next = 0, n = 0, shape = null, still = 0;
@@ -50,8 +50,8 @@ export function createPatrol(ctx) {
   function ride(R, dt, ds = null, dx = 0) {
     TRACK.sample(TRACK.main, TRACK.wrap(R.d), Q); const n = (R.near ||= { a: Math.atan2(R.vx, Math.max(8, R.V)), v: Math.max(0, R.V) }), lim = Q.bl - 0.6, away = ds === null, far = away ? 9 : Math.hypot(ds, dx); let off = away ? wrapA(-n.a) : far > 0.8 ? wrapA(Math.atan2(dx, ds) - n.a) : 0;
     if (Math.abs(off) > 2.2 && n.v > 1) off = Math.abs(off) * (Math.abs(R.x) > 1.2 ? -Math.sign(R.x) * (Math.cos(n.a) < 0 ? -1 : 1) : n.turn || Math.sign(off)); n.turn = Math.sign(off); // right round: by the side with more road
-    const wide = Math.abs(off), stop = S.cars.some((c) => { const g = (c.d - R.d) * Math.cos(n.a); return g > 0 && g < 9 + n.v && Math.abs(c.x - R.x) < 1.8 && Math.abs(c.d - R.d) < (far > 9 ? 99 : far + 2); }), want = stop && wide < 0.5 ? 0 : away ? 5 : far < 0.8 ? 0 : Math.min(wide > 0.5 ? Math.min(4.2, Math.max(1.6, far * 1.1)) : 13, Math.sqrt(2 * 5 * (far - 0.6)) + 0.3);
-    n.v = Math.max(0, n.v + clamp(want - n.v, -9.5 * dt, 5 * dt)); if (n.v >= 7 && wide > 0.4) n.a -= clamp(n.a, -0.8 * dt, 0.8 * dt); else n.a = wrapA(n.a + Math.sign(off) * Math.min(wide, Math.min(2.7, 0.7 + n.v * 0.6) * (n.v > 0.2 ? 1 : 0) * dt));
+    const wide = Math.abs(off), stop = S.cars.some((c) => { const g = (c.d - R.d) * Math.cos(n.a); return g > 0 && g < 9 + n.v && Math.abs(c.x - R.x) < 1.8 && Math.abs(c.d - R.d) < (far > 9 ? 99 : far + 2); }), want = stop && wide < 0.5 ? 0 : away ? 5 : far < 0.8 ? 0 : Math.min(wide > 0.5 ? Math.min(4.2, Math.max(1.6, far * 1.1)) : far > 30 ? 19 : 13, Math.sqrt(2 * 5 * (far - 0.6)) + 0.3);
+    n.v = Math.max(0, n.v + clamp(want - n.v, -(far > 30 ? 12 : 9.5) * dt, (far > 30 ? 8 : 5) * dt)); if (n.v >= 7 && wide > 0.4) n.a -= clamp(n.a, -0.8 * dt, 0.8 * dt); else n.a = wrapA(n.a + Math.sign(off) * Math.min(wide, Math.min(2.7, 0.7 + n.v * 0.6) * (n.v > 0.2 ? 1 : 0) * dt));
     R.V = n.v * Math.cos(n.a); R.vx = n.v * Math.sin(n.a); if (R.x * Math.sign(R.vx || 1) > lim) R.vx = 0; R.d += (R.V / Math.max(0.5, 1 - R.x * Q.k)) * dt; R.x += R.vx * dt; if (Math.abs(R.x) > lim + 0.2) R.x -= Math.sign(R.x) * Math.min(Math.abs(R.x) - lim - 0.2, 3 * dt);
     R.dir = Math.cos(n.a) < 0 ? -1 : 1; R.yaw = wrapA(n.a - Math.atan2(R.vx, R.dir < 0 ? Math.min(-8, R.V) : Math.max(8, R.V))); // hits.js, heading: what his speed does not say is in his yaw
     R.yawR = R.beta = R.nose = R.loose = R.hit = 0; R.tx = R.x; R.brake = want < n.v - 0.3; R.roll *= Math.exp(-dt * 5); if (away && wide < 0.04) { R.near = null; R.dir = 1; R.yaw = 0; R.V = Math.max(R.V, 2); }
