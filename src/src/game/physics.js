@@ -28,7 +28,7 @@ export function freshBody(car) {
     gear: 1, rpm: 0.15, shift: 0, limT: 0, grade: '', throttle: 0, brake: 0, rev: false,
     drift: 0, driftT: 0, driftIn: 0, driftOut: 0, liftT: 9, clutch: 0, spin: 0, bog: 0, kick: 0,
     boosting: false, purge: 0, boostOff: 9, temp: TYRES.start, af: 0, ar: 0, loadX: 0, loadY: 0,
-    spool: 0, held: 0, lean: 0, leanR: 0, wheelie: 0, up: 0, upR: 0, upT: 0, upMost: 0, upWas: false, wob: 0, touch: 0, rub: 0, wf: 0, wr: 0, rubF: 0, rubR: 0, // wf, wr = how fast the front and rear wheels go round (m/s at the tread); rubF, rubR = how hard they are being dragged, 0..1
+    spool: 0, held: 0, dive: 0, stood: 0, lean: 0, leanR: 0, wheelie: 0, up: 0, upR: 0, upT: 0, upMost: 0, upWas: false, wob: 0, touch: 0, rub: 0, wf: 0, wr: 0, rubF: 0, rubR: 0, // wf, wr = how fast the front and rear wheels go round (m/s at the tread); rubF, rubR = how hard they are being dragged, 0..1. dive = how far a bike's weight has gone onto its front wheel under the brakes, 0..1. stood = seconds it has been at rest with the brake on
     pitch: 0, pRate: 0, roll: 0, rRate: 0, heave: 0, hRate: 0, bump: 0, load: 1, free: 0, stab: 0, gasT: 0, sing: 0, ask: 0, over: 0, ease: 0, off: 9, road: 0, slip: 0, under: 0, car,
   };
 }
@@ -182,7 +182,7 @@ export function stepBody(B, inp, env, dt, ev) {
   B.temp = clamp(B.temp + (Math.min(work, 0.16) - (B.temp - 0.2) * (0.045 + 0.0006 * V) * (env.wet ? 1.6 : 1)) * dt, Math.min(TYRES.warm, B.temp + 0.3 * dt), 1.3);
 
   // ---- the body on its springs, for the eye. Nose up +, right side down + (it rolls out of the bend)
-  const pT = clamp(B.long / 18, -1.05, 0.75) * (car.bike ? 0.05 : 0.05), rT = -clamp(B.lat / 14, -1.35, 1.35) * (car.bike ? 0.01 : car.soft || 0.055);
+  const pT = clamp(B.long / 18, -1.05, 0.75) * (car.bike && B.long < 0 ? 0.05 * BRAKES.dip : 0.05), rT = -clamp(B.lat / 14, -1.35, 1.35) * (car.bike ? 0.01 : car.soft || 0.055);
   B.pRate += (230 * (pT - B.pitch) - 17 * B.pRate) * dt; B.pitch += B.pRate * dt;
   B.rRate += (210 * (rT - B.roll) - 16 * B.rRate) * dt; B.roll += B.rRate * dt;
   // a dip squashes the springs, a crest lets them out. Kerb teeth and coarse tarmac come through as a shake, quicker the faster you go
@@ -310,6 +310,9 @@ function carStep(B, inp, env, h, drive, air, coast, shove) {
 
 // ------------------------------------------------------------------ two wheels: it goes where it leans
 const HANG = 1.02;
+/** a bike's brakes. late = share that comes with the weight, sink, rise = seconds the weight takes forwards and back · lean = the most of its grip a bend may keep from the brakes · up = share of the bend full brakes take
+ *  tail = how high the back wheel comes, radians · back = the back brake alone, m/s², slide = how far it swings the tail out in a tight bend, radians, calm = how much less of that at speed · wait = seconds at rest before it goes backwards · dip = the fork, against a car's nose */
+export const BRAKES = { late: 0.24, sink: 0.08, rise: 0.16, lean: 0.9, up: 0.29, tail: 0.115, back: 5, slide: 0.3, calm: 0.13, wait: 0.4, dip: 1.5 };
 /**
  * The front wheel in the air because the rider wants it there. B.up: 0 = he does not, 1 = he does; B.wheelie is the angle. Holding the key pulls it up to HOLD and keeps it there by itself for EASY seconds.
  * There is no speed at which it says no (to = more than any of them does): on a fast straight the key did nothing, and nobody was told why.
@@ -335,22 +338,26 @@ function wheelie(B, inp, env, dt, ev, V) {
 }
 function bike(B, inp, env, dt, ev, want, drive, air, coast, shove) {
   const car = B.car, V = Math.abs(B.V), g = gripAt(car, V, env) * tempGrip(B.temp) * (1 + TYRES.sink * (B.load - 1)), rev = B.V < 0 ? -1 : 1, up = 1 - Math.min(1, Math.abs(B.lean) * 1.3);
-  let stop = stopAt(car, V) * env.brake * B.brake;
+  // the brakes bite at once, and the last quarter of them comes with the weight: the front tyre has to be pressed onto the road before it can take all of it
+  B.dive += ((V > 0.5 ? B.brake : 0) - B.dive) * (1 - Math.exp(-dt / (B.brake > B.dive ? BRAKES.sink : BRAKES.rise)));
+  let stop = stopAt(car, V) * env.brake * B.brake * (1 - BRAKES.late * (1 - Math.min(1, B.dive / Math.max(0.05, B.brake))));
   // it touched something: the bars shake for a second, and nobody opens the throttle until they stop
   if (B.wob > 0) { drive *= 1 - 0.75 * Math.min(1, B.wob * 1.6); B.leanR += 9 * Math.min(1, B.wob) * Math.sin(B.wob * 17) * dt * Math.min(1, V / 12); B.wob = Math.max(0, B.wob - dt); }
   // the back tyre lets go if the engine asks for more than it has. Leaned over it has little to spare, and the bike's own electronics hold the engine to that
   const along = g * TYRES.long * (B.throttle > B.brake ? car.bite || 1 : 1), most = along * 0.98; if (drive > most) { drive = most; B.spin = Math.max(B.spin, 0.35); }
   drive = grab(Math.min(drive, along * Math.sqrt(Math.max(0.05, 1 - Math.min(1, B.lat / g) ** 2))), along) + shove;
+  // leaned over, the tyres have one lot of grip for both jobs. A key asks for all of the brake, so the bike's electronics share it out: as much brake as the bend leaves over, and more and more of it as it comes up
+  stop = Math.min(stop, along * Math.sqrt(1 - Math.min(BRAKES.lean, Math.abs(B.lat) / g) ** 2));
   // along: the front wheel lifts under power and the rear under hard brakes, and the rider keeps both close to the road
   const mono = wheelie(B, inp, env, dt, ev, V), high = mono ? clamp(B.wheelie / 0.5, 0, 1) : 0; if (high) { drive *= 1 - 0.5 * high; stop *= 1 - 0.55 * high; } // on one wheel the engine holds the bike up as well as pushing it, and there is only the back brake
   const lift = clamp((drive - 8) / 7, 0, 1) * clamp((46 - V) / 18, 0, 1) * clamp(V / 5, 0, 1) * B.throttle * up, stoppie = clamp((stop / car.brake - 0.72) / 0.28, 0, 1) * clamp((V - 4) / 10, 0, 1) * up;
-  if (!mono) B.wheelie += ((lift * 0.2 - stoppie * 0.075) * (car.pop ?? 1) - B.wheelie) * (1 - Math.exp(-dt * 4.5));
-  // hard brakes stand it up: whatever the front tyre spends on stopping is not there to turn with, so it runs wide until you let go
-  const heavy = clamp((stop / car.brake - 0.28) / 0.72, 0, 1);
+  if (!mono) B.wheelie += ((lift * 0.2 - stoppie * BRAKES.tail) * (car.pop ?? 1) - B.wheelie) * (1 - Math.exp(-dt * (stoppie ? 6 : 4.5)));
+  // hard brakes bring it up a little: a quarter of the bend goes to stopping, no more, and it goes smoothly. It slows faster than it opens, so the line stays where it was or gets tighter: you can brake into a bend
+  const heavy = clamp((B.dive * env.brake - 0.28) / 0.72, 0, 1);
   const q = Math.min(0.92, Math.hypot(Math.max(drive * 0.6, stop) / along, inp.hand ? 0.35 : 0)), hold = Math.sqrt(1 - q * q);
   // the hands ask for a lean. Getting there takes time, more of it at speed: the wheels are gyroscopes. A bend at a given pace needs one lean and
   // no other: the one that balances it against its weight. The rider hanging off the inside saves it a few degrees
-  const ask = want * Math.min(g * 0.99, (V * V) / 5.2) * (1 - 0.55 * heavy), target = high ? clamp(Math.atan(ask / (G * HANG)), -0.34 - 0.78 * (1 - high), 0.34 + 0.78 * (1 - high)) : Math.atan(ask / (G * HANG)); // on the back wheel it steers a little, by leaning
+  const ask = want * Math.min(g * 0.99, (V * V) / 5.2) * (1 - BRAKES.up * heavy), target = high ? clamp(Math.atan(ask / (G * HANG)), -0.34 - 0.78 * (1 - high), 0.34 + 0.78 * (1 - high)) : Math.atan(ask / (G * HANG)); // on the back wheel it steers a little, by leaning
   const tip = car.tip || 1, w = (15 - 3.8 * clamp(V / 80, 0, 1)) * (inp.hand ? 1.12 : 1) * tip, quick = (6 - 1.4 * clamp(V / 80, 0, 1)) * tip * (1 - 1.3 * clamp(B.wheelie, 0, 0.4));
   const pull = clamp(w * w * (target - B.lean) - 1.75 * w * B.leanR, -80, 80);
   B.leanR = clamp(B.leanR + pull * dt, -quick, quick); B.lean = clamp(B.lean + B.leanR * dt, -1.12, 1.12);
@@ -360,8 +367,8 @@ function bike(B, inp, env, dt, ev, want, drive, air, coast, shove) {
   B.steer = clamp((V < 9 ? want : (B.lean / car.lean) * 0.55) - pull * 0.005 * Math.min(1, V / 12), -1, 1); B.delta = B.steer * 0.3 / (1 + V * 0.02);
   B.lat += (lat - B.lat) * (1 - Math.exp(-dt * 26));
   B.under = clamp(over * 5, 0, 1); B.af = Math.abs(B.lat) / g + over * 2; B.ar = B.af;
-  let ax = drive * (1 - 0.6 * B.spin) - air - coast - stop - (inp.hand ? 4 : 0) - B.under * 2 - G * (env.slope || 0) * 0.6;
-  const reversing = inp.brake > 0.5 && B.V < 0.6 && !(inp.throttle > 0.1);
+  let ax = drive * (1 - 0.6 * B.spin) - air - coast - stop - (inp.hand ? BRAKES.back : 0) - B.under * 2 - G * (env.slope || 0) * 0.6;
+  B.stood = inp.brake > 0.5 && B.V < 0.6 && !(inp.throttle > 0.1) ? B.stood + dt : 0; const reversing = B.stood > 0 && (B.V < -0.1 || B.stood > BRAKES.wait); // it stops first. Only then do the feet push it back
   if (reversing) B.V = Math.max(-6, B.V - 6 * dt);
   else if (B.V < 0) B.V = Math.min(0.05, B.V + (drive + stop + 3) * dt);
   else B.V = Math.max(0, B.V + (V < 0.4 && !(drive > 0) ? -V * 6 : ax) * dt);
@@ -369,7 +376,7 @@ function bike(B, inp, env, dt, ev, want, drive, air, coast, shove) {
   const Vs = Math.max(2.5, V);
   B.r = clamp(((B.lat + G * (env.cam || 0)) / Vs) * Math.min(1, V / 2) * rev, -3, 3);
   B.phi = wrapA(B.phi + (B.r - (env.k * V * rev * Math.cos(B.phi)) / Math.max(0.35, 1 - env.x * env.k)) * dt);
-  const bT = 0.045 * clamp(B.lat / g, -1, 1) + (inp.hand && V > 8 ? 0.09 * clamp(B.lean * 2, -1, 1) : 0) + 0.12 * over * Math.sign(B.lean) + (car.skid || 0) * heavy * Math.min(1, V / 12) * clamp(B.lean * 2.5, -1, 1); // skid: a long one steps out at the back under hard brakes, and comes back by itself
+  const bT = 0.045 * clamp(B.lat / g, -1, 1) + (inp.hand ? (BRAKES.slide - BRAKES.calm * clamp((V - 14) / 10, 0, 1)) * clamp((V - 5) / 8, 0, 1) * clamp(B.lean * 1.6, -1, 1) : 0) + 0.12 * over * Math.sign(B.lean) + (car.skid || 0) * heavy * Math.min(1, V / 12) * clamp(B.lean * 2.5, -1, 1); // skid: a long one steps out at the back under hard brakes, and comes back by itself
   // knocked sideways, the nose comes back round to the way it is going, but no quicker than a hand can turn it
   B.beta += clamp((bT - B.beta) * (1 - Math.exp(-dt * 7)), -2.6 * dt, 2.6 * dt);
   B.loadX = B.long; B.loadY = B.lat;

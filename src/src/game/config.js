@@ -80,31 +80,31 @@ export const CARS = {
   // a narrow four that beats like something bigger: the strongest in the middle of the revs, stops shorter than any other bike here, and wings that keep its front wheel on the road
   bike: {
     name: 'FALCE V4', paint: 10, second: '#d81f16' /* its own colour beside that paint */, kind: 'Winged superbike', blurb: 'It growls, and it pulls from the middle. The wings hold the nose down, so brake later than you dare.', papers: [226, 202, 2.35, 356, 1.85],
-    mass: 0.282, kw: 166.1, eta: 0.883, speeds: [0, 124, 182, 238, 288, 336, 388], cut: 0.035, engine: [0.78, 0.77, 1.2, 1], top: 99.35, grip: 18.02, aero: 0.0004, brake: 17.24, bite: 0.667,
+    mass: 0.282, kw: 166.1, eta: 0.883, speeds: [0, 124, 182, 238, 288, 336, 388], cut: 0.035, engine: [0.78, 0.77, 1.2, 1], top: 99.35, grip: 18.02, aero: 0.0004, brake: 17.45, bite: 0.667,
     field: 0.95, turn: 0.8, charge: 0.85, tough: 1.7, w: 0.76, l: 2.055, bike: true, tip: 1.04, pop: 0.85, lean: 0.94, rwd: 1, power: 1, bias: 0.77, peakF: 0.15, peakR: 0.15, cda: 0.2344,
   },
   // a wide angle four with two twins' worth of beat: the sharpest thing on two wheels, and the lightest
   veleno: {
     name: 'VELENO V4', paint: 3, kind: 'V4 superbike', blurb: 'Knees in, chin on the tank. It turns the moment you look, and it forgives nothing.', papers: [228, 200, 2.3, 362, 1.9],
-    mass: 0.28, kw: 167.564, eta: 0.92, speeds: [0, 118, 176, 234, 288, 340, 398], cut: 0.03, engine: [0.66, 0.8, 1.25, 1.1], top: 101, grip: 18.441, aero: 0.0005, brake: 16.717, bite: 0.68,
+    mass: 0.28, kw: 167.564, eta: 0.92, speeds: [0, 118, 176, 234, 288, 340, 398], cut: 0.03, engine: [0.66, 0.8, 1.25, 1.1], top: 101, grip: 18.441, aero: 0.0005, brake: 16.95, bite: 0.68,
     field: 0.95, turn: 0.8, charge: 0.8, tough: 1.8, w: 0.76, l: 2.105, bike: true, tip: 1.12, lean: 0.95, rwd: 1, power: 1, bias: 0.75, peakF: 0.15, peakR: 0.15, cda: 0.232,
   },
   // four in a row and four short pipes: little down low, a long first gear, five more close behind it, and everything it has at the very top of the revs
   diva: {
     name: 'DIVA 4', paint: 3, works: { body: '#d8201a', stripe: '#c8ccd2', line: '#fff3ea' }, kind: 'Inline four superbike', blurb: 'Quiet down low, and past ten thousand it howls. No other bike with pipes is faster.', papers: [210, 211, 2.5, 368, 1.78],
-    mass: 0.291, kw: 154.454, eta: 0.95, speeds: [0, 126, 186, 244, 298, 350, 398], cut: 0.035, engine: [0.62, 0.88, 1.2, 1.1], top: 102.8, grip: 17.252, aero: 0.0005, brake: 16.908, bite: 0.694,
+    mass: 0.291, kw: 154.454, eta: 0.95, speeds: [0, 126, 186, 244, 298, 350, 398], cut: 0.035, engine: [0.62, 0.88, 1.2, 1.1], top: 102.8, grip: 17.252, aero: 0.0005, brake: 17.13, bite: 0.694,
     field: 0.95, turn: 0.8, charge: 0.9, tough: 1.6, w: 0.75, l: 2.115, bike: true, tip: 1, pop: 1.1, lean: 0.94, rwd: 1, power: 1, bias: 0.74, peakF: 0.15, peakR: 0.15, cda: 0.209,
   },
   // one gear and no pause in it. Fastest of the five in a line, and in no hurry to leave that line
   vektor: {
     name: 'VEKTOR', paint: 2, kind: 'Neon electric', blurb: 'One gear, no pause, a hum and then the horizon. Point it early: it likes a straight line best.', papers: [222, 265, 2.4, 378, 1.66],
-    mass: 0.345, kw: 162.952, eta: 0.9, speeds: [0, 420], cut: 0.05, top: 105, grip: 16.14, aero: 0.0004, brake: 16.926, bite: 0.9,
+    mass: 0.345, kw: 162.952, eta: 0.9, speeds: [0, 420], cut: 0.05, top: 105, grip: 16.14, aero: 0.0004, brake: 17.2, bite: 0.9,
     field: 0.95, turn: 0.8, charge: 0.9, tough: 1.5, w: 0.86, l: 2.59, bike: true, electric: 33.635, tip: 0.9, pop: 0.35, lean: 0.94, rwd: 1, power: 1, bias: 0.7, peakF: 0.15, peakR: 0.15, cda: 0.203,
   },
   // long and low: it leaves like a dropped weight, leans when it is ready, and swings its tail when you stop it
   kurenai: {
     name: 'KURENAI', paint: 3, kind: 'Long electric', blurb: 'All of it at once from standstill. Long as a boat: slow to lean, then calm. The tail swings on the brakes.', papers: [216, 290, 2.3, 360, 1.68],
-    mass: 0.37, kw: 159.118, eta: 0.9, speeds: [0, 400], cut: 0.05, top: 100, grip: 16.35, aero: 0.0004, brake: 16.914, bite: 0.9,
+    mass: 0.37, kw: 159.118, eta: 0.9, speeds: [0, 400], cut: 0.05, top: 100, grip: 16.35, aero: 0.0004, brake: 17.2, bite: 0.9,
     field: 0.95, turn: 0.8, charge: 1, tough: 1.35, w: 0.84, l: 2.947, bike: true, electric: 28.978, tip: 0.9, pop: 0.15, skid: 0.2, lean: 0.92, rwd: 1, power: 1, bias: 0.6, peakF: 0.15, peakR: 0.15, cda: 0.229,
   },
 };
