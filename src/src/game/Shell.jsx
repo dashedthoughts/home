@@ -582,7 +582,7 @@ export default function Shell({ front }) {
         <div className="rl-pause" role="dialog" aria-modal="true" aria-label="Paused">
           <section>
             <h2>Paused</h2>
-            {touch && cfg.mode !== 'trial' && !way && ticked.current && <p className="rl-pause__files"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 2h8l2 3h12v14H1z" /></svg>{ticked.current.files} of 10 case files</p>}
+            {touch && cfg.mode !== 'trial' && cfg.mode !== 'brawl' && !way && ticked.current && <p className="rl-pause__files"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 2h8l2 3h12v14H1z" /></svg>{ticked.current.files} of 10 case files</p>}
             <div className="rl-pause__btns">
               <button ref={mainBtn} type="button" className="rl-btn rl-btn--go" onClick={() => togglePause(false)}>Keep driving</button>
               {roam ? <button type="button" className="rl-btn" onClick={toggleMap}>Map</button> : <button type="button" className="rl-btn" onClick={() => begin()}>Restart</button>}
