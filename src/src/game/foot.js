@@ -68,10 +68,10 @@ export function createFoot(ctx) {
   }
   /** a car that does not stop for him while he runs: over he goes, a little further each time, twice at the most and only while there is time for it */
   function bowled(f, R) {
-    if (f.n >= ON_FOOT.bowls || f.all + 3.3 + (f.left + 8) / ON_FOOT.dash > ON_FOOT.last) return false;
+    if (f.n >= ON_FOOT.bowls || f.all + 2.6 + (f.left + 5) / ON_FOOT.dash > ON_FOOT.last) return false;
     return meets(f, (u, v, V, hl, hw, q, z, c) => {
       const close = V - along(f); if (Math.abs(V) < 6 || Math.abs(close) < 5 || Math.abs(u) >= hl || Math.abs(v) >= hw) return false; f.n++; const n = v * q > 0.25 ? 1 : v * q < -0.25 ? -1 : f.x > 0 ? -1 : 1;
-      f.y = 0.5; go(f, Math.sign(V) * Math.min(10, 4 + 0.16 * Math.abs(V)), n * 3.2); throwUp(f, 0.48 + 0.1 * f.n); f.a = 15; f.side = n; f.hurry = false; emit({ type: 'bowled', ...name(R), n: f.n, by: c.kind || '' }); return true;
+      f.y = 0.5; go(f, Math.sign(V) * Math.min(8, 3 + 0.14 * Math.abs(V)), n * 2.8); throwUp(f, 0.48 + 0.1 * f.n); f.a = 15; f.side = n; f.hurry = false; emit({ type: 'bowled', ...name(R), n: f.n, by: c.kind || '' }); return true;
     });
   }
 
@@ -113,7 +113,7 @@ export function createFoot(ctx) {
       f.V = Math.max(0, f.V - f.a * dt); move(f, dt); const w = fence(f, b, dt); if (w && across(f) * w > 0) go(f, along(f) * Math.exp(-dt * 1.5), 0); /* along the barrier */ aside(f, b, dt); if (f.V < 0.5) { f.V = 0; next(f, 'up'); }
     } else if (f.phase === 'up') {
       f.V = 0; f.h = wrapA(f.h + wrapA(Math.atan2(b.x - f.x, b.s - f.s) - f.h) * Math.min(1, dt * 4) * smooth(0.2, 0.6, f.t)); aside(f, b, dt); fence(f, b, dt);
-      if (f.t >= ON_FOOT.up && (f.t > 1.7 || f.all + f.left / 8 + ON_FOOT.mount > ON_FOOT.least) /* a slow fall costs a little time too */ && !stay && !(S.over && !R)) { next(f, 'run'); f.idle = 0; f.wait = 0; f.left = Math.hypot(b.s - f.s, b.x - f.x); f.fair = f.all + f.left / 7.6 + 0.2 + ON_FOOT.mount; /* when a quick man would be riding again: patrol.js */ emit({ type: 'afoot', ...name(R) }); }
+      if (f.t >= (f.n ? 0.5 : ON_FOOT.up) && (f.t > 1.7 || f.all + f.left / 8 + ON_FOOT.mount > ON_FOOT.least) /* a slow fall costs a little time too */ && !stay && !(S.over && !R)) { next(f, 'run'); f.idle = 0; f.wait = 0; f.left = Math.hypot(b.s - f.s, b.x - f.x); f.fair = f.all + f.left / 7.6 + 0.2 + ON_FOOT.mount; /* when a quick man would be riding again: patrol.js */ emit({ type: 'afoot', ...name(R) }); }
     } else if (f.phase === 'run') run(f, b, dt, c, R);
     else { const k = 1 - smooth(0, 0.3, f.t); f.x = b.x + f.x0 * k; f.s = b.s + f.s0 * k; f.h = wrapA(f.h0 * k); f.V = 0; f.y = 0.8 * smooth(0.3, 0.6, f.t); if (f.t >= ON_FOOT.mount) done = true; }
     f.left = Math.hypot(b.s - f.s, b.x - f.x); f.bx = b.x; f.bd = b.d; f.bh = b.h; f.d = b.d + f.s - b.s; return done;
@@ -142,5 +142,7 @@ export function createFoot(ctx) {
   }
   /** what a fall costs the bike, a share of all it can take */
   const price = (was) => { const [a, k, lo, hi] = ON_FOOT.cost; return clamp(a + k * was, lo, hi); };
-  return { fall, step, rival, drag, lying, price, LIE };
+  /** the last word of a step, when the road and everybody on it have moved your bike: where it lies now */
+  function sync() { const f = S.foot, b = bikeOf(null); f.bx = b.x; f.bd = b.d; f.bh = b.h; f.d = b.d + f.s - b.s; f.left = Math.hypot(b.s - f.s, b.x - f.x); }
+  return { fall, step, sync, rival, drag, lying, price, LIE };
 }

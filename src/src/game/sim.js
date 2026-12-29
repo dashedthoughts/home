@@ -977,6 +977,7 @@ export function createSim(opts = {}) {
       S.recT -= dt;
       if (S.recT <= 0) { S.recT += 0.1; S.rec.push(S.pi, Math.round((S.pi ? S.bs : S.d - (S.lap - 1) * S.len) * 10) / 10, Math.round(S.x * 100) / 100, Math.round((B.phi + B.beta) * 100) / 100); }
     }
+    if (S.foot) foot.sync();
     settle();
     if (((S.time * 15) | 0) !== (((S.time - dt) * 15) | 0)) signs();
   }
