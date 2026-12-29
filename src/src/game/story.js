@@ -26,13 +26,16 @@ export const ENDS = {
 /** the first line of a race, by kind: what wins it */
 export const GOAL = { circuit: '{n} laps', sprint: 'First to the finish wins', duel: 'First through the gate wins', speed: 'Your highest speed counts', drift: 'Your drift points count' };
 export const HOW = [
-  { id: 'steer', keys: '← →', touch: 'Slide your left thumb to steer', tilt: 'Turn the phone to steer', text: 'Steer' },
-  { id: 'brake', keys: '↓', touch: 'Hold BRAKE before the corner', text: 'Brake before the corner' },
-  { id: 'drift', keys: 'SPACE', touch: 'Turn and tap DRIFT', text: 'Turn and tap the handbrake to drift' },
-  { id: 'boost', keys: 'SHIFT', touch: 'Tap NITRO', text: 'Drifting fills the nitrous. Use it' },
+  { id: 'steer', keys: '← →', pad: 'LEFT STICK', touch: 'Slide your left thumb to steer', tilt: 'Turn the phone to steer', text: 'Steer' },
+  { id: 'brake', keys: '↓', pad: 'LT', touch: 'Hold BRAKE before the corner', text: 'Brake before the corner' },
+  { id: 'drift', keys: 'SPACE', pad: 'X', touch: 'Turn and tap DRIFT', text: 'Turn and tap the handbrake to drift' },
+  { id: 'boost', keys: 'SHIFT', pad: 'A', touch: 'Tap NITRO', text: 'Drifting fills the nitrous. Use it' },
 ];
 /** said once to somebody who has driven for a while and never slid: no car does it by itself any more */
-export const SLIDE = { text: 'Want to slide? Ask for it', keys: 'Turn and tap Space, or stab the brake with the gas down', touch: 'Turn and tap Drift' };
+export const SLIDE = { text: 'Want to slide? Ask for it', keys: 'Turn and tap Space, or stab the brake with the gas down', pad: 'Turn and tap X, or stab the brake with the gas down', touch: 'Turn and tap Drift' };
+/** what a gamepad's buttons are called, and what they do: a hint names what is in the player's hands (engine.js, T.pad) */
+export const PAD = { rev: 'RT', yes: '↑', no: '↓', left: 'LB', right: 'RB', skip: 'A skips', back: 'Press the left stick to get back on the road', turn: 'Turn round, or press the left stick', slow: (manual) => `Hold ${manual ? 'B' : 'LB'} to slow time`, bye: ['Y changes the view', 'Down on the cross takes a photo'],
+  help: (c, bike) => [['Left stick', c.mode === 'brawl' ? 'Ride' : 'Steer'], ['RT and LT', 'Go and brake'], ...(c.mode === 'brawl' ? [['LB and RB', 'Hit left, hit right']] : []), ['X', 'Handbrake: turn and tap to drift'], ['A', 'Nitrous'], ...(bike ? [['Stick back', 'Hold for a wheelie']] : []), ...(c.mode === 'trial' ? [] : [[c.gears === 'manual' || c.mode === 'brawl' ? 'B' : 'LB', 'Slow time, while the meter lasts']]), ...(c.gears === 'manual' && c.mode !== 'brawl' ? [['RB and LB', 'Gear up, gear down']] : []), ['Y', 'Change the view'], ['Left stick in', 'Back on the road'], ...(c.mode === 'roam' ? [['↑ and ↓', 'Say yes, say no'], ['View', 'Map']] : [['↓', 'Take a photo']]), ['Menu', 'Pause, and drive on']] };
 
 // ---------------------------------------------------------------- one against one
 export const DUEL = {

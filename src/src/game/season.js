@@ -11,13 +11,15 @@ import { FIGHTS, fightOf } from './track/routes.js';
 export const KEY = 'rl:season', LEVELS = 3, FIELD = STAKES.purse.length;
 const RIVALRY = Object.keys(DIFFICULTY); // how hard they ride and hit at each level
 const whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi, top = (name) => SHOP[name].price.length;
-export const fresh = () => ({ v: 1, cash: STAKES.start, places: {}, kit: { weapon: null, armour: 0, tune: 0 }, races: 0, seasons: 0 });
+export const fresh = () => ({ v: 1, cash: STAKES.start, places: {}, kit: { weapon: null, armour: 0, tune: 0 }, grudges: {}, races: 0, seasons: 0 });
+// what the others think of you, -1 hates you .. 1 likes you. It is kept from race to race and fades by a third each time; what makes no sense is left out
+const minds = (g, k = 1) => (g && typeof g === 'object' && !Array.isArray(g) ? Object.fromEntries(Object.entries(g).filter(([, v]) => Number.isFinite(v) && Math.abs(v) <= 1 && Math.abs(v * k) >= 0.05).slice(0, 12).map(([i, v]) => [i, +(v * k).toFixed(2)])) : {});
 /** what was kept, if it is a season; a new one if it is anything else */
 export function sound(q) {
   if (!q || typeof q !== 'object' || q.v !== 1 || !whole(q.cash, 0, 1e12) || !whole(q.races, 0, 1e9) || !whole(q.seasons, 0, 1e9) || !q.kit || !q.places || typeof q.places !== 'object' || Array.isArray(q.places)) return fresh();
   const { weapon, armour, tune } = q.kit; if (!(weapon === null || (typeof weapon === 'string' && Object.hasOwn(SHOP, weapon) && SHOP[weapon].weapon)) || !whole(armour, 0, top('armour')) || !whole(tune, 0, top('tune'))) return fresh();
   const places = {}; for (const [k, p] of Object.entries(q.places)) { if (!whole(p, 1, FIELD)) return fresh(); if (FIGHTS.some((r) => r.id === k)) places[k] = p; } // a road that is not there any more is forgotten
-  return { v: 1, cash: q.cash, places, kit: { weapon, armour, tune }, races: q.races, seasons: q.seasons };
+  return { v: 1, cash: q.cash, places, kit: { weapon, armour, tune }, grudges: minds(q.grudges), races: q.races, seasons: q.seasons };
 }
 
 /** store = { get(key), set(key, value) }. Without one it lives as long as the page */
@@ -34,7 +36,7 @@ export function createSeason(store) {
   /** the settings of a race: what the engine is to be told, beside the bike and the rest of the garage. Null where you may not go yet */
   function start(i, level = last()) {
     const r = road(i, level); if (!r || !open(level)) return null; at = { road: r.id, level };
-    return { mode: 'brawl', map: r.map, route: r.route.id, difficulty: RIVALRY[level], time: r.route.sky, weather: r.route.rain ? 'rain' : 'clear', fight: { road: r.id, level, kit: kit() } };
+    return { mode: 'brawl', map: r.map, route: r.route.id, difficulty: RIVALRY[level], time: r.route.sky, weather: r.route.rain ? 'rain' : 'clear', fight: { road: r.id, level, kit: kit(), grudges: { ...S.grudges } } };
   }
   /** where to go from here: the next road of the level you have not come through, the first of a level that has just opened, or none when it is all done */
   function next(from, level = last()) { const i0 = Math.max(0, index(from)), l = open(level) ? level : last(); for (const q of [l, last()]) for (let k = 1; k <= STREETS.length; k++) { const r = road((i0 + k) % STREETS.length, q); if (!r.through) return r; } return null; }
@@ -45,7 +47,7 @@ export function createSeason(store) {
     const purse = won ? Math.round(STAKES.purse[won - 1] * STAKES.times[l]) : 0, downs = Math.min(STAKES.most, Math.max(0, Math.floor(+end.downs || 0))), bonus = Number.isFinite(end.cash) ? Math.min(STAKES.most * STAKES.knock[l], Math.max(0, Math.round(end.cash))) : downs * STAKES.knock[l];
     const hurt = end.reason === 'wreck' ? 1 : Number.isFinite(end.hp) ? 1 - Math.min(1, Math.max(0, end.hp)) : 0, all = STAKES.repair[l] * hurt, bill = Math.round((home ? Math.min(all, (purse + bonus) * STAKES.share) : all) / 100) * 100, ticket = end.reason === 'busted' ? STAKES.fine[l] : 0;
     let cash = was + purse + bonus; const fine = Math.min(ticket, cash); cash -= fine; const repair = Math.min(bill, cash); cash -= repair;
-    if (won && (!place(id, l) || won < place(id, l))) S.places[`${id}-${l}`] = won; S.cash = cash; S.races++; S.kit.weapon = null; if (cleared(LEVELS - 1) && !done && open(LEVELS - 1)) S.seasons++; keep(); const after = last();
+    if (won && (!place(id, l) || won < place(id, l))) S.places[`${id}-${l}`] = won; S.cash = cash; S.races++; if (end.grudges) S.grudges = minds(end.grudges, 0.67); S.kit.weapon = null; if (cleared(LEVELS - 1) && !done && open(LEVELS - 1)) S.seasons++; keep(); const after = last();
     return { road: id, level: l, place: won, purse, fine, repair, bonus, downs, was, total: cash, short: ticket + bill - fine - repair, passed: won > 0 && won <= STAKES.through, opened: after > before ? after : null, finished: !done && cleared(LEVELS - 1) };
   }
   /** what something costs now, 0 = you have it all */
@@ -53,6 +55,6 @@ export function createSeason(store) {
   /** true if it is yours now */
   function buy(item) { const cost = price(item); if (!cost || cost > S.cash || (SHOP[item].weapon && S.kit.weapon)) return false; S.cash -= cost; if (SHOP[item].weapon) S.kit.weapon = item; else S.kit[item]++; keep(); return true; }
   /** the next season: the roads begin again, the money and what is on the bike stay yours */
-  function anew() { S.places = {}; at = null; keep(); }
+  function anew() { S.places = {}; S.grudges = {}; at = null; keep(); }
   return { get state() { return S; }, roads: STREETS, road, start, settle, buy, price, kit, open, last, next, cleared, anew, get finished() { return open(LEVELS - 1) && cleared(LEVELS - 1); } };
 }

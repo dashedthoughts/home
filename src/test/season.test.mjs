@@ -30,7 +30,7 @@ check('a street fight finds its road, no other mode sees one, and the race menu 
 });
 check('a new season: a little money, five roads open, nothing on the bike', () => {
   const Z = createSeason(box()); assert.deepEqual(Z.state, fresh()); assert.equal(Z.last(), 0); assert.ok(Z.open(0) && !Z.open(1) && !Z.open(2) && !Z.open(3) && !Z.open(-1)); assert.equal(Z.start('high', 1), null); assert.equal(Z.start('nowhere', 0), null);
-  const c = Z.start(0); assert.deepEqual(c, { mode: 'brawl', map: 'kite', route: 'high-0', difficulty: 'chill', time: 'dusk', weather: 'clear', fight: { road: 'high', level: 0, kit: { weapon: null, armour: 0, tune: 0 } } }); assert.equal(Z.road(0).place, 0);
+  const c = Z.start(0); assert.deepEqual(c, { mode: 'brawl', map: 'kite', route: 'high-0', difficulty: 'chill', time: 'dusk', weather: 'clear', fight: { road: 'high', level: 0, kit: { weapon: null, armour: 0, tune: 0 }, grudges: {} } }); assert.equal(Z.road(0).place, 0);
 });
 check('the ledger: purse and knock downs in, fine and repairs out, in that order, to the yen', () => {
   const Z = createSeason(box()), a = run(Z, 'high', 0, { pos: 2, hp: 0.6, downs: 3 }); assert.deepEqual(a, { road: 'high', level: 0, place: 2, purse: 35000, fine: 0, repair: 7200, bonus: 4500, downs: 3, was: 10000, total: 42300, short: 0, passed: true, opened: null, finished: false }); assert.equal(Z.state.cash, 42300);
@@ -41,6 +41,8 @@ check('the ledger: purse and knock downs in, fine and repairs out, in that order
 });
 check('nonsense at the end of a race costs nobody a yen he has not got, and never breaks the book', () => {
   const Z = createSeason(box()); for (const end of [{}, { reason: 'finish' }, { reason: 'finish', pos: 99, hp: NaN }, { reason: 'wreck', hp: -3 }, { reason: 'finish', pos: 1, hp: 7, downs: -4 }, { reason: 'busted', downs: 1e9 }, { reason: 'park', cash: -1e9 }, { reason: 'finish', pos: 2, cash: 1e12 }]) { Z.start('high', 0); const r = Z.settle(end); assert.ok(Number.isInteger(Z.state.cash) && Z.state.cash >= 0); assert.ok(r.bonus <= STAKES.most * STAKES.knock[0]); assert.equal(r.total, r.was + r.purse + r.bonus - r.fine - r.repair); }
+  { const b = box(), Q = createSeason(b), start = () => Q.start('high', 0); start(); const got = Q.settle({ reason: 'finish', pos: 4, hp: 1, downs: 5, cash: 7500, grudges: { otto: -0.9, mira: 0.05, x: 9, sable: NaN } }); assert.equal(got.bonus, 7500, 'what the race counted is what is paid'); // as the race itself sends it
+    assert.deepEqual(start().fight.grudges, { otto: -0.6 }, 'he remembers, and it fades'); assert.deepEqual(createSeason(b).state.grudges, { otto: -0.6 }, 'and it is kept'); Q.anew(); assert.deepEqual(Q.start('high', 0).fight.grudges, {}); }
   assert.equal(createSeason(box()).settle({ reason: 'finish', pos: 1 }), null, 'a race that was not of the season'); assert.equal(createSeason(box()).settle(null), null); assert.equal(createSeason(box()).settle({ reason: 'finish', pos: 1, hp: 1, route: 'bay-0' }).road, 'bay');
 });
 check('the first three on all five roads open the next level, the best place stays, and the last road ends the season', () => {

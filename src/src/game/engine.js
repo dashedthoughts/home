@@ -262,6 +262,8 @@ export function createRedline(canvas, opts = {}) {
       case 'floored': { const you = e.who === 'YOU', k = you ? 1 : earshot(S, e.id); if (k > 0.04) audio?.sfx('fall', k, e.into); if (!you && k > 0.04) audio?.sfx('slide', 0.5 * k); if (you || e.by === 'YOU') rumble(you ? 1 : 0.9, you ? 380 : 220); break; }
       case 'snatch': if (e.by === 'YOU' || e.from === 'YOU') { audio?.sfx('snatch', e.by === 'YOU' ? 1 : 0.6); rumble(0.4, 90); } break;
       case 'broke': if (e.by === 'YOU' || !e.by) { audio?.sfx('broke', 1, e.weapon); rumble(0.6, 140); } break;
+      case 'bowled': { const k = e.who === 'YOU' ? 1 : earshot(S, e.id); if (k > 0.04) audio?.sfx('fall', 0.8 * k, 'traffic'); if (e.who === 'YOU') rumble(0.8, 220); break; } // a car has taken him off his feet
+      case 'boxed': rumble(0.35, 140); break;
       case 'mount': if (e.who === 'YOU') { audio?.sfx('mount'); rumble(0.4, 120); } break;
       case 'unit': audio?.sfx('siren'); rumble(0.3, 160); break;
       case 'arrest': audio?.sfx('siren'); audio?.sfx('mount'); rumble(0.8, 260); break;
@@ -340,8 +342,9 @@ export function createRedline(canvas, opts = {}) {
 
   // ---- input the page writes to
   const input = { left: false, right: false, up: false, down: false, hand: false, boost: false, axis: 0, throttle: 0, brake: 0, shiftUp: false, shiftDown: false, reset: false, act: false, slow: false, punchL: false, punchR: false, wheel: false };
+  let padT = -1, keyT = 0; // when each was last used: the hints name the buttons of the one in your hands
   function feed() {
-    const p = pollPad(), I = sim.input;
+    const p = pollPad(), I = sim.input; if (p && (Math.abs(p.axis) > 0.3 || p.throttle > 0.3 || p.brake > 0.3 || p.boost || p.hand || p.slow || p.act || p.shiftUp || p.shiftDown)) padT = performance.now(); else if (input.left || input.right || input.up || input.down || input.hand || input.boost || input.axis) keyT = performance.now();
     if ((opening || (world.entering() && fx.view !== 'showroom')) && p) { const on = p.throttle > 0.5 || p.boost; const w = opening || rest; if (on && w.idle) { w.idle = false; shut3(); } else if (!on) w.idle = true; } // the trigger skips it too, once it has been let go
     I.left = input.left; I.right = input.right; I.up = input.up; I.down = input.down;
     I.shiftUp = input.shiftUp || !!p?.shiftUp; I.shiftDown = input.shiftDown || !!p?.shiftDown; I.reset = input.reset || !!p?.reset; I.act = input.act || !!p?.act; const bike = !!sim.S.car.bike; I.slow = input.slow || !!p?.slow || (input.wheel && !bike); I.wheel = bike && (input.wheel || !!p?.wheel); /* in a car this key is a second one for slow time */
@@ -488,7 +491,7 @@ export function createRedline(canvas, opts = {}) {
     });
     // what the dials want, whether or not the car model of the day measures it
     Object.assign(T, { nos: B.nos ?? S.boost, nosOn: B.nosOn ?? B.boosting, tyre: B.tyre ?? B.temp, draft: B.draft ?? S.draft, shiftWin: B.shiftWin ?? shiftWindow(B), chain: S.chain && S.chain.live ? { pts: Math.round(S.chain.score ?? S.chain.pts ?? 0), mult: S.chain.mult || 1, left: Math.max(0, 1 - (S.chain.gap || 0) / (S.chain.links ? CONFIG.CHAIN.hold : CONFIG.CHAIN.grace)), word: S.chain.word } : null, calm: S.mode === 'trial' ? null : S.calm, calmOn: S.calmOn });
-    T.brawl = MODES[S.mode]?.brawl ? reading(S) : null; if (T.brawl) { T.brawl.marks = world.marks(S); if (T.brawl.run) wayBack(S, T.brawl); }
+    T.pad = !!pad && padT > keyT; T.brawl = MODES[S.mode]?.brawl ? reading(S) : null; if (T.brawl) { T.brawl.marks = world.marks(S); if (T.brawl.run) wayBack(S, T.brawl); }
     onTick({ ...T });
   }
 
@@ -529,7 +532,7 @@ export function createRedline(canvas, opts = {}) {
     resume() { api.develop(null); paused = false; if (opening?.at && stood) opening.at += performance.now() - stood; if (stood) world.waited(performance.now() - stood); stood = 0; /* the grid waited too */ last = performance.now(); if (!stillNow() && !running) start(); },
     isPaused: () => paused,
     restart(seed) {
-      clearInput(); hush(); shown = false; flag = -1; opening = fx.sweep = null; outro = null; world.setOutro(null); post.lens.uFade.value = 0; pace.clear();
+      clearInput(); hush(); shown = false; flag = -1; opening = fx.sweep = null; outro = null; nabbed = null; world.setOutro(null); post.lens.uFade.value = 0; pace.clear();
       sim.reset(typeof seed === 'number' ? seed : undefined); learnt = 0; world.snap(); paused = false;
       if (stillNow()) { running = false; cancelAnimationFrame(raf); still(); return; }
       if (!running) start(); emitTick();

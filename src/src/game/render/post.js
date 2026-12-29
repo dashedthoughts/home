@@ -35,17 +35,17 @@ const Final = {
     void main(){
       vec2 c = vUv - vec2(.5, .55); float r = length(c * vec2(uAspect, 1.));
       float b = (uSpeed * smoothstep(.45, 1.15, r) * .045 + uBoost * smoothstep(.42, 1.1, r) * .034) * (1. - uFxBlur) * uRun; /* the true smear stands in for it. uRun: 0 = no motion blur of any kind is wanted */ // on nitrous the picture runs out past you: only a small round of it, the car and the road it goes to, stands still
-      vec3 col = vec3(0.), glow = vec3(0.); int n = b < .0008 ? 1 : 5; float j = h(gl_FragCoord.xy) * .25;
+      vec3 col = vec3(0.), glow = vec3(0.); int n = b < .0008 ? 1 : 5; float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); // each point begins somewhere else on the first fifth of the way, so five looks make one smear. Beginning all at nearly the same spot they made five copies: the signs at the rim had their letters twice
       #ifdef CALM
       n = 1; col = ok3(textureLod(tDiffuse, vUv, 0.).rgb); glow = ok3(textureLod(tBloom, vUv, 0.).rgb); // the garage, where nothing drives
       #else
-      for (int i = 0; i < 5; i++) if (i < n) { vec2 q = n == 1 ? vUv : vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25); col += ok3(textureLod(tDiffuse, q, 0.).rgb); glow += ok3(textureLod(tBloom, q, 0.).rgb); } col /= float(n);
+      for (int i = 0; i < 5; i++) if (i < n) { vec2 q = n == 1 ? vUv : vec2(.5, .55) + c * (1. - b * (float(i) + j) * .2); col += ok3(textureLod(tDiffuse, q, 0.).rgb); glow += ok3(textureLod(tBloom, q, 0.).rgb); } col /= float(n);
       #endif
       if (uLaid > .5) col = screen(vUv, col);                       // everything that is laid over the world, once and outside the loop: on Windows a loop is written out in full, with all the loops inside it
       col += glow / float(n);
       #ifndef CALM
       { float e = uStreak * uRun * smoothstep(.62, 1.25, r); if (e > .02) { // what burns at the rim, a lamp or a tube, is drawn out a little along the way it goes. Only what is brighter than white, so nothing else is touched
-        vec3 g = vec3(0.); for (int i = 0; i < 6; i++) { vec3 a = ok3(textureLod(tDiffuse, vec2(.5, .55) + c * (1. - .075 * e * (float(i) + .5 + j) / 6.), 0.).rgb); g += min(max(a - 1.1, 0.), 5.) * (1. - float(i) / 7.); } col += g * .1 * e; } }
+        vec3 g = vec3(0.); for (int i = 0; i < 6; i++) { vec3 a = ok3(textureLod(tDiffuse, vec2(.5, .55) + c * (1. - .075 * e * (float(i) + j) / 6.), 0.).rgb); g += min(max(a - 1.1, 0.), 5.) * (1. - float(i) / 7.); } col += g * .1 * e; } }
       if (uLens > .01) { vec3 w = lens(vUv); if (w.z > .01) { float bw = dot(w.xy, w.xy); vec2 bent = clamp(vUv - w.xy * vec2(.05, .085) * (.5 + bw), .002, .998); vec3 q = ok3(textureLod(tDiffuse, bent, 0.).rgb + textureLod(tBloom, bent, 0.).rgb); col = mix(col, min(q, vec3(8.)) * (1.12 - .5 * smoothstep(.5, 1.1, bw)) + .006, w.z * .8); } }
       #endif
       col = min(ok3(col), vec3(12.));

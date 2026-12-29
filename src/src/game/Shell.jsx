@@ -5,7 +5,7 @@ import { projects } from '../data/content.js';
 import { LAUNCH, SLOW, CARS, rideIn, LIVERIES, WRAPS, wrapOf, paintNo, GLOWS, TIMES, WEATHER, DIFFICULTY, MODES, QUALITY } from './config.js';
 import { MAPS, mapOf, DISTRICTS, main } from './track/circuit.js';
 import { art, plan, routeArt, spot, placeOn } from './map.js';
-import { STORY, ENDS, GOAL, HOW, SLIDE, ROAM, DUEL } from './story.js';
+import { STORY, ENDS, GOAL, HOW, SLIDE, PAD, ROAM, DUEL } from './story.js';
 import { RaceMenu, RouteMap, RouteLines, raceOf, keyFor, dressed, record, foeOf, beaten, bestOf, figure, about } from './Races.jsx';
 import { Offer, Verdict, Lead, DuelMap } from './Duel.jsx';
 import { planOf } from './track/routes.js';
@@ -101,10 +101,10 @@ function drive(t, put, cls, metric) {
 const gapTo = (t) => (t.field > 1 && t.ahead ? `${cap(t.ahead.name)} ${t.ahead.t < 9.9 ? `+${t.ahead.t.toFixed(1)}s` : 'far ahead'}` : t.field > 1 && t.behind ? `${cap(t.behind.name)} ${t.behind.t < 9.9 ? `-${t.behind.t.toFixed(1)}s` : 'far behind'}` : '');
 // ---------------------------------------------------------------- HUD: written to directly, sixty numbers a second never touch React
 const TURN = ['', 'M6 22V13C6 9 9 7 13 7H22M17 2l5 5-5 5', 'M6 22V12C6 8 9 6 13 6H22M17 1l5 5-5 5', 'M5 22V11C5 6 9 3 13 3S20 6 20 11V20M15 15l5 5 5-5'];
-const Hud = forwardRef(function Hud({ touch, metric, map, race: way, duel, roam, hold, brawl }, ref) { // way = the race, if it is not the full lap. duel = the head to head of free drive you are in: its route takes the place of the small map
+const Hud = forwardRef(function Hud({ touch, metric, map, race: way, duel, roam, hold, brawl, pad }, ref) { // way = the race, if it is not the full lap. duel = the head to head of free drive you are in: its route takes the place of the small map
   const el = useRef({}), r = (k) => (n) => { el.current[k] = n; }, was = useRef({}), police = useRef(null), dots = useRef(null), mini = useRef(null), lead = useRef(null), fight = useRef(null), fileAt = art(map).FILES, Frame = way ? RouteMap : CircuitMap, frameOf = way ? { route: way } : { id: map };
   useImperativeHandle(ref, () => ({
-    hear(e) { fight.current?.hear(e); }, quiet(name) { fight.current?.quiet(name); },
+    hear(e) { fight.current?.hear(e); }, quiet(name) { fight.current?.quiet(name); }, fresh() { fight.current?.reset(); },
     tick(t) {
       police.current?.tick(t); fight.current?.tick(t); dots.current?.tick(t); mini.current?.tick(t); lead.current?.tick(t);
       const e = el.current, w = was.current; if (!e.lap) return;
@@ -120,7 +120,7 @@ const Hud = forwardRef(function Hud({ touch, metric, map, race: way, duel, roam,
       // what is coming: one sign, the most urgent thing
       const c = t.corner && !(t.duel?.phase === 'race' && t.left > 0 && t.corner.dist > t.left) ? t.corner : null, /* a bend beyond the finish is no news */ f = t.fork, sign = t.count > 0 || t.over || t.done || t.police?.house || t.brawl?.run ? '' /* on the way into a safe house and out of it the car drives itself */ : t.wrong > 0.7 ? 'wrong' : t.stuck ? 'stuck' : t.bust > 0.04 || t.police?.closure?.near ? '' : f && !(c && c.brake) && !(!f.in && (t.duel?.phase === 'line' || t.duel?.phase === 'race')) ? 'fork' : c && (c.level > 1 || c.brake || c.call) ? 'turn' : '';
       cls('sign', 'show', !!sign); cls('sign', 'brake', sign === 'wrong' || sign === 'stuck' || (sign === 'turn' && c.brake));
-      if (sign === 'wrong' || sign === 'stuck') { const d = TURN[3]; if (w.d !== d) { w.d = d; e.arrow.setAttribute('d', d); } sty('icon', '--flip', '1'); const s = sign === 'stuck'; put('signT', s ? 'Stuck' : 'Wrong way'); put('signS', s ? (touch ? 'Back on the road in a moment' : 'Press T to get back on the road') : touch ? 'Turn round' : 'Turn round, or press T'); }
+      if (sign === 'wrong' || sign === 'stuck') { const d = TURN[3]; if (w.d !== d) { w.d = d; e.arrow.setAttribute('d', d); } sty('icon', '--flip', '1'); const s = sign === 'stuck'; put('signT', s ? 'Stuck' : 'Wrong way'); put('signS', t.pad ? (s ? PAD.back : PAD.turn) : s ? (touch ? 'Back on the road in a moment' : 'Press T to get back on the road') : touch ? 'Turn round' : 'Turn round, or press T'); }
       else if (sign === 'turn') { const d = TURN[c.level]; if (w.d !== d) { w.d = d; e.arrow.setAttribute('d', d); } sty('icon', '--flip', String(c.dir)); const far = c.dist > 4 ? `${Math.round(c.dist / 5) * 5} m` : 'now'; put('signT', c.brake ? 'Brake' : c.call ? c.name : c.level === 3 ? 'Hairpin' : 'Tight turn'); put('signS', c.brake && c.call ? `${c.name}, ${far}` : far); } // a circuit is learned by its corner names, so there they are said
       else if (sign === 'fork') { const d = 'M12 23V14L4 5M12 14L20 5M20 11V5H14'; if (w.d !== d) { w.d = d; e.arrow.setAttribute('d', d); } sty('icon', '--flip', String(f.side || 1)); put('signT', cap(f.name)); put('signS', f.in ? ROAM.turnIn : roam ? (f.link ? ROAM.exit : ROAM.cut)[f.side || 1] : `Shortcut, keep ${f.side < 0 ? 'left' : 'right'}`); }
       if (roam || way?.kind === 'duel') return;
@@ -134,7 +134,7 @@ const Hud = forwardRef(function Hud({ touch, metric, map, race: way, duel, roam,
     <div className={`rl-hud ${touch ? 'rl-hud--touch' : ''}`} aria-hidden="true">
       <PoliceHud ref={police} touch={touch} />
       <Lead ref={lead} />
-      {brawl && <FightHud ref={fight} touch={touch} />}
+      {brawl && <FightHud ref={fight} touch={touch} pad={pad} />}
       <div className="rl-tl">
         <div className="rl-pos" ref={r('pos')}><b ref={r('posN')}>4</b><span ref={r('posF')}>/4</span></div>
         <div className="rl-lap" ref={r('road')}><span ref={r('lap')} /><b ref={r('time')} /><small ref={r('gap')} /></div>
@@ -148,7 +148,7 @@ const Hud = forwardRef(function Hud({ touch, metric, map, race: way, duel, roam,
           <path ref={r('me')} className="rl-map__me" d="M0 -84L58 66L0 34L-58 66Z" />
         </Frame>}
       </div>
-      {roam && <button type="button" tabIndex={-1} className="rl-ask" ref={r('ask')} {...hold('act')}>{!touch && <kbd ref={r('askK')}>F</kbd>}<b ref={r('askT')} /></button>}
+      {roam && <button type="button" tabIndex={-1} className="rl-ask" ref={r('ask')} {...hold('act')}>{(pad || !touch) && <kbd>{pad ? PAD.yes : 'F'}</kbd>}<b ref={r('askT')} /></button>}
       <div className="rl-foe" ref={r('foe')} aria-hidden="true"><svg viewBox="0 0 24 14"><path d="M1 1h22L12 13z" /></svg></div>
       <div className="rl-bl">
         <div className="rl-files" ref={r('files')}><svg viewBox="0 0 24 20"><path d="M1 2h8l2 3h12v14H1z" /></svg><b ref={r('filesN')}>0/10</b><span>files</span></div>
@@ -159,7 +159,7 @@ const Hud = forwardRef(function Hud({ touch, metric, map, race: way, duel, roam,
 });
 
 /** let a key go. A tap on yes or on reset lasts at least one frame, however slow the machine */
-const release = (i, k) => { if (!i) return; if (k === 'act' || k === 'reset' || k === 'punchL' || k === 'punchR') setTimeout(() => { i[k] = false; }, 120); else i[k] = false; };
+const release = (i, k) => { if (!i) return; if (k === 'act' || k === 'reset' || k === 'punchL' || k === 'punchR' || k === 'shiftUp' || k === 'shiftDown') setTimeout(() => { i[k] = false; }, 120); else i[k] = false; };
 const holder = (input) => (k) => ({ onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); const i = input(); if (i) i[k] = true; }, onPointerUp: () => release(input(), k), onPointerCancel: () => release(input(), k), onLostPointerCapture: () => release(input(), k), onContextMenu: (e) => e.preventDefault() });
 // ---------------------------------------------------------------- touch: a thumb anywhere on the left steers (or the phone itself, Tilt.jsx), three buttons on the right
 function Stick({ input, note, heard }) {
@@ -173,11 +173,11 @@ function Stick({ input, note, heard }) {
     </div>
   );
 }
-const Touch = forwardRef(function Touch({ input, tilt, fists, bike }, ref) {
+const Touch = forwardRef(function Touch({ input, tilt, fists, bike, gears }, ref) {
   const btn = useRef(null), slow = useRef(null), word = useRef(null), was = useRef({}), fist = useRef({}), hand = (k) => (n) => { fist.current[k] = n; };
   // the tank is a ring round the button that spends it, and the word under it says what is filling it
   const lit = (k, B) => { const n = fist.current[k], w = was.current, F = B?.foe, D = B?.draw?.[k], c = `${D ? 'now' : ''} ${F && F.near < 4 && (F.side < 0 ? 'l' : 'r') === k ? 'near' : ''} ${B?.run ? 'off' : ''}`, s = D?.weapon ? 'Take' : 'Hit'; if (!n) return; if (w[`c${k}`] !== c) { w[`c${k}`] = c; for (const q of ['now', 'near', 'off']) n.classList.toggle(q, c.includes(q)); } if (w[`s${k}`] !== s) { w[`s${k}`] = s; n.querySelector('b').textContent = s; } }; // the fist on the side where somebody is stands out, and turns red when he draws back
-  useImperativeHandle(ref, () => ({ tick(t) { const b = btn.current, w = was.current; if (!b) return; if (fists) { lit('l', t.brawl); lit('r', t.brawl); } const v = (t.nos ?? t.boost).toFixed(2); if (w.v !== v) { w.v = v; b.style.setProperty('--v', v); b.classList.toggle('full', v > 0.98); } const c = t.calm == null ? '' : t.calm.toFixed(2); if (w.c !== c) { w.c = c; const q = slow.current; q.style.display = c ? '' : 'none'; q.style.setProperty('--v', c || 0); q.classList.toggle('low', !(c > SLOW.least)); } const s = why(t, w); if (w.s !== s) { w.s = s; word.current.textContent = s; } } }), [fists]);
+  useImperativeHandle(ref, () => ({ tick(t) { const b = btn.current, w = was.current; if (!b) return; if (fists) { lit('l', t.brawl); lit('r', t.brawl); } { const g = fist.current.up, on = t.shiftWin >= 0.999; if (g && w.g !== on) { w.g = on; g.classList.toggle('go', on); } } const v = (t.nos ?? t.boost).toFixed(2); if (w.v !== v) { w.v = v; b.style.setProperty('--v', v); b.classList.toggle('full', v > 0.98); } const c = t.calm == null ? '' : t.calm.toFixed(2); if (w.c !== c) { w.c = c; const q = slow.current; q.style.display = c ? '' : 'none'; q.style.setProperty('--v', c || 0); q.classList.toggle('low', !(c > SLOW.least)); } const s = why(t, w); if (w.s !== s) { w.s = s; word.current.textContent = s; } } }), [fists]);
   const hold = holder(input);
   return (
     <div className="rl-touch">
@@ -185,6 +185,7 @@ const Touch = forwardRef(function Touch({ input, tilt, fists, bike }, ref) {
       {fists ? <><button type="button" ref={hand('l')} className="rl-tb rl-tb--fist l" aria-label="Strike left" {...hold('punchL')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg><b>Hit</b></button><button type="button" ref={hand('r')} className="rl-tb rl-tb--fist r" aria-label="Strike right" {...hold('punchR')}><b>Hit</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button></>
         : <button type="button" className="rl-tb rl-tb--drift" {...hold('hand')}>Drift</button>}
       {bike && <button type="button" className="rl-tb rl-tb--wheel" {...hold('wheel')}>Wheelie</button>}
+      {gears && [['up', 'Gear up', 'shiftUp', 'M5 15l7-7 7 7'], ['down', 'Gear down', 'shiftDown', 'M5 9l7 7 7-7']].map(([c, n, k, d]) => <button key={c} type="button" ref={hand(c)} className={`rl-tb rl-tb--gear ${c}`} aria-label={n} {...hold(k)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg></button>)}{/* your own gears: without them a phone would stay in first */}
       <button type="button" className="rl-tb rl-tb--brake" {...hold('down')}>Brake</button>
       <button ref={slow} type="button" className="rl-tb rl-tb--slow" style={{ display: 'none' }} {...hold('slow')}>Slow</button>
       <button ref={btn} type="button" className="rl-tb rl-tb--boost" {...hold('boost')}>Nitro<small ref={word} /></button>
@@ -208,6 +209,7 @@ export default function Shell({ front }) {
   const [ready, setReady] = useState(false), [laying, setLaying] = useState(false), [stocked, setStocked] = useState(false), [want, setWant] = useState(false), [off, setOff] = useState(false), bar = useRef(null), lamps = useRef(null); // off: there is no picture and none is coming, the canvas says why (GameCanvas.jsx). want: Drive was pressed before the city stood. lamps: the start lights to play with meanwhile (Wait.jsx)
   const [toast, setToast] = useState(null);
   const [count, setCount] = useState(0), gauge = useRef(null), [intro, setIntro] = useState(null); // gauge: the needle beside the lights. intro: whose car the opening is looking at
+  const [pads, setPads] = useState(false); // a gamepad is what is in your hands
   const [how, setHow] = useState(-1), [fightHint, setFightHint] = useState(false), firstFight = useRef(0), [left, setLeft] = useState(''); // fightHint: the one line of a first street fight. left: the car that had to stay in the garage for it
   const [final, setFinal] = useState(null);
   const [duel, setDuel] = useState(null), ask = useRef(null), chart = useRef(null), ticked = useRef(null); // free drive, one against one: what duel.js says, taken down whenever it changes. chart = the map in the pause screen
@@ -225,7 +227,7 @@ export default function Shell({ front }) {
   useEffect(() => { for (const row of document.querySelectorAll('.rl-panel .rl-cars, .rl-stop :is(.rl-cars, .rl-paints, .rl-wraps > div)')) { const b = row.querySelector('[aria-checked="true"]'); if (!b || row.scrollWidth <= row.clientWidth) continue; const r = row.getBoundingClientRect(), q = b.getBoundingClientRect(); row.scrollTo({ left: row.scrollLeft + q.left - r.left - (r.width - q.width) / 2, behavior: ready ? 'smooth' : 'auto' }); } }, [cfg.car, phase, panel]); // eslint-disable-line react-hooks/exhaustive-deps -- a phone has them in one row to swipe: the one you have is in view
   const diary = useMemo(createDiary, []);
   const game = useRef(null), hud = useRef(null), pad = useRef(null), toastT = useRef(0), shownT = useRef(0), live = useRef({}), rootRef = useRef(null), mainBtn = useRef(null), [keys] = useState(() => fingers(KEYS)), broke = useRef(false), [from0, setFrom0] = useState(''); // keys: which are down. broke: the graphics card was reset in the middle of a drive. from0: where the photo mode goes back to, '' = the road
-  live.current = { cfg, phase, paused, how, final, shown, unlocks, panel, yt, songs, duel, nab, intro: !!intro, from: live.current.from || '', shut: !ready || laying || want, off };
+  live.current = { cfg, phase, paused, how, final, shown, unlocks, panel, yt, songs, duel, nab, intro: !!intro, pads, from: live.current.from || '', shut: !ready || laying || want, off };
   const eng = () => game.current?.engine;
   const input = useCallback(() => eng()?.input, []);
   const grip = useCallback(() => keys.grip(input()), [input, keys]);
@@ -346,15 +348,16 @@ export default function Shell({ front }) {
   // ---------------------------------------------------------------- learn by doing: one line at a time, gone the moment you do it
   const told1 = useRef(false), told2 = useRef(false), lesson = useRef({ i: -1, t: 0, last: 0 });
   const onTick = useCallback((t) => {
+    if (!!t.pad !== live.current.pads) { live.current.pads = !!t.pad; setPads(!!t.pad); }
     rootRef.current?.classList.toggle('rl--hid', t.police?.house?.phase === 'held'); rootRef.current?.classList.toggle('rl--seat', t.cam === 'cockpit'); rootRef.current?.classList.toggle('rl--led', !!t.police?.house); if (touch) face.tick(performance.now(), tune0.current); hud.current?.tick(t); dials.current?.tick(t); pad.current?.tick(t); ask.current?.tick(t); chart.current?.tick(t); ticked.current = t; if (t.count > 0 && gauge.current) { const g = gauge.current, v = Math.min(1, t.revs || 0); g.style.setProperty('--rev', v.toFixed(3)); g.classList.toggle('in', v >= LAUNCH.perfect[0] && v <= LAUNCH.perfect[1]); }
-    if (t.calm > 0.98 && !told1.current && t.time > 8) { told1.current = true; if (!getBestBy('rl:slowed')) { setBestBy('rl:slowed', 1); say(touch ? 'Hold Slow to slow time' : 'Hold V to slow time', 'Clean and close driving fills it', 'good', 3200); } }
-    if (!told2.current && (t.drift > 0.25 || (t.time > 14 && t.kmh > 70 && live.current.how < 0 && !t.duel && !t.police?.house && !CARS[live.current.cfg.car]?.bike))) { told2.current = true; if (!getBestBy('rl:slide')) { setBestBy('rl:slide', 1); if (!(t.drift > 0.25)) say(SLIDE.text, touch ? SLIDE.touch : SLIDE.keys, '', 3600); } } // the tyres hold until you ask: said once, and not to somebody who has found out
+    if (t.calm > 0.98 && !told1.current && t.time > 8) { told1.current = true; if (!getBestBy('rl:slowed')) { setBestBy('rl:slowed', 1); say(t.pad ? PAD.slow(live.current.cfg.gears === 'manual' || live.current.cfg.mode === 'brawl') : touch ? 'Hold Slow to slow time' : 'Hold V to slow time', 'Clean and close driving fills it', 'good', 3200); } }
+    if (!told2.current && (t.drift > 0.25 || (t.time > 14 && t.kmh > 70 && live.current.how < 0 && !t.duel && !t.police?.house && !CARS[live.current.cfg.car]?.bike))) { told2.current = true; if (!getBestBy('rl:slide')) { setBestBy('rl:slide', 1); if (!(t.drift > 0.25)) say(SLIDE.text, SLIDE[t.pad ? 'pad' : touch ? 'touch' : 'keys'], '', 3600); } } // the tyres hold until you ask: said once, and not to somebody who has found out
     if (firstFight.current === 1 && t.brawl && t.time > 3.4) { firstFight.current = 2; setFightHint(true); } else if (firstFight.current === 2 && t.time > 16) { firstFight.current = 0; setFightHint(false); } // once, and gone with the first blow that lands
     if (live.current.duel && !t.duel) setDuel(null); if (t.roam && diary.note(t)) reward();
     const { how: i, phase: p, duel: D } = live.current, L = lesson.current; if (D || t.police?.house) { L.last = performance.now(); L.born = L.last; return; } /* one thing at a time */ if (p !== 'race' || i < 0) { L.i = -1; return; }
     const now = performance.now(); if (L.i !== i) { L.i = i; L.t = 0; L.born = now; } const dt = Math.min(0.1, (now - (L.last || now)) / 1000); L.last = now;
     const I = eng()?.sim.input; if (!I) return; const id = HOW[i].id, on = id === 'steer' ? I.left || I.right || Math.abs(I.axis) > 0.3 : id === 'brake' ? I.down || I.brake > 0.3 : id === 'drift' ? t.drift > 0.25 : t.boosting;
-    if (on) L.t += dt; if (L.t > (id === 'steer' ? 0.6 : 0.2) || now - L.born > 15000) { const n = i + 1; if (n >= HOW.length) { setHow(-1); setBestBy('rl:learned', 1); if (!coarse()) say('Tab changes the view', 'N skips to the next track', '', 3600); } else setHow(n); live.current.how = n >= HOW.length ? -1 : n; }
+    if (on) L.t += dt; if (L.t > (id === 'steer' ? 0.6 : 0.2) || now - L.born > 15000) { const n = i + 1; if (n >= HOW.length) { setHow(-1); setBestBy('rl:learned', 1); if (t.pad) say(...PAD.bye, '', 3600); else if (!coarse()) say('Tab changes the view', 'N skips to the next track', '', 3600); } else setHow(n); live.current.how = n >= HOW.length ? -1 : n; }
   }, [diary, reward, say, touch, face]);
 
   // ---------------------------------------------------------------- where you sit, and what is on the radio
@@ -380,7 +383,7 @@ export default function Shell({ front }) {
   }, [diary]);
   const again = useRef(null), arrest = useRef(null), origin = useRef(null); // the place on the road where you stopped at a race's gate: free drive goes on from there
   const begin = useCallback((patch, atGate) => {
-    ahead.current = null;
+    ahead.current = null; arrest.current = null; hud.current?.fresh(); // the last arrest and the last word of the race before are over
     tilt.take(); tilt.straight(); // first of all: an iPhone listens only while the tap is still going on
     const g = eng(); if (!g) { if (patch && patch.mode) update(patch); if (live.current.off) game.current?.wake(); /* it had stopped: Drive means try again */ setWant(true); return; } const c = { ...live.current.cfg, ...(patch && patch.mode ? patch : {}) }; if (patch && patch.mode) update(patch); if (patch && patch.mode && !atGate) origin.current = null;
     if (live.current.phase === 'garage' && (mapOf(c.map) !== mapOf(g.mapId()) || g.stocking(true))) { setWant(true); return; } // the road is still being laid, or a car on it is still being painted: it starts by itself in a moment
@@ -525,26 +528,26 @@ export default function Shell({ front }) {
   );
 
   return (
-    <main className={`rl rl--${phase} ${roam ? 'rl--roam' : ''} ${panel ? 'rl--panel' : ''} ${panel === 'photo' ? 'rl--photo' : ''} ${intro ? 'rl--intro' : ''} ${street ? 'rl--season' : ''} ${paused ? 'rl--paused' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 && !duel ? 'rl--grid' : ''} ${duel ? `rl--duel rl--duel-${duel.phase}` : phase === 'race' && way?.kind === 'duel' ? 'rl--duel rl--duel-race' : ''} ${cfg.effects === 'reduced' ? 'rl--calm' : ''} ${cfg.mode === 'brawl' ? 'rl--brawl' : ''} ${nab ? 'rl--nabbed' : ''}`} ref={rootRef} onPointerDown={skip}>
+    <main className={`rl rl--${phase} ${roam ? 'rl--roam' : ''} ${panel ? 'rl--panel' : ''} ${panel === 'photo' ? 'rl--photo' : ''} ${intro ? 'rl--intro' : ''} ${street ? 'rl--season' : ''} ${paused ? 'rl--paused' : ''} ${final ? 'rl--over' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 && !duel ? 'rl--grid' : ''} ${duel ? `rl--duel rl--duel-${duel.phase}` : phase === 'race' && way?.kind === 'duel' ? 'rl--duel rl--duel-race' : ''} ${cfg.effects === 'reduced' ? 'rl--calm' : ''} ${cfg.mode === 'brawl' ? 'rl--brawl' : ''} ${nab ? 'rl--nabbed' : ''}`} ref={rootRef} onPointerDown={skip}>
       <GameCanvas ref={game} mode="attract" view="showroom" frame={() => lensFor(window.innerWidth, window.innerHeight)} config={engineCfg} autoPause={false} label="REDLINE, a night racing game" onReady={() => setReady(true)} onState={(s) => { const o = s === 'lost' || s === 'failed'; setOff(o); if (o) { setWant(false); broke.current = false; } }} onStep={(v) => { bar.current?.style.setProperty('--p', v); lamps.current?.step(v); front.step(v); }} onTick={onTick} onEvent={onEvent} />
 
-      {phase === 'race' && <Hud ref={hud} touch={touch} metric={metric} map={mapOf(cfg.map)} race={way} duel={duel && duel.phase !== 'offer' ? duel.route : null} roam={roam} hold={hold} brawl={cfg.mode === 'brawl'} />}
-      {phase === 'race' && roam && !paused && !panel && !final && duel?.phase === 'offer' && <Offer ref={ask} key={duel.id} duel={duel} touch={touch} hold={hold} onNo={refuse} />}
-      {phase === 'race' && roam && !paused && !panel && !final && duel?.result && <Verdict duel={duel} touch={touch} hold={hold} onNo={refuse} />}
+      {phase === 'race' && <Hud ref={hud} touch={touch} metric={metric} map={mapOf(cfg.map)} race={way} duel={duel && duel.phase !== 'offer' ? duel.route : null} roam={roam} hold={hold} brawl={cfg.mode === 'brawl'} pad={pads} />}
+      {phase === 'race' && roam && !paused && !panel && !final && duel?.phase === 'offer' && <Offer ref={ask} key={duel.id} duel={duel} touch={touch} pad={pads} hold={hold} onNo={refuse} />}
+      {phase === 'race' && roam && !paused && !panel && !final && duel?.result && <Verdict duel={duel} touch={touch} pad={pads} hold={hold} onNo={refuse} />}
       {phase === 'race' && <Dials ref={dials} touch={touch} metric={metric} />}
-      {phase === 'race' && touch && !paused && !final && !panel && <Touch ref={pad} input={input} tilt={tilt} fists={cfg.mode === 'brawl'} bike={!!CARS[cfg.car]?.bike && cfg.mode !== 'brawl'} />}
+      {phase === 'race' && touch && !paused && !final && !panel && <Touch ref={pad} input={input} tilt={tilt} fists={cfg.mode === 'brawl'} bike={!!CARS[cfg.car]?.bike && cfg.mode !== 'brawl'} gears={cfg.gears === 'manual' && cfg.mode !== 'brawl' && !pads} />}
       {phase === 'race' && !final && <button type="button" className="rl-pausebtn" aria-label="Pause" onPointerDown={(e) => e.stopPropagation()} onClick={() => togglePause()}><i /><i /></button>}
       {phase === 'race' && !final && touch && !paused && !panel && <button type="button" className="rl-viewbtn" aria-label="Change the view" onClick={nextCam}><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z" /><circle cx="12" cy="13" r="3.6" /></svg></button>}
       {phase === 'race' && roam && touch && !final && !panel && !paused && <button type="button" className="rl-mapbtn" aria-label="Open the map" onClick={toggleMap} />}
       {yt && <SongPanel songs={songs} on={cfg.music} mode={paused ? 'pause' : phase} touch={touch} link={cfg.radio === 'link' ? cfg.radioLink : ''} hush={(phase === 'end' && !shown) || more || bench || !!panel} onPlay={() => update({ music: true })} onPause={() => { songs.pause(); update({ music: false }); }} onLink={front.tune} muteKey={cfg.mode !== 'roam'} />}
       {ready && !yt && <Radio eng={eng} on={cfg.music} mode={paused ? 'pause' : phase} touch={touch} onSet={setRadio} muteKey={cfg.mode !== 'roam'} hush={(phase === 'end' && !shown) || more || bench || !!panel} />}
-      {phase === 'race' && count !== 0 && <div className={`rl-count ${count < 0 ? 'go' : ''}`} role="status"><i className="on" /><i className={count < 3 ? 'on' : ''} /><i className={count < 2 ? 'on' : ''} /><b>{count < 0 ? 'Go' : duel ? `Beside ${cap(duel.who)}, to the line` : touch ? 'Rev with Nitro, be in the green at Go' : 'Rev with ↑, be in the green at Go'}</b>{count > 0 && !duel && <u ref={gauge} style={{ '--a': LAUNCH.perfect[0], '--b': LAUNCH.perfect[1] }} />}</div>}
+      {phase === 'race' && count !== 0 && <div className={`rl-count ${count < 0 ? 'go' : ''}`} role="status"><i className="on" /><i className={count < 3 ? 'on' : ''} /><i className={count < 2 ? 'on' : ''} /><b>{count < 0 ? 'Go' : duel ? `Beside ${cap(duel.who)}, to the line` : `Rev with ${pads ? PAD.rev : touch ? 'Nitro' : '↑'}, be in the green at Go`}</b>{count > 0 && !duel && <u ref={gauge} style={{ '--a': LAUNCH.perfect[0], '--b': LAUNCH.perfect[1] }} />}</div>}
       {phase === 'race' && intro && !paused && <Intro key={intro.i} e={intro} race={race} way={way} car={car} />}
-      {phase === 'race' && intro && !paused && <small className="rl-skip">{touch ? 'Tap to skip' : 'Any key skips'}</small>}
+      {phase === 'race' && intro && !paused && <small className="rl-skip">{pads ? PAD.skip : touch ? 'Tap to skip' : 'Any key skips'}</small>}
       {toast && phase === 'race' && <div className={`rl-toast ${toast.tone} ${how >= 0 ? 'low' : ''}`} key={toast.k} role="status"><b>{toast.text}</b>{toast.sub && <span>{toast.sub}</span>}</div>}
-      {phase === 'race' && how >= 0 && !paused && !duel && <div className="rl-how" key={how}><div className="rl-how__dots">{HOW.map((_, i) => <i key={i} className={i < how ? 'done' : i === how ? 'on' : ''} />)}</div>{touch ? <b>{(tilt.on && HOW[how].tilt) || HOW[how].touch}</b> : <><kbd>{HOW[how].keys}</kbd><b>{HOW[how].text}</b></>}</div>}
+      {phase === 'race' && how >= 0 && !paused && !duel && <div className="rl-how" key={how}><div className="rl-how__dots">{HOW.map((_, i) => <i key={i} className={i < how ? 'done' : i === how ? 'on' : ''} />)}</div>{touch && !pads ? <b>{(tilt.on && HOW[how].tilt) || HOW[how].touch}</b> : <><kbd>{HOW[how][pads ? 'pad' : 'keys']}</kbd><b>{HOW[how].text}</b></>}</div>}
 
-      {phase === 'race' && fightHint && !paused && !final && <div className="rl-how rl-how--fight">{!touch && <span><kbd>Q</kbd><kbd>E</kbd></span>}<b>{touch ? FIGHT.first.touch : FIGHT.first.keys}</b></div>}
+      {phase === 'race' && fightHint && !paused && !final && <div className="rl-how rl-how--fight">{(pads || !touch) && <span><kbd>{pads ? PAD.left : 'Q'}</kbd><kbd>{pads ? PAD.right : 'E'}</kbd></span>}<b>{touch && !pads ? FIGHT.first.touch : FIGHT.first.keys}</b></div>}
 
       <div className={`rl-still ${ready ? 'gone' : ''}`} style={stillFor(mapOf(cfg.map))} aria-hidden="true" />
       {!off && (!ready || laying || want) && <div className={`rl-load ${ready ? 'on' : ''}`} ref={bar} role="status" aria-label="Loading"><i /></div>}
@@ -597,7 +600,7 @@ export default function Shell({ front }) {
             </div>
             {touch && <div className="rl-switches"><TiltSwitch tilt={tilt} checked={cfg.tilt} /></div>}
             {touch && cfg.mode === 'brawl' && <ul className="rl-pause__fight">{FIGHT.touch.map((q) => <li key={q}>{q}</li>)}</ul>}
-            {!touch && <dl className="rl-keys">{[['↑ ↓ ← →', cfg.mode === 'brawl' ? 'Ride (or WASD)' : 'Drive (or WASD)'], ...(cfg.mode === 'brawl' ? FIGHT.help : []), ['Space', 'Handbrake: turn and tap to drift'], ['Shift', 'Nitrous'], ...(CARS[cfg.car]?.bike ? [['Z', 'Hold for a wheelie. Let go or brake to come down']] : []), ...(cfg.mode === 'trial' ? [] : [['V', 'Slow time, while the meter lasts']]), ...(cfg.mode === 'brawl' ? [] : cfg.gears === 'manual' ? [['E and Q', 'Gear up, gear down']] : []), ['Tab', 'Change the view (or C)'], ['P', 'Take a photo'], ['T', 'Back on the road'], ...(roam ? [['F', 'Say yes: race, garage, photo'], ['G', 'Say no to a race'], ['M', 'Map']] : [['R', 'Restart'], ['M', 'Music on or off']]), ['N', 'Next track'], ['B', 'Sound on or off']].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+            {!touch && <dl className="rl-keys">{(pads ? PAD.help(cfg, !!CARS[cfg.car]?.bike) : [['↑ ↓ ← →', cfg.mode === 'brawl' ? 'Ride (or WASD)' : 'Drive (or WASD)'], ...(cfg.mode === 'brawl' ? FIGHT.help : []), ['Space', 'Handbrake: turn and tap to drift'], ['Shift', 'Nitrous'], ...(CARS[cfg.car]?.bike ? [['Z', 'Hold for a wheelie. Let go or brake to come down']] : []), ...(cfg.mode === 'trial' ? [] : [['V', 'Slow time, while the meter lasts']]), ...(cfg.mode === 'brawl' ? [] : cfg.gears === 'manual' ? [['E and Q', 'Gear up, gear down']] : []), ['Tab', 'Change the view (or C)'], ['P', 'Take a photo'], ['T', 'Back on the road'], ...(roam ? [['F', 'Say yes: race, garage, photo'], ['G', 'Say no to a race'], ['M', 'Map']] : [['R', 'Restart'], ['M', 'Music on or off']]), ['N', 'Next track'], ['B', 'Sound on or off']]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
           </section>
           {(duel || way) && <aside className="rl-pause__map"><p><b>{(duel ? duel.route : way).name}</b><span>{about(duel ? duel.route : way)}</span></p><DuelMap ref={(c) => { chart.current = c; if (c && ticked.current) c.tick(ticked.current); }} route={duel ? duel.route : way} whole /></aside>}
         </div>
@@ -617,7 +620,7 @@ export default function Shell({ front }) {
         </section>
       )}
 
-      {nab && <BustedCard b={nab} touch={touch} main={nab.over ? { text: NAB.again, do: () => begin() } : { text: NAB.drive, do: letGo }}
+      {nab && <BustedCard b={nab} touch={touch} pad={pads} main={nab.over ? { text: NAB.again, do: () => begin() } : { text: NAB.drive, do: letGo }}
         others={nab.over ? [{ text: NAB.free, do: letGo }, { text: NAB.garage, do: garage }, { text: NAB.more, do: () => { setNab(null); live.current.nab = null; setShown(true); } }] : [{ text: NAB.garage, do: garage }]} />}
 
       {phase === 'end' && final && shown && (

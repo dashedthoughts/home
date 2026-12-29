@@ -1,6 +1,7 @@
 // STREET FIGHT on the glass: who is beside you and how much is left of him, what is in your hand, the red sign when somebody draws back, what they say, and the way back to your bike.
 // Written to directly, like the rest of the HUD: Shell.jsx mounts it, ticks it and hands it the taunts. What stands in it is worked out in fight-hud.js. Your strength is the bar at the lower left (Shell.jsx, Hud).
 import { forwardRef, useImperativeHandle, useRef } from 'react';
+import { PAD } from './story.js';
 import { WORDS as W, metres, createSpeech, SAY } from './fight-hud.js';
 
 /** what somebody has in his hand, seen from the side */
@@ -11,9 +12,11 @@ const HELD = {
 };
 const Held = forwardRef(function Held({ className = '' }, ref) { return <svg className={`rl-held ${className}`} viewBox="0 0 48 16"><path ref={ref} d={HELD.bat} /></svg>; });
 
-const FightHud = forwardRef(function FightHud({ touch }, ref) {
+const FightHud = forwardRef(function FightHud({ touch, pad }, ref) {
   const el = useRef({}), was = useRef({ at: 0, gone: 9 }), voice = useRef(null), r = (k) => (n) => { el.current[k] = n; }; voice.current ||= createSpeech();
   useImperativeHandle(ref, () => ({
+    /** a new race: nobody goes on with what he said in the last one */
+    reset() { voice.current?.clear(); },
     /** somebody has said something */
     hear(e) { voice.current.hear(e); }, quiet(name) { voice.current.drop(name); },
     tick(t) {
@@ -44,7 +47,7 @@ const FightHud = forwardRef(function FightHud({ touch }, ref) {
       <div className="rl-run" ref={r('run')}><svg viewBox="0 0 24 24" ref={r('arrow')}><path d="M12 21V5M5 11l7-7 7 7" /></svg><div><b ref={r('runT')}>{W.run}</b><span ref={r('runS')} /></div><small ref={r('runH')} /></div>
       <div className="rl-bust rl-bust--foot" ref={r('bust')}><b ref={r('bustT')} /><i /></div>
       <div className="rl-taunt" ref={r('say')} style={{ '--say': `${SAY}s` }}><b ref={r('who')} /><span ref={r('line')} /></div>
-      {['l', 'r'].map((k) => <div key={k} className={`rl-draw ${k}`} ref={r(k)}><p>{touch ? <svg viewBox="0 0 12 20"><path d={k === 'l' ? 'M9 3L3 10l6 7' : 'M3 3l6 7-6 7'} /></svg> : <kbd>{k === 'l' ? 'Q' : 'E'}</kbd>}<b ref={r(`${k}T`)}>{W.beat}</b></p></div>)}
+      {['l', 'r'].map((k) => <div key={k} className={`rl-draw ${k}`} ref={r(k)}><p>{touch && !pad ? <svg viewBox="0 0 12 20"><path d={k === 'l' ? 'M9 3L3 10l6 7' : 'M3 3l6 7-6 7'} /></svg> : <kbd>{pad ? (k === 'l' ? PAD.left : PAD.right) : k === 'l' ? 'Q' : 'E'}</kbd>}<b ref={r(`${k}T`)}>{W.beat}</b></p></div>)}
       <div className="rl-arm" ref={r('arm')}><Held ref={r('mine')} /><b ref={r('armT')} /><i /></div>
       <div className="rl-wear" ref={r('wear')}><span>Bike</span><i /></div>
       <div className="rl-bikemark" ref={r('mark')}><svg viewBox="0 0 24 14"><path d="M1 1h22L12 13z" /></svg></div>
