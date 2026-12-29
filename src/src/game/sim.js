@@ -336,7 +336,7 @@ export function createSim(opts = {}) {
   /** the other drivers' heads (racers.js): the level of the race, their plans, their mistakes. kind = 1 in your very first race, 0 after a few */
   const minds = createRacers({ S, emit, rnd: () => rnd(), limits, lineSpeed, difficulty: () => cfg.difficulty, kind: () => 1 - (cfg.raced ?? 9) / 4, known: () => cfg.form || 0, soft: () => (MAPS[mapId]?.rivals || 1) * (S.route?.pace || 1) });
   /** the rules of a street fight (brawl.js). push = sideways, m/s: a shove you can hold */
-  const fight = createBrawl({ S, emit, rnd: () => rnd(), fill, others: () => others, difficulty: () => cfg.difficulty, fall: (side) => fall(side), push(v) { const B = S.B; setTravel(B, B.V * Math.cos(B.phi), B.V * Math.sin(B.phi) + v); B.leanR += v * 0.4; } });
+  const fight = createBrawl({ S, emit, rnd: () => rnd(), fill, others: () => others, difficulty: () => cfg.difficulty, cfg: () => cfg, speed: (R) => (R ? lineSpeed(limits(R.spec || S.car, R.d), R.d) : lineSpeed(limits(S.car, S.d), S.d)), fall: (side) => fall(side), push(v) { const B = S.B; setTravel(B, B.V * Math.cos(B.phi), B.V * Math.sin(B.phi) + v); B.leanR += v * 0.4; } });
   function stepRivals(dt) {
     if (S.hp > 0 && S.hp < 0.5 && mends() && !S.over && !S.done && S.time - (S.hurtT || 0) > 3) S.hp = Math.min(0.5, S.hp + dt * 0.05); // keep it clean for a while and the car comes back
     if (S.rivals.length && !S.done && !S.over) minds.watch(dt);
@@ -591,7 +591,7 @@ export function createSim(opts = {}) {
     const r = {
       type: S.over ? 'over' : 'complete', reason, mode: cfg.mode, pos: S.pos, field: S.field, time: S.raceT, laps: S.lapTimes.slice(), bestLap: S.lapTimes.length ? Math.min(...S.lapTimes) : 0,
       splits: S.allSplits.map((a) => a.slice()), files: S.files, found: S.found.slice(), bounty: Math.round(S.bank), bestChase: S.bestChase, chase, top: S.top, dist: S.dist, drift: S.driftBest, nearMisses: S.nearMisses, hits: S.hits, escaped: S.escaped,
-      standings: standings(), route: S.route?.id || '', value: S.goal ? S.goal.value : 0, duel: S.duel ? { who: S.duel.who, rid: S.duel.rid, late: S.duel.late, gap: S.duel.gap, foe: cfg.foe || 0 } : null, rec: bestRec(), car: cfg.car, score: Math.round(S.score), chainBest: Math.round(S.chainBest), perfects: S.perfects, slowed: S.slowLaps.slice(), ...(S.brawl ? { downs: S.brawl.downs, falls: S.brawl.falls, lands: S.brawl.lands } : {}),
+      standings: standings(), route: S.route?.id || '', value: S.goal ? S.goal.value : 0, duel: S.duel ? { who: S.duel.who, rid: S.duel.rid, late: S.duel.late, gap: S.duel.gap, foe: cfg.foe || 0 } : null, rec: bestRec(), car: cfg.car, score: Math.round(S.score), chainBest: Math.round(S.chainBest), perfects: S.perfects, slowed: S.slowLaps.slice(), ...(S.brawl ? { downs: S.brawl.downs, falls: S.brawl.falls, lands: S.brawl.lands, ...fight.tally() } : {}),
     };
     if (S.roam && S.duel) S.duel = null;
     emit(r);
