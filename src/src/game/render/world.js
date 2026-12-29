@@ -236,14 +236,14 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const eased = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, thrown = (v) => { const h = v.struck; if (!h) return 0; const e = clock - h.at; if (e > 0.62 || e < 0) { v.struck = null; return 0; } return h.side * h.k * eased(0, 0.08, e) * (1 - eased(0.2, 0.62, e)); };
   const wobble = (v) => { const h = v.struck; if (!h) return 0; const e = clock - h.at; return h.side * h.k * (0.1 * eased(0, 0.1, e) + 0.11 * Math.sin(e * 21)) * (1 - eased(0.25, 0.62, e)); };
   function pose(v, b) { const sway = thrown(v), on = b && b.t > 0, cocked = !on && b?.phase === 'hold' && !(b.stun > 0); if (!on && !sway && !cocked) return null; const f = (v.pose_ ||= {}); f.side = b?.side || 1; f.kind = b?.kind; f.u = cocked ? 0.265 * clamp(b.wait / 0.16, 0, 1) : on ? clamp(1 - b.t / (b.dur || 0.4), b.phase === 'blow' ? 0.265 : 0, 0.999) : 1; /* he shows his arm before he strikes: brawl.js, hold */ f.sway = sway; return f; }
-  /** he is off: the machine lies on its side and slides ahead of him, and he slides after it on his back */
+  /** he is off: the machine lies on its side and slides ahead of him, and he slides after it on his side */
   function fall(v, r, dt) {
     const t = r.brawl?.down || 0; if (!(t > 0)) { if (v.off) { v.off = false; v.body.add(v.rider); v.rider.position.set(0, 0, 0); v.rider.rotation.set(0, 0, 0); } return; }
     const s = r.brawl.fell || r.brawl.side || 1, k = eased(0, 0.3, t); if (!v.off) { v.off = true; v.root.add(v.rider); }
     v.body.rotation.z = 0; v.root.rotateZ(-s * 1.38 * k); v.root.position.y += 0.1 * k; v.root.updateMatrixWorld();
-    // where he lies, seen from the machine: undo its roll, go back along the road and turn him on his back
-    const q = qI.setFromAxisAngle(v1.set(0, 0, 1), s * 1.38 * k); v2.set(-s * 0.35 * k, 0.05 + 0.5 * Math.sin(Math.min(1, t / 0.42) * Math.PI), 0.6 * k + 5.2 * eased(0.05, 1.3, t)).applyQuaternion(q); v.rider.position.copy(v2);
-    v.rider.quaternion.copy(q).multiply(qF.setFromEuler(e.set(-1.15 * k, s * 0.7 * eased(0.1, 1.2, t), s * 0.5 * k))); 
+    // where he lies, seen from the machine: undo its roll, go back along the road and lay him on his side
+    const q = qI.setFromAxisAngle(v1.set(0, 0, 1), s * 1.38 * k); qF.setFromEuler(e.set(0, s * 1.5 * eased(0.1, 1.4, t), -s * 1.5 * k)); // on his side, turning slowly
+    v2.set(0, 1 - 0.72 * k + 0.4 * Math.sin(Math.min(1, t / 0.42) * Math.PI), 0.1 + 0.6 * k + 5.2 * eased(0.05, 1.3, t)).sub(v1.set(0, 1, 0.1).applyQuaternion(qF)).applyQuaternion(q); v.rider.position.copy(v2); v.rider.quaternion.copy(q).multiply(qF);
     if (dt > 0 && r.V > 3) for (let i = 0; i < 3; i++) { v1.set(0, 0, -1).transformDirection(v.root.matrixWorld); W3.set(s * 0.45, 0.3, (Math.random() - 0.5) * 1.2).applyMatrix4(v.root.matrixWorld); sparks.emit(W3.x, v.root.position.y + 0.06, W3.z, v1.x * r.V * 0.6 + rnd() * 2, 0.8 + Math.random() * 2.4, v1.z * r.V * 0.6 + rnd() * 2, 0.25 + Math.random() * 0.4, v.root.position.y); }
   }
   /** a blow has landed: on = 'YOU' or the name of a rival, id = which of them it is about */
