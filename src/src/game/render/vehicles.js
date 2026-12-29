@@ -821,9 +821,9 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
       for (const w of wheels) w.a = (w.a - (w.front ? front : rear) / w.r) % (Math.PI * 2); v.steer = steer;
       if (bike) {
         // the fork: under the brakes the front sinks and the back stays where it is; under power the back sinks
-        const zp = wheels[pitch < 0 ? 1 : 0].hub.position.z, zt = wheels[tip < 0 ? 0 : 1].hub.position.z; v.tip = tip;
+        const zp = wheels[pitch < 0 ? 1 : 0].hub.position.z, on = wheels[tip < 0 ? 0 : 1], zt = on.hub.position.z, up = on.y; v.tip = tip;
         body.rotation.set(pitch, 0, 0); body.position.set(0, heave + zp * Math.sin(pitch), zp * (1 - Math.cos(pitch)));
-        frame.rotation.x = tip; frame.position.set(0, zt * Math.sin(tip), zt * (1 - Math.cos(tip))); // about the spot where the tyre that stays down touches
+        frame.rotation.x = tip; frame.position.set(0, zt * Math.sin(tip) + up * (1 - Math.cos(tip)) + (tip > 0 ? (G.heel || 0) * Math.min(1, tip / 0.8) : 0), zt * (1 - Math.cos(tip)) - up * Math.sin(tip)); // about the axle of the tyre that stays down: it is round, so its lowest point stays on the road however far the bike goes up
         if (G.broad) { const s = Math.sin(Math.abs(hung)), c = Math.cos(hung), up = Math.max(0, G.broad[0] * s - G.broad[1] * c); frame.position.x -= Math.sign(hung) * up * s; frame.position.y += up * c; }
         for (const w of wheels) { w.spin.rotation.x = w.a; w.hub.rotation.y = w.front ? -steer * (G.turn ?? 0.4) : 0; w.hub.position.y = w.y; } return; }
       pitch = soft(pitch, SWAY[0]); roll = soft(roll, SWAY[1]); // it leans on its springs as far as they go, and then they are at the stop
