@@ -15,19 +15,21 @@ export const metres = (m) => (m > 950 ? `${(m / 1000).toFixed(1)} km` : m > 60 ?
 export const WORDS = {
   bat: 'bat', chain: 'chain', baton: 'baton',
   into: { traffic: 'Into the traffic', wall: 'Into the wall', post: 'Into a lamp post', taxi: 'Into a taxi', bus: 'Into a bus', truck: 'Into a lorry', van: 'Into a van', car: 'Into a parked car' },
-  run: 'Run to your bike', runKeys: 'Hold the throttle and steer', runTouch: 'Steer. Your legs do the rest', up: 'Get up', beat: 'Hit first', take: 'Take the {w}', takeTouch: 'Take it' /* what it is stands on his plate; a small phone has no room to say it twice */,
+  run: 'Run to your bike', runKeys: 'Hold the throttle and steer', runTouch: 'Steer. Your legs do the rest', up: 'Get up', beat: 'Hit now', take: 'Take the {w}', takeTouch: 'Take it' /* what it is stands on his plate; a small phone has no room to say it twice */,
   arrest: ['He has you', 'Get away from him', 'He is right beside you'],
-  help: [['Q and E', 'Hit left, hit right'], ['In time', 'As he draws back: take his weapon'], ['On foot', 'Steer, and hold ↑ to run']],
-  touch: ['Hit as he draws back, and what he holds is yours.', 'Off the bike you run back to it. Steer.', 'Police beside you while you stand or run: arrested.'],
-  first: { keys: 'As he draws back, hit first', touch: 'As he draws back, hit on his side' },
+  help: [['Q and E', 'Hit left, hit right'], ['In time', 'When his arm is right back: take his weapon'], ['On foot', 'Steer, and hold ↑ to run']],
+  touch: ['When a button turns red, hit. What he holds is yours.', 'Off the bike you run back to it. Steer.', 'Police beside you while you stand or run: arrested.'],
+  first: { keys: 'When his arm is right back, hit', touch: 'When a button turns red, hit' },
 };
 const weapon = (w) => WORDS[w] || (w ? String(w).toLowerCase() : '');
 
 // ---------------------------------------------------------------- the state, as the screen wants it
 const beside = (S, R) => { const g = num(R.d, 1e9) - num(S.d), dx = num(R.x) - num(S.x); return Math.abs(g) < 4 && Math.abs(dx) < 4.2 ? side(dx) : 0; };
 const fighters = (S) => [...(S.rivals || []), ...(S.patrol || [])].filter((R) => R && R.brawl);
-/** draws back beside you: he strikes next */
-const drawn = (R) => R.brawl.phase === 'hold' && !(R.brawl.down > 0) && !(R.brawl.stun > 0) && !R.brawl.foot;
+/** has his arm up beside you: he strikes next */
+const raised = (R) => R.brawl.phase === 'hold' && !(R.brawl.down > 0) && !(R.brawl.stun > 0) && !R.brawl.foot;
+/** and now it is right back: whoever strikes from this moment on finds him open (brawl.js, SIGN). Any earlier and the blow ends on his arm, so any earlier nothing tells you to */
+const drawn = (R) => raised(R) && !!(R.brawl.sign ?? R.brawl.ripe);
 /** who matters now, if the rules do not say: the nearest one still on his bike */
 function nearest(S) {
   let best = null, far = NEAR; for (const R of fighters(S)) { const g = Math.hypot(num(R.d, 1e9) - num(S.d), num(R.x) - num(S.x)); if (R.brawl.down > 0 || R.brawl.foot || !(g < far)) continue; far = g; best = R; }
@@ -35,11 +37,11 @@ function nearest(S) {
 }
 /** S = the state of the sim. Null when nobody is fighting */
 export function reading(S) {
-  const b = S && S.brawl; if (!b) return null; const F = S.foe === undefined ? nearest(S) : S.foe, foot = S.foot || null, w = b.weapon || null, W = WEAPONS[w], most = num(b.hpMax, 1) || 1; let draw = null;
+  const b = S && S.brawl; if (!b) return null; const him = (id) => fighters(S).find((R) => R.id === id), F = S.foe === undefined ? nearest(S) : S.foe, foot = S.foot || null, w = b.weapon || null, W = WEAPONS[w], most = num(b.hpMax, 1) || 1; let draw = null;
   if (!foot && !(S.down > 0)) for (const R of fighters(S)) { const at = drawn(R) && beside(S, R); if (at) (draw ||= {})[at < 0 ? 'l' : 'r'] = { id: R.id, weapon: R.brawl.weapon || null }; } // two of them may do it at once, one on each side
   return {
     hp: clamp(num(b.hp, 1) / most), size: clamp(most, 1, 1.6), downs: num(b.downs), combo: num(b.combo), cash: num(b.cash), weapon: w, uses: w ? clamp(Math.ceil(num(b.uses, W?.uses || 1)), 0, 24) : 0, of: w ? Math.max(1, num(W?.uses, 1), num(b.uses)) : 0,
-    foe: F && !foot ? { id: F.id, name: named(F.name) || 'Somebody', hp: clamp(num(F.hp, 1)), weapon: F.weapon || null, side: side(num(F.side, 1)), near: num(F.near), cop: !!F.cop } : null, draw,
+    foe: F && !foot ? { id: F.id, name: named(F.name) || 'Somebody', hp: clamp(num(F.hp, 1)), weapon: F.weapon || null, side: side(num(F.side, 1)), near: num(F.near), cop: !!F.cop, up: ((R) => !!R && raised(R) && !drawn(R) && !!beside(S, R))(him(F.id)) } : null, draw,
     run: foot ? { phase: foot.phase || 'run', left: Math.max(0, num(foot.left)) } : null, bust: clamp(num(S.bust)), bike: clamp(num(S.hp, 1)),
   };
 }

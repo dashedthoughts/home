@@ -164,16 +164,21 @@ function mounting(u, B) {
 
 /** seconds of the phases that have a length of their own, if whoever moves him does not say (foot.dur) */
 export const TIMES = { up: 0.7, mount: 0.7 };
+/** The first picture of a fall is the last one in the saddle: how he sat, with his hands and shoulders where they were at that moment (sat: { hands, hips, shoulders }, taken off his points in the metres of the machine). From there he goes over into the flying pose */
+function thrown(B) {
+  const T = mounting(1, { ...B, at: (p) => p }), S = B.sat; if (!S) return T; T.p = add(T.p, sub(S.hips, [0, B.J.hip[0], B.J.hip[1]])); const now = to(shoulderOf(T, 0), shoulderOf(T, 1), 0.5), d = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(...unit(sub(now, T.p))), new THREE.Vector3(...unit(sub(S.shoulders, T.p)))); for (const k of ['q', 'c', 'h']) T[k].premultiply(d);
+  T.p = add(T.p, sub(S.shoulders, to(shoulderOf(T, 0), shoulderOf(T, 1), 0.5))); for (let i = 0; i < 2; i++) T.w[i] = S.hands[i]; return T;
+}
 /** one rider off his bike. step() is told where he is and hands back his skeleton; M = where his frame stands in the world (feet at 0, looking down -z), B = the machine, for the lifting */
 export function createBody() {
   const G = { ph: 0, V: 0, push: 0, feet: [{ at: null, off: null }, { at: null, off: null }] }, inv = new THREE.Matrix4(), was = { T: null }, now = {}; let phase = '', since = 9, last = null, fast = true;
   return {
     gait: G, get pose() { return last; }, reset() { phase = ''; last = null; since = 9; G.feet.forEach((p) => { p.at = p.off = null; }); },
     step(f, dt, M, B = null) {
-      inv.copy(M).invert(); if (phase !== f.phase) { if (last && phase) { const other = f.phase === 'mount' || phase === 'mount'; was.T = other ? carry(last, now.M, inv) : last; was.off = null; since = 0; } /* on his own way he takes his old pose along with him; only at the bike the place it is counted from is another */ if (f.phase === 'slide') fast = f.V > 7; if (f.phase === 'run') { G.feet.forEach((p) => { p.at = p.off = null; }); G.ph = f.side < 0 ? 0.02 : 0.52; G.V = f.V; } phase = f.phase; } else since += dt;
+      inv.copy(M).invert(); if (phase !== f.phase) { if (last && phase) { const other = f.phase === 'mount' || phase === 'mount'; was.T = other ? carry(last, now.M, inv) : last; was.off = null; since = 0; } else if (!last && f.phase === 'fly' && B && f.t < 0.1) { was.T = thrown(B); was.off = null; since = 0; } /* on his own way he takes his old pose along with him; only at the bike the place it is counted from is another */ if (f.phase === 'slide') fast = f.V > 7; if (f.phase === 'run') { G.feet.forEach((p) => { p.at = p.off = null; }); G.ph = f.side < 0 ? 0.02 : 0.52; G.V = f.V; } phase = f.phase; } else since += dt;
       if (f.phase === 'run') { if (dt > 0) { G.push += ((f.V - G.V) / dt - G.push) * Math.min(1, dt * 6); G.V = f.V; } G.ph = (G.ph + (Math.max(0, f.V) * dt) / strideLen(Math.max(0, f.V))) % 1; }
       const D = f.dur || TIMES[f.phase]; let T = f.phase === 'fly' ? flying(f) : f.phase === 'slide' ? sliding(f, fast) : f.phase === 'up' ? (f.t <= D ? risen(f, f.t / D) : blend(risen(f, 1), running({ V: 0 }, G, M, inv), ss(0, 0.35, f.t - D))) /* nobody lets him run yet: he stands */ : f.phase === 'mount' && B ? mounting(clamp(f.t / D, 0, 1), B) : running(f, G, M, inv);
-      const fade = f.phase === 'mount' ? 0.3 : f.phase === 'run' ? 0.16 : 0.2; if (was.T && since < fade) { was.off ||= apart(was.T, T); T = nearer(T, was.off, 1 - ss(0, fade, since)); if (f.phase === 'mount') for (const a of T.a) a[1] += 0.05 * Math.sin(PI * since / fade); } else was.T = was.off = null;
+      const fade = f.phase === 'mount' ? 0.3 : f.phase === 'run' ? 0.16 : f.phase === 'fly' ? 0.26 : 0.2; if (was.T && since < fade) { was.off ||= apart(was.T, T); T = nearer(T, was.off, 1 - ss(0, fade, since)); if (f.phase === 'mount') for (const a of T.a) a[1] += 0.05 * Math.sin(PI * since / fade); } else was.T = was.off = null;
       now.M = (now.M || new THREE.Matrix4()).copy(M); last = T; return solve(T);
     },
   };
