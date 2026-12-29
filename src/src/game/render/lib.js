@@ -7,6 +7,7 @@ import { SUN, SUN_U } from './sun.js';
 import { AIR, AIR_U } from './air.js';
 import { RELIEF, RELIEF_U } from './relief.js';
 import { COAT_U } from './coat.js';
+import { NIGHT, NIGHT_U } from './night.js';
 
 export const U = {
   uTime: { value: 0 },
@@ -32,7 +33,7 @@ export const U = {
   uSunD: { value: new THREE.Vector3(0, 0.15, -1) },   // where the low sun stands, and its light: black except in the Outrun sky
   uSunC: { value: new THREE.Color(0, 0, 0) },
   tAir: { value: null }, uAirBox: { value: new THREE.Vector4(1e7, 1e7, 1, 1) }, uAir: { value: 0 },   // coloured light hanging in the haze, see Air below
-  ...SUN_U, ...AIR_U, ...RELIEF_U, ...COAT_U, // the effects of the ladder, each with a file of its own. uFx*: how much of it is there, 0..1. engine.js sets them once a picture (ladder.js)
+  ...SUN_U, ...AIR_U, ...RELIEF_U, ...COAT_U, ...NIGHT_U, // the effects of the ladder, each with a file of its own. uFx*: how much of it is there, 0..1. engine.js sets them once a picture (ladder.js)
 };
 /**
  * THE AIR. Every bright sign, lamp or landmark leaves its colour in the haze round it and on the walls and the road near it. While a map
@@ -180,6 +181,7 @@ export function roadMaterial() {
     fragmentShader: /* glsl */ `
       ${COMMON}
       ${RELIEF}
+      ${NIGHT}
       ${MASTS}
       uniform sampler2D tMirror; uniform float uMirror, uFlood, uRace, uRush; uniform mat4 uMirrorM;
       varying vec2 vP; varying vec4 vW; varying vec4 vL; varying vec3 vT; varying vec3 vWp; varying vec3 vNn; varying vec2 vD;
@@ -242,6 +244,7 @@ export function roadMaterial() {
         float wet = clamp(uWet * (1. - vL.x * .7), 0., 1.);
         float pud = smoothstep(.62 - .34 * wet, .8, blot * .62 + blot2 * .5) * wet;   // puddles
         float rough = mix(mix(mix(.85, .2, smoothstep(.1, 1., wet)), .02, pud), .4, paint * .7 * (1. - pud)); // how dull it is: dry stones .85, soaked .2, standing water next to nothing. Everything it mirrors is as wide as this says
+        float hid = 0.;                                              // NIGHT: the part of the lamplight that cars keep from this place
         float cav = 1.;                                              // how open the surface is here: less in a crack
         gRoad = vec4(vD, uRush * .72, flood > .5 ? 0. : pass > .5 ? 1.15 : mix(.95, .5, vL.x)); // RELIEF
         N = roadRelief(vP, N, max(aa, as), max(pud, wet * .45), rough, cav); cav = mix(cav, 1., paint * .6); alb *= 1. - .7 * gTar * (1. - paint); // RELIEF
@@ -268,6 +271,14 @@ export function roadMaterial() {
           }
           if (low > .01) spec *= 1. - open; // a square has no rows of lamps to draw
           e = e * .95 + open * .34;
+#if defined(LEAN) || defined(EARLY)
+#else
+          float was = e; if (uFxNight > 0. && flood < .5) for (int i = 0; i < 2; i++) { // NIGHT: a car takes from the ground what it hides of each lamp, and only that
+            float lx = vL.y > .5 ? 0. : (i == 0 ? -(wl - 1.5) : (wr - 1.5)), ds = mod(s - (i == 0 || vL.y > .5 ? 0. : G * .5) + G * .5, G) - G * .5, d2 = ds - (ds < 0. ? -G : G);
+            vec3 X = vec3(-vD.y, 0., vD.x) * (lx - x) + vec3(0., lh, 0.), T = vec3(vD.x, 0., vD.y); vec2 see = 1. - lampsSeen(vWp, X - T * ds, X - T * d2);
+            e -= dot(see, vec2(lampE(vec2(x - lx, ds), lh), lampE(vec2(x - lx, d2), lh))) * .92 * uFxNight * (vL.y > .5 ? .5 : 1.); }
+          hid = 1. - e / max(was, .001);
+#endif
           if (low > .01) { // a broad soft band of each front's own light, on the lane beside it: where the mirrored ray meets the wall, and what the signs there give off
             float rx = dot(R.xz, vec2(-vD.y, vD.x)), sd = rx < 0. ? -1. : 1., tw = ((sd < 0. ? wl : wr) + 3.6 - sd * x) / max(abs(rx), .02), hy = R.y * tw, hs = s + dot(R.xz, vD) * tw;
             shops = airAt(vec3(vWp.x + R.x * tw, vWp.y + 4., vWp.z + R.z * tw)); shops = mix(vec3(dot(shops, vec3(.33))), shops, .6) * exp(-sq(hy / 5.)) * exp(-tw * .012) * (.1 + 1.9 * sq(vn(vec2(hs * .2, sd * 7.)))) * (1. - open); }
@@ -282,9 +293,13 @@ export function roadMaterial() {
         }
         vec3 lampW = mix(vT, vec3(dot(vT, vec3(.33))), .62 * (1. - vL.x)); // the lamp's colour belongs in the wet streaks, not in the asphalt. The tunnel stays amber
         float beam = headlight(vWp, N), raked = rake(N, Ng, normalize(uHeadP - vWp)); // RELIEF: a headlamp lies almost flat on the road, so it finds every stone and crack in it
+#if defined(LEAN) || defined(EARLY)
+#else
+        if (uFxNight > 0. && beam > .001) beam *= mix(1., beamSeen(vWp), uFxNight); // NIGHT
+#endif
         if (pass < .5) e *= rake(N, Ng, normalize(vec3(-vD.y, 0., vD.x) * lampL.x + vec3(vD.x, 0., vD.y) * lampL.z + vec3(0., lampL.y, 0.))); // RELIEF
         vec3 light = uAmb * (.42 + .9 * pass) + lampW * e * 1.75 * (1. - uDay * .7) + vec3(1., .62, .42) * uDay * .35;
-        vec3 near = airAt(vWp); near = max(vec3(0.), mix(vec3(dot(near, vec3(.33))), near, 1.5));
+        vec3 near = airAt(vWp); near = max(vec3(0.), mix(vec3(dot(near, vec3(.33))), near, 1.5)) * (1. - .55 * hid); /* the signs hang over the same kerbs as the lamps: a car that hides one hides a good part of the other */
         light += vec3(1., .96, .88) * beam * raked * 6.2 + near * (.7 + .5 * town + 2.6 * open) + beacons(vWp, N) * 8.;
         if (pass > .5) light += moonOn(vWp, N) * 3.4;
         float seen = sunSeen(vWp, Ng);                               // SUN
