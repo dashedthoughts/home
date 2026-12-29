@@ -26,10 +26,10 @@ export const DRAWN = { patrol: 8, swift: 7, heavy: 5, elite: 5 };
 // in the same arcade class as yours: a V6 saloon, a fast coupe, a van full of people, and the best the prefecture could buy
 const BASE = { grip: 10, brake: 11, tc: 1.6, turn: 1, charge: 1, tough: 1, wb: 2.75, front: 0.53, shift: 0.17, turnInertia: 2, lock: 0.62, gripF: 1, gripR: 1.12, barF: 0.1, barR: 0.08, peakF: 0.13, peakR: 0.1, fallF: 1.45, fallR: 1.2, rwd: 0.55, power: 0.92, bias: 0.64, counter: 0.95, caster: 0.4, calm: 1.6, fin: 5, wide: 0.36, soft: 0.06 };
 export const UNITS = {
-  patrol: { ...BASE, name: 'police patrol', shape: 'patrol', top: 92, kw: 640, grip: 15.4, aero: 0.0006, brake: 17, bite: 0.72, mass: 1.75, w: 1.86, l: 4.6, soft: 0.085, hp: 1, skill: 0.72, pace: 0.86, pay: 500 },
-  swift: { ...BASE, name: 'police swift', shape: 'swift', top: 106, kw: 900, grip: 16.8, aero: 0.0008, brake: 18.6, bite: 0.66, mass: 1.65, w: 1.96, l: 4.6, hp: 1.15, skill: 0.86, pace: 0.955, pay: 1000 },
-  heavy: { ...BASE, name: 'police heavy', shape: 'heavy', top: 80, kw: 1050, grip: 13.6, aero: 0.0004, brake: 15.4, bite: 0.76, mass: 3.4, w: 2.12, l: 5.2, wb: 3.1, turnInertia: 2.8, soft: 0.1, hp: 2.8, skill: 0.7, pace: 0.85, pay: 1800 },
-  elite: { ...BASE, name: 'police elite', shape: 'elite', top: 114, kw: 1100, grip: 17.6, aero: 0.001, brake: 19.6, bite: 0.62, mass: 1.6, w: 1.92, l: 4.5, hp: 1.7, skill: 0.98, pace: 0.99, pay: 3000 },
+  patrol: { ...BASE, name: 'police patrol', shape: 'patrol', top: 92, kw: 640, grip: 15.4, aero: 0.0006, brake: 17, bite: 0.72, mass: 1.75, w: 1.8, l: 4.9, wb: 2.85, soft: 0.085, hp: 1, skill: 0.72, pace: 0.86, pay: 500 },
+  swift: { ...BASE, name: 'police swift', shape: 'swift', top: 106, kw: 900, grip: 16.8, aero: 0.0008, brake: 18.6, bite: 0.66, mass: 1.65, w: 1.9, l: 4.71, wb: 2.78, hp: 1.15, skill: 0.86, pace: 0.955, pay: 1000 },
+  heavy: { ...BASE, name: 'police heavy', shape: 'heavy', top: 80, kw: 1050, grip: 13.6, aero: 0.0004, brake: 15.4, bite: 0.76, mass: 3.4, w: 1.91, l: 5.24, wb: 3.05, turnInertia: 2.8, soft: 0.1, hp: 2.8, skill: 0.7, pace: 0.85, pay: 1800 },
+  elite: { ...BASE, name: 'police elite', shape: 'elite', top: 114, kw: 1100, grip: 17.6, aero: 0.001, brake: 19.6, bite: 0.62, mass: 1.6, w: 1.94, l: 4.63, wb: 2.72, hp: 1.7, skill: 0.98, pace: 0.99, pay: 3000 },
 };
 // ---------------------------------------------------------------- the levels
 // squad = who should be after you · every = seconds between calls · boxes, pits, brakes = how often they try it, per second near you · trap = share of new
@@ -171,7 +171,7 @@ export function createPolice(ctx) {
     let name = pool[n % pool.length]; if (role === 'elite') name = S.cops.some((c) => c.name === CAPTAIN) ? pool[1] : pool[0];
     B.V = o.V || 0; if (B.V > 5) while (B.gear < 6 && B.V > gearTop(spec, B.gear) * 0.9) B.gear++;
     B.phi = o.phi || 0;
-    const u = { id: H.id++, kind: 'cop', role, name, car: spec, B, pi: 0, bs: 0, d: 0, x: 0, V: 0, vx: 0, V0: 0, vx0: 0, yaw: 0, yawR: 0, beta: 0, roll: 0, brake: false, hit: 0, w: spec.w, l: spec.l, W: spec.w, Ln: spec.l, mass: spec.mass, hp: spec.hp, job: 'tail', jobT: 0, side: 1, tx: o.x || 0, dir: 1, out: 0, outT: 0, oops: 0, stuck: 0, back: 0, tries: 0, age: 0, touched: -9, lights: true, leave: false, wob: rnd() * 6, take: 0, aimV: 0, boost: role === 'elite' ? 0.6 : 0, ...o };
+    const u = { id: H.id++, kind: 'cop', role, name, car: spec, B, pi: 0, bs: 0, d: 0, x: 0, V: 0, vx: 0, V0: 0, vx0: 0, yaw: 0, yawR: 0, beta: 0, roll: 0, brake: false, hit: 0, w: spec.w, l: spec.l, W: spec.w, Ln: spec.l, mass: spec.mass, hp: spec.hp, job: 'tail', jobT: 0, side: 1, tx: o.x || 0, dir: 1, out: 0, outT: 0, oops: 0, stuck: 0, back: 0, fwd: 0, tries: 0, age: 0, touched: -9, lights: true, leave: false, wob: rnd() * 6, take: 0, aimV: 0, boost: role === 'elite' ? 0.6 : 0, ...o };
     show(u); return u;
   }
 
@@ -205,7 +205,8 @@ export function createPolice(ctx) {
     if (u.job === 'parked') { inp.steer = 0; inp.throttle = 0; inp.brake = 1; return; }
     if (u.out) { inp.steer = 0; inp.throttle = 0; inp.brake = u.outT > 0.7 ? 0.8 : 0.1; return; } // a wreck rolls to a stop, it does not back away, and nobody has their foot down hard in it: it can be pushed aside
     // you stopped and it went past: it backs up to you, looking over its shoulder
-    if (u.rev) { const want = clamp((u.x - u.tx) * 0.1, -0.35, 0.35), fast = B.V < -Math.min(11, 1.5 + (lead(u) - 6) * 0.7); inp.throttle = fast ? 0.6 : 0; inp.brake = fast ? 0 : 1; inp.steer = clamp((head - want) * 2.4, -1, 1); u.stuck = 0; return; }
+    if (u.fwd > 0) { u.fwd -= dt; inp.throttle = V < 7 ? 0.6 : 0; inp.brake = 0; inp.steer = clamp(-dir * head * 3, -1, 1); return; } // backed into something: a little way forward, straightening up, and then it tries again
+    if (u.rev) { const want = clamp((u.x - u.tx) * 0.1, -0.35, 0.35), fast = B.V < -Math.min(11, 1.5 + (lead(u) - 6) * 0.7); inp.throttle = fast ? 0.6 : 0; inp.brake = fast ? 0 : 1; inp.steer = clamp((head - want) * 2.4, -1, 1); u.stuck = Math.abs(B.V) < 0.6 ? u.stuck + dt : 0; if (u.stuck > 0.9) { u.stuck = 0; u.fwd = 1.1; } return; }
     // nose in a wall: back out like anybody would, wheel over, then go again
     if (u.back > 0) { u.back -= dt; inp.throttle = 0; inp.brake = 1; inp.steer = clamp(dir * head * 3, -1, 1); return; }
     u.stuck = V < 1.6 && u.aimV > 6 ? u.stuck + dt : Math.max(0, u.stuck - dt * 2);
@@ -583,7 +584,7 @@ export function createPolice(ctx) {
   function turn() {
     onMap = TRACK.main; hides = hidesOf(); H.learn.clear(); H.d0 = null;
     for (const u of [...S.cops, ...S.posts]) {
-      u.d = -u.d; u.x = -u.x; u.tx = -u.tx; if (u.pi) u.bs = TRACK.paths[u.pi].L - u.bs; u.B.phi = wrapA(u.B.phi + PI); u.side = -u.side; u.lane = -(u.lane || 0); u.slot = -(u.slot || 0); u.take = 0; u.asked = 0; u.strike = 0; u.back = 0;
+      u.d = -u.d; u.x = -u.x; u.tx = -u.tx; if (u.pi) u.bs = TRACK.paths[u.pi].L - u.bs; u.B.phi = wrapA(u.B.phi + PI); u.side = -u.side; u.lane = -(u.lane || 0); u.slot = -(u.slot || 0); u.take = 0; u.asked = 0; u.strike = 0; u.back = 0; u.fwd = 0;
       if (u.job === 'beat') u.dir = -u.dir; else if (u.job === 'ram' || u.job === 'roll') { u.job = 'tail'; u.dir = 1; } else u.dir = 1; if (u.job === 'left') u.job = 'right'; else if (u.job === 'right') u.job = 'left'; show(u);
     }
     for (const t of S.strips) { t.d = -t.d; t.x = -t.x; }
