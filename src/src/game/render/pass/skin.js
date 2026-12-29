@@ -80,7 +80,7 @@ export const solidMaterial = () => make({
 export const plantMaterial = () => make({
   side: THREE.DoubleSide,
   vertexShader: /* glsl */ `
-    attribute vec3 aU; attribute vec4 iT, iS; attribute vec3 iL; uniform float uTime; ${THIN}
+    attribute vec3 aU; attribute vec4 iT, iS; attribute vec3 iL; uniform float uTime;
     varying vec3 vU, vL, vWp, vNn; varying vec2 vS;
     void main(){
       float c = cos(iS.w), s = sin(iS.w); vec3 p = vec3(position.x * iS.y, position.y, position.z * iS.y) * iT.w; p.xz = mat2(c, s, -s, c) * p.xz;
@@ -89,6 +89,7 @@ export const plantMaterial = () => make({
   fragmentShader: /* glsl */ `
     ${COMMON}
     ${LIGHT}
+    ${THIN}
     varying vec3 vU, vL, vWp, vNn; varying vec2 vS;
     void main(){
       float part = floor(vU.z + .5), n = vn(vU.xy * vec2(9., 11.) + vS.x * 91.), f = vn(mat2(.8, .6, -.6, .8) * vU.xy * 31. + vS.x * 17.), h = vn(mat2(.6, -.8, .8, .6) * vU.xy * 83. + vS.x * 5.), a = 1.; vec3 alb, nn = normalize(vNn);

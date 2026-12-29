@@ -5,6 +5,7 @@ import { paths, main, branches, corners, sample, wrap, districtAt, LAP_LENGTH, W
 import { kerbs } from '../track/kerbs.js';
 import { U, roadMaterial, roadUniforms, structMaterial, signMaterial, glowMaterial, coneMaterial, mastAt, LAMP_H, TUBE_H } from './lib.js';
 import { quad, box, mat, beam, cyl, rgb, panel, shade, structBatch, signBatch } from './batch.js';
+import { putPost } from './posts.js';
 import { pier } from './tokyo/highroad.js';
 import { onSideRoad } from './kit.js';
 import { lightAt } from './pass/lamps.js';
@@ -220,7 +221,7 @@ function* buildLamps(S, add, list) {
 }
 
 // ---------------------------------------------------------------- piers, bridge, tunnel mouths, corner boards, gantries
-function* buildFurniture(S, G, atlas) {
+function* buildFurniture(S, G, atlas, add) {
   const o = {}, conc = [0.05, 0.052, 0.062];
   // viaduct piers. Not where a bridge hangs, not in the railway's way
   const B = SCENE ? SCENE.bridge : { towers: [{ s: 4540 }, { s: 4850 }], from: 4420, to: 4990 };
@@ -301,9 +302,7 @@ function* buildFurniture(S, G, atlas) {
     sample(main, br.s0, o);
     const k = br.side, mid = k * ((k < 0 ? o.bl : o.br) + 0.9), i = branches.indexOf(br);
     const at = (x, yy, f = 0) => [o.x + Math.cos(o.h) * x + Math.sin(o.h) * f, o.y + yy, o.z + Math.sin(o.h) * x - Math.cos(o.h) * f];
-    const b = S.at(o.x, o.z);
-    cyl(b, ...at(mid, 0, 1.2), 0.62, 0.62, 1.15, 10, [0.75, 0.6, 0.05], 0.1);
-    panel(G.at(o.x, o.z), atlas.uv.split, ...at(mid, 2, 1), 1.5, 1.6, o.h, 0.8);
+    putPost(add, { s: br.s0, foot: at(mid, 0, 1.2), h: o.h, board: at(mid, 2, 1), uv: atlas.uv.split, tex: atlas.tex });
     if (mapId !== 'tokyo') gantry(S, G, br.s0 - 62, [[atlas.uv[`fork${i}L`], k < 0 ? -0.62 : -0.42, 7.2], [atlas.uv[`fork${i}R`], k < 0 ? 0.42 : 0.62, 7.2]], br.o0 + k * br.w);
   }
   if (mapId !== 'tokyo') for (const [s, sign] of GANTRIES) gantry(S, G, s, [[atlas.uv[sign], 0, 9]]);
@@ -359,6 +358,6 @@ export function* buildTrack(S, G, atlas, add) {
   tint(); yield* buildRoads(add);
   const race = SCENE?.circuit || SCENE?.pass, list = race ? paths.filter((p) => p.tube) : paths; // a circuit brings its own verges, walls, masts and boards (render/suzuka), and so does the mountain (render/pass); only its link roads are built here
   yield* buildWalls(S, list); yield* buildLamps(S, add, list); yield;
-  if (!race) { const [RS, RG] = yield* buildFurniture(S, G, atlas), out = new THREE.Group(), put = (m) => { m.matrixAutoUpdate = false; out.add(m); }; yield* RS.steps(structMaterial({ side: THREE.DoubleSide }), put); yield* RG.steps(signMaterial(atlas.tex), put); out.userData.race = true; out.visible = false; if (out.children.length) add(out); }
+  if (!race) { const [RS, RG] = yield* buildFurniture(S, G, atlas, add), out = new THREE.Group(), put = (m) => { m.matrixAutoUpdate = false; out.add(m); }; yield* RS.steps(structMaterial({ side: THREE.DoubleSide }), put); yield* RG.steps(signMaterial(atlas.tex), put); out.userData.race = true; out.visible = false; if (out.children.length) add(out); }
 }
 export { wrap, shade, WALL };

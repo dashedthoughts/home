@@ -16,7 +16,7 @@ import { HOLD } from './track/build.js';
 import { onKerb } from './track/kerbs.js';
 import {
   main, paths, ways, corners, sample, wrap, mainS, inTunnel, districtAt, lineAt, LAP_LENGTH as L, speedProfile, profileSteps,
-  FILE_SPOTS, BLOCKS, SECTORS, WALL, curvature, rise, DISTRICTS, ATTRACT, HOME, mapId, flipped, useMap, openLinks, isOpen, MAPS,
+  FILE_SPOTS, BLOCKS, SECTORS, WALL, curvature, rise, DISTRICTS, ATTRACT, HOME, mapId, flipped, lapOf, useMap, openLinks, isOpen, MAPS,
 } from './track/circuit.js';
 import { raced, planOf, MARKS, FOES } from './track/routes.js';
 
@@ -97,7 +97,7 @@ export function createSim(opts = {}) {
       pi: 0, bs: 0, d: play ? T0 + (rivals ? grid : R.rolling ? -100 : -12) : home ? HOME.s : (seed != null ? 40 : ATTRACT[Math.floor(rnd() * ATTRACT.length)]), x: rivals ? (duel ? 2 : 2.6) : 0,
       B: freshBody(car), car, boost: play ? NITROUS.start : 0, draft: 0, hp: 1, best: 0, over: false, overT: 0, reason: '', done: false, doneT: 0,
       found: [], files: 0, nearMisses: 0, wheelBest: 0, tipping: false, looped: 0, driftBest: 0, driftTotal: 0, idle: 0, score: 0, chainBest: 0, chain: { live: false, pts: 0, mult: 1, t: 0, gap: 0, swaps: 0, links: 0, word: '' }, perfects: 0, calm: play ? SLOW.start : 0, calmOn: false, calmLet: true, deep: 0, slowed: false, slowLaps: [], towT: 0, airT: 0, top: 0, dist: 0, hits: 0,
-      cars: [], through: [], run: null, rivals: [], patrol: [], foot: null, posts: [], chaseCd: play ? 18 : 0,
+      cars: [], through: [], run: null, rivals: [], patrol: [], foot: null, posts: [], snapped: [], chaseCd: play ? 18 : 0,
       blocks: BLOCKS.map((b) => ({ ...b, gone: 0, vs: 0, vx: 0 })),
       pos: 1, field: 1, uid: 1, nextT: 0, wallT: 0, steelT: 0, wall: 0, pin: 0, daze: 0, offT: 0, offOf: 0, again: 0, againV: 0, vWas: 0, downV: 0, jam: 0, jamT: 0, jamSide: 0, jamHit: 0, down: 0, downSide: 0, downR: 0, dam: null, damT: -9, damOf: null, damSide: 0, tryT: 0, blowT: -9, beatT: -9, rubs: null, tipR: 0, tipP: 0, tipRv: 0, tipPv: 0, kerb: false, off: 0, sand: false, wide: false, wideV: 0, grassT: 0, handT: 9, home: 0, backT: 0, backV: 0, shake: 0, flash: 0, slow: 0, safe: 0,
       roam, next: null, wet: false, tunnel: false, district: 'skyway', corner: null, fork: null, brakeLight: false,
@@ -519,7 +519,7 @@ export function createSim(opts = {}) {
     if (dt) { S.wallT = Math.max(0, S.wallT - dt); S.steelT = Math.max(0, S.steelT - dt); S.wall = 0; } S.pin = 0;
     const R = P.wr + P.gr + FACE, L_ = P.wl + P.gl + FACE, side = S.x > (R - L_) / 2 ? 1 : -1, A = meBox(), sa = A.s, x0 = S.x, vs = A.vs, vx = A.vx, mat = stuff(S.pi, sa), into = wall(A, side, side > 0 ? R : L_, S.clipT > 0 ? 0 : edgeSlope(S.pi, sa, side), GRAB[mat] * 0.6); // yours slides along it: a touch costs speed, not the race
     if (into !== null) {
-      const at = spot(A, way); if (S.clipT > 0) A.x = side > 0 ? Math.max(A.x, x0 - ASIDE(Math.abs(B.V)) * STEP) : Math.min(A.x, x0 + ASIDE(Math.abs(B.V)) * STEP); // the wall that begins behind a post takes over as gently as the post did
+      const at = spot(A, way); if (S.clipT > 0) { const to = A.x; A.x = side > 0 ? Math.max(to, x0 - ASIDE(Math.abs(B.V)) * STEP) : Math.min(to, x0 + ASIDE(Math.abs(B.V)) * STEP); if (A.x !== to) S.clipT = Math.max(S.clipT, 0.05); /* until it is clear of it */ } // the wall that begins behind a post takes over as gently as the post did
       if (Math.abs(A.x - x0) > 1e-3) moved = true; meBack(A, sa); shaken(B, side, into); S.wall = S.pin = side; if (into > 1.5) { S.offT = 0.7; S.offOf = -side; } S.rubs = { t: S.time, ds: at.ds, x: at.x - S.x, v: Math.abs(way.slip), mat };
       const dvs = A.vs - vs, dvx = A.vx - vx, dv = Math.hypot(dvs, dvx);
       if (into > 2 && (S.wallT <= 0 || dv > 5)) {
@@ -598,20 +598,25 @@ export function createSim(opts = {}) {
 
   /** where the post stands that parts the lap from the way off it: metres from the middle */
   const noseOf = (b) => (b.side > 0 ? P.br + 0.6 : -(P.bl + 0.6));
-  /** the yellow post at every split. It does not move: square into it and you stop at its face; catch it with a corner and it scrapes you off to that side, a hand's width at a time */
+  /** the yellow post at every split. At any pace it snaps off at the foot and costs a little speed, and the car is eased off to one side of what stands behind it, a hand's width at a time. At a walk it holds.
+   *  S.snapped = the ones lying down: { at = metres along the lap the usual way round, t = when, V, n }. They stand again once you are well away */
+  const SNAP = { from: 4, cost: 0.12, most: 6, back: 20 };
   function noses(dt) {
-    const B = S.B, dir = B.V * Math.cos(B.phi) < 0 ? -1 : 1; S.clipT = Math.max(0, (S.clipT || 0) - dt);
+    const B = S.B, dir = B.V * Math.cos(B.phi) < 0 ? -1 : 1; S.clipT = Math.max(0, (S.clipT || 0) - dt); if (S.snapped.length && S.time - S.snapped[0].t > SNAP.back && Math.abs(wrap(S.snapped[0].at - lapOf(S.d) + L / 2) - L / 2) > 250) S.snapped.shift();
     for (let i = 0; i < ways.length; i++) {
       if (!isOpen[i] || (dir < 0 && !S.roam)) continue; const b = ways[i], g = dir * (wrap((dir > 0 ? b.s0 : b.s1) - S.d + L / 2) - L / 2); if (!(g >= 0 && g < 6)) continue; // a way that only leaves, or only joins, has no other end (NaN)
-      const mid = noseOf(b), A = meBox(), sa = A.s; Object.assign(boxB, { s: S.d + dir * (g + 0.9), x: mid, h: 0, hl: 0.3, hw: 0.35, vs: 0, vx: 0, r: 0, m: Infinity, k: 0 }); if (!overlap(A, boxB)) continue;
+      const mid = noseOf(b), A = meBox(), sa = A.s; Object.assign(boxB, { s: S.d + dir * (g + 0.9), x: mid, h: 0, hl: 0.3, hw: 0.35, vs: 0, vx: 0, r: 0, m: Infinity, k: 0 }); if (!overlap(A, boxB)) continue; const at0 = lapOf(dir > 0 ? b.s0 : b.s1); if (!(S.clipT > 0) && S.snapped.some((q) => Math.abs(q.at - at0) < 1)) continue;
       const n = mid < S.x ? -1 : 1, half = A.hw * Math.abs(Math.cos(A.h)) + A.hl * Math.abs(Math.sin(A.h)), dx = Math.abs(mid - S.x), V = Math.abs(B.V); // n = which side of you it is on
-      if (dx < S.car.w * 0.3) {
+      if (dx < S.car.w * 0.3 && V < SNAP.from && !(S.clipT > 0)) {
         const vs = A.vs, vx = A.vx, into = strike(A, boxB, 0, GRAB.rail, true) || 0, at = spot(A, way), s1 = S.d, x1 = S.x; meBack(A, sa); if (V < 6) { S.d = s1 + clamp(S.d - s1, -0.04, 0.04); S.x = x1 + clamp(S.x - x1, -0.04, 0.04); } S.rubs = { t: S.time, ds: at.ds, x: at.x - S.x, v: 0, mat: 'rail' }; if (V < 5) { S.dam = POST; S.damT = S.time; POST.post = -b.side * dir; } // standing against it with the foot down: round it on the side of the road you are on
         if (into > 1.6 && S.steelT <= 0) { S.steelT = S.wallT = 0.3; const dvs = A.vs - vs, dvx = A.vx - vx, dv = Math.hypot(dvs, dvx), cost = blow(A, dv, dvs, dvx, way); if (into > 3) lose(); if (dv > 7) S.hits++; emit({ type: 'wall', side: n, sev: clamp(dv / 20, 0.1, 1), cost, ...at, s: sa, pi: 0, dvs, dvx, dv, mat: 'rail' }); }
         continue;
       }
       const deep = half + 0.35 - dx; if (deep <= 0) continue;
-      if (S.clipT <= 0) { const k = clamp(deep / (half * 0.4 + 0.35), 0.2, 1); B.V *= 1 - 0.28 * k; if (V > 5) { const dv = 0.28 * k * V; nudge(B, n * dir * Math.min(3.2, V * 0.07) * k); lose(); if (dv > 7) S.hits++; const cost = blow(A, dv, -dir * dv, -n * dv * 0.4, way); emit({ type: 'wall', side: n, sev: clamp(dv / 14, 0.1, 1), cost, ds: dir * A.hl * 0.9, x: S.x + n * A.hw, ns: dir, nx: n * 0.4, slip: V, s: sa, pi: 0, dvs: -dir * dv, dvx: -n * dv * 0.4, dv, mat: 'rail' }); } }
+      if (S.clipT <= 0) { // the first touch: it breaks
+        const k = clamp(deep / (half * 0.4 + 0.35), 0.2, 1), dv = Math.min(SNAP.most, SNAP.cost * k * V); B.V -= Math.sign(B.V) * dv;
+        if (V >= SNAP.from) { S.snapped.push({ at: at0, t: S.time, V: B.V * (flipped ? -1 : 1), n: n * (flipped ? -1 : 1) }); lose(); nudge(B, n * dir * Math.min(0.8, V * 0.02) * k); const cost = blow(A, dv, -dir * dv, -n * dv * 0.4, way); emit({ type: 'wall', side: n, sev: clamp(dv / 10, 0.15, 1), cost, ds: dir * A.hl * 0.9, x: S.x + n * Math.min(A.hw, dx), ns: dir, nx: n * 0.4, slip: V, s: sa, pi: 0, dvs: -dir * dv, dvx: -n * dv * 0.4, dv, mat: 'rail', post: true }); }
+      }
       S.clipT = 0.35; S.x -= n * Math.min(deep, ASIDE(V) * dt); if (B.V * Math.sin(B.phi) * n > 0) setTravel(B, B.V * Math.cos(B.phi), 0);
     }
   }
@@ -1052,7 +1057,7 @@ export function createSim(opts = {}) {
     const i = ways.findIndex((b) => b.link && b.link.to === left && !(b.s0 === b.s0)), t0 = ways[i].path.tube[0], move = (o, v) => { o.pi = i + 1; o.bs = t0 + v; o.d = mainS(o.pi, o.bs); };
     const cars = S.through.filter((c) => c.pi === pi && c.bs > T0 + 12);
     for (const k of [...with_, ...cars]) move(k, k.bs - T0); move(S, u);
-    S.cars = []; S.through = cars; S.rivals = []; S.blocks = BLOCKS.map((b) => ({ ...b, gone: 0, vs: 0, vx: 0 })); S.nextT = S.d + 330; S.next = null; S.corner = S.fork = null; TOTAL_FILES = FILE_SPOTS.length;
+    S.cars = []; S.through = cars; S.rivals = []; S.snapped = []; S.blocks = BLOCKS.map((b) => ({ ...b, gone: 0, vs: 0, vx: 0 })); S.nextT = S.d + 330; S.next = null; S.corner = S.fork = null; TOTAL_FILES = FILE_SPOTS.length;
     police.arrive(with_); wander.arrive(); sample(paths[S.pi], S.bs, P); settle(); emit({ type: 'arrive', map: mapId, from: left });
     return { from, to: sample(paths[S.pi], S.bs, {}) };
   }

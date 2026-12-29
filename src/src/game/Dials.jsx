@@ -18,14 +18,14 @@ export function why(t, w) {
   return w.word || '';
 }
 
-const Dials = forwardRef(function Dials({ touch, metric }, ref) {
+const Dials = forwardRef(function Dials({ touch, metric, gears }, ref) {
   const el = useRef({}), r = (k) => (n) => { el.current[k] = n; }, was = useRef({});
   useImperativeHandle(ref, () => ({
     tick(t) {
       const e = el.current, w = was.current; if (!e.kmh) return;
       const put = (k, v) => { if (w[k] !== v && e[k]) { w[k] = v; e[k].textContent = v; } }, cls = (k, c, on) => { const q = k + c; if (w[q] !== on && e[k]) { w[q] = on; e[k].classList.toggle(c, on); } }, sty = (k, p, v) => { const q = k + p; if (w[q] !== v && e[k]) { w[q] = v; e[k].style.setProperty(p, v); } };
       put('kmh', String(metric ? t.kmh : Math.round(t.kmh * 0.6214))); put('gear', String(t.gear));
-      const revs = Math.min(1, Math.max(0, t.revs > 0 ? t.revs : t.rpm || 0)); sty('box', '--rev', revs.toFixed(2)); const now = t.count > 0 ? !!LAUNCH && revs >= LAUNCH.perfect[0] && revs <= LAUNCH.perfect[1] : (t.shiftWin || 0) >= 0.999; cls('box', 'shift', now); cls('box', 'start', t.count > 0); sty('box', '--win', (t.shiftWin || 0).toFixed(1));
+      const revs = Math.min(1, Math.max(0, t.revs > 0 ? t.revs : t.rpm || 0)); sty('box', '--rev', revs.toFixed(2)); const now = t.count > 0 ? !!LAUNCH && revs >= LAUNCH.perfect[0] && revs <= LAUNCH.perfect[1] : !!gears && (t.shiftWin || 0) >= 0.999; /* only who shifts himself is told to */ cls('box', 'shift', now); cls('box', 'start', t.count > 0); sty('box', '--win', (t.shiftWin || 0).toFixed(1));
       cls('box', 'inside', t.cam === 'cockpit'); cls('box', 'bonnet', t.cam === 'bonnet');
       // nitrous: a tank of ten cells
       const nos = Math.max(0, Math.min(1, t.nos ?? t.boost ?? 0)); sty('nos', '--v', nos.toFixed(2)); cls('nos', 'full', nos > 0.98); cls('nos', 'on', !!t.nosOn); const word = why(t, w); put('nosW', word || (nos < 0.015 ? 'Empty' : 'Nitrous')); cls('nos', 'charging', !!word);
@@ -34,7 +34,7 @@ const Dials = forwardRef(function Dials({ touch, metric }, ref) {
       // the drift score: big while the slide lives, with how long you have to start the next one
       const c = t.chain && !t.brawl && !t.over && !t.done ? t.chain : null; /* nobody counts points in a street fight */ cls('chain', 'show', !!(c && c.pts > 20)); if (c) { put('link', WORDS[c.word] || ''); put('pts', Math.round(c.pts).toLocaleString('en-US')); const m = `×${Number(c.mult).toFixed(c.mult % 1 ? 1 : 0)}`; if (w.mult !== m) { put('mult', m); const n = e.mult; if (n && n.animate && !CALM) n.animate([{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' }); } sty('chain', '--held', (c.left ?? 1).toFixed(2)); }
     },
-  }), [metric]);
+  }), [metric, gears]);
   return (
     <div className={`rl-hud rl-hud--dials ${touch ? 'rl-hud--touch' : ''}`} aria-hidden="true">
       <div className="rl-chain" ref={r('chain')}><b ref={r('pts')}>0</b><em ref={r('mult')}>×1</em><i /><span ref={r('link')} /></div>

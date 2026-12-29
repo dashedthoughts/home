@@ -49,6 +49,11 @@ check('let go of the wheel with the foot flat down and the slide ends by itself:
   for (const k of FOUR) for (const v of [60, 100, 150, 220]) { const b = roll(CARS[k], kmh(v)); let at = 9, most = 0; run(b, 5, (t) => ({ steer: t < 1.15 ? 1 : 0, throttle: 1, hand: t > 0.05 && t < 0.35 }), (c, t) => { most = Math.max(most, Math.abs(c.beta) * DEG); if (t > 1.15 && at === 9 && Math.abs(c.beta) < 0.08) at = t - 1.15; });
     say(k, v, `${most.toFixed(0)} degrees, over ${at.toFixed(2)} s after the key`); assert.ok(most > 30, `${k} at ${v}: never slid`); assert.ok(at < (k === 'yoru' ? 3.1 : 1.5), `${k} at ${v}: ${at}`); }
 });
+check('a big handbrake slide, caught on the keys, does not swing back the other way hard, and a key held over still throws it across', () => {
+  for (const k of FOUR) for (const v of [80, 110, 150, 200]) for (const hold of [0.4, 0.8]) for (const over of [0, 2]) { // over = seconds the opposite key is held whatever the car does. 0: until it is nearly straight
+    let most = 0, back = 0; run(roll(CARS[k], kmh(v)), hold + 4, (t, b) => (t < hold ? { steer: 1, throttle: 1, hand: true } : { steer: over ? (t < hold + over ? -1 : 0) : Math.abs(b.beta) > 0.12 ? -Math.sign(b.beta) : 0, throttle: 1 }), (b) => { most = Math.max(most, Math.abs(b.beta) * DEG); back = Math.max(back, (Math.abs(b.beta) > 1.6 ? 0 : -b.beta) * DEG); });
+    say(k, v, hold, over || 'caught', `${most.toFixed(0)} degrees, then ${back.toFixed(0)} the other way`); if (!over) assert.ok(back < 16, `${k} at ${v}, ${hold} s: ${back.toFixed(0)} degrees the other way`); else if (k === 'yoru' && hold === 0.4) assert.ok(back > 15, `${v}: the drift coupe no longer goes from one side to the other (${back.toFixed(0)})`); }
+});
 check('a handbrake held too long at speed is a big slide and not a spin', () => {
   const turn = (k, v) => { let most = 0; run(roll(CARS[k], kmh(v)), 2.5, (t) => ({ steer: t < 1.2 ? 1 : 0, throttle: 1, hand: t < 0.7 }), (c) => { most = Math.max(most, Math.abs(c.beta) * DEG); }); return most; };
   for (const k of FOUR) for (const v of [100, 150, 220]) { const a = turn(k, v); say(k, v, a.toFixed(0)); assert.ok(a < 92, `${k} at ${v}: ${a.toFixed(0)} degrees`); }
