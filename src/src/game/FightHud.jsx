@@ -7,7 +7,7 @@ import { WORDS as W, metres, createSpeech, SAY } from './fight-hud.js';
 const HELD = {
   bat: 'M2 5.4h2.4v1.2C12 6.4 20 5.6 28 4.5 34 3.7 38.6 3 41 3c2.9 0 4.6 2.2 4.6 5s-1.7 5-4.6 5c-2.4 0-7-.7-13-1.5-8-1.1-16-1.9-23.6-2.1v1.2H2z',
   chain: 'M7 4.6a3.4 3.4 0 100 6.8h3a3.4 3.4 0 100-6.8zM14 8h5M23 4.6a3.4 3.4 0 100 6.8h3a3.4 3.4 0 100-6.8zM30 8h5M39 4.6a3.4 3.4 0 100 6.8h1.5a3.4 3.4 0 100-6.8z',
-  baton: 'M2 5.6h13V4.4h2.6v1.2H44a2.4 2.4 0 010 4.8H17.6v1.2H15v-1.2H2z',
+  baton: 'M3.4 4.6H17a1.2 1.2 0 011.2 1.2v.5H32v.6h11.4a1.5 1.5 0 011.5-1h.4a2.1 2.1 0 010 4.2h-.4a1.5 1.5 0 01-1.5-1H32v.6H18.2v.5A1.2 1.2 0 0117 11.4H3.4A1.4 1.4 0 012 10V6a1.4 1.4 0 011.4-1.4z',
 };
 const Held = forwardRef(function Held({ className = '' }, ref) { return <svg className={`rl-held ${className}`} viewBox="0 0 48 16"><path ref={ref} d={HELD.bat} /></svg>; });
 

@@ -800,7 +800,7 @@
 .rl-rival.new i::before { transition: none; } .rl-rival:not(.armed) .rl-held { visibility: hidden; }
 .rl-held { display: block; width: 66px; height: 22px; fill: #f3f1ea; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .6)); } .rl-held.line { fill: none; stroke: #f3f1ea; stroke-width: 2.6; stroke-linecap: round; }
 /* yours: what it is, and one tick for every blow that is left in it */
-.rl--brawl:has(.rl-run.show) .rl-br { opacity: .3; } /* on foot nobody has a gearbox */
+.rl--brawl:has(.rl-run.show) .rl-br { opacity: .3; } /* on foot nobody has a gearbox */ .rl--brawl:has(.rl-run.show) .rl-tb { opacity: .3; } .rl--brawl:has(.rl-bust--foot.show) .rl-run small { visibility: hidden; }
 .rl-arm { position: absolute; left: var(--g); bottom: calc(var(--g) + 45px); display: flex; align-items: center; gap: 11px; opacity: 0; transition: opacity 160ms; } .rl-arm.show { opacity: 1; } .rl-arm .rl-held { width: 60px; height: 20px; }
 .rl-arm b { font-size: 1.15rem; line-height: 1; text-transform: capitalize; } .rl-arm i { display: block; width: calc(var(--n, 7) * 9px); height: 13px; transform: skewX(-24deg); background: linear-gradient(90deg, var(--signal) calc(var(--left, 0) * 9px), rgba(255, 255, 255, .24) 0); -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 9px); mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 9px); }
 .rl-arm.last b { color: var(--signal); }
@@ -838,7 +838,7 @@
   .rl-taunt { padding: 6px 11px 7px; } .rl-taunt b { font-size: .88rem; } .rl-taunt span { margin-top: 1px; font-size: 1rem; line-height: 1.15; }
 }
 @media (max-aspect-ratio: 9/10) { /* upright: the plate stands between the place and the pause, what is said has a row of its own under it, then the bend and the messages */
-  .rl.rl--race.rl--touch.rl--brawl .rl-tl { flex-direction: column; gap: 5px; } .rl.rl--race.rl--touch.rl--brawl .rl-lap span { font-size: .85rem; white-space: nowrap; } .rl-rival { left: calc(50% + 12px); }
+  .rl.rl--race.rl--touch.rl--brawl .rl-tl { flex-direction: column; gap: 5px; } .rl.rl--race.rl--touch.rl--brawl .rl-lap span { font-size: .85rem; white-space: nowrap; } .rl.rl--race.rl--touch.rl--brawl .rl-lap.cash span { display: none; } .rl.rl--race.rl--touch.rl--brawl .rl-lap b { font-size: 1.05rem; line-height: 1; } .rl-rival { left: calc(50% + 12px); }
   .rl--touch .rl-taunt { left: 0; top: calc(var(--g) + 78px); max-width: calc(100% - 2 * var(--g)); margin-left: var(--g); } .rl.rl--race.rl--touch.rl--brawl { --top: calc(var(--g) + 136px); }
   .rl--touch .rl-draw { top: 39%; } .rl--touch .rl-draw.l { right: auto; left: var(--g); } .rl--touch .rl-draw.r { left: auto; right: var(--g); } .rl-run { left: calc(50% + 14px); }
 }
