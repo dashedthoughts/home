@@ -25,7 +25,8 @@ const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(positi
 const OK = 'float okf(float x){ uint u = floatBitsToUint(x) & 0x7fffffffu; return u > 0x7f800000u ? 0. : clamp(x, 0., 48.); } vec3 ok3(vec3 c){ return vec3(okf(c.r), okf(c.g), okf(c.b)); }\n';
 const LIN = 'uniform vec2 uNF; float lin(float d){ return uNF.x * uNF.y / (uNF.y - d * (uNF.y - uNF.x)); }\n';
 // how wide a point is drawn, in parts of the picture's height: below nought in front of the sharp part, above it behind
-const COC = `${LIN}uniform vec4 uF; float coc(float z){ float a = z - uF.x, s = max(0., abs(a) - uF.y); return sign(a) * uF.z * min(1., s / (z + uF.w)); }\n`;
+// uFore: how much of that in front of it. What a wet road mirrors is as far away as the thing itself, so before a car that is sharp its image in the road is nearly sharp too
+const COC = `${LIN}uniform vec4 uF; uniform float uFore; float coc(float z){ float a = z - uF.x, s = max(0., abs(a) - uF.y); return (a < 0. ? -uFore : 1.) * uF.z * min(1., s / (z + uF.w)); }\n`;
 const OVER = `#define WORLD t\n#define STILL\n${SCREEN}`; // corners and rays, over the picture as it was taken (screen.js). Nothing smears: the night stands still
 const pass = (uniforms, fragmentShader) => new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false });
 
@@ -39,21 +40,21 @@ export function createPhoto(engine, { garage = false, end = false } = {}) { // e
   full.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
   const soft = new THREE.WebGLRenderTarget(4, 4, half), small = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, half)), eye = new THREE.WebGLRenderTarget(4, 4), one = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), eyeCam = new THREE.PerspectiveCamera(3, 1, 0.05, 60);
   eye.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
-  const uNF = { value: new THREE.Vector2(0.12, 4200) }, uF = { value: new THREE.Vector4() }, uA = { value: 1.7 }, uR = { value: 0.03 };
+  const uNF = { value: new THREE.Vector2(0.12, 4200) }, uF = { value: new THREE.Vector4() }, uA = { value: 1.7 }, uR = { value: 0.03 }, uFore = { value: 1 };
   // half the size, and how wide each point will be drawn beside its colour
-  const pre = pass({ ...EYE_U, t: { value: full.texture }, d: { value: full.depthTexture }, uNF, uF, uP: { value: new THREE.Vector2() } }, `${OK}${COC}uniform sampler2D t, d; uniform vec2 uP; varying vec2 vUv;
+  const pre = pass({ ...EYE_U, t: { value: full.texture }, d: { value: full.depthTexture }, uNF, uF, uFore, uP: { value: new THREE.Vector2() } }, `${OK}${COC}uniform sampler2D t, d; uniform vec2 uP; varying vec2 vUv;
     ${OVER}
     void main(){ vec3 c = vec3(0.); float n = 0., lo = 9., hi = -9.; for (int i = 0; i < 4; i++) { vec2 q = vUv + (vec2(i & 1, i >> 1) - .5) * uP; float k = coc(lin(texture2D(d, q).x)); vec3 s = ok3(screen(q, texture2D(t, q).rgb)); c += s; n += 1.; lo = min(lo, k); hi = max(hi, k); }
       gl_FragColor = vec4(c / n, -lo > hi ? lo : hi); }`);
   // the lens: light is gathered from a disc. What lies behind never runs over the car, what lies in front runs over everything
   const lens = (N) => pass({ t: { value: small[0].texture }, uA, uR, uPx: { value: 0.002 } }, `uniform sampler2D t; uniform float uA, uR, uPx; varying vec2 vUv;
-    void main(){ float c0 = texture2D(t, vUv).a, m = uPx * 1.6; vec4 B = vec4(0.), F = vec4(0.); float n = 0.;
+    void main(){ float c0 = texture2D(t, vUv).a, m = uPx * 1.6, own = smoothstep(uPx * .5, uPx * 1.5, -texture2D(t, vUv).a); vec4 B = vec4(0.), F = vec4(texture2D(t, vUv).rgb, 1.) * own * .5; float n = 0.; // own: this point lies in front itself. Then it is all blur, however little, and goes over from sharp without a step
       for (int i = 0; i < ${N}; i++) { float r = sqrt((float(i) + .5) / ${N}.), a = float(i) * 2.39996323; vec2 q = r * uR * vec2(cos(a), sin(a)); vec4 s = texture2D(t, vUv + q / vec2(uA, 1.)); float l = r * uR, g = 1. + 5. * smoothstep(.55, 3.5, max(s.r, max(s.g, s.b))), f = clamp((-s.a - l + m) / m, 0., 1.) * step(uPx, -s.a); // a lamp keeps its strength and becomes a disc, instead of being thinned out to nothing
         B += vec4(s.rgb, 1.) * g * clamp((max(min(c0, s.a), 0.) - l + m) / m, 0., 1.); F += vec4(s.rgb, 1.) * g * f; n += f; }
-      B.rgb /= max(B.a, 1e-4); F.rgb /= max(F.a, 1e-4); float f = clamp(n * 3.14159 / ${N}., 0., 1.); gl_FragColor = vec4(mix(B.rgb, F.rgb, f), f); }`);
+      B.rgb /= max(B.a, 1e-4); F.rgb /= max(F.a, 1e-4); float f = max(own, clamp(n * 3.14159 / ${N}., 0., 1.)); gl_FragColor = vec4(mix(B.rgb, F.rgb, f), f); }`);
   const live = lens(K.samples > 2 ? 84 : 56), fine = lens(220);
   const fill = pass({ t: { value: small[1].texture }, uS: { value: new THREE.Vector2() } }, 'uniform sampler2D t; uniform vec2 uS; varying vec2 vUv; void main(){ vec4 c = texture2D(t, vUv) * 4.; for (int i = 0; i < 4; i++) { vec2 q = vec2(i < 2 ? -1. : 1., (i & 1) == 0 ? -1. : 1.); c += texture2D(t, vUv + q * uS) + 2. * texture2D(t, vUv + vec2(q.x + q.y, q.x - q.y) * .5 * uS * 1.4); } gl_FragColor = c / 16.; }');
-  const mix = pass({ ...EYE_U, t: { value: full.texture }, d: { value: full.depthTexture }, b: { value: small[0].texture }, uNF, uF, uPx: { value: 0.002 } }, `${OK}${COC}uniform sampler2D t, d, b; uniform float uPx; varying vec2 vUv;
+  const mix = pass({ ...EYE_U, t: { value: full.texture }, d: { value: full.depthTexture }, b: { value: small[0].texture }, uNF, uF, uFore, uPx: { value: 0.002 } }, `${OK}${COC}uniform sampler2D t, d, b; uniform float uPx; varying vec2 vUv;
     ${OVER}
     void main(){ vec4 s = texture2D(b, vUv); float k = smoothstep(uPx * .6, uPx * 1.8, coc(lin(texture2D(d, vUv).x))); k = k + s.a - k * s.a; gl_FragColor = vec4(mix(ok3(screen(vUv, texture2D(t, vUv).rgb)), ok3(s.rgb), k), 1.); }`);
   const last = pass({ ...EYE_U, ...GRADE_U(), uLaid: { value: 1 }, t: { value: null }, g: { value: null }, uExp: { value: 1 }, uVig: { value: 0 }, uBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uA, kGain: { value: V(1, 1, 1) }, kLow: { value: V(0, 0, 0) }, kHigh: { value: V(0, 0, 0) }, uK: { value: new THREE.Vector4(1, 1, 0, 0) }, uGr: { value: 0 } }, `${OK}uniform sampler2D t, g; uniform float uExp, uVig, uA, uGr; uniform vec4 uBox, uK; uniform vec3 kGain, kLow, kHigh; varying vec2 vUv;
@@ -108,7 +109,7 @@ export function createPhoto(engine, { garage = false, end = false } = {}) { // e
     size(W, H); renderer.info.reset(); look(); warm.look(Infinity); world.renderSun(K.on('shadow'), !!K.rungs); world.renderMirror(); const box = best ? 1 / zoomTo : 1;
     renderer.setRenderTarget(full); renderer.clear(); renderer.render(world.scene, cam); K.sight(full, cam, K.on, { cut: true });
     const z = set.auto ? Math.max(0.4, focus()) : set.focus; if (set.auto) set.focus = z; const R = set.blur * 0.034 * clamp(Math.pow(set.mm / 50, 0.55), 0.62, 1.6) * box;
-    uNF.value.set(cam.near, cam.far); uF.value.set(z, set.auto ? 1.75 : Math.min(1.2, z * 0.09), R * (1 + 0.35 * clamp(z / 12, 0, 1)), z * 0.18); uR.value = uF.value.z; let from = full;
+    uNF.value.set(cam.near, cam.far); uF.value.set(z, set.auto ? 1.75 : Math.min(1.2, z * 0.09), R * (1 + 0.35 * clamp(z / 12, 0, 1)), z * 0.18); uR.value = uF.value.z; uFore.value = garage ? 1 : set.weather === 'rain' && !S.tunnel ? 0.4 : 0.75; let from = full;
     if (R > 0.0012) { const g = best ? fine : live, n = best ? 220 : K.samples > 2 ? 84 : 56; g.uniforms.uPx.value = 2 / H; draw(pre, small[0]); draw(g, small[1]); const e = Math.max(1.2 / small[1].height, (uR.value / Math.sqrt(n)) * 0.85); fill.uniforms.uS.value.set(e / uA.value, e); draw(fill, small[0]); draw(mix, soft); from = soft; }
     K.bloom.render(renderer, null, from, 0.016, false);
     const u = last.uniforms, k = LOOKS[set.look], b = frameBox(); u.t.value = from.texture; u.uLaid.value = from === full ? 1 : 0; u.g.value = K.bloom.renderTargetsHorizontal[0].texture; u.uExp.value = 1.15 * 2 ** set.ev; u.uVig.value = set.vig; if (best) u.uBox.value.set(0, 0, 1, 1); else u.uBox.value.set((1 - b.w) / 2, (1 - b.h) / 2, b.w, b.h);

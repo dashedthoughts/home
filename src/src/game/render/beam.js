@@ -35,7 +35,7 @@ void main(){
     for (int i = 0; i < ${STEPS}; i++) { float t = D * tan(mix(a0, a1, (float(i) + .5) / ${STEPS}.)), s = mid + t; vec3 q = o + w * s, p = at + way * s;
       float n = drift(p * vec3(.42, .75, .42) + vec3(uTime * .16, -uTime * .1, uTime * .11)); n = .35 + 1.3 * n * n * (1.6 - .6 * n);
       lit += (lamp(q.x - uBeamW, q.y, q.z) + lamp(q.x + uBeamW, q.y, q.z)) * n * exp(-s * .012) * (t * t + D * D) / D; }
-    lit *= (a1 - a0) / ${STEPS}. * (1. - .74 * smoothstep(.93, .998, w.z)); // straight along the beam there would be thirty metres of it on top of each other, a white ball just where the driver looks
+    lit *= (a1 - a0) / ${STEPS}. * (1. - .74 * smoothstep(.93, .998, w.z)) * (1. - .93 * smoothstep(.1, .92, -w.z)); // whoever stands before the lamps and looks at the car (photo mode) looks through all of it: that laid milk over the whole front, and in the rain a white wall. A breath of it is left. Straight along the beam there would be thirty metres of it on top of each other, a white ball just where the driver looks
   }
   gl_FragColor = vec4(vec3(1., .95, .86) * min(lit * .68 * uBeamK * uHeadI, 4.), z);
 }`;
