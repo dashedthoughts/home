@@ -135,7 +135,7 @@
 .rl--end .rl-fm { left: var(--g); }
 .rl--paused .rl-fm { left: max(560px, 44vw); }
 .rl--race:not(.rl--touch) .rl-how { bottom: calc(var(--g) + 92px); }
-@media (max-width: 900px), (max-height: 520px) { .rl-hud:not(.rl-hud--touch) .rl-dial { transform: scale(.6); transform-origin: 100% 100%; } .rl-hud--dials:not(.rl-hud--touch)::after { width: 290px; height: 170px; } } /* a very small window: the dials keep clear of the car */
+@media (max-width: 900px), (max-height: 520px) { .rl-hud:not(.rl-hud--touch) .rl-dial { transform: scale(.6); transform-origin: 100% 100%; } .rl-hud--dials:not(.rl-hud--touch)::after { transform: scale(.63); transform-origin: 100% 100%; } } /* a very small window: the dials keep clear of the car */
 @media (max-width: 1340px) { .rl--race:not(.rl--touch) .rl-how { top: calc(var(--g) + 66px); bottom: auto; } .rl--race:not(.rl--touch) .rl-toast.low { top: calc(var(--g) + 124px); } .rl--race:not(.rl--touch):has(.rl-chain.show, .rl-sign.show, .rl-ask.show) .rl-how { visibility: hidden; } } /* a small window: beside the dials there is no room for a sentence, so it stands under the sign, and waits while something is going on */
 
 /* ---------------------------------------------------------------- the bench */
