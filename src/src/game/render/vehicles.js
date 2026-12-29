@@ -913,7 +913,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
         if (swap.k < 1) { swap.k = Math.min(1, swap.k + (st.dt || 0) / swap.for); const k = swap.k * swap.k * (3 - 2 * swap.k), a = F.grip.at; F.grip.at = [0, 1, 2].map((e) => swap.from[e] + (a[e] - swap.from[e]) * k + (e === 1 ? 0.12 * Math.sin(Math.PI * k) : 0)); if (swap.taken) { const g = F.grip.dir, q = [g[0] * k + (swap.hand || 1) * 0.7 * Math.sin(Math.PI * k), g[1] * k + 1 - k, g[2] * k], l = Math.hypot(...q) || 1; F.grip.dir = q.map((x) => x / l); } /* he held it up, it comes over and down */ } else { swap.for = 0.12; swap.taken = false; } /* from one hand to the other in front of the tank, or out of somebody else's into his (take) */ swap.at = [...F.grip.at]; place(F.grip, st); v.grip = F.grip; } },
     /** it was somebody else's a moment ago: it comes from there (world) into his hand, in the hand that is out just now */
     take(from, hand) { body.updateWorldMatrix(true, false); const p = body.worldToLocal(DV.copy(from)); swap.from = [p.x, p.y, p.z]; swap.at = [...swap.from]; swap.hand = hand; swap.k = 0; swap.for = 0.16; swap.taken = true; },
-    dispose() { undress(mat); mat.dispose(); glass.dispose(); rideGeo?.dispose(); hurt?.dispose(); if (legs_) { legs_.root.removeFromParent(); legs_.mesh.geometry.dispose(); legs_.mat.dispose(); } arms?.mat.dispose(); },
+    dispose() { undress(mat); mat.dispose(); glass.dispose(); rideGeo?.dispose(); hurt?.dispose(); if (legs_) { legs_.root.removeFromParent(); legs_.mesh.geometry.dispose(); legs_.mat.dispose(); } arms?.all.chain?.geometry.dispose(); arms?.mat.dispose(); },
   };
   wear(mat, paint, kind, G);
   v.roof(false);

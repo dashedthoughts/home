@@ -15,6 +15,8 @@ const Held = forwardRef(function Held({ className = '' }, ref) { return <svg cla
 const FightHud = forwardRef(function FightHud({ touch, pad }, ref) {
   const el = useRef({}), was = useRef({ at: 0, gone: 9 }), voice = useRef(null), r = (k) => (n) => { el.current[k] = n; }; voice.current ||= createSpeech();
   useImperativeHandle(ref, () => ({
+    /** a new race: nobody goes on with what he said in the last one */
+    reset() { voice.current?.clear(); },
     /** somebody has said something */
     hear(e) { voice.current.hear(e); }, quiet(name) { voice.current.drop(name); },
     tick(t) {

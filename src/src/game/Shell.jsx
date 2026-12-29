@@ -104,7 +104,7 @@ const TURN = ['', 'M6 22V13C6 9 9 7 13 7H22M17 2l5 5-5 5', 'M6 22V12C6 8 9 6 13 
 const Hud = forwardRef(function Hud({ touch, metric, map, race: way, duel, roam, hold, brawl, pad }, ref) { // way = the race, if it is not the full lap. duel = the head to head of free drive you are in: its route takes the place of the small map
   const el = useRef({}), r = (k) => (n) => { el.current[k] = n; }, was = useRef({}), police = useRef(null), dots = useRef(null), mini = useRef(null), lead = useRef(null), fight = useRef(null), fileAt = art(map).FILES, Frame = way ? RouteMap : CircuitMap, frameOf = way ? { route: way } : { id: map };
   useImperativeHandle(ref, () => ({
-    hear(e) { fight.current?.hear(e); }, quiet(name) { fight.current?.quiet(name); },
+    hear(e) { fight.current?.hear(e); }, quiet(name) { fight.current?.quiet(name); }, fresh() { fight.current?.reset(); },
     tick(t) {
       police.current?.tick(t); fight.current?.tick(t); dots.current?.tick(t); mini.current?.tick(t); lead.current?.tick(t);
       const e = el.current, w = was.current; if (!e.lap) return;
@@ -383,7 +383,7 @@ export default function Shell({ front }) {
   }, [diary]);
   const again = useRef(null), arrest = useRef(null), origin = useRef(null); // the place on the road where you stopped at a race's gate: free drive goes on from there
   const begin = useCallback((patch, atGate) => {
-    ahead.current = null;
+    ahead.current = null; arrest.current = null; hud.current?.fresh(); // the last arrest and the last word of the race before are over
     tilt.take(); tilt.straight(); // first of all: an iPhone listens only while the tap is still going on
     const g = eng(); if (!g) { if (patch && patch.mode) update(patch); if (live.current.off) game.current?.wake(); /* it had stopped: Drive means try again */ setWant(true); return; } const c = { ...live.current.cfg, ...(patch && patch.mode ? patch : {}) }; if (patch && patch.mode) update(patch); if (patch && patch.mode && !atGate) origin.current = null;
     if (live.current.phase === 'garage' && (mapOf(c.map) !== mapOf(g.mapId()) || g.stocking(true))) { setWant(true); return; } // the road is still being laid, or a car on it is still being painted: it starts by itself in a moment
