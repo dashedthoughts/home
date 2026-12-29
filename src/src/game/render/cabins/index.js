@@ -9,13 +9,13 @@ import skadi from './skadi.js';
 import aliseo from './aliseo.js';
 import falce from './falce.js';
 import veleno from './veleno.js';
-import kolben from './kolben.js';
+import diva from './diva.js';
 import vektor from './vektor.js';
 import kurenai from './kurenai.js';
 import classic from './classic.js';
 import saddle from './saddle.js';
 
-const CABINS = { wedge: vanta, yoru, vespera, tenrai, ryusei, skadi, aliseo, bike: falce, veleno, kolben, vektor, kurenai };
+const CABINS = { wedge: vanta, yoru, vespera, tenrai, ryusei, skadi, aliseo, bike: falce, veleno, diva, vektor, kurenai };
 /** each file builds in steps, one part of the car after the other: steps() for whoever has time, build() for whoever wants it now */
 const whole = (C) => ({ ...C, steps: C.build, build(D, kind) { const g = C.build(D, kind); for (;;) { const s = g.next(); if (s.done) return s.value; } } }), READY = new Map();
 export const cabinOf = (kind, seat) => { const C = CABINS[kind] || (seat.bike ? saddle : classic); if (!READY.has(C)) READY.set(C, whole(C)); return READY.get(C); };

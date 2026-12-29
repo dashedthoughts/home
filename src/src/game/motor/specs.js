@@ -100,14 +100,15 @@ export const MOTORS = {
     up: { box: 'quick', shake: 0.012, hold: 22, land: 48, scale: true, under: 0.015, settle: 80, hole: [0, 40, 0.03, 3], rough: [0.16, 90], swell: [4, 110], air: [4, 90], burst: { at: 0, p: 0.7, n: [1, 1], db: 12, hz: 900, hard: 0.9, ms: 9, gap: 14 }, clacks: [[3, 'tick', 2]] },
     down: { dip: 0, up: 75, back: 150, over: 0.14, load: 0.75, pops: [0, 2], clacks: [[0, 'tick', 0.5]] }, seat: [1700, 0.6], gain: [0.435, 0.503],
   },
-  // two flat cylinders of more than half a litre each, one push every turn: a soft thump at rest, a warm drone on the road, and a lid in the pipe that opens half way up
-  kolben: {
-    red: 8500, idle: 1150, turns: 2, cyl: [[0, 0, 0.55], [360, 1, 0.62]], pipe: [[1, 0], [0.9, 0.05]], skew: [0.03, 2], seed: 18,
-    fc: 172, n: [1.15, 1.35], snap: 0.15, echo: 0.28, bite: 0.38, lift: 0.5, over: [0.3, 0.14, 0.6], purr: 4.7, wild: [0.045, 0.2, 0.16], ring: [[120, 1.6, 3], [310, 1.9, 4.5], [880, 1.4, 3]], tail: [84, 0.08], hiss: [0.6, 900, 4200, 1400], flap: [3600, 5200, 0.5], first: ['clunk', 2.6, 1.6],
-    intake: [0.18, 0.75, [210, 1.4, 6], [520, 1.6, 4]], valves: [0.07, 3100], sing: [['road', 15, 0.009, 0.6, 1], ['gear', 11, 0.009, 0.6, 1]], dump: null,
-    pops: { groups: [1, 2], db: 6, hz: 210, hard: 0.35, ms: 9 }, limit: [13, 0.42, 0.2, 0.1],
-    up: { box: 'quick', shake: 0.014, hold: 40, land: 105, scale: true, under: 0.01, settle: 90, hole: [0, 82, 0.12, 14], rough: [0.1, 110], swell: [2, 120], burst: { at: 0, p: 0.35, n: [1, 1], db: 6, hz: 240, hard: 0.35, ms: 10, gap: 16 }, clacks: [[6, 'clunk', 1.3], [70, 'clunk', 2.4, true]] },
-    down: { dip: 12, up: 95, back: 190, over: 0.1, load: 0.65, pops: [0, 1], clacks: [[8, 'clunk', 1.2], [70, 'clunk', 1.6]] }, seat: [1300, 0.55], gain: [0.74, 0.705],
+  // four in a row on a flat crank, one push every half turn, the outer two into one pipe and the inner two into the other: nothing between the notes, a turbine low down and a howl at the top.
+  // Its pipes are short and end in four small mouths, so it is thin where the V fours are thick, and bright. Towards ten thousand revs its breath is let go (flap) and it opens up
+  diva: {
+    red: 13500, idle: 1200, turns: 2, cyl: [[0, 0, 0.32], [180, 1, 0.33], [360, 0, 0.32], [540, 1, 0.33]], pipe: [[1, 0], [0.93, 0.03]], skew: [0.025, 1.5], seed: 41,
+    fc: 420, n: [0.95, 1.5], snap: 0.08, echo: 0.2, bite: 1, lift: 0.6, over: [0.5, 0.12, 0.75], purr: 3.4, wild: [0.045, 0.22, 0.15], ring: [[450, 1.3, 2], [1150, 1.4, 6.5], [2600, 1.3, 6]], tail: [172, 0.06], hiss: [0.5, 1700, 9000, 2600], flap: [8600, 10400, 0.52], first: ['clunk', 1.5, 1.4],
+    intake: [0.3, 1, [430, 1.3, 5], [980, 1.5, 6]], valves: [0.05, 5200], sing: [['revs', 21, 0.006, 0.5, 1], ['road', 24, 0.004, 0.4, 0.8]], dump: null,
+    pops: { groups: [1, 2], db: 8, hz: 760, hard: 0.8, ms: 4 }, limit: [19, 0.4, 0.12, 0.2],
+    up: { box: 'quick', shake: 0.012, hold: 20, land: 44, scale: true, under: 0.01, settle: 70, hole: [0, 38, 0.03, 3], rough: [0.14, 80], swell: [4, 100], air: [4, 80], burst: { at: 0, p: 0.75, n: [1, 1], db: 12, hz: 1300, hard: 0.95, ms: 6, gap: 12 }, clacks: [[3, 'tick', 2]] },
+    down: { dip: 0, up: 70, back: 140, over: 0.13, load: 0.5, pops: [0, 1], clacks: [[0, 'tick', 0.5]] }, seat: [1900, 0.6], gain: [0.43, 0.71],
   },
   // one motor, no gears: a deep clean hum of two near tones that climbs by whole steps, voices over it that open with the foot, and a sinking note when it lets go
   vektor: { ...STILL, red: 9600, idle: 600, top: 116.7, hum: {

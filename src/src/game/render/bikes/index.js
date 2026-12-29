@@ -7,11 +7,11 @@
 //   tint          its own second colour under a paint, by the paint's name, if any
 import falce from './falce.js';
 import veleno from './veleno.js';
-import kolben from './kolben.js';
+import diva from './diva.js';
 import vektor from './vektor.js';
 import kurenai from './kurenai.js';
 
 export { wire } from './vektor.js'; // the lines of VEKTOR, for its entrance
-export const BIKES = { bike: falce, veleno, kolben, vektor, kurenai };
+export const BIKES = { bike: falce, veleno, diva, vektor, kurenai };
 export const isBike = (kind) => Object.hasOwn(BIKES, kind);
 export const BIKE_SEATS = Object.fromEntries(Object.entries(BIKES).map(([k, b]) => [k, b.seat]));
