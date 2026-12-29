@@ -662,6 +662,15 @@ export function buildTow() {
 // ---------------------------------------------------------------- TSUBAME and its rider
 // How a rider corners: the hips slide off the seat to the inside, the shoulders go further and lower, the head goes with them but
 // stays nearly level and looks through the bend, the inside knee opens, the outside one grips. Hands and feet stay where they are.
+/** on the back wheel: the arms straighten, the shoulders go back until the hands stop them, and the head stays level. up = how far the front is off the road, radians. It is laid over whatever the bend did to him */
+function sitBack(geo, G, up) {
+  const rest = G.rider.attributes.position.array, P = geo.attributes.position.array, k = Math.min(1, (up - 0.24) / 0.5), M = (G.sits ||= (() => { const o = {}; for (const [n, a, b] of G.parts) { const q = (o[n] ||= { y0: 9, y1: -9, z0: 9, z1: -9 }); for (let i = a * 3; i < b * 3; i += 3) { q.y0 = Math.min(q.y0, rest[i + 1]); q.y1 = Math.max(q.y1, rest[i + 1]); q.z0 = Math.min(q.z0, rest[i + 2]); q.z1 = Math.max(q.z1, rest[i + 2]); } } return o; })());
+  const B = M.back, H = M.head, A = M.arm; if (!B || !H || !A) return; const hy = B.y0 + 0.1, hz = B.z1 - 0.12, t = 0.24 * k, c = Math.cos(t) - 1, s = Math.sin(t), ny = H.y0 + 0.04, nz = (H.z0 + H.z1) / 2 + 0.04, r = -0.62 * up * k, cr = Math.cos(r), sr = Math.sin(r);
+  for (const [name, a, b] of G.parts) { if (name !== 'back' && name !== 'head' && name !== 'arm') continue;
+    for (let i = a * 3; i < b * 3; i += 3) { const y = rest[i + 1], z = rest[i + 2]; let w = 1, Y = y - hy, Z = z - hz;
+      if (name === 'arm') { w = Math.max(0, Math.min(1, (z - A.z0 - 0.1) / (A.z1 - A.z0 - 0.16))); w = w * w * (3 - 2 * w); } else if (name === 'back') { w = Math.max(0, Math.min(1, Math.hypot(Y, Z) / 0.16)); } else { Y = ny - hy; Z = nz - hz; const u = P[i + 1] - ny, v = P[i + 2] - nz; P[i + 1] = ny + u * cr - v * sr; P[i + 2] = nz + u * sr + v * cr; }
+      P[i + 1] += w * (Y * c - Z * s); P[i + 2] += w * (Y * s + Z * c); } }
+}
 function hang(geo, rest, parts, lean) {
   const k = Math.max(-1, Math.min(1, lean / 0.85)), s = Math.sign(k), m = Math.abs(k), P = geo.attributes.position.array, C = (t) => Math.max(0, Math.min(1, t));
   const ro = lean * 0.5, yw = -lean * 0.55, cr = Math.cos(ro), sr = Math.sin(ro), cy = Math.cos(yw), sy = Math.sin(yw);
@@ -775,7 +784,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const add = (geo, mt, parent = body) => { const o = new THREE.Mesh(geo, mt); parent.add(o); return o; };
   const skin = add(G.body, mat);
   const rider = bike ? new THREE.Group() : null;
-  const rideGeo = bike ? G.rider.clone() : null; let hung = 0;
+  const rideGeo = bike ? G.rider.clone() : null; let hung = 0, rose = 0;
   if (bike) { body.add(rider); add(rideGeo, mat, rider); }
   const gl = add(G.glass, glass); gl.renderOrder = 6;
   const wheels = G.wheels.map(([x, y, z, sg, tw = G.tw, camber = 0], i) => {
@@ -831,7 +840,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
       wing.position.y = w.at[1] + w.rise * flap.up + 0.11 * clamp(flap.tilt / w.tilt[1], 0, 1); wing.rotation.x = flap.tilt; if (legs) legs.position.y = wing.position.y; // minus: the back edge rises and the blade faces the wind
     },
     /** the rider's weight, lean in radians (right +) */
-    ride(lean) { if (!bike || Math.abs(lean - hung) < 0.002) return; hung = lean; (G.swing || hang)(rideGeo, G.rider.attributes.position.array, G.parts, lean); },
+    ride(lean, up = 0) { if (up < 0.24) up = 0; /* the small lift under power is the bike's own affair */ if (!bike || (Math.abs(lean - hung) < 0.002 && Math.abs(up - rose) < 0.004 && (up > 0) === (rose > 0))) return; hung = lean; rose = up; (G.swing || hang)(rideGeo, G.rider.attributes.position.array, G.parts, lean); if (up) sitBack(rideGeo, G, up); },
     dispose() { undress(mat); mat.dispose(); glass.dispose(); rideGeo?.dispose(); hurt?.dispose(); },
   };
   wear(mat, paint, kind, G);

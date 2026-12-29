@@ -286,7 +286,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     cam.dist += (distW - cam.dist) * (cam.first ? 1 : ease(5, dt));
     const fovW = (fx.full ? lens.fov + (B.boosting ? thrown(lens.fov) : 0) : 60 + 8 * Math.min(1, V / FLAT)) + (mode === 'bonnet' ? 4 : 0) - (fx.full ? 7 * (S.deep || 0) : 0); // slow time: the lens closes in a little
     cam.fov += (fovW - cam.fov) * (cam.first ? 1 : ease(4, dt));
-    const hW = lens.h + (bike ? me.view.up : 0) + 0.75 * (S.tail || 0); cam.h += (hW - cam.h) * (cam.first ? 1 : ease(4, dt)); // the lens sinks as you go faster, and the road rushes up
+    const lifted = bike ? clamp((B.wheelie - 0.2) / 0.5, 0, 1) : 0, hW = (lens.h + (bike ? me.view.up : 0)) * (1 - 0.42 * lifted) + 0.75 * (S.tail || 0); /* on one wheel: from low down the road is seen under the front */ cam.h += (hW - cam.h) * (cam.first ? 1 : ease(4, dt)); // the lens sinks as you go faster, and the road rushes up
     cam.roll += (clamp(-B.lat / 17, -1, 1) * 0.038 - cam.roll) * ease(lite ? 5 : 3.2, dt);
     cam.shake = fx.full ? S.shake : 0;
     const buzz = fx.full ? (S.kerb && V > 12 ? 0.006 : 0) + shiver(V, lite ? 0.75 : 0.3) : 0, t = clock;
@@ -359,10 +359,10 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     seat(me.root, path, comes ? s - enter.behind() : s, S.x, B.phi + B.beta, me.bike ? me.leanNow : 0); const pit = me.root.rotation.x; seam.x = seam.pi === S.pi ? seam.x * Math.exp(-dt * 12) : clamp(seam.at + seam.x - pit, -0.05, 0.05); seam.pi = S.pi; seam.at = pit; me.root.rotation.x += seam.x; if (S.house) houses.level(me.root, S); else if (fx.full || S.down) tip(me.root, S, me.W * 0.8, me.L * 0.3, seated ? 0.3 : 1);
     const most = Math.max(0.62, B.car?.lock || 0), steer = clamp(B.delta * (me.bike ? 1 : 1.1), -most, most); // the real angle of the front wheels, slides and all
     me.pose(B.pitch * (me.bike ? 0.8 : 1.25), B.roll * 1.35, B.heave + (fx.full ? B.bump : 0), steer, B.wf * dt * slowed, B.wr * dt * slowed, B.wheelie); me.air(Math.abs(B.V), B.brake || 0, dt);
-    me.ride(me.leanNow);
+    me.ride(me.leanNow, B.up || S.looped ? B.wheelie : 0);
     light(me, path, s, S.x, S); if (S.house) houses.light(me.mat.uniforms, S); me.brake(S.brakeLight ? 1 : 0); const lit = S.house ? houses.lamps(S) : 1; if (lit < 1 || out) douse(lit); if (comes && enter.step(dt, me, !fine, -me.root.rotation.y)); /* it is on its way in, and shows its own lamps */ else if (!me.root.visible) me.root.updateMatrixWorld(); else if (lit > 0.5) tails(me, S.brakeLight ? 1 : 0.12, true); else plant(me);
     // its headlights
-    const R = me.root; W3.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(W3); v1.set(0, 0, -1).transformDirection(R.matrixWorld); U.uHeadD.value.copy(v1); U.uHeadI.value = (1 - U.uDay.value * 0.7) * lit * (comes ? enter.lamp : 1);
+    const R = me.root; W3.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(W3); v1.set(0, 0, -1); if (me.bike && B.wheelie > 0.25) v1.set(0, Math.sin(B.wheelie - 0.25), -Math.cos(B.wheelie - 0.25)); /* the lamp goes up with the front */ v1.transformDirection(R.matrixWorld); U.uHeadD.value.copy(v1); U.uHeadI.value = (1 - U.uDay.value * 0.7) * lit * (comes ? enter.lamp : 1);
     const gl = GLOWS[cfg.glow]; if (gl && gl.color && !(comes && enter.lamp < 1)) pools.add(R.position.x, R.position.y + 0.05, R.position.z, me.W * 4.4, tc.set(gl.color), 0.5, me.L * 1.5, -R.rotation.y, R.rotation.x, R.userData.roll || 0);
     if (me.root.visible && (B.boosting || B.kick > 0.02)) flame(me, B.boosting ? 1 + (fx.full ? 0.8 * Math.max(0, 1 - (clock - cam.kickT) / 0.55) : 0) : 0.6, fx.full, !me.trail && !(ink?.on && B.boosting), B.boosting ? 1 : 0.15);
     fade(dt); if (me.trail) trail(me, (B.boosting || (enter?.rush && B.V > 1.5)) && me.root.visible && !(comes && enter.lamp < 1), dt, !fx.full, B.V); // no band behind a machine that is not there yet
@@ -595,6 +595,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     else if (type === 'police') { if (ev.ds != null) impact(ev, S); if (ev.ds == null || ev.type === 'takedown') police?.burst(ev, S); }
     else if (type === 'near') ink?.pass(x);
     else if (type === 'smash') { const R = me.root.position; for (let i = 0; i < 10; i++) smoke.emit(R.x, R.y + 0.8, R.z, (Math.random() - 0.5) * 6 + V * 0.3 * Math.sin(cam.yaw), Math.random() * 2, (Math.random() - 0.5) * 6 - V * 0.3 * Math.cos(cam.yaw), 0.4, 2, 0.3, 0.8, 0.2, 0.14, 0.09); }
+    else if (type === 'chirp') { const f = me.wheels[0].hub.position; W3.set(f.x, 0.1, f.z).applyMatrix4(me.root.matrixWorld); for (let i = 0; i < 9; i++) smoke.emit(W3.x + (Math.random() - 0.5) * 0.3, W3.y, W3.z + (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 2.4 + V * 0.35 * Math.sin(cam.yaw), 0.4 + Math.random() * 0.6, (Math.random() - 0.5) * 2.4 - V * 0.35 * Math.cos(cam.yaw), 0.3, 1.5, 0.3 * (ev.hard || 0.5), 0.7, 0.2, 0.2, 0.215); }
     else if (type === 'file') { const R = me.root.position; for (let i = 0; i < 24; i++) sparks.emit(R.x, R.y + 1, R.z, (Math.random() - 0.5) * 8 + V * Math.sin(cam.yaw), 2 + Math.random() * 5, (Math.random() - 0.5) * 8 - V * Math.cos(cam.yaw), 0.5 + Math.random() * 0.3, R.y); }
   }
 

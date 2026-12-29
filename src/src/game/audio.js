@@ -257,6 +257,10 @@ export function createAudio() {
         case 'file':
           [0, 4, 7, 12].forEach((s, i) => tone('square', 523 * Math.pow(2, s / 12), 523 * Math.pow(2, s / 12), 0.14, 0.09, i * 0.07));
           break;
+        case 'chirp': // the front tyre as the road takes it again
+          tone('sawtooth', 1250, 620, 0.09, 0.05);
+          noise(0.13, 0.3, 2600, 900, 'bandpass');
+          break;
         case 'nearmiss':
           noise(0.35, 0.3, 300, 3200, 'bandpass');
           break;

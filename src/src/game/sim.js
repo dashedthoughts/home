@@ -2,7 +2,7 @@
 // Everything on the road has d = distance driven from the start line (it keeps counting over the laps; s = wrap(d)) and
 // x = metres right of the centre line. The player can also be on a shortcut: pi = 1 or 2, with bs = distance along it.
 import { CARS, DIFFICULTY, WEATHER, MODES, RIVALS, LAUNCH, NITROUS, SHIFT, CHAIN, SLOW, tuned } from './config.js';
-import { stepBody, freshBody, gripAt, stopAt, pullAt, wheelFor, gearTop, gearsOf, setTravel, nudge, DT } from './physics.js';
+import { stepBody, freshBody, gripAt, stopAt, pullAt, wheelFor, gearTop, gearsOf, setTravel, nudge, DT, WHEELIE } from './physics.js';
 import { box, boxOf, boxBack, bodyBox, bodyBack, strike, overlap, wall, shaken, scrape, skid, jar, settle as land, edgeSlope, stepped, way, across, along, behind, heading, FACE, GRAB, jam } from './hits.js';
 import { createPolice, UNITS } from './police.js';
 import { createRoam } from './roam.js';
@@ -60,9 +60,9 @@ export function createSim(opts = {}) {
   let mode = opts.mode || 'attract';
   let cfg = { mode: 'race', car: 'wedge', difficulty: 'street', weather: 'clear', assist: false, police: true, ...(opts.config || {}) };
   // the raw controls. axis is analogue (pad, touch drag); hand = handbrake; shiftUp, shiftDown and reset act once per press
-  const input = { left: false, right: false, up: false, down: false, hand: false, boost: false, axis: 0, throttle: 0, brake: 0, auto: false, shiftUp: false, shiftDown: false, reset: false, slow: false };
+  const input = { left: false, right: false, up: false, down: false, hand: false, boost: false, axis: 0, throttle: 0, brake: 0, auto: false, shiftUp: false, shiftDown: false, reset: false, slow: false, wheel: false };
   const S = {};
-  const inp = { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, gup: false, gdn: false, analog: false };
+  const inp = { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, wheel: false, gup: false, gdn: false, analog: false };
   const env = { grip: 1, brake: 1, k: 0, x: 0, cam: 0, slope: 0, az: 0, wet: false, kerb: false, draft: 0, boost: 0, canBoost: true, assist: 0, help: 0, manual: false, top: 1, locked: false };
   const ev = {};
   const P = {}, Q = {};
@@ -93,7 +93,7 @@ export function createSim(opts = {}) {
       route: way, from: T0, len, end: laps ? T0 + laps * len : 0, sectors: plan ? plan.sectors.map((q) => ({ ...q, s: (q.s / plan.len) * len })) : SECTORS, goal: null, duel: null, shutBehind: way && !way.loop && !R.rolling ? 78 : 0,
       pi: 0, bs: 0, d: play ? T0 + (rivals ? grid : R.rolling ? -100 : -12) : home ? HOME.s : (seed != null ? 40 : ATTRACT[Math.floor(rnd() * ATTRACT.length)]), x: rivals ? (duel ? 2 : 2.6) : 0,
       B: freshBody(car), car, boost: play ? NITROUS.start : 0, draft: 0, hp: 1, best: 0, over: false, overT: 0, reason: '', done: false, doneT: 0,
-      found: [], files: 0, nearMisses: 0, driftBest: 0, driftTotal: 0, idle: 0, score: 0, chainBest: 0, chain: { live: false, pts: 0, mult: 1, t: 0, gap: 0, swaps: 0, links: 0, word: '' }, perfects: 0, calm: play ? SLOW.start : 0, calmOn: false, calmLet: true, deep: 0, slowed: false, slowLaps: [], towT: 0, airT: 0, top: 0, dist: 0, hits: 0,
+      found: [], files: 0, nearMisses: 0, wheelBest: 0, tipping: false, looped: 0, driftBest: 0, driftTotal: 0, idle: 0, score: 0, chainBest: 0, chain: { live: false, pts: 0, mult: 1, t: 0, gap: 0, swaps: 0, links: 0, word: '' }, perfects: 0, calm: play ? SLOW.start : 0, calmOn: false, calmLet: true, deep: 0, slowed: false, slowLaps: [], towT: 0, airT: 0, top: 0, dist: 0, hits: 0,
       cars: [], through: [], run: null, rivals: [], posts: [], chaseCd: play ? 18 : 0,
       blocks: BLOCKS.map((b) => ({ ...b, gone: 0, vs: 0, vx: 0 })),
       pos: 1, field: 1, uid: 1, nextT: 0, wallT: 0, steelT: 0, wall: 0, pin: 0, daze: 0, offT: 0, offOf: 0, again: 0, againV: 0, vWas: 0, downV: 0, jam: 0, jamT: 0, jamSide: 0, jamHit: 0, down: 0, downSide: 0, downR: 0, dam: null, damT: -9, damOf: null, damSide: 0, tryT: 0, blowT: -9, beatT: -9, rubs: null, tipR: 0, tipP: 0, tipRv: 0, tipPv: 0, kerb: false, off: 0, sand: false, wide: false, wideV: 0, grassT: 0, handT: 9, home: 0, backT: 0, backV: 0, shake: 0, flash: 0, slow: 0, safe: 0,
@@ -394,10 +394,11 @@ export function createSim(opts = {}) {
 
   /** a motorbike that hits something hard does not ride away from it: the front digs in, the back comes up, and it goes down on its side and slides until the road has stopped it */
   const DOWN = 12; // m/s in one blow. A long flat scrape takes half as much again, as long as somebody is holding the bars
-  function fall(side) { S.down = 1e-4; S.downV = S.vWas || 0; S.again = 0; S.downSide = side; S.downR = -Math.sign(wrapA(S.B.phi + S.B.beta) || side) * 1.3; S.B.wob = S.B.lean = S.B.leanR = S.B.wheelie = 0; S.jam = S.tryT = 0; emit({ type: 'down' }); }
+  function fall(side) { S.down = 1e-4; S.downV = S.vWas || 0; S.again = 0; S.downSide = side; S.downR = -Math.sign(wrapA(S.B.phi + S.B.beta) || side) * 1.3; S.B.wob = S.B.lean = S.B.leanR = S.B.wheelie = S.B.up = S.B.upR = 0; S.jam = S.tryT = 0; emit({ type: 'down' }); }
   function fallen(dt) {
     const B = S.B, t = (S.down += dt), ease = (a, b) => { const u = clamp((t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }, V = Math.abs(B.V);
-    S.tipRv = S.tipPv = 0; S.tipP = -0.42 * Math.sin(Math.PI * clamp(t / 0.46, 0, 1)); S.tipR = S.downSide * 1.38 * ease(0.16, 0.46);
+    if (S.looped) { B.wheelie = S.looped * (1 - ease(0.1, 0.55)); if (t > 0.6) S.looped = B.wheelie = 0; } // over the back: it comes down on its side from up there
+    S.tipRv = S.tipPv = 0; S.tipP = (S.looped ? 0 : -0.42) * Math.sin(Math.PI * clamp(t / 0.46, 0, 1)); S.tipR = S.downSide * 1.38 * ease(0.16, 0.46);
     B.V -= Math.sign(B.V) * Math.min(V, 8.5 * dt); if (V > 0.6) B.beta = wrapA(B.beta + S.downR * dt); S.downR *= Math.exp(-dt * 1.4); B.throttle = B.brake = B.lat = B.long = B.lean = B.leanR = B.r = B.drift = 0; B.rpm += (0.15 - B.rpm) * dt * 3; B.wf = B.wr = B.V;
     if (t > 0.2 && t < 1.1 && V > 2) S.rubs = { t: S.time, ds: 0, x: S.downSide * 0.5, v: V, mat: 'road' };
     if (t < 1.15) return; // up again, in one go, pointing down the road
@@ -747,7 +748,7 @@ export function createSim(opts = {}) {
     const auto = input.auto;
     inp.brake = Math.max(input.down ? 1 : 0, input.brake);
     inp.throttle = Math.max(input.up ? 1 : 0, input.throttle, auto && inp.brake < 0.3 ? 1 : 0);
-    inp.hand = input.hand; inp.boost = input.boost; inp.analog = Math.abs(input.axis) > 0.01;
+    inp.hand = input.hand; inp.boost = input.boost; inp.wheel = !!S.car.bike && !!input.wheel; inp.analog = Math.abs(input.axis) > 0.01;
     const gear = input.shiftUp ? 1 : input.shiftDown ? -1 : 0;
     inp.gup = gear > 0 && S.gWas <= 0; inp.gdn = gear < 0 && S.gWas >= 0; S.gWas = gear;
 
@@ -781,7 +782,7 @@ export function createSim(opts = {}) {
     if (S.done) S.doneT += dt;
 
     if (!racing) {
-      inp.steer = 0; inp.hand = false; inp.boost = false;
+      inp.steer = 0; inp.hand = false; inp.boost = false; inp.wheel = false;
       if (S.count > 0) { inp.throttle = 0; inp.brake = 0; }
       else if (S.done) { const v = cruise(); inp.throttle = B.V < Math.min(34, v) ? 0.4 : 0; inp.brake = B.V > Math.min(46, v + 3) ? 0.45 : 0; }
       else { inp.throttle = 0; inp.brake = S.nick > 0 || S.reason === 'busted' ? (S.B.V > 1 ? 1 : 0.45) : 0.55; }
@@ -807,7 +808,7 @@ export function createSim(opts = {}) {
     if (racing && R.assist && B.V > cruise() + 1) { inp.throttle = 0; inp.brake = Math.max(inp.brake, 0.6); }
     if (S.daze > 0) { env.grip *= 1 - 0.55 * Math.min(1, S.daze * 2.5); S.daze = Math.max(0, S.daze - dt); } // knocked: for a moment the tyres are still skipping, and hands cannot do much
     env.tc = cfg.tc !== false; env.top = R.assist && cfg.mode === 'zen' ? 0.78 : 1; police.tyres(env);
-    ev.drift = false; ev.driftEnd = 0; ev.shift = 0; ev.grade = ''; ev.purge = false; ev.clutch = false; ev.swap = false;
+    ev.drift = false; ev.driftEnd = 0; ev.shift = 0; ev.grade = ''; ev.purge = false; ev.clutch = false; ev.swap = false; ev.wheelUp = ev.wheelOver = false; ev.wheelDown = 0; ev.wheelHard = 0;
     B.hands = input.left || input.right || Math.abs(input.axis || 0) > 0.05 ? 1 : 0; if (B.hands) S.heldT = S.time; // the driver's own: what the light assist does is not steering
     S.vWas = Math.abs(B.V);
     if (S.down) fallen(dt); else if (S.count <= 0) stepBody(B, inp, env, dt, ev);
@@ -827,6 +828,12 @@ export function createSim(opts = {}) {
     if (ev.clutch) emit({ type: 'clutch' });
     if (ev.drift) emit({ type: 'drift', dir: B.drift });
     if (ev.driftEnd > 0.7) emit({ type: 'drift-end', t: ev.driftEnd, kick: clamp(ev.driftEnd / 2.4, 0.3, 1) });
+    if (S.car.bike && (B.up || ev.wheelHard)) { // on the back wheel: it pays by the second, and a little more the longer it is held
+      if (B.up && B.wheelie > WHEELIE.counts && racing && clean()) fill(dt * (0.1 + 0.025 * Math.min(4, B.upT)));
+      if (B.up && B.wheelie > WHEELIE.back && !S.tipping) { S.tipping = true; emit({ type: 'wheelie-far' }); } else if (B.wheelie < WHEELIE.back - 0.08) S.tipping = false;
+      if (ev.wheelOver) { emit({ type: 'wheelie-over', t: B.upT }); S.looped = B.wheelie; fall(Math.sign(B.lean) || 1); B.up = B.upR = 0; B.wheelie = S.looped; }
+      else if (ev.wheelHard) { S.tipping = false; const best = ev.wheelDown > S.wheelBest; if (best) S.wheelBest = ev.wheelDown; emit({ type: 'wheelie', t: ev.wheelDown, hard: ev.wheelHard, best }); }
+    }
     chain(dt, racing); slowTime(dt, racing);
     recover(dt, racing);
 

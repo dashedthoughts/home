@@ -256,6 +256,8 @@ export function createRedline(canvas, opts = {}) {
     switch (e.type) {
       case 'heading': radio?.cue('heat'); break;
       case 'casefile': world.burst('file', 0, { S }); audio?.sfx('file'); rumble(0.3, 120); break;
+      case 'wheelie': world.burst('chirp', 0, { S, hard: e.hard }); audio?.sfx('chirp', e.hard); rumble(0.25 + 0.3 * e.hard, 110); break;
+      case 'wheelie-far': audio?.sfx('nearmiss'); rumble(0.6, 260); break;
       case 'nearmiss': world.burst('near', e.side, { S }); audio?.sfx('nearmiss'); break;
       case 'hit': world.burst('hit', 0, { ...e, S }); audio?.sfx('crash', e.dv / 24, e.m > 2.5 ? 'heavy' : e.mat); rumble(e.sev, 90 + 200 * e.sev); break;
       case 'wall': world.burst('wall', 0, { ...e, S }); audio?.sfx('crash', e.dv / 24, e.mat); rumble(e.sev, 80 + 160 * e.sev); break;
@@ -321,17 +323,17 @@ export function createRedline(canvas, opts = {}) {
     pad = p; if (!p) return null;
     const v = (i) => (p.buttons[i] ? Math.max(p.buttons[i].value, p.buttons[i].pressed ? 1 : 0) : 0), hit = (i, n) => { const on = v(i) > 0.5, was = padWas[i]; padWas[i] = on; if (on && !was) onEvent({ type: n }); };
     hit(9, 'pad-start'); hit(8, 'pad-map'); hit(3, 'pad-cam'); hit(0, 'pad-a'); hit(4, 'pad-lb'); hit(5, 'pad-rb'); hit(13, 'pad-no'); hit(12, 'pad-up'); hit(1, 'pad-b');
-    return { axis: stick(p.axes[0] || 0) + (v(15) > 0.5 ? 1 : 0) - (v(14) > 0.5 ? 1 : 0), throttle: v(7), brake: v(6), boost: v(0) > 0.5 || (cfg.gears !== 'manual' && v(5) > 0.5), hand: v(2) > 0.5 || (cfg.gears !== 'manual' && v(1) > 0.5), shiftUp: v(5) > 0.5, shiftDown: v(4) > 0.5, slow: v(cfg.gears === 'manual' ? 1 : 4) > 0.5, act: v(11) > 0.5 || v(12) > 0.5, reset: v(10) > 0.5 };
+    return { axis: stick(p.axes[0] || 0) + (v(15) > 0.5 ? 1 : 0) - (v(14) > 0.5 ? 1 : 0), throttle: v(7), brake: v(6), boost: v(0) > 0.5 || (cfg.gears !== 'manual' && v(5) > 0.5), hand: v(2) > 0.5 || (cfg.gears !== 'manual' && v(1) > 0.5), shiftUp: v(5) > 0.5, shiftDown: v(4) > 0.5, slow: v(cfg.gears === 'manual' ? 1 : 4) > 0.5, act: v(11) > 0.5 || v(12) > 0.5, reset: v(10) > 0.5, wheel: (p.axes[1] || 0) > 0.7 || (p.axes[3] || 0) > 0.6 }; // wheel: a stick pulled back
   }
   function rumble(k, ms) { try { if (cfg.effects !== 'reduced') pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: k, weakMagnitude: k * 0.7 }); } catch { /* no motor */ } }
 
   // ---- input the page writes to
-  const input = { left: false, right: false, up: false, down: false, hand: false, boost: false, axis: 0, throttle: 0, brake: 0, shiftUp: false, shiftDown: false, reset: false, act: false, slow: false };
+  const input = { left: false, right: false, up: false, down: false, hand: false, boost: false, axis: 0, throttle: 0, brake: 0, shiftUp: false, shiftDown: false, reset: false, act: false, slow: false, wheel: false };
   function feed() {
     const p = pollPad(), I = sim.input;
     if ((opening || (world.entering() && fx.view !== 'showroom')) && p) { const on = p.throttle > 0.5 || p.boost; const w = opening || rest; if (on && w.idle) { w.idle = false; shut3(); } else if (!on) w.idle = true; } // the trigger skips it too, once it has been let go
     I.left = input.left; I.right = input.right; I.up = input.up; I.down = input.down;
-    I.shiftUp = input.shiftUp || !!p?.shiftUp; I.shiftDown = input.shiftDown || !!p?.shiftDown; I.reset = input.reset || !!p?.reset; I.act = input.act || !!p?.act; I.slow = input.slow || !!p?.slow;
+    I.shiftUp = input.shiftUp || !!p?.shiftUp; I.shiftDown = input.shiftDown || !!p?.shiftDown; I.reset = input.reset || !!p?.reset; I.act = input.act || !!p?.act; const bike = !!sim.S.car.bike; I.slow = input.slow || !!p?.slow || (input.wheel && !bike); I.wheel = bike && (input.wheel || !!p?.wheel); /* in a car this key is a second one for slow time */
     I.hand = input.hand || !!p?.hand; I.boost = input.boost || !!p?.boost;
     I.axis = steady((p ? p.axis : 0) + input.axis, sim.S.B.V); I.throttle = Math.max(input.throttle, p ? p.throttle : 0); I.brake = Math.max(input.brake, p ? p.brake : 0);
     I.auto = !p && (cfg.auto == null ? isPhone() || !!opts.touch : !!cfg.auto);
@@ -459,7 +461,7 @@ export function createRedline(canvas, opts = {}) {
     Object.assign(T, {
       kmh: Math.round(Math.abs(B.V) * 3.6), heat: Math.round(Math.min(100, S.boost * 100)), gear: B.V < -0.3 ? 'R' : B.gear, rpm: B.rpm, boost: S.boost, boosting: B.boosting, drift: B.drift ? B.driftT : 0, draft: S.draft,
       hp: S.hp, damage: !!(MODES[S.mode] || {}).damage, count: S.count, over: S.over, done: S.done, time: S.raceT, lapT: S.lapT, lap: S.lap, laps: S.laps, pos: S.pos, field: S.field, sector: S.sector,
-      nearMisses: S.nearMisses, roll: S.roll, files: S.files, found: S.found, pi: S.pi, s: S.pi ? S.bs : wrap(S.d), x: S.x, district: S.district, tunnel: S.tunnel, wet: S.wet, corner: S.corner, fork: S.fork,
+      nearMisses: S.nearMisses, wheelie: B.up && B.wheelie > 0.35 ? B.upT : 0, tipping: !!S.tipping, roll: S.roll, files: S.files, found: S.found, pi: S.pi, s: S.pi ? S.bs : wrap(S.d), x: S.x, district: S.district, tunnel: S.tunnel, wet: S.wet, corner: S.corner, fork: S.fork,
       rivals: near, police: policeHud(S, sim.police), bust: S.bust, ahead: ahead && { name: ahead.name, t: ahead.g / pace }, behind: behind && { name: behind.name, t: -behind.g / pace }, cam: fx.cam, top: S.top, mode: S.mode,
       chain: S.chain.live ? { pts: Math.round(S.chain.pts), mult: S.chain.mult, held: S.chain.gap } : null, score: S.score, temp: B.temp, revs: S.count > 0 ? S.revs : 0, roam: S.roam, map: mapId, next: S.next, prompt: S.prompt, zone: S.zone, run: S.run, onto: !S.next && S.pi && ways[S.pi - 1].link ? map.place.name : '', manual: cfg.gears === 'manual', wrong: S.wrong, stuck: S.tryT > 1.3,
       goal: S.goal, duel: S.duel, left: S.end && !S.route?.loop ? Math.max(0, S.end - S.d) : 0, route: S.route?.id || '',
