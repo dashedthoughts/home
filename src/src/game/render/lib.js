@@ -298,8 +298,8 @@ export function roadMaterial() {
         if (uFxNight > 0. && beam > .001) beam *= mix(1., beamSeen(vWp), uFxNight); // NIGHT
 #endif
         if (pass < .5) e *= rake(N, Ng, normalize(vec3(-vD.y, 0., vD.x) * lampL.x + vec3(vD.x, 0., vD.y) * lampL.z + vec3(0., lampL.y, 0.))); // RELIEF
-        vec3 light = uAmb * (.42 + .9 * pass) + lampW * e * 1.75 * (1. - uDay * .7) + vec3(1., .62, .42) * uDay * .35;
-        vec3 near = airAt(vWp); near = max(vec3(0.), mix(vec3(dot(near, vec3(.33))), near, 1.5)) * (1. - .55 * hid); /* the signs hang over the same kerbs as the lamps: a car that hides one hides a good part of the other */
+        vec3 light = uAmb * (.42 + .9 * pass) * (1. - .45 * hid) + lampW * e * 1.75 * (1. - uDay * .7) + vec3(1., .62, .42) * uDay * .35;
+        vec3 near = airAt(vWp); near = max(vec3(0.), mix(vec3(dot(near, vec3(.33))), near, 1.5)) * (1. - .75 * hid); /* the signs hang over the same kerbs as the lamps: a car that hides one hides a good part of the other */
         light += vec3(1., .96, .88) * beam * raked * 6.2 + near * (.7 + .5 * town + 2.6 * open) + beacons(vWp, N) * 8.;
         if (pass > .5) light += moonOn(vWp, N) * 3.4;
         float seen = sunSeen(vWp, Ng);                               // SUN
@@ -327,6 +327,7 @@ export function roadMaterial() {
         }
         float k = mix(.22, 1., pud) * mix(.55, 1.15, wet) * (1. - .75 * paint) * (1. - .6 * kb) * mix(1., mix(.4, 1., smoothstep(.55, 1., wet)), flood); // a racing surface drains: a mirror only in the rain
         k *= (1. - .5 * joint) * (1. - .3 * seam) * max(.12, (1. + tone * 1.5 * mend) * (1. + 1.7 * worn));
+        k *= 1. - .45 * hid * (1. - pud);                            // NIGHT: damp stones scatter the lamp as well, only standing water mirrors and nothing else
         k *= mix(cav * cav, 1., pud) * (1. + .5 * gTar);             // RELIEF: a crack mirrors nothing, tar a little more than the stones
         vec3 sheen = refl * (fres * .8 + .07) * k * mix(1.5, 2.3, uMirror * smoothstep(6., 15., dist)) * (1. - .6 * (1. - uMirror) * smoothstep(2., 1.4, cameraPosition.y - vWp.y)); float sm = max(sheen.r, max(sheen.g, sheen.b)), cap = mix(mix(.26, .6, pud), .5, low);
         col += sheen / (1. + sm / cap * smoothstep(8., 40., dist)); // seen from low down wet asphalt is not a sheet of glass: it stays darker than the paint on it
