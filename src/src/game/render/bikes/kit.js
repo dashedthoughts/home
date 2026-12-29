@@ -2,8 +2,8 @@
 // vehicles.js hands them over as K (build(q, K)), so nothing here has to be loaded in a particular order. Forward is -z, right is +x, metres, the road is y = 0.
 const TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t, len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-/** the head in a bend: his eyes stay near the level of the road while the bike lies down (LEVEL: the most a neck bends sideways, radians), he looks round into the bend, and the chin comes up (CHIN) to see out of it */
-const LEVEL = 0.72, CHIN = 0.1;
+/** the head in a bend: his eyes stay near the level of the road while the bike lies down (LEVEL: the most a neck bends sideways, radians), he looks round into the bend. The chin is tucked in, the crown goes first and he looks out from under the edge of the helmet, in a bend a touch more (CHIN) */
+const LEVEL = 0.72, CHIN = -0.05;
 
 /** K = everything build(q, K) needs, for one fineness */
 export function kitOf(base, q) {
