@@ -94,7 +94,7 @@ function flying(f) {
 function sliding(f, fast = f.V > 7) {
   const T = blank(), t = f.t, s = f.side || 1, r = fast ? 0.85 : 0.35, u = clamp(t / r, 0, 1), k = 1 - (1 - u) ** 1.7, tuck = fast ? Math.sin(PI * clamp(t / r, 0, 1)) : 0, calm = ss(0, 5, f.V), b = Math.sin(t * 13) * 0.05 * calm, rho = mix(1.9, fast ? 3 * PI : PI, k), psi = mix(0.75, PI, ss(0.1, r + 0.5, t));
   T.q = laid(s * psi, s * rho, 0.04); T.c = T.q.clone().multiply(turned(-0.13 - 0.4 * tuck, 0, 0)); T.h = T.c.clone().multiply(turned(-0.34 - 0.3 * tuck, s * 0.14, 0));
-  for (let i = 0; i < 2; i++) { const e = i ? 1 : -1, near = e === s; reachOf(T, i, mix(near ? 0.16 : 0.3, 0.95, tuck) + b * e * 2, mix(near ? 1.3 : 1.0, 0.12, tuck), mix(near ? 0.3 : 0.75, 1.9, tuck), 0.3); strideOf(T, i, mix(near ? 0.13 : 0.78, 0.75, tuck) + b * e, mix(near ? 0.3 : 0.16, 0.06, tuck), mix(near ? 0.12 : 1.22, 1.2, tuck), mix(near ? -0.2 : 0.2, -0.4, tuck)); }
+  for (let i = 0; i < 2; i++) { const e = i ? 1 : -1, near = e === s; reachOf(T, i, mix(near ? 0.16 : 0.3, 0.95, tuck) + b * e * 2, mix(near ? 0.95 : 0.7, 0.12, tuck), mix(near ? 0.25 : 0.85, 1.9, tuck), 0.3); strideOf(T, i, mix(near ? 0.13 : 0.78, 0.75, tuck) + b * e, mix(near ? 0.3 : 0.16, 0.06, tuck), mix(near ? 0.12 : 1.22, 1.2, tuck), mix(near ? -0.2 : 0.2, -0.4, tuck)); }
   return dropped(T, Math.max(0, f.y || 0) + 0.004);
 }
 /** the keys of getting up, for one who has the knee of side -s on the road */
@@ -119,7 +119,7 @@ function running(f, G, M, inv) {
   const T = blank(), v = Math.max(0, f.V), go = ss(0.15, 2.2, v), hard = ss(1.5, 5.5, v), d = dutyOf(v), a = G.ph * 2 * PI, sw = Math.cos(a - d * PI), bob = Math.cos(2 * (a - d * PI));
   T.p = [Math.sin(a - d * PI + PI / 2) * 0.012 * go, mix(0.925, 0.885, hard) - mix(0.008, 0.032, hard) * bob * go, -0.02 - 0.05 * hard]; const lean = -(0.03 + 0.17 * hard + 0.03 * clamp((G.push || 0) / 4, -1, 1.5));
   const twist = Math.sin(a - d * PI) * go; // which leg is forward: + his right one swings through
-  T.q = turned(lean * 0.6, twist * 0.1, sw * 0.03 * go); T.c = turned(lean * 1.15, -twist * (0.1 + 0.16 * hard), -sw * 0.02 * go); T.h = turned(-0.05 * hard, -twist * 0.02, 0); // the helmet stays level and looks where he goes
+  T.q = turned(lean * 0.6, twist * 0.1, sw * 0.03 * go); T.c = turned(lean * 1.7, -twist * (0.1 + 0.16 * hard), -sw * 0.02 * go); T.h = turned(-0.05 * hard, -twist * 0.02, 0); // the helmet stays level and looks where he goes
   for (let i = 0; i < 2; i++) {
     const s = i * 2 - 1, P = G.feet[i], ph = (G.ph + i * 0.5) % 1, at = footAt(ph, v), wide = mix(0.1, 0.05, hard), Y = -FORE_; let ball, tip;
     if (go < 0.02) { ball = [s * 0.13, 0, REST.ball[2] + 0.02]; tip = 0; P.at = null; }

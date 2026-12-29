@@ -93,7 +93,7 @@ export function fight(F, Q, f, N = null) {
 // ---------------------------------------------------------------- what he may have in his hand
 /** colours and surfaces of the three, for the slots of the vehicle shader: [slot name, colour, mirror, roughness] */
 export const WARES = [['PAINT', '#a8713c', 0.045, 0.42], ['STRIPE', '#201d1d', 0.03, 0.9], ['TRIM', '#0c0d10', 0.05, 0.3], ['RUBBER', '#17171a', 0.03, 0.85], ['METAL', '#868c96', 0.5, 0.34], ['RIM', '#c9ced6', 0.5, 0.25], ['CALIPER', '#7a1c18', 0.04, 0.5]];
-const TAU = Math.PI * 2, LINK = { n: 19, pitch: 0.044, wire: 0.0072, half: 0.0165 };
+const TAU = Math.PI * 2, LINK = { n: 19, pitch: 0.047, wire: 0.0092, half: 0.0195 };
 /** a thing as a mesh, its grip at 0 and its length along +y. m = a Mesh of vehicles.js. Hands back how long it is */
 export function ware(m, name, SLOT, lin) {
   const turned = (rows, slot, seg = 14, shade = null) => { const a = m.c; m.surf((i, t) => { const k = clamp(Math.floor(i), 0, rows.length - 2), u = i - k, r = mix(rows[k][1], rows[k + 1][1], u * u * (3 - 2 * u)), y = mix(rows[k][0], rows[k + 1][0], u); return [Math.cos(t) * r, y, Math.sin(t) * r]; }, lin(0, rows.length - 1, (rows.length - 1) * 2 + 1), lin(0, TAU, seg + 1), slot); if (shade) { const w = seg + 1; for (let i = a; i < m.c; i++) m.s[i] = slot + shade(Math.floor((i - a) / w), (i - a) % w); } };
