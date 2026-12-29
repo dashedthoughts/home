@@ -22,7 +22,7 @@ export const NOSE = spline([[0, -2.18], [0.125, -2.168], [0.297, -2.098], [0.46,
 // seen from the front (x, y): the mouth, round where it meets the post, falling outwards to the wheel
 export const MOUTH = outline([[0.085, 0.08], [0.07, 0.178, 0.03], [0.036, 0.222, 0.03], [0.036, 0.366, 0.14], [0.3, 0.374], [0.585, 0.402, 0.09], [0.672, 0.27, 0.06], [0.745, 0.18], [0.79, 0.08]]);
 
-/** the one long wiper, parked low across the foot of the screen: an arm from the middle of the scuttle, and a blade that lies along the glass */
+/** the one long wiper of the far form, parked low across the foot of the screen. The near form wears the one that moves (wipers.js) */
 export function wiper({ m, hi, top, RUBBER, TRIM }) {
   const on = (x, z, up, r, s = r) => [x, top(x, z) + up, z, r, s];
   m.tube([[0.06, -1.19], [0.2, -1.12], [0.33, -1.03], [0.44, -0.93], [0.53, -0.84], [0.595, -0.765]].filter((_, i) => hi || i % 2 == 1 || !i).map(([x, z], i, l) => on(x, z, 0.01, i && i < l.length - 1 ? 0.007 : 0.004, 0.011)), RUBBER, hi ? 9 : 3, hi ? 6 : 4);

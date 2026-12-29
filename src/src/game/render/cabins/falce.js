@@ -119,7 +119,7 @@ function* build(D) {
   const shield = pane((u, v) => { const [x, y, z] = screenAt(u, v); return [x, y + stand(z), z]; }, (u, v) => [(u * 2 - 1) * 0.16, v * 0.3], 33, 11); { const q = shield.attributes.uv.array; for (let i = 0; i < q.length; i += 2) { q[i] = 0.03 + q[i] * 0.94; q[i + 1] = 0.04 + q[i + 1] * 0.93; } }
   m.bake(); w.bake({ cell: 0.008, reach: 6, strength: 0.9 }); yield;
   const shell = m.build(); yield;
-  return { shell, wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, knees, glass: [shield], smoke: 0.25, wipers: null, dash: [0, 0.975, -0.52], pivot: PIV, rake: RAKE, arm: 0.041, sleeve: sleeve(), slope: 0.3 };
+  return { shell, wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, knees, glass: [shield], smoke: 0.25, dash: [0, 0.975, -0.52], pivot: PIV, rake: RAKE, arm: 0.041, sleeve: sleeve(), slope: 0.3 };
 }
 
 // ---------------------------------------------------------------- the display: 1024 by 605. The picture in the middle, the warning lamps in the black on either side of it

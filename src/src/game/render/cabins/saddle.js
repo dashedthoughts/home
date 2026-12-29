@@ -38,7 +38,7 @@ const builder = (given) => function* build(D) {
   if (o.cap) { const [cy, cz] = o.cap; m.surf((r, a) => [Math.cos(a) * 0.036 * r, cy + 0.003 * (r < 0.99), cz + Math.sin(a) * 0.036 * r], [0.02, 0.6, 0.98, 1], lin(0, Math.PI * 2, 26), METAL); for (let k = 0; k < 6; k++) m.ball(Math.cos(k * 1.047) * 0.028, cy + 0.004, cz + Math.sin(k * 1.047) * 0.028, 0.003, 0.002, 0.003, RUBBER, 8, 5); }
   const knees = {}; for (const s of [-1, 1]) { const a = m.i.length; m.tube(o.knees.map(([x, ...r]) => [s * x, ...r]), SLEEVE, 14, 12); knees[s] = [a, m.i.length]; }
   const shield = pane(o.screen || ((u, v) => { const a = (u * 2 - 1) * 1.45, r = 0.115 + 0.055 * v; return [Math.sin(a) * r, 0.985 + 0.2 * v * (0.45 + 0.55 * Math.cos(a)) + 0.012 * Math.cos(a), -0.72 + v * 0.27 - 0.1 * Math.cos(a) * (1 - 0.45 * v)]; }), (u, v) => [(u * 2 - 1) * 0.2, v * 0.3], 21, 9);
-  m.bake(); w.bake({ cell: 0.008, reach: 6, strength: 0.9 }); return { shell: m.build(), wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, knees, glass: [shield], wipers: null, dash: [M[0], M[1] + 0.015, M[2] + 0.025], pivot: piv, rake: o.rake, arm: 0.041, sleeve: sleeve(), slope: 0.3 };
+  m.bake(); w.bake({ cell: 0.008, reach: 6, strength: 0.9 }); return { shell: m.build(), wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, knees, glass: [shield], dash: [M[0], M[1] + 0.015, M[2] + 0.025], pivot: piv, rake: o.rake, arm: 0.041, sleeve: sleeve(), slope: 0.3 };
 };
 
 function face({ g, T, hot: shiftCol }, d) { // a long bar of revs over a very large number

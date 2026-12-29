@@ -173,12 +173,12 @@ export function pane(f, g, nu = 17, nv = 9) {
   for (let j = 0; j < nv - 1; j++) for (let i = 0; i < nu - 1; i++) { const k = j * nu + i; I.push(k, k + 1, k + nu + 1, k, k + nu + 1, k + nu); }
   const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); o.setAttribute('aG', new THREE.Float32BufferAttribute(G, 2)); o.setIndex(I); return o;
 }
-/** windscreen, side window and wipers from the seat's own numbers. belt = the lower edge of the side glass */
+/** windscreen and side window from the seat's own numbers. belt = the lower edge of the side glass. The wipers are in wipers.js */
 export function glazing(D, belt = D.base[0] + 0.045) {
-  const [by, bz] = D.base, [hy, hz] = D.head, slope = hyp(hy - by, hz - bz), W0 = D.wb, W1 = D.wt, reach = Math.min(0.62, slope * 0.74); // both blades stay on the glass
+  const [by, bz] = D.base, [hy, hz] = D.head, slope = hyp(hy - by, hz - bz), W0 = D.wb, W1 = D.wt;
   const front = pane((u, v) => { const x = u * 2 - 1; return [x * (W0 + (W1 - W0) * v), by + (hy - by) * v + 0.035 + 0.022 * Math.sin(Math.PI * v), bz + (hz - bz) * v + 0.045 * x * x * (1 - v * 0.4) - 0.045]; }, (u, v) => [(u * 2 - 1) * (W0 + (W1 - W0) * v), v * slope]);
   const side = pane((u, v) => [0.792 - (0.792 - D.wt - 0.03) * v, belt + (hy + 0.03 - belt) * v, -0.62 + u * 1.5 + v * 0.45 * (1 - u)], (u, v) => [v * 0.4, u * 1.5]);
-  return { glass: [front, side], slope, wipers: [new THREE.Vector4(0.6, 0.02, reach, 0.12), new THREE.Vector4(-0.02, 0.02, reach * 0.94, 0.12)] };
+  return { glass: [front, side], slope };
 }
 /** which part of the picture behind each mirror shows */
 export const BEHIND_L = [0.04, 0.1, 0.36, 0.9], BEHIND_R = [0.64, 0.1, 0.96, 0.9], BEHIND_M = [0.27, 0.12, 0.73, 0.88];
