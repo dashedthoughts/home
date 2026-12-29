@@ -16,7 +16,7 @@
 .poster__go { justify-self: start; font: 600 1rem / 1 var(--f-display); letter-spacing: .08em; color: var(--ivory); transition: color .2s; }
 .poster:first-child .poster__words { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px 24px; } .poster:first-child .poster__name { grid-column: 1 / -1; font-size: clamp(2.8rem, 5.6vw, 7rem); } .poster:first-child .poster__line { max-width: 36ch; font-size: clamp(1.0625rem, 1.2vw, 1.45rem); }
 .poster:first-child .poster__go { display: grid; place-items: center; min-height: 50px; padding: 0 28px; color: #0b0910; background: var(--ivory); border-radius: 99px; transition: background .2s; }
-.poster[data-game='redline'] { --at: 38% 60%; } .poster[data-game='ito'] { --at: 50% 40%; } .poster[data-game='machi'] { --at: 40% 40%; } .poster[data-game='records'] { --at: 74% 20%; }
+.poster[data-game='redline'] { --at: 62% 50%; } .poster[data-game='ito'] { --at: 50% 40%; } .poster[data-game='machi'] { --at: 40% 40%; } .poster[data-game='records'] { --at: 74% 20%; }
 @media (min-width: 761px) and (min-height: 501px) and (orientation: landscape) { .poster:first-child::before { background: linear-gradient(0deg, rgba(var(--shade), .92) 0, rgba(var(--shade), .66) 17%, rgba(var(--shade), .16) 34%, rgba(var(--shade), 0) 46%); } }
 /* ink on paper: its words stand on the empty paper above the swords */
 .poster[data-game='kaze'] { --shade: 244, 241, 230; --at: 50% 100%; color: #15120f; } .poster[data-game='kaze']::before { background: linear-gradient(180deg, rgba(var(--shade), .9) 0, rgba(var(--shade), .6) 36%, rgba(var(--shade), 0) 58%); }
