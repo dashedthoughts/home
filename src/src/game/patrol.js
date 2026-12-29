@@ -22,7 +22,7 @@ export function createPatrol(ctx) {
   function reset() { S.patrol = []; n = 0; still = 0; next = UNIT.first[0] + rnd1() * UNIT.first[1]; const w = S.rivals[0]?.brawl; shape = w ? { ...w } : null; if (S.brawl) S.bust = 0; }
   const rnd1 = () => (S.brawl ? rnd() : 0); // the other modes draw the same numbers as ever
   /** the fight as brawl.js keeps it, with everything it has given the others, and his own things over it */
-  const armed = (falls) => ({ ...shape, t: 0, dur: 0.4, side: 1, kind: 'punch', hp: 1.2, hpMax: 1.2, stun: 0, down: 0, phase: 'far', wait: 0, cd: 2, slot: -11, hit: 0, foul: 0, to: 0, weapon: falls ? null : 'baton', uses: falls ? 0 : WEAPONS.baton.uses, grudge: 0, mark: null, foot: null });
+  const armed = (falls) => ({ ...shape, t: 0, dur: 0.4, side: 1, kind: 'punch', hp: 1.2, hpMax: 1.2, stun: 0, down: 0, phase: 'far', wait: 0, cd: 2, slot: -11, hit: 0, foul: 0, to: 0, weapon: falls ? null : 'baton', uses: falls ? 0 : WEAPONS.baton.uses, grudge: 0, mark: null, at: null, foot: null });
   function join() {
     let d = S.d - UNIT.behind; while (ctx.others().some((o) => !o.me && Math.abs(o.d - d) < 9)) d -= 9; if (d < S.from + 5) return; const i = ++n, c = CARS.bike;
     const x = clamp(TRACK.lineAt(d), -2.5, 2.5), R = ctx.driver({ id: `unit-${i}`, name: `UNIT ${i}`, car: 'bike', cop: true, manner: 'kurogane', body: '#e9edf2', stripe: '#1b3f8f', pace: 0.96, bold: 0.8, idx: 20 + i, d, x, tx: x, spec: ctx.spec(), w: c.w, l: c.l, mass: c.mass, V: Math.max(24, Math.min(46, S.B.V + 6)) });
