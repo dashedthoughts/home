@@ -104,11 +104,11 @@ export const MOTORS = {
   // Its pipes are short and end in four small mouths, so it is thin where the V fours are thick, and bright. Towards ten thousand revs its breath is let go (flap) and it opens up
   diva: {
     red: 13500, idle: 1200, turns: 2, cyl: [[0, 0, 0.32], [180, 1, 0.33], [360, 0, 0.32], [540, 1, 0.33]], pipe: [[1, 0], [0.93, 0.03]], skew: [0.025, 1.5], seed: 41,
-    fc: 420, n: [0.95, 1.5], snap: 0.08, echo: 0.2, bite: 1, lift: 0.6, over: [0.5, 0.12, 0.75], purr: 3.4, wild: [0.045, 0.22, 0.15], ring: [[450, 1.3, 2], [1150, 1.4, 6.5], [2600, 1.3, 6]], tail: [172, 0.06], hiss: [0.5, 1700, 9000, 2600], flap: [8600, 10400, 0.45], first: ['clunk', 1.5, 1.4],
+    fc: 420, n: [0.95, 1.5], snap: 0.08, echo: 0.2, bite: 1, lift: 0.6, over: [0.5, 0.12, 0.75], purr: 3.4, wild: [0.045, 0.22, 0.15], ring: [[450, 1.3, 2], [1150, 1.4, 6.5], [2600, 1.3, 6]], tail: [172, 0.06], hiss: [0.5, 1700, 9000, 2600], flap: [8600, 10400, 0.52], first: ['clunk', 1.5, 1.4],
     intake: [0.3, 1, [430, 1.3, 5], [980, 1.5, 6]], valves: [0.05, 5200], sing: [['revs', 21, 0.006, 0.5, 1], ['road', 24, 0.004, 0.4, 0.8]], dump: null,
     pops: { groups: [1, 2], db: 8, hz: 760, hard: 0.8, ms: 4 }, limit: [19, 0.4, 0.12, 0.2],
     up: { box: 'quick', shake: 0.012, hold: 20, land: 44, scale: true, under: 0.01, settle: 70, hole: [0, 38, 0.03, 3], rough: [0.14, 80], swell: [4, 100], air: [4, 80], burst: { at: 0, p: 0.75, n: [1, 1], db: 12, hz: 1300, hard: 0.95, ms: 6, gap: 12 }, clacks: [[3, 'tick', 2]] },
-    down: { dip: 0, up: 70, back: 140, over: 0.13, load: 0.75, pops: [0, 1], clacks: [[0, 'tick', 0.5]] }, seat: [1900, 0.6], gain: [0.43, 0.71],
+    down: { dip: 0, up: 70, back: 140, over: 0.13, load: 0.5, pops: [0, 1], clacks: [[0, 'tick', 0.5]] }, seat: [1900, 0.6], gain: [0.43, 0.71],
   },
   // one motor, no gears: a deep clean hum of two near tones that climbs by whole steps, voices over it that open with the foot, and a sinking note when it lets go
   vektor: { ...STILL, red: 9600, idle: 600, top: 116.7, hum: {
