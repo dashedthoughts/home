@@ -754,6 +754,8 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     movers, stir() { if (!stirs) return; for (const v of [me, ...rivals, ...units]) if (v?.root.visible) { movers.add(v.root, v.root.matrixWorld, v.W, v.bike ? 1.5 : 1.35, v.L / 2, v === me); const w = v.afoot_?.(); if (w?.on) movers.add(w.root, w.root.matrixWorld, 0.4, 1.9, 0.4); } police?.each((v) => movers.add(v.root, v.root.matrixWorld, v.W, 1.7, v.L / 2)); },
     /** photo mode: the lens, the sun and the seat are put away as they are, and come back as they were */
     hold(on) { if (on) { enter?.stop(); } if (on) kept = { cam: { ...cam }, seated, sunAz, sunUp }; else if (kept) { Object.assign(cam, kept.cam); ({ seated, sunAz, sunUp } = kept); kept = null; } }, player: () => me,
+    /** your car as it left the shop, wherever it stands. dented: is there anything to beat out */
+    mend() { steam = owed = 0; me.heal(); }, get dented() { return me.dents.length > 0 || steam > 0; },
     snap(keep) { enter?.stop(); if (!keep) clean(); cam.first = true; skids.clear(); smoke.clear(); wipeBands(); ink?.clear(); police?.clear(); },
     time: () => look, sizeMirror,
     resize(w, h) { rain.h = h; aspect = w / h; camera.aspect = aspect; camera.updateProjectionMatrix(); },

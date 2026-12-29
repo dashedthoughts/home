@@ -321,6 +321,9 @@ export function createAudio() {
         case 'step': { // a heavy boot, running: the heel, then the ball of the foot. what = left or right, and no two are the same
           const v = Math.min(1, p || 0.7) * (0.85 + Math.random() * 0.3), f = what ? 1 : 0.92; tone('sine', 104 * f, 46, 0.05, 0.32 * v); noise(0.026, 0.52 * v, 1050 * f, 380, 'lowpass'); noise(0.04, 0.15 * v, 2300 * f, 1300, 'bandpass', 0.034 + 0.012 * Math.random()); break;
         }
+        case 'fixed': // a ratchet, quick, and the panel goes home
+          for (let i = 0; i < 5; i++) noise(0.03, 0.22, 3400 + i * 260, 2600, 'bandpass', i * 0.045); tone('sine', 190, 90, 0.16, 0.3, 0.26); tone('triangle', 1046, 1046, 0.2, 0.1, 0.32);
+          break;
         case 'mount': // the bike comes up off its side: weight on the springs, the stand, a hand on the clutch
           noise(0.12, 0.22, 900, 1500, 'bandpass'); tone('sine', 78, 36, 0.2, 0.26, 0.13); noise(0.07, 0.36, 480, 170, 'lowpass', 0.13); noise(0.035, 0.34, 2300, 1000, 'bandpass', 0.17); tone('triangle', 640, 600, 0.05, 0.09, 0.172); noise(0.03, 0.26, 1500, 700, 'bandpass', 0.31); tone('triangle', 150, 64, 0.06, 0.16, 0.31);
           break;
