@@ -273,23 +273,24 @@ export function createSim(opts = {}) {
     const line = clamp(lineAt(R.d + R.V * 0.3), -W, W);
     let base = line;
     if (R.aim) base = clamp(R.aim.x, -W, W); else if (R.defend > 0) { R.defend -= dt; base = R.side * W * 0.72; } else if (R.plan) base = R.plan.side * W * (R.plan.how === 'dive' ? 0.8 : 0.62); // covering a bend, or on his way past somebody
+    const jam = R.brawl && S.count <= 0 ? (R.jam = R.V < 4 ? (R.jam || 0) + dt : Math.max(0, (R.jam || 0) - dt * 2)) > 0.8 : false, lanes = jam ? 41 : 5; // a motorbike does not wait in a jam: it looks for the gap and threads through
     R.think -= dt;
     if (R.think <= 0) {
       R.think = 0.1;
       // look at six places to be: the line and five lanes. Pay for leaving the line, for moving, and for whatever is in the way
       let best = base, cost = 1e9;
       const bend = Math.abs(Q.k) * 60;
-      for (let i = -1; i < 5; i++) {
-        const c = i < 0 ? base : (-0.9 + i * 0.45) * W;
+      for (let i = -1; i < lanes; i++) {
+        const c = i < 0 ? base : jam ? (-1 + i / 20) * W : (-0.9 + i * 0.45) * W;
         let v = Math.abs(c - base) * (0.35 + bend * 0.4) + Math.abs(c - R.x) * 0.22 + Math.abs(c - R.tx) * 0.12;
         for (const o of others) {
           if (o === R) continue;
           const g = o.d - R.d, half = (across(o) + R.w) / 2, near = (along(o) + R.l) / 2;
           if (g > -near - 1 && g < near + 1) { // side by side: do not move into it
-            if ((o.x - R.x) * (o.x - c) <= 0 || Math.abs(o.x - c) < half + 0.35) v += 40;
+            if ((o.x - R.x) * (o.x - c) <= 0 || Math.abs(o.x - c) < half + (jam ? 0.04 : 0.35)) v += 40;
           } else if (g > 0) {
             const reach = near + 9 + Math.max(0, R.V - o.V) * 2.3;
-            if (g < reach && Math.abs(o.x - c) < half + 0.45) v += 5 + 16 * (1 - g / reach);
+            if (g < reach && Math.abs(o.x - c) < half + (jam ? 0.12 : 0.45)) v += 5 + 16 * (1 - g / reach);
           }
         }
         if (v < cost) { cost = v; best = c; }
@@ -311,7 +312,7 @@ export function createSim(opts = {}) {
       if (o === R || (o.brawl && R.brawl)) continue;
       const g = o.d - R.d - (along(o) + R.l) / 2, half = (across(o) + R.w) / 2, close = R.V - o.V;
       if (g > 2 && g < 30 && R.V > 28 && Math.abs(o.x - R.x) < 1.6) tow = 1;
-      if (g < -1 || g > 4 + Math.max(0, close) * 5 || Math.abs(o.x - R.x) > half + 0.1) continue;
+      if (g < -1 || g > 4 + Math.max(0, close) * 5 || Math.abs(o.x - R.x) > half + (jam ? -0.05 : 0.1) || (jam && g > 1.2)) continue;
       // in its way. Going round is better than braking, if there is a lane to go to and the time to get there
       const out = !R.blocked && Math.abs(R.tx - o.x) > half ? (half + 0.2 - Math.abs(o.x - R.x)) / 5 + 0.35 : 99;
       if (close < 0.5 ? g < 3 : g < close * out) { const was = want; want = Math.min(want, behind(o.V - 0.5, g - 2.5, stopAt(spec) * 0.8)); if (want < was && (o.me || S.rivals.includes(o))) R.held = true; } // held up by one of the four of you. Traffic is in everybody's way, and he makes up for it as you do
@@ -412,7 +413,7 @@ export function createSim(opts = {}) {
   function fall(side) { S.down = 1e-4; S.downV = S.vWas || 0; S.again = 0; S.downSide = side; S.downR = -Math.sign(wrapA(S.B.phi + S.B.beta) || side) * 1.3; S.B.wob = S.B.lean = S.B.leanR = S.B.wheelie = S.B.up = S.B.upR = 0; S.jam = S.tryT = 0; if (S.brawl) { off(side); return; } emit({ type: 'down' }); }
   /** the same in a street fight: rider and bike part company, and the bike has a share less to give */
   function off(side) {
-    const was = Math.max(S.downV, Math.abs(S.B.V)), cost = foot.price(was) * (cfg.difficulty === 'chill' ? 0.6 : cfg.difficulty === 'redline' ? 1 : 0.85); foot.fall(null, side, was); S.hp = Math.max(0, S.hp - cost); if (S.hp < 0.005) S.hp = 0; S.hurtT = S.time; emit({ type: 'down', cost, foot: true }); if (S.hp <= 0) end('wreck');
+    const was = Math.max(S.downV, Math.abs(S.B.V)), cost = foot.price(was) * (cfg.difficulty === 'chill' ? 0.6 : cfg.difficulty === 'redline' ? 0.62 : 0.72); foot.fall(null, side, was); S.hp = Math.max(0, S.hp - cost); if (S.hp < 0.005) S.hp = 0; S.hurtT = S.time; emit({ type: 'down', cost, foot: true }); if (S.hp <= 0) end('wreck');
   }
   function afoot(dt) {
     const B = S.B, f = S.foot, t = (S.down += dt), V = Math.abs(B.V), k = f.phase === 'mount' ? 1 - ease01(f.t / (ON_FOOT.mount * 0.7)) : 1;
@@ -450,6 +451,10 @@ export function createSim(opts = {}) {
   }
   /** you and somebody else. dt = the step to look back over, 0 = only as they stand */
   function contact(o, dt = 0) {
+    if (o.brawl && o.near) { // a police rider turning round beside you: nobody is knocked over at foot pace, and riding off from him you only lean past. Come at him from afar and it is a crash like any other
+      const g = Math.abs((S.pi ? S.bs : S.d) - o.d), dx = o.x - S.x; if (S.down || S.safe > 0 || Math.abs(S.B.V) < 16) o.by0 = S.time;
+      if (S.time - (o.by0 ?? -9) < 1.2) { const ov = (o.w + S.car.w) / 2 + 0.1 - Math.abs(dx); if (dt && !S.down && ov > 0 && g < 2) o.x += Math.min(ov, 2.2 * dt) * (dx < 0 ? -1 : 1); return 0; }
+    }
     if (S.car.bike && !S.down && !S.over && graze(o, dt)) return 0;
     const A = meBox(), b = boxOf(o, boxB); const folk = !S.car.bike && o.kind !== 'rival' && o.kind !== 'cop'; if (folk) { A.m *= PLOUGH; b.m = light(b.m); } else if (!S.car.bike && o.kind === 'cop') A.m *= PUNCH; const sa = A.s, sb = b.s, vs = A.vs, vx = A.vx, ws = b.vs, wx = b.vx, r0 = S.B.r, hit = strike(A, b, dt); if (hit === null) return 0;
     const side = Math.abs(way.nx) > Math.abs(way.ns), at = spot(A, way); meBack(A, sa); boxBack(o, b, sb); moved = true;
@@ -477,6 +482,7 @@ export function createSim(opts = {}) {
   /** any two others (police.js looks after its own) */
   function between(a, b, dt = 0) {
     const g = at(a) - at(b), far = (a.l + b.l) / 2 + 2.5; if (g > far || g < -far) return;
+    if ((a.brawl && a.near) || (b.brawl && b.near)) return; // a police rider turning round at walking pace looks out for himself (patrol.js)
     if (a.brawl && b.brawl) { const dx = a.x - b.x, ov = (a.w + b.w) / 2 + 0.1 - Math.abs(dx); if (dt && ov > 0 && Math.abs(g) < (a.l + b.l) / 2) { const m = Math.min(ov / 2, 2.2 * dt) * (dx < 0 ? -1 : 1); a.x += m; b.x -= m; } return; } // in a street fight they lean past each other: a heap of six is nobody's fun
     const p = boxOf(a, boxA), q = boxOf(b, boxC), sa = p.s, sb = q.s, v0 = p.vs, v1 = p.vx, w0 = q.vs, w1 = q.vx, u = strike(p, q, dt); if (u === null) return; boxBack(a, p, sa); boxBack(b, q, sb); moved = true; if (u < 0.5) return;
     const da = Math.hypot(p.vs - v0, p.vx - v1), db = Math.hypot(q.vs - w0, q.vx - w1); struck(a, da); struck(b, db); fold(a, p.h, p.hl, way.cs, way.cx, u); fold(b, q.h, q.hl, way.bs, way.bx, u); if (da > 2) jar(a, p.h, p.vs - v0, p.vx - v1, p.m); if (db > 2) jar(b, q.h, q.vs - w0, q.vx - w1, q.m);

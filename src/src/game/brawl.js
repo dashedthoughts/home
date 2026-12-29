@@ -209,8 +209,8 @@ export function createBrawl(ctx) {
     }
     if (racing) { places(dt, left); if (left > RUN) quarrel(dt, quiet); speak(); } foe();
     lonely = by || quiet ? 0 : lonely + dt; if (lonely > 3) next = Math.min(next, 0.2); // nobody at your elbow for a while: the next one does not wait his turn
-    if (quiet || next > 0 || busy >= L.crowd + (lonely > 6 ? 1 : 0)) return; // the ones on their way stand in each other's way: one more may come
-    let pick = null, best = 1e9; const open = lonely > 3 ? 30 : 0; for (const R of all) { const w = R.brawl, g = R.d - S.d, a = Math.abs(g); if (w.down || w.phase !== 'far' || (w.cd > 0 && lonely < 5) || (w.truce > S.time && lonely < 8) || R.loose > 0 || a > (g > 0 ? 26 - 18 * w.grudge : 48) + open) continue; const c = a + 22 * w.grudge + (R === last && lonely < 5 ? 40 : 0) - (R.cop ? 8 : 0); if (c < best) { best = c; pick = R; } }
+    if (quiet || next > 0 || busy >= L.crowd + (lonely > 4.5 && L.crowd > 1 ? 1 : 0)) return; // the ones on their way stand in each other's way: one more may come
+    let pick = null, best = 1e9; const open = lonely > 3 ? 30 : 0; for (const R of all) { const w = R.brawl, g = R.d - S.d, a = Math.abs(g); if (w.down || w.phase !== 'far' || w.cd > (lonely > 4 ? 12 : 0) || (w.truce > S.time && lonely < 8) || R.loose > 0 || a > (g > 0 ? 26 - 18 * w.grudge : 48) + open) continue; const c = a + 22 * w.grudge + (R === last && lonely < 5 ? 40 : 0) - (R.cop ? 8 : 0); if (c < best) { best = c; pick = R; } }
     if (!pick || !goFor(pick, you)) return; last = pick; next = L.rest;
   }
   /** the most he may do now: in the field he keeps his distance from you, at somebody's elbow he keeps that one's pace, on the last stretch he rides for himself. Nobody up the road stops to wait for you: he only takes it easy */
@@ -218,7 +218,7 @@ export function createBrawl(ctx) {
   function cap(R) {
     const w = R.brawl, g = R.d - S.d, v = V(); if (S.end - S.d < RUN || S.done || S.over) { R.chase = false; return 999; } R.chase = R.chase ? g < -16 : g < -30; /* left behind: he comes after you with all he has */
     if (w.phase !== 'far') { const T = who(w.mark), q = T ? R.d - T.d : 0, u = T ? T.V : v; return w.phase === 'blow' ? Math.max(8, u - q) : Math.max(8, u + clamp(-q * 0.9, -13, T?.you && lonely > 3 ? 21 : 16)); }
-    const easy = g > 6 || v < 15 ? (lonely > 3 || S.down || grace > 0 ? (g < 70 ? 0.56 : ahead(R) ? 0.38 : 0.62) : 0.7) * (ctx.speed ? ctx.speed(R) : 0) : 12; return Math.max(12, easy, v + clamp((w.slot * clamp(v / 45, 0.5, 1.3) - g) * 0.25, -12, 18)); // a distance on the road is a time: in a hairpin it is a few lengths, flat out it is a hundred metres
+    const easy = g > 6 || v < 15 ? (lonely > 3 || S.down || grace > 0 ? (g < 70 ? 0.5 : ahead(R) ? 0.36 : 0.62) : 0.7) * (ctx.speed ? ctx.speed(R) : 0) : 12; return Math.max(12, easy, v + clamp((w.slot * clamp(v / 45, 0.5, 1.3) - g) * 0.25, -12, 18)); // a distance on the road is a time: in a hairpin it is a few lengths, flat out it is a hundred metres
   }
   /** how hard he rides: to stay with you he may use all the bike has, and a breath more when he is out of your sight */
   const pace = (R, own) => (S.end - S.d < RUN ? Math.max(own, L.sprint + ((R.pace || 0.955) - 0.955) * 0.5) : R.d - S.d < -90 || (lonely > 2 && R.d - S.d < -25) ? (lonely > 3 ? 1.2 : 1.1) : 1.02);
