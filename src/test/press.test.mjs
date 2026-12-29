@@ -1,7 +1,7 @@
 // The presses: a tap with the other thumb still on the wheel, keys held over a pause, and a pause button that is always there. node test/press.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const { crowd, fingers, SLIP } = await import('../src/game/press.js');
+const { crowd, fingers, SLIP, held } = await import('../src/game/press.js');
 
 // ---- fingers on glass
 const world = () => { // a page of two buttons, and a browser that makes a click of a lone finger only
@@ -27,4 +27,8 @@ const css = ['play.css', 'games/redline-police.css'].map((f) => readFileSync(new
 const own = css.match(/\.rl-pausebtn \{([^}]*)\}/)[1]; for (const k of ['width', 'height']) assert.ok(+own.match(new RegExp(`(?:^|[; ])${k}: (\\d+)px`))[1] >= 44, k);
 const away = [...css.matchAll(/([^{}]+)\{[^}]*visibility: hidden[^}]*\}/g)].map((m) => m[1]).filter((s) => s.includes('.rl-pausebtn')).flatMap((s) => s.match(/\.rl--[a-z]+(?= (?::is\([^)]*)?[^,]*\.rl-pausebtn)/g) || []);
 assert.deepEqual([...new Set(away)].sort(), ['.rl--intro', '.rl--nabbed', '.rl--panel', '.rl--paused'], 'who hides the pause button'); assert.match(css, /\.rl\.rl--intro:not\(\.rl--paused, \.rl--panel\) \.rl-pausebtn \{ visibility: visible; \}/, 'the opening gives it back');
+// ---- R: a tap helps, only holding it starts the race again
+{ const log = []; let due = null; const K = held({ tap: () => log.push('tap'), full: () => log.push('again'), ring: (v) => log.push(v ? 'ring' : 'off'), on: (f) => { due = f; return 1; }, off: () => { due = null; } });
+  K.down(); K.up(); assert.deepEqual(log.splice(0), ['ring', 'off', 'tap'], 'a tap'); assert.equal(due, null); K.down(); K.down(); due(); assert.deepEqual(log.splice(0), ['ring', 'off', 'again'], 'held'); K.up(); assert.equal(log.length, 0, 'and letting go afterwards is no tap');
+  K.down(); K.drop(); K.up(); assert.deepEqual(log.splice(0), ['ring', 'off'], 'a pause lets go of it'); }
 console.log('press: ok, a second thumb, held keys and the pause button'); process.exit(0);

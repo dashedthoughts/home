@@ -27,3 +27,10 @@ export function fingers(keys) {
     grip(input) { if (input) for (const c of on) if (HOLD.has(keys[c])) input[keys[c]] = true; },
   };
 }
+
+export const AGAIN = 900; // milliseconds R has to be held before a race starts afresh
+/** one key, two meanings: a tap, and something bigger that has to be meant. ring(true) = it is being held, show it; ring(false) = it is over, one way or the other. Pausing or leaving lets go of it (drop) */
+export function held({ tap, full, ring, ms = AGAIN, on = setTimeout, off = clearTimeout }) {
+  let t = 0; const end = () => { off(t); t = 0; ring(false); };
+  return { down() { if (t) return; ring(true); t = on(() => { end(); full(); }, ms); }, up() { if (!t) return; end(); tap(); }, drop() { if (t) end(); }, get on() { return !!t; } };
+}
