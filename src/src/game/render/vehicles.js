@@ -1,7 +1,7 @@
 // Every vehicle, modelled in code from curves: lofted side panels that follow the wheel arches, a crowned deck, a glass
 // canopy you can see into, and details laid ON the surfaces so they follow the shape. Forward is -z, right is +x, metres.
 // One shader paints everything: a vertex carries a slot number, a slot is a colour plus how it shines (or glows).
-import { fight, fighter, TSUBAME, ware, WARES, createRope, linked, lowWay } from './fight.js';
+import { fight, fighter, ware, WARES, createRope, linked, lowWay, markOf, jointsOf } from './fight.js';
 import { buildMan, createBody, dressed, liftFor, lieOn, patrolWord, plain, shellPoints } from './afoot.js';
 import * as THREE from 'three';
 import { U, COMMON, LAMP_H, TUBE_H } from './lib.js';
@@ -18,6 +18,8 @@ import { createDamage, worked, wreckSteps, damageUniforms, DAMAGE_DECL, DAMAGE_V
 
 export const SLOT = { PAINT: 0, STRIPE: 1, TRIM: 2, RUBBER: 3, METAL: 4, HEAD: 5, TAIL: 6, CLOTH: 7, DRL: 8, LENS: 9, CALIPER: 10, RED: 11, BLUE: 12, RIM: 13, LINE: 14 };
 const { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, CLOTH, DRL, LENS, CALIPER, RED, BLUE, RIM, LINE } = SLOT;
+/** one shade of the matt black: a bike's panel that is dark as it leaves the works. A livery that runs over the whole side (measure.faired) runs over it too */
+const SKIN = RUBBER + 0.3375;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
@@ -144,7 +146,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
       void main(){
         float slot = aS, piece = floor((aS + .5) / 16.); slot -= piece * 16.; int k = int(slot + .5); // the cut form of a body says which piece a point belongs to, in sixteens (damage.js)
         #ifndef FLEET
-          if (uWrap.x > 0. && k <= ${STRIPE}) { bool cab = uWrap.w > -9.5 && abs(position.x) < .62 && abs(position.z - .22) < .58; k = cab && k == ${STRIPE} && position.y < 1.02 ? ${STRIPE} : cab && position.y < .92 || (slot > .0002 && slot < .0009) ? ${TRIM} : ${PAINT}; } // under a livery the car's own stripe is painted over, but not the seats, and what is painted under the back window goes dark: no second number in there. Nor on the doors: the car's own (a hair over PAINT) goes
+          bool panel = uWrap.w < -9.5 && abs(slot - ${SKIN}) < .0006; if (uWrap.x > 0. && (k <= ${STRIPE} || panel)) { if (panel || (k == ${STRIPE} && uWrap.w < -9.5)) slot = 0.; bool cab = uWrap.w > -9.5 && abs(position.x) < .62 && abs(position.z - .22) < .58; k = cab && k == ${STRIPE} && position.y < 1.02 ? ${STRIPE} : cab && position.y < .92 || (slot > .0002 && slot < .0009) ? ${TRIM} : ${PAINT}; } // under a livery the car's own stripe is painted over, but not the seats, and what is painted under the back window goes dark: no second number in there. Nor on the doors: the car's own (a hair over PAINT) goes
         #endif
         vC = uCol[k]; vM = uMt[k]; vL = position; vK = k == 0 ? 1. : 0.; vec3 pos = position; float sh = slot - float(k); vec3 nrm = normal; if (sh > .001) { sh = sh < .32 ? 1. - 2.6 * sh : 1. + 50. * (sh - .32); vC *= sh; vM.w *= sh; } // a slot and a fraction is a shade of it: up to .3 darker, from .35 lighter
         #ifndef FLEET
@@ -289,13 +291,13 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
   });
 }
 /** fill a material's palette. paint: {body, stripe, trim, flake} */
-export function dress(mat, paint, { head = '#eaf2ff', tail = '#ff1420', caliper = '#d8121f', drl = '#dfeaff', rim = '#8d929c', cloth = '#16161c', blue = null, smoke = 0 } = {}) {
+export function dress(mat, paint, { head = '#eaf2ff', tail = '#ff1420', caliper = '#d8121f', drl = '#dfeaff', rim = '#8d929c', cloth = '#16161c', blue = null, red = null, metal = null, smoke = 0 } = {}) {
   const c = mat.uniforms.uCol.value, m = mat.uniforms.uMt.value;
   const set = (i, col, f0, rough, flake, glow) => { c[i].set(col); m[i].set(f0, rough, flake, glow); };
   set(PAINT, paint.body, 0.08, 0.04, paint.flake ?? 0.4, 0); set(STRIPE, paint.stripe, ...(paint.stripe === paint.body ? [0.08, 0.04, paint.flake ?? 0.4, 0] : [0.05, 0.08, 0, 0])); // a stripe in the body's own colour is body, not a dull patch on it
-  set(TRIM, '#08080a', 0.045, 0.12, 0, 0); set(RUBBER, '#111113', 0.035, 0.8, 0, 0); set(METAL, '#6c7078', 0.55, 0.3, 0, 0);
+  set(TRIM, '#08080a', 0.045, 0.12, 0, 0); set(RUBBER, '#111113', 0.035, 0.8, 0, 0); set(METAL, ...(metal || ['#6c7078', 0.55, 0.3, 0, 0]));
   set(HEAD, head, 0.04, 0.1, 0, 2.6); set(TAIL, tail, 0.04, 0.1, 0, 0.9); set(CLOTH, cloth, 0.03, 0.8, 0, 0); set(DRL, drl, 0.04, 0.1, 0, 1.6);
-  set(LENS, '#020203', 0.09, 0.02, 0, 0); set(CALIPER, caliper, 0.05, 0.3, 0, 0); set(RED, '#ff1020', 0.04, 0.1, 0, 0.12); set(BLUE, ...(blue || ['#1040ff', 0.04, 0.1, 0, 0.12])); /* only the police have a use for it: anybody else may keep one more finish in it */ set(RIM, rim, 0.5, 0.2, 0, 0); set(LINE, paint.line || '#8ff2ff', 0.04, 0.1, 0, 1.9);
+  set(LENS, '#020203', 0.09, 0.02, 0, 0); set(CALIPER, caliper, 0.05, 0.3, 0, 0); set(RED, ...(paint.red || red || ['#ff1020', 0.04, 0.1, 0, 0.12])); set(BLUE, ...(blue || ['#1040ff', 0.04, 0.1, 0, 0.12])); /* only the police have a use for it: anybody else may keep one more finish in it */ set(RIM, rim, 0.5, 0.2, 0, 0); set(LINE, paint.line || '#8ff2ff', 0.04, 0.1, 0, 1.9);
   if (smoke) { const d = Math.max(c[PAINT].r, c[PAINT].g, c[PAINT].b, 0.02); c[PAINT].multiplyScalar(((1 - smoke) * (0.35 + 0.65 * d)) / d); m[PAINT].set(0.09, 0.03, 0, 0); } // glass and not lacquer: the paint is only the tint in it, and equally deep whichever paint it is
   return mat;
 }
@@ -326,7 +328,7 @@ export function shellOf(G, M) {
 /** the car as a livery's brush needs it: its own wheels, sills, shoulders, roof and lamps, in metres. liveries.js draws to these, never to numbers of its own.
  *  Lamps that lift out of the bonnet: the eye is on the lid, whether they stand or lie when the picture is drawn */
 export function measure(kind, G) {
-  if (isBike(kind)) { const k = (v) => () => v, own = BIKES[kind]?.measure; if (own) return { kind, bike: true, L: own.Z1 - own.Z0, ...own, ...Object.fromEntries(['hw', 'ys', 'yc', 'edge', 'low', 'roof'].map((n) => [n, typeof own[n] === 'function' ? own[n] : k(own[n])])), lamp: G.lamps.head[0], tail: G.lamps.tail[0] }; return { kind, bike: true, L: 2, Z0: -1, Z1: 1, zf: -0.72, zr: 0.7, af: 0.31, ar: 0.31, ry: 0.31, rr: 0.31, sill: 0.42, hw: k(0.24), ys: k(0.86), yc: k(0.98), edge: k(0.12), low: k(0.4), roof: k(1), cz: [-0.4, 0.3], screen: [-0.4, -0.1], roofPanel: [-0.1, 0.2], rail: 0.9, lamp: G.lamps.head[0], tail: G.lamps.tail[0] }; }
+  if (isBike(kind)) { const k = (v) => () => v, own = BIKES[kind].measure; return { kind, bike: true, L: own.Z1 - own.Z0, ...own, ...Object.fromEntries(['hw', 'ys', 'yc', 'edge', 'low', 'roof'].map((n) => [n, typeof own[n] === 'function' ? own[n] : k(own[n])])), lamp: G.lamps.head[0], tail: G.lamps.tail[0] }; }
   const S = SPECS[kind], Z0 = -S.L / 2, Z1 = S.L / 2, ar = S.archR || S.arch, ry = S.wrR || S.wr, bare = !(S.ys && S.screen && S.roofPanel && S.prof && S.nose0 != null), F = bare && G.body ? (G.felt ||= feel(G, S)) : {};
   const hw = curve(S.hw || F.hw), ys = curve(S.ys || F.ys), r1 = S.prof ? curve(S.prof)(1) : 0.12, sill = S.sill ?? F.sill, n0 = S.nose0 ?? F.nose0, t0 = S.tail0 ?? F.tail0;
   const low = (z) => sill + (n0 - sill) * ss(S.zf - S.arch, Z0, z) + (t0 - sill) * ss(S.zr + ar, Z1, z);
@@ -678,9 +680,7 @@ export function buildTow() {
   return m.build();
 }
 
-// ---------------------------------------------------------------- TSUBAME and its rider
-// How a rider corners: the hips slide off the seat to the inside, the shoulders go further and lower, the head goes with them but
-// stays nearly level and looks through the bend, the inside knee opens, the outside one grips. Hands and feet stay where they are.
+// ---------------------------------------------------------------- the bikes (render/bikes/) and who rides them
 /** on the back wheel: the arms straighten, the shoulders go back until the hands stop them, and the head stays level. up = how far the front is off the road, radians. It is laid over whatever the bend did to him */
 function sitBack(geo, G, up) {
   const rest = G.rider.attributes.position.array, P = geo.attributes.position.array, k = Math.min(1, (up - 0.24) / 0.5), M = (G.sits ||= (() => { const o = {}; for (const [n, a, b] of G.parts) { const q = (o[n] ||= { y0: 9, y1: -9, z0: 9, z1: -9 }); for (let i = a * 3; i < b * 3; i += 3) { q.y0 = Math.min(q.y0, rest[i + 1]); q.y1 = Math.max(q.y1, rest[i + 1]); q.z0 = Math.min(q.z0, rest[i + 2]); q.z1 = Math.max(q.z1, rest[i + 2]); } } return o; })());
@@ -692,83 +692,10 @@ function sitBack(geo, G, up) {
       if (name === 'arm') { w = Math.max(0, Math.min(1, (z - A.z0 - 0.1) / (A.z1 - A.z0 - 0.16))); w = w * w * (3 - 2 * w); } else if (name === 'back') { w = Math.max(0, Math.min(1, Math.hypot(Y, Z) / 0.16)); } else { Y = ny - hy; Z = nz - hz; const u = P[i + 1] - ny, v = P[i + 2] - nz; P[i + 1] = ny + u * cr - v * sr; P[i + 2] = nz + u * sr + v * cr; }
       P[i + 1] += w * (Y * c - Z * s); P[i + 2] += w * (Y * s + Z * c); } }
 }
-function hang(geo, rest, parts, lean) {
-  const k = Math.max(-1, Math.min(1, lean / 0.85)), s = Math.sign(k), [m, mk] = room(Math.abs(k), Math.abs(lean), 0, 1.33, 0.27, 0.085, 0.25, 0.79, 0.25), P = geo.attributes.position.array, C = (t) => Math.max(0, Math.min(1, t));
-  const ro = lean * 0.5, yw = -lean * 0.55, cr = Math.cos(ro), sr = Math.sin(ro), cy = Math.cos(yw), sy = Math.sin(yw);
-  for (const [name, a, b] of parts) for (let i = a * 3; i < b * 3; i += 3) {
-    let x = rest[i], y = rest[i + 1], z = rest[i + 2];
-    if (name === 'back') { const h = C((y - 0.95) / 0.32); x += s * m * (0.1 + 0.11 * h); y -= m * (0.025 + 0.055 * h); }
-    else if (name === 'head') { let X = x, Y = y - 1.25, Z = z + 0.25; const X1 = X * cy + Z * sy; Z = -X * sy + Z * cy; X = X1 * cr - Y * sr; Y = X1 * sr + Y * cr; x = X + s * m * 0.27; y = Y + 1.25 - m * 0.085; z = Z - 0.25; }
-    else if (name === 'arm') { const w = C((y - 0.88) / 0.36), q = w * w * (3 - 2 * w); x += s * m * 0.205 * q; y -= m * 0.08 * q; }
-    else if (name === 'thigh' || name === 'shin') {
-      const inside = x * s > 0, t = name === 'thigh' ? 1 - C((z + 0.02) / 0.44) : C((y - 0.42) / 0.37), hip = name === 'thigh' ? 1 - t : 0; // t = 1 at the knee
-      x += s * ((inside ? mk * 0.25 : m * 0.035) * t + m * 0.1 * hip); y -= (inside ? mk * 0.05 : m * -0.01) * t + m * 0.025 * hip; if (inside) z += mk * 0.07 * t;
-    }
-    P[i] = x; P[i + 1] = y; P[i + 2] = z;
-  }
-  geo.attributes.position.needsUpdate = true;
-}
-
-/** what a patrol rider's machine carries besides (our own, no real force's): two cases, a box behind him, a bar of blue lamps over it, a tall screen, and one word */
-function patrolBike(m, g, hi) {
-  const shut = ([x, y, z], d) => [x, y, z + d, 0.0005, 0.0005], box = (pts, slot, p = 0.34) => m.tube([shut(pts[0], -0.001), ...pts, shut(pts.at(-1), 0.001)], slot, hi ? 14 : 7, hi ? 21 : 13, p);
-  m.mirrorX(() => {
-    box([[0.262, 0.755, 0.47, 0.02, 0.05], [0.265, 0.755, 0.5, 0.068, 0.125], [0.272, 0.752, 0.7, 0.082, 0.146], [0.268, 0.752, 0.93, 0.078, 0.14], [0.265, 0.752, 0.955, 0.066, 0.122], [0.264, 0.752, 0.962, 0.05, 0.1]], PAINT); box([[0.268, 0.702, 0.495, 0.071, 0.02], [0.2745, 0.702, 0.7, 0.0845, 0.02], [0.27, 0.702, 0.935, 0.0805, 0.02]], STRIPE); // the lid shuts along a dark band
-    m.tube([[0.12, 0.8, -0.3, 0.012, 0.012], [0.31, 0.73, -0.36, 0.012, 0.012], [0.33, 0.55, -0.34, 0.012, 0.012], [0.27, 0.42, -0.24, 0.012, 0.012], [0.12, 0.42, -0.16, 0.012, 0.012]], METAL, hi ? 14 : 8, 7); // the bar it falls on
-  });
-  for (const s of [-1, 1]) { const S = s < 0 ? RED : BLUE; box([[s * 0.215, 0.955, -0.8, 0.01, 0.01], [s * 0.213, 0.955, -0.79, 0.034, 0.026], [s * 0.213, 0.955, -0.745, 0.036, 0.028], [s * 0.213, 0.955, -0.73, 0.015, 0.012]], S, 0.6); box([[s * 0.128, 1.392, 0.905, 0.05, 0.012], [s * 0.128, 1.392, 0.912, 0.088, 0.027], [s * 0.128, 1.392, 0.985, 0.088, 0.027], [s * 0.128, 1.392, 0.992, 0.05, 0.012]], S, 0.5); } // both are blue; the left ones and the right ones take turns
-  box([[0, 1.115, 0.77, 0.08, 0.06], [0, 1.115, 0.79, 0.165, 0.1], [0, 1.12, 0.9, 0.18, 0.112], [0, 1.115, 1.06, 0.172, 0.105], [0, 1.113, 1.08, 0.158, 0.09], [0, 1.113, 1.0835, 0.15, 0.082]], PAINT); box([[0, 1.075, 0.785, 0.17, 0.014], [0, 1.075, 0.9, 0.1835, 0.014], [0, 1.075, 1.062, 0.176, 0.014]], STRIPE); box([[0, 0.98, 0.72, 0.08, 0.012], [0, 0.985, 1.02, 0.09, 0.012]], TRIM);
-  m.tube([[0, 1.21, 0.95, 0.022, 0.022], [0, 1.385, 0.948, 0.016, 0.016]], TRIM, 3, 8); box([[0, 1.36, 0.895, 0.1, 0.004], [0, 1.36, 0.9, 0.215, 0.009], [0, 1.36, 0.995, 0.215, 0.009], [0, 1.36, 1.0, 0.1, 0.004]], TRIM); box([[0, 1.392, 0.915, 0.036, 0.026], [0, 1.392, 0.982, 0.036, 0.026]], TRIM);
-  for (const s of [-1, 1]) patrolWord(m, (u, v) => { const z = s > 0 ? 0.9 - u * 0.36 : 0.54 + u * 0.36; return [s * (0.351 + 0.004 * Math.sin((z - 0.5) * 7)), 0.76 + v * 0.085, z]; }, STRIPE, 0.002 * -s); patrolWord(m, (u, v) => [(u - 0.5) * 0.25, 1.115 + v * 0.058, 1.0865], STRIPE, 0.002);
-  g.surf((t, u) => [Math.sin(u) * (0.13 + 0.05 * Math.sin(t * 2.6)), 0.985 + 0.36 * t - 0.03 * u * u, -0.66 + 0.2 * t + 0.05 * u * u], lin(0, 1, 7), lin(-1.25, 1.25, 11), LENS);
-}
-
-export function buildBike(q = 1, police = false) {
-  const m = new Mesh(), g = new Mesh(), hi = q > 0.6, a = hi ? 16 : 9, b = hi ? 16 : 9, W = 0.31, zf = -0.72, zr = 0.7;
-  const lamps = { head: [[0, 0.86, -0.86]], tail: [[0, 0.98, 0.98]], pipe: [[0.16, 0.565, 0.76]] };
-  // fairing: nose, belly, tail
-  const body = (pts, slot, p = 0.8) => m.tube(pts, slot, a, b, p);
-  body([[0, 0.9, -0.93, 0.02, 0.02], [0, 0.9, -0.86, 0.12, 0.075], [0, 0.88, -0.7, 0.19, 0.14], [0, 0.84, -0.48, 0.22, 0.19], [0, 0.86, -0.25, 0.17, 0.15], [0, 0.9, -0.08, 0.13, 0.1]], PAINT);
-  m.mirrorX(() => { // side fairings: a blade with a vent in it
-    const F = (t, v) => { const z = -0.66 + t * 0.85, top = 0.86 - 0.12 * t, bot = 0.34 + 0.1 * Math.abs(t - 0.6) + 0.25 * ss(0.35, 0, t); return [0.1 + 0.13 * Math.sin(Math.PI * (0.12 + v * 0.72)) * (1 - 0.35 * t * t), bot + (top - bot) * v, z - 0.1 * (1 - v)]; };
-    m.surf(F, lin(0, 1, a), lin(0, 1, hi ? 10 : 6), PAINT); const o = new THREE.Vector3(1, 0, 0);
-    m.patch(F, [[0.36, 0.34], [0.72, 0.28], [0.66, 0.6], [0.42, 0.64]], RUBBER, 0.004, 4, 3, o); m.patch(F, [[0.08, 0.72], [0.96, 0.7], [0.96, 0.8], [0.06, 0.82]], STRIPE, 0.004, 10, 2, o); m.patch(F, [[0.44, 0.44], [0.7, 0.4], [0.69, 0.44], [0.45, 0.48]], TRIM, 0.016, 3, 2, o);
-    m.tube([[0.02, 0.895, -0.915, 0.02, 0.012], [0.085, 0.89, -0.885, 0.03, 0.014], [0.15, 0.9, -0.79, 0.02, 0.012]], HEAD, 6, 6); m.patch((t, v) => [0.12 + 0.05 * t, 0.94 + v * 0.03, -0.84 + t * 0.2], [[0, 0], [1, 0], [1, 1], [0, 1]], DRL, 0.012, 4, 2, new THREE.Vector3(0.6, 0.6, -0.5));
-    m.box(0.27, 0.98, -0.52, 0.12, 0.05, 0.05, TRIM, { ry: 0.3 }); m.ball(0.33, 0.99, -0.54, 0.06, 0.035, 0.03, PAINT, 10, 6);
-    m.tube([[0.09, 0.83, zf + 0.21, 0.027, 0.027], [0.09, 0.55, zf + 0.07, 0.027, 0.027], [0.09, W, zf, 0.03, 0.03]], METAL, 5, 8); // forks
-    m.tube([[0.1, 0.46, 0.1, 0.035, 0.05], [0.12, 0.38, 0.42, 0.03, 0.045], [0.11, W, zr, 0.028, 0.03]], TRIM, 6, 8); // swingarm
-    m.tube([[0.12, 0.86, -0.42, 0.016, 0.016], [0.3, 0.84, -0.36, 0.018, 0.018]], RUBBER, 3, 6);
-    m.tube([[0.07, 0.94, 0.98, 0.014, 0.012], [0.03, 0.96, 1.0, 0.02, 0.014], [0, 0.96, 1.0, 0.02, 0.014]], TAIL, 4, 6);
-  });
-  body([[0, 0.9, -0.3, 0.11, 0.05], [0, 0.97, -0.1, 0.17, 0.1], [0, 0.95, 0.1, 0.15, 0.1], [0, 0.86, 0.26, 0.1, 0.05]], PAINT, 0.9); // tank
-  body([[0, 0.83, 0.2, 0.11, 0.045], [0, 0.84, 0.42, 0.13, 0.04], [0, 0.93, 0.66, 0.11, 0.05], [0, 1.0, 0.9, 0.07, 0.035], [0, 1.0, 1.0, 0.03, 0.015]], PAINT, 0.7); // seat unit
-  body([[0, 0.878, 0.2, 0.1, 0.02], [0, 0.885, 0.44, 0.12, 0.02], [0, 0.95, 0.62, 0.09, 0.02]], RUBBER, 0.8);
-  body([[0, 0.6, -0.42, 0.12, 0.17], [0, 0.56, -0.1, 0.15, 0.19], [0, 0.55, 0.2, 0.12, 0.16]], TRIM); // engine
-  m.tube([[0.1, 0.4, 0.05, 0.035, 0.035], [0.15, 0.42, 0.35, 0.05, 0.05], [0.16, 0.56, 0.72, 0.055, 0.055]], METAL, 6, hi ? 14 : 8); m.cyl(0.16, 0.565, 0.735, 0.04, 0.04, 0.02, RUBBER, 'z', 10);
-  body([[0, 0.65, zf - 0.26, 0.03, 0.01], [0, 0.68, zf - 0.02, 0.075, 0.03], [0, 0.6, zf + 0.26, 0.06, 0.015]], PAINT, 0.6); // front guard
-  g.surf((t, u) => { const z = -0.78 + t * 0.36; return [Math.sin(u) * (0.07 + 0.09 * t), 0.955 + 0.2 * t * (0.55 + 0.45 * Math.cos(u)) + 0.03 * Math.cos(u), z]; }, lin(0, 1, 8), lin(-1.5, 1.5, 11), LENS); if (police) patrolBike(m, g, hi);
-  // ---- the rider, tucked in. Each part keeps its range of points so the body can move (see hang below)
-  const r = new Mesh(), parts = [], part = (name, fn) => { const c = r.c; fn(); parts.push([name, c, r.c]); };
-  part('back', () => {
-    r.tube([[0, 0.98, 0.46, 0.15, 0.13], [0, 1.1, 0.3, 0.165, 0.135], [0, 1.23, 0.05, 0.175, 0.12], [0, 1.25, -0.14, 0.175, 0.1], [0, 1.22, -0.24, 0.08, 0.08]], CLOTH, a, b, 0.85);
-    if (police) { r.tube([[0, 1.105, 0.292, 0.1685, 0.1385], [0, 1.128, 0.255, 0.1705, 0.1375]], CALIPER, 3, hi ? 26 : 16, 0.85); patrolWord(r, (u, v) => { const a = (0.5 - u) * 1.5, t = 0.13 - v * 0.125, y = 1.23 + (0.05 - t) * 0.02, x = -Math.sin(a) * 0.178; return [x, y + 0.118 * Math.cos(a) ** 0.85 - Math.max(0, t) * 0.52 + 0.004, t + 0.02]; }, CALIPER, 0.004); return; } // the patrol: a plain dark back, one pale band, the word
-    r.tube([[0, 1.24, 0.24, 0.05, 0.03], [0, 1.335, 0.08, 0.07, 0.045], [0, 1.34, -0.08, 0.055, 0.035], [0, 1.31, -0.16, 0.03, 0.02]], TRIM, 8, 8); // hump, with the light down its spine
-    r.tube([[0, 1.15, 0.44, 0.008, 0.005], [0, 1.275, 0.24, 0.011, 0.006], [0, 1.38, 0.08, 0.012, 0.006], [0, 1.374, -0.08, 0.008, 0.005]], LINE, 12, 6);
-  });
-  part('head', () => { const n = r.s.length; helmet(r, { y: 1.33, z: -0.33, pitch: -0.06 }, 'bike', q); if (police) plain(r.s, n, SLOT); });
-  part('arm', () => r.mirrorX(() => {
-    r.tube([[0.16, 1.23, -0.1, 0.066, 0.066], [0.31, 1.04, -0.05, 0.05, 0.052], [0.285, 0.9, -0.32, 0.038, 0.04]], CLOTH, 9, 9); r.ball(0.28, 0.87, -0.35, 0.042, 0.042, 0.055, RUBBER, 8, 6); r.ball(0.178, 1.245, -0.1, 0.07, 0.06, 0.08, TRIM, 10, 7);
-    r.tube([[0.24, 1.235, -0.1, 0.006, 0.006], [0.364, 1.05, -0.045, 0.006, 0.006], [0.326, 0.905, -0.31, 0.005, 0.005]], LINE, 9, 5);
-  }));
-  part('thigh', () => r.mirrorX(() => r.tube([[0.09, 0.97, 0.42, 0.1, 0.1], [0.23, 0.87, 0.18, 0.085, 0.09], [0.25, 0.79, -0.02, 0.065, 0.07]], CLOTH, 8, 9)));
-  part('shin', () => r.mirrorX(() => { r.ball(0.265, 0.79, -0.045, 0.062, 0.07, 0.06, TRIM, 9, 7); r.tube([[0.25, 0.78, -0.02, 0.062, 0.065], [0.23, 0.6, 0.2, 0.055, 0.06], [0.2, 0.44, 0.36, 0.045, 0.05]], CLOTH, 8, 9); r.tube([[0.314, 0.76, -0.01, 0.005, 0.005], [0.287, 0.6, 0.2, 0.006, 0.006], [0.246, 0.45, 0.35, 0.005, 0.005]], LINE, 8, 5); }));
-  part('foot', () => r.mirrorX(() => r.tube([[0.2, 0.46, 0.4, 0.045, 0.05], [0.2, 0.39, 0.28, 0.045, 0.035], [0.2, 0.38, 0.18, 0.035, 0.025]], RUBBER, 5, 8)));
-  const wheel = (w) => { const n = new Mesh(), h = w / 2, R = W, T = Math.PI * 2, sg = hi ? 36 : 18; n.surf((i, t) => { const c = Math.cos(i), s = Math.sin(i); return [h * s, Math.cos(t) * (R - 0.07 + 0.07 * c), Math.sin(t) * (R - 0.07 + 0.07 * c)]; }, lin(-2.2, 2.2, 12), lin(0, T, sg), RUBBER); n.surf((x, t) => [x, Math.cos(t) * (R - 0.085), Math.sin(t) * (R - 0.085)], [-h * 0.7, h * 0.7], lin(0, T, sg), RIM); for (let k = 0; k < 5; k++) for (const s of [-1, 1]) { const A = (k / 5) * T + s * 0.13; n.box(0, Math.cos(A) * 0.13, Math.sin(A) * 0.13, 0.03, 0.2, 0.018, RIM, { rx: A }); } n.cyl(0, 0, 0, 0.045, 0.045, w * 0.8, TRIM, 'x', 12); for (const s of [-1, 1]) n.cyl(s * (h * 0.62), 0, 0, 0.135, 0.135, 0.006, METAL, 'x', sg, false); return n.build(); };
-  return { body: m.build(), rider: r.build(), parts, glass: g.build(), wheelGeos: [wheel(0.12), wheel(0.19)], wheels: [[0, W, zf, 1], [0, W, zr, 1]], wr: W, tw: 0.15, lamps, L: 2.05, W: 0.3 };
-}
 
 /** any bike, made once for each fineness */
-const tools = (q) => kitOf({ THREE, Mesh, SLOT, lin, ss, curve, helmet }, q), bikeOf = (kind, q, police = false) => once(`${kind}${q}${BIKES[kind] || !police ? '' : 'patrol'}`, () => (BIKES[kind] ? BIKES[kind].build(q, tools(q)) : buildBike(q, police)));
+const tools = (q) => kitOf({ THREE, Mesh, SLOT, lin, ss, curve, helmet, plain, patrolWord, SKIN }, q), bikeKey = (kind, q, police) => `${kind}${q}${police && BIKES[kind].force ? 'patrol' : ''}`; // force: it has a form for the patrol
+const bikeOf = (kind, q, police = false) => once(bikeKey(kind, q, police), () => BIKES[kind].build(q, tools(q), police));
 /** a rider standing on his own feet, the same for every machine: he wears the colours of whoever it is (afoot.js). Made once for each fineness */
 export const manOf = (q, police = false) => once(`man${q > 0.6 ? 1 : 0.5}${police}`, () => buildMan(tools(q > 0.6 ? 1 : 0.5), police, patrolWord));
 const wareOf = (name) => once(`ware-${name}`, () => { const m = new Mesh(), long = ware(m, name, SLOT, lin); return { geo: m.build(), long }; });
@@ -797,7 +724,7 @@ const cache = {}, NONE = [];
 const once = (k, f) => (cache[k] ||= f()), carKey = (kind, q, police) => `${kind}${q}${!!police}`;
 const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style, SPECS[kind].tread && w > 0.28)), caliperOf = (kind, r, w) => once(`c${kind}${r}${w}`, () => buildCaliper(r, w - 2 * (WHEELS[SPECS[kind].wheel]?.deep || 0)));
 /** is this form of a car made already? */
-export const made = (kind, q = 1, police = false) => (isBike(kind) && !BIKES[kind]) || !!cache[BIKES[kind] ? `${kind}${q}` : carKey(kind, q, police)];
+export const made = (kind, q = 1, police = false) => !!cache[isBike(kind) ? bikeKey(kind, q, police) : carKey(kind, q, police)];
 /** the shapes of a car, made ahead of time and kept: createVehicle finds them ready. Call next() while there is time */
 export function* shapes(kind, q = 1, police = false) {
   if (isBike(kind)) { yield* forge('bike', q); yield; bikeOf(kind, q, police); return; }
@@ -815,7 +742,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const root = new THREE.Group(), body = new THREE.Group(), bike = isBike(kind), frame = bike ? new THREE.Group() : root; if (bike) root.add(frame); frame.add(body); // a bike lifts a wheel as one piece, so all of it hangs in a frame
   const dim = (m) => { if (SPECS[kind]?.blind && m.uniforms) { const on = U.uHeadI.value > 0.05, q = m.uniforms.uMt.value; q[BLUE].w = on ? 0.75 : 0; q[TAIL].w = (on ? 0.65 : 0) + (v?.stop || 0) * 2.2; } }; let v = null; // lamps behind a blind are dark till they are lit
   const amber = (m) => { const hue = SPECS[kind]?.hue; if (hue) { m.uniforms.uCol.value[BLUE].set(hue[0]); m.uniforms.uMt.value[BLUE].set(...hue.slice(1)); } if (SPECS[kind]?.amber) { m.uniforms.uCol.value[BLUE].set('#ff7a14'); m.uniforms.uMt.value[BLUE].set(0.04, 0.1, 0, 0.55); dim(m); } return m; }; // a car with no blue lamp may use that slot for its amber ones
-  const force = bike && police; const O = SPECS[kind]?.opts || BIKES[kind]?.opts || {}, own = (p) => (SPECS[kind]?.tint?.[p.name] ? { ...p, stripe: SPECS[kind].tint[p.name] } : p); // some cars wear a stripe or a wheel of their own
+  const force = bike && police; const O = SPECS[kind]?.opts || BIKES[kind]?.opts || {}, own = (p) => { const t = (SPECS[kind] || BIKES[kind])?.tint?.[p.name]; return t ? { ...p, ...(typeof t === 'string' ? { stripe: t } : t) } : p; }; // some cars wear a stripe or a wheel of their own
   const mat = amber(dress(vehicleMaterial(), own(paint), O)), glass = dress(vehicleMaterial({ glass: true }), own(paint), O);
   mat.uniforms.uBend.value = O.bend || 0; if (force) patrolled(mat);
   glass.uniforms = { ...glass.uniforms, uRp: mat.uniforms.uRp, uRd: mat.uniforms.uRd, uRs: mat.uniforms.uRs, uRc: mat.uniforms.uRc, uEnv: mat.uniforms.uEnv, uLamp: mat.uniforms.uLamp, uSg: mat.uniforms.uSg, uSgC: mat.uniforms.uSgC, uSee: mat.uniforms.uSee }; if (!bike) for (const k in damageUniforms()) glass.uniforms[k] = mat.uniforms[k]; // the covers of the lamps fold with the metal round them
@@ -841,12 +768,12 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const flap = { up: 0, tilt: 0 }, lids = G.lids?.length ? G : null; if (lids) lift(G, U.uHeadI.value > 0.9 ? 1 : 0); // lift-up lamps stand when the lamps are fully lit: at night, not in the garage or against a low sun
   if (ghost) root.traverse((o) => { if (o.isMesh) o.visible = o.geometry === G.body; });
   // ---- off the bike, and what he has in his hand
-  let legs_ = null, hull = null, arms = null; const J = bike ? G.joints || TSUBAME : null;
+  let legs_ = null, hull = null, arms = null, own1 = null; const J = bike ? G.joints : null;
   /** one drawing for each thing, in the light of the bike it is on */
   function armoury() { if (arms) return arms; const m = dress(vehicleMaterial(), { body: '#a8713c', stripe: '#201d1d', trim: '#111', flake: 0 }), c = m.uniforms.uCol.value, t = m.uniforms.uMt.value; for (const [k, hue, f0, r] of WARES) { c[SLOT[k]].set(hue); t[SLOT[k]].set(f0, r, 0, 0); } for (const k of ['uRp', 'uRd', 'uRs', 'uRc', 'uEnv', 'uLamp', 'uSg', 'uSgC', 'uSee', 'uSt']) m.uniforms[k] = mat.uniforms[k]; return (arms = { mat: m, all: {}, name: null, rope: null, t: 0 }); }
-  const swap = { k: 1, hand: 0, from: [0, 0, 0], at: [0, 0, 0], for: 0.12 }, UPY = new THREE.Vector3(0, 1, 0), DV = new THREE.Vector3(), place = (grip, st) => { const o = arms.all[arms.name]; if (arms.name === 'chain') { linked(o.geometry, wareOf('chain').geo, (arms.rope ||= createRope()).step(grip.at, grip.dir, st.dt || 0, st.pull || 0, st.V || 0)); } else { o.position.set(...grip.at); o.quaternion.setFromUnitVectors(UPY, DV.set(...grip.dir)); } };
+  const swap = { k: 1, hand: 0, from: [0, 0, 0], at: [0, 0, 0], for: 0.12 }, UPY = new THREE.Vector3(0, 1, 0), DV = new THREE.Vector3(), place = (grip, st) => { const o = arms.all[arms.name]; if (arms.name === 'chain') { linked(o.geometry, wareOf('chain').geo, (arms.rope ||= createRope()).step(grip.at, grip.dir, st.dt || 0, st.pull || 0, st.V || 0, 0.02, st.man || null)); } else { o.position.set(...grip.at); o.quaternion.setFromUnitVectors(UPY, DV.set(...grip.dir)); } };
   v = {
-    root, body, mat, joints: J, glass, wheels, rider, kind, spec, bike, view: bike ? { ...VIEW, ...G.view } : null, trail: G.trail, lamps: hurt ? hurt.lamps : G.lamps, broad: G.broad, man: bike && G.joints ? { geo: rideGeo, rest: G.rider, parts: G.parts, J: G.joints } : null /* its rider, for whoever wants to move him (entrance.js) */, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0,
+    root, body, mat, joints: J, glass, wheels, rider, kind, spec, bike, view: bike ? { ...VIEW, ...G.view } : null, trail: G.trail, lamps: hurt ? hurt.lamps : G.lamps, broad: G.broad, man: bike ? { geo: rideGeo, rest: G.rider, parts: G.parts, J: G.joints } : null /* its rider, for whoever wants to move him (entrance.js) */, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0,
     paint(p) { wear(mat, p, kind, G); amber(dress(mat, own(p), { ...O, ...v.opts })); dress(glass, own(p), { ...O, ...v.opts }); },
     /** an open car puts its hard roof on for the rain. The roof is the end of the body's own list, so it is one drawing either way */
     roof(on) { if (!G.shut) return; v.closed = !!on; for (const [geo, k] of [[G.body, 'body'], [G.glass, 'glass']]) geo.setDrawRange(0, on ? Infinity : G.shut[k]); hurt?.dress(); },
@@ -911,13 +838,24 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     /** the rider's weight, lean in radians (right +) */
     ride(lean, up = 0, f = null) { // up = how far the front is off the road because he wants it there · f = what he is doing with his arms and legs besides (fight.js), null = riding
       if (up < 0.24) up = 0; /* the small lift under power is the bike's own affair */ if (!bike || (!f && !fought && !arms?.name && Math.abs(lean - hung) < 0.002 && Math.abs(up - rose) < 0.004 && (up > 0) === (rose > 0))) return;
-      hung = lean; rose = up; const rest = G.rider.attributes.position.array, N = rideGeo.attributes.normal; (G.swing || hang)(rideGeo, rest, G.parts, lean, G.broad ? Math.max(0, G.broad[0] * Math.sin(Math.abs(lean)) - G.broad[1] * Math.cos(lean)) : 0); if (up) sitBack(rideGeo, G, up); if (f || fought) { N.array.set(G.rider.attributes.normal.array); N.needsUpdate = true; } fought = !!f;
+      hung = lean; rose = up; const rest = G.rider.attributes.position.array, N = rideGeo.attributes.normal; G.swing(rideGeo, rest, G.parts, lean, G.broad ? Math.max(0, G.broad[0] * Math.sin(Math.abs(lean)) - G.broad[1] * Math.cos(lean)) : 0); if (up) sitBack(rideGeo, G, up); if (f || fought) { N.array.set(G.rider.attributes.normal.array); N.needsUpdate = true; } fought = !!f;
       const F = (f || arms?.name) && (G.fighter ||= fighter(rest, G.parts, J)); if (f) { f.arm = arms?.name || null; fight(F, rideGeo.attributes.position.array, f, N.array); }
       if (arms?.name) { const s = f?.hand || v.hand || 1, h = J.wrist || J.hand, far = f && (f.show > 0 || (f.u < 1 && f.side === s)); if (!far) { F.grip.at = [h[0] * s, h[1], h[2]]; F.grip.dir = lowWay(J, arms.name, s); } const st = f || v.air_ || NONE, h2 = f?.side && f.u < 1 ? f.side : s; if (swap.hand && swap.hand !== h2 && !(swap.k < 1)) { swap.k = 0; swap.from = [...swap.at]; } swap.hand = h2;
-        if (swap.k < 1) { swap.k = Math.min(1, swap.k + (st.dt || 0) / swap.for); const k = swap.k * swap.k * (3 - 2 * swap.k), a = F.grip.at; F.grip.at = [0, 1, 2].map((e) => swap.from[e] + (a[e] - swap.from[e]) * k + (e === 1 ? 0.12 * Math.sin(Math.PI * k) : 0)); if (swap.taken) { const g = F.grip.dir, q = [g[0] * k + (swap.hand || 1) * 0.7 * Math.sin(Math.PI * k), g[1] * k + 1 - k, g[2] * k], l = Math.hypot(...q) || 1; F.grip.dir = q.map((x) => x / l); } /* he held it up, it comes over and down */ } else { swap.for = 0.12; swap.taken = false; } /* from one hand to the other in front of the tank, or out of somebody else's into his (take) */ swap.at = [...F.grip.at]; place(F.grip, st); v.grip = F.grip; } },
+        if (swap.k < 1) { swap.k = Math.min(1, swap.k + (st.dt || 0) / swap.for); const k = swap.k * swap.k * (3 - 2 * swap.k), a = F.grip.at; F.grip.at = [0, 1, 2].map((e) => swap.from[e] + (a[e] - swap.from[e]) * k + (e === 1 ? (swap.taken ? 0.24 : 0.12) * Math.sin(Math.PI * k) : 0)); if (swap.taken) { const g = F.grip.dir, q = [g[0] * k + (swap.hand || 1) * 0.7 * Math.sin(Math.PI * k), g[1] * k + 1 - k, g[2] * k], l = Math.hypot(...q) || 1; F.grip.dir = q.map((x) => x / l); } /* he held it up, it comes over and down */ } else { swap.for = 0.12; swap.taken = false; } /* from one hand to the other in front of the tank, or out of somebody else's into his (take) */ swap.at = [...F.grip.at]; place(F.grip, st); v.grip = F.grip; } },
     /** it was somebody else's a moment ago: it comes from there (world) into his hand, in the hand that is out just now */
-    take(from, hand) { body.updateWorldMatrix(true, false); const p = body.worldToLocal(DV.copy(from)); swap.from = [p.x, p.y, p.z]; swap.at = [...swap.from]; swap.hand = hand; swap.k = 0; swap.for = 0.16; swap.taken = true; },
-    dispose() { undress(mat); mat.dispose(); glass.dispose(); rideGeo?.dispose(); hurt?.dispose(); if (legs_) { legs_.root.removeFromParent(); legs_.mesh.geometry.dispose(); legs_.mat.dispose(); } arms?.all.chain?.geometry.dispose(); arms?.mat.dispose(); },
+    take(from, hand) { body.updateWorldMatrix(true, false); const p = body.worldToLocal(DV.copy(from)); swap.from = [p.x, p.y, p.z]; swap.at = [...swap.from]; swap.hand = hand; swap.k = 0; swap.for = 0.22; swap.taken = true; },
+    fighter_: () => (G.fighter ||= fighter(G.rider.attributes.position.array, G.parts, J)),
+    /** a place on this rider that somebody aims at: 'chest', 'head', 'thigh' or 'guard' on his side s, as he sits just now, in the metres of his machine { p, r } */
+    mark(what, s) { return bike ? markOf((G.fighter ||= fighter(G.rider.attributes.position.array, G.parts, J)), rideGeo.attributes.position.array, what, s) : null; },
+    /** what you see of yourself from your own eyes: only the arm (or the leg) that strikes, and what is in that hand. at = the eyes, in the world. The hand is where it is; the shoulder comes to your own shoulder, under the lens. Hands back the drawings, for the world to hang up */
+    self(side, leg, at) {
+      if (!bike) return null; if (!side) { if (own1) own1.limb.visible = own1.ware.visible = false; return own1; } const F = (G.fighter ||= fighter(G.rider.attributes.position.array, G.parts, J)), Q = rideGeo.attributes.position.array, M = rideGeo.attributes.normal.array, key = (leg ? 'leg' : 'arm') + side, L = F.limbs[key];
+      if (!own1) { const one = () => { const o = new THREE.Mesh(new THREE.BufferGeometry(), mat); o.frustumCulled = false; o.matrixAutoUpdate = false; o.userData.now = true; o.visible = false; return o; }; own1 = { limb: one(), ware: one(), geo: {} }; own1.limb.name = 'own'; own1.ware.name = 'ware'; }
+      const g = (own1.geo[key] ||= (() => { const on = new Map(), I = [], X = rideGeo.index.array; for (const i of [...L.at, ...L.foot]) on.set(i, on.size); for (let i = 0; i < X.length; i += 3) if (on.has(X[i]) && on.has(X[i + 1]) && on.has(X[i + 2])) I.push(on.get(X[i]), on.get(X[i + 1]), on.get(X[i + 2])); const from = [...on.keys()], n = from.length, q = new THREE.BufferGeometry(), S = rideGeo.attributes.aS; for (const k of ['position', 'normal']) q.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); q.setAttribute('aS', new THREE.BufferAttribute(new S.array.constructor(from.map((i) => S.array[i])), 1)); q.setIndex(I); q.userData.from = from; const R = G.rider.attributes.position.array, along = (p, a, b) => { const d = b.map((v, e) => v - a[e]), t = clamp(d.reduce((s, v, e) => s + v * (p[e] - a[e]), 0) / d.reduce((s, v) => s + v * v, 0), 0, 1); return [t, Math.hypot(...p.map((v, e) => v - a[e] - d[e] * t))]; }; q.userData.near = from.map((i) => { const p = [R[i * 3], R[i * 3 + 1], R[i * 3 + 2]], [t, m] = along(p, L.P[0], L.P[1]), [u, k] = along(p, L.P[1], L.P[2]); return 1 - (m < k ? t * L.la : L.la + u * L.lb) / (L.la + L.lb); }); /* 1 at the shoulder, 0 at the wrist */ return q; })());
+      body.updateWorldMatrix(true, false); const E = body.worldToLocal(DV.copy(at)), S = jointsOf(F, Q)[key][0], d = leg ? [0, 0, 0] : [E.x + side * 0.25 - S[0], E.y - 0.21 - S[1], E.z + 0.02 - S[2]], A = g.attributes.position.array, N = g.attributes.normal.array, { from, near } = g.userData;
+      for (let k = 0; k < from.length; k++) { const i = from[k] * 3, j = k * 3, w = near[k]; for (let e = 0; e < 3; e++) { A[j + e] = Q[i + e] + d[e] * w; N[j + e] = M[i + e]; } }
+      g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; const { limb, ware } = own1; limb.geometry = g; limb.visible = true; limb.matrix.copy(body.matrixWorld); limb.matrixWorldNeedsUpdate = true; const o = leg ? null : v.weapon; if ((ware.visible = !!o)) { ware.geometry = o.geometry; ware.material = arms.mat; o.updateMatrix(); ware.matrix.multiplyMatrices(body.matrixWorld, o.matrix); ware.matrixWorldNeedsUpdate = true; } return own1; },
+    dispose() { if (own1) { for (const o of [own1.limb, own1.ware]) o.removeFromParent(); for (const k in own1.geo) own1.geo[k].dispose(); } undress(mat); mat.dispose(); glass.dispose(); rideGeo?.dispose(); hurt?.dispose(); if (legs_) { legs_.root.removeFromParent(); legs_.mesh.geometry.dispose(); legs_.mat.dispose(); } arms?.all.chain?.geometry.dispose(); arms?.mat.dispose(); },
   };
   wear(mat, paint, kind, G);
   v.roof(false);

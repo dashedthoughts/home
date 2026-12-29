@@ -17,7 +17,7 @@
 // back · power = how far the throttle takes the tail round · loose (optional) = times that, once the electronics are off or asleep · late (optional) = how late in the
 // pedal it comes: 3, or 4 for a car with far more engine than tyre · bias = brakes at the front · trail (optional) = how much of them moves to the back with the wheel turned · hang (optional) = how much longer it stays sideways once you let go of the wheel · counter, caster = how the wheel follows a slide · calm = yaw damping · fin = the air on the tail · rest (optional) = how firmly it settles with the foot off the gas
 // electric = no gears and no torque curve: the speed (m/s) up to which its motor shoves with all it has, and from which on it keeps its power
-// two wheels only: tip = how quickly it leans over (1 = TSUBAME; a long one is slow and steady) · pop = how readily a wheel leaves the road · skid = how far the back steps out under hard brakes in a bend (rad)
+// two wheels only: tip = how quickly it leans over (1 = as the physics has it; a sharp one more, a long one is slow and steady) · pop = how readily a wheel leaves the road · skid = how far the back steps out under hard brakes in a bend (rad)
 // papers = what the garage says about it: PS, kg on the road, seconds to 100, km/h, g round a bend at 100
 export const CARS = {
   wedge: {
@@ -76,10 +76,11 @@ export const CARS = {
     wb: 2.6, front: 0.42, shift: 0.15, turnInertia: 1.75, lock: 0.58, gripF: 1.03, gripR: 1.12, barF: 0.08, barR: 0.07, peakF: 0.12, peakR: 0.095, fallF: 1.42, fallR: 1.22,
     rwd: 1, power: 2.4, bias: 0.64, counter: 0.9, caster: 0.8, calm: 2.6, fin: 6, wide: 0.12, soft: 0.03, cda: 0.886, loose: 4.2,
   },
+  // a narrow four that beats like something bigger: the strongest in the middle of the revs, stops shorter than any other bike here, and wings that keep its front wheel on the road
   bike: {
-    name: 'TSUBAME', kind: 'Superbike', blurb: 'Violent off the line, thin enough for any gap. Lean early: it takes time to tip, and one hit hurts.', papers: [230, 198, 2.35, 356, 1.84],
-    mass: 0.278, kw: 169.4, eta: 0.86, speeds: [0, 116, 176, 236, 290, 340, 396], cut: 0.04, engine: [0.7, 0.78, 1.2, 1], top: 99.3, grip: 17.92, aero: 0.0004, brake: 16.32, bite: 0.689,
-    field: 0.95, turn: 0.8, charge: 0.8, tough: 1.7, w: 0.8, l: 2.15, bike: true, lean: 0.92, rwd: 1, power: 1, bias: 0.75, peakF: 0.15, peakR: 0.15, cda: 0.229,
+    name: 'FALCE V4', paint: 10, second: '#d81f16' /* its own colour beside that paint */, kind: 'Winged superbike', blurb: 'It growls, and it pulls from the middle. The wings hold the nose down, so brake later than you dare.', papers: [226, 202, 2.35, 356, 1.85],
+    mass: 0.282, kw: 166.1, eta: 0.883, speeds: [0, 124, 182, 238, 288, 336, 388], cut: 0.035, engine: [0.78, 0.77, 1.2, 1], top: 99.35, grip: 18.02, aero: 0.0004, brake: 17.24, bite: 0.667,
+    field: 0.95, turn: 0.8, charge: 0.85, tough: 1.7, w: 0.76, l: 2.055, bike: true, tip: 1.04, pop: 0.85, lean: 0.94, rwd: 1, power: 1, bias: 0.77, peakF: 0.15, peakR: 0.15, cda: 0.2344,
   },
   // a wide angle four with two twins' worth of beat: the sharpest thing on two wheels, and the lightest
   veleno: {
@@ -264,11 +265,11 @@ export const BRAWLERS = [
   { id: 'sable', name: 'SABLE', car: 'bike', body: '#23262e', stripe: '#8fd3ff', pace: 0.95, bold: 0.7, manner: 'mira' },
   { id: 'juno', name: 'JUNO', car: 'veleno', body: '#d9a514', stripe: '#15161a', pace: 0.94, bold: 0.5, manner: 'otto' },
 ];
-/** what somebody in a street fight may have in his hand. side, along = how far it reaches, metres between the two bikes · hurt = share of a rider's strength · uses = blows before it is gone · dur, land, cd = as in BLOWS (brawl.js) */
+/** what somebody in a street fight may have in his hand. side, along = how far it really reaches, metres between the two bikes · from = as far off as he may be when the swing begins: the two are drawn together on the way (brawl.js, draw) · hurt = share of a rider's strength · uses = blows before it is gone · dur, land, cd = as in BLOWS (brawl.js) */
 export const WEAPONS = {
-  bat: { name: 'BAT', dur: 0.46, land: 0.17, side: 2.35, along: 2.1, hurt: 0.6, cd: 0.62, uses: 7 },
-  chain: { name: 'CHAIN', dur: 0.56, land: 0.2, side: 3.0, along: 2.5, hurt: 0.5, cd: 0.78, uses: 9 },
-  baton: { name: 'BATON', dur: 0.4, land: 0.13, side: 2.15, along: 2.0, hurt: 0.52, cd: 0.5, uses: 12 }, // only the police carry one, until you take it off them
+  bat: { name: 'BAT', dur: 0.46, land: 0.19, side: 1.85, along: 1.3, from: 2.35, hurt: 0.6, cd: 0.62, uses: 7 },
+  chain: { name: 'CHAIN', dur: 0.56, land: 0.235, side: 2.05, along: 1.5, from: 3, hurt: 0.5, cd: 0.78, uses: 9 },
+  baton: { name: 'BATON', dur: 0.4, land: 0.16, side: 1.6, along: 1.2, from: 2.15, hurt: 0.52, cd: 0.5, uses: 12 }, // only the police carry one, until you take it off them
 };
 /** The season of street fights (season.js): five roads that are already there, each longer, later and busier from level to level. legs = the three of them: from and to in metres along the lap,
  *  as in track/routes.js, which makes races of them. back = driven against the lap · traffic = times what the mode and the level put on the road · ways = the shortcuts that are open */
@@ -281,7 +282,7 @@ export const STREETS = [
 ];
 /** the money of it, in yen. Everything with three figures is one for each level. purse = by place, first to last · knock = for everybody you put on the road, most = as often as that is paid
  *  repair = what a bike costs that is all broken, a share of it for a share of the damage, and never more than share of what the race paid if you came home · fine = an arrest · start = what you begin with · through = the last place that counts */
-export const STAKES = { start: 10000, through: 3, purse: [50000, 35000, 25000, 12000, 8000, 4000, 2000], times: [1, 1.8, 3], knock: [1500, 2500, 4000], most: 8, repair: [18000, 30000, 48000], share: 0.5, fine: [15000, 30000, 50000] };
+export const STAKES = { start: 10000, through: 3, purse: [50000, 35000, 25000, 12000, 8000, 4000, 2000], times: [1, 1.8, 3], knock: [1500, 2500, 4000], most: 12, repair: [18000, 30000, 48000], share: 0.5, fine: [15000, 30000, 50000] };
 /** what money buys. A weapon is for one race, whatever is left of it. Armour and tune are bolted on and stay: a price for each step */
 export const SHOP = { bat: { name: 'Bat', weapon: true, price: [12000], note: 'For one race' }, chain: { name: 'Chain', weapon: true, price: [18000], note: 'For one race' }, armour: { name: 'Armour', price: [80000, 220000], note: 'You take more' }, tune: { name: 'Engine', price: [110000, 300000], note: 'A little quicker' } };
 /** the bike with the engine work you have paid for, 0 to 2 steps of it: a hand's breadth, never a different machine */

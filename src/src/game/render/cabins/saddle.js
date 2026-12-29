@@ -3,7 +3,7 @@
 //    mirrors = [x, y, z] of the right one, null = none · black = their shells are black, not in the paint · mirror = [width, height, how much of the picture (0 to 1), tilt] of a flat glass that lies in the bike's own housing, with no stalk · cap = [y, z] of the lid on the tank, null = none · knees = points down the right leg · elbow · screen = (u, v) => a point of the glass · cowl = the dark tray under the display
 //    wing = (m, w, mir, s, at) => a bike that draws its own mirrors and what they stand on: m stands still, w turns with the bars, mir takes the picture (then mirrors is null)
 import { THREE, Parts, S, CW, CH, area, mat4, lin, clamp, pane, panel, panels, panelGeo, on, screen, disk, rrect } from './kit.js';
-import { yoke, controls, sleeve, glove, LOOK } from './tsubame.js';
+import { yoke, controls, sleeve, glove, LOOK } from './grips.js';
 
 const { SOFT, GLOSS, METAL, BODY, SLEEVE, LED, KNOB, RUBBER, HOT } = S, SPLIT = 640, UV_DIAL = area(0, 0, CW, CH);
 
@@ -36,9 +36,9 @@ const builder = (given) => function* build(D) {
   if (o.cowl) m.surf((x, t) => [x * (0.15 - 0.02 * t), 0.955 + 0.045 * (1 - t) * (1 - x * x) * 0.3 + 0.02 * t, -0.82 + 0.42 * t], lin(-1, 1, 9), lin(0, 1, 6), RUBBER);
   // tank: the real one, plus a filler cap, a strap of light, and the knees that hold it
   if (o.cap) { const [cy, cz] = o.cap; m.surf((r, a) => [Math.cos(a) * 0.036 * r, cy + 0.003 * (r < 0.99), cz + Math.sin(a) * 0.036 * r], [0.02, 0.6, 0.98, 1], lin(0, Math.PI * 2, 26), METAL); for (let k = 0; k < 6; k++) m.ball(Math.cos(k * 1.047) * 0.028, cy + 0.004, cz + Math.sin(k * 1.047) * 0.028, 0.003, 0.002, 0.003, RUBBER, 8, 5); }
-  for (const s of [-1, 1]) m.tube(o.knees.map(([x, ...r]) => [s * x, ...r]), SLEEVE, 14, 12);
+  const knees = {}; for (const s of [-1, 1]) { const a = m.i.length; m.tube(o.knees.map(([x, ...r]) => [s * x, ...r]), SLEEVE, 14, 12); knees[s] = [a, m.i.length]; }
   const shield = pane(o.screen || ((u, v) => { const a = (u * 2 - 1) * 1.45, r = 0.115 + 0.055 * v; return [Math.sin(a) * r, 0.985 + 0.2 * v * (0.45 + 0.55 * Math.cos(a)) + 0.012 * Math.cos(a), -0.72 + v * 0.27 - 0.1 * Math.cos(a) * (1 - 0.45 * v)]; }), (u, v) => [(u * 2 - 1) * 0.2, v * 0.3], 21, 9);
-  m.bake(); w.bake({ cell: 0.008, reach: 6, strength: 0.9 }); return { shell: m.build(), wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, glass: [shield], wipers: null, dash: [M[0], M[1] + 0.015, M[2] + 0.025], pivot: piv, rake: o.rake, arm: 0.041, sleeve: sleeve(), slope: 0.3 };
+  m.bake(); w.bake({ cell: 0.008, reach: 6, strength: 0.9 }); return { shell: m.build(), wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, knees, glass: [shield], wipers: null, dash: [M[0], M[1] + 0.015, M[2] + 0.025], pivot: piv, rake: o.rake, arm: 0.041, sleeve: sleeve(), slope: 0.3 };
 };
 
 function face({ g, T, hot: shiftCol }, d) { // a long bar of revs over a very large number
