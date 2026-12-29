@@ -4,7 +4,7 @@ import { forwardRef, useImperativeHandle, useRef } from 'react';
 import { CARS } from './config.js';
 import { spot, routeArt } from './map.js';
 import { RouteMap } from './Races.jsx';
-import { DUEL } from './story.js';
+import { DUEL, PAD } from './story.js';
 
 const title = (n) => n.toLowerCase().replace(/(^| )\w/g, (c) => c.toUpperCase());
 const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
@@ -19,7 +19,7 @@ const DOTS = [0, 1, 2];
 const Beaten = ({ n }) => <span className="rl-duel__beaten" aria-label={`${n} of 3 beaten here`}>{DOTS.map((k) => <i key={k} className={k < n ? 'on' : ''} />)}</span>;
 
 /** somebody is waiting at a start line: who, in what, where it goes and what is in it for you. hold(key) = the page's way to press a key with a thumb */
-export const Offer = forwardRef(function Offer({ duel, touch, hold, onNo }, ref) {
+export const Offer = forwardRef(function Offer({ duel, touch, pad, hold, onNo }, ref) {
   const el = useRef(null), was = useRef(''), { route: r, who } = duel, a = routeArt(r), rec = (duel.marks || {})[r.id];
   useImperativeHandle(ref, () => ({ tick(t) { const s = t.duel ? far(Math.max(0, t.duel.start)) : ''; if (s !== was.current && el.current) { was.current = s; el.current.textContent = s; } } }), []);
   return (
@@ -32,15 +32,15 @@ export const Offer = forwardRef(function Offer({ duel, touch, hold, onNo }, ref)
         <p className="rl-duel__win">{DUEL.win}<Beaten n={bits(rec?.beat || 0)} />{rec?.t > 0 && <span>{fill(DUEL.best, { t: clock(rec.t) })}</span>}</p>
       </div>
       <div className="rl-duel__btns">
-        <button type="button" tabIndex={-1} className="rl-btn rl-btn--go" {...hold('act')}>{!touch && <kbd>F</kbd>}{DUEL.yes}<small ref={el} /></button>
-        <button type="button" tabIndex={-1} className="rl-btn" onPointerDown={(e) => { e.preventDefault(); onNo(); }}>{!touch && <kbd>G</kbd>}{DUEL.no}</button>
+        <button type="button" tabIndex={-1} className="rl-btn rl-btn--go" {...hold('act')}>{(pad || !touch) && <kbd>{pad ? PAD.yes : 'F'}</kbd>}{DUEL.yes}<small ref={el} /></button>
+        <button type="button" tabIndex={-1} className="rl-btn" onPointerDown={(e) => { e.preventDefault(); onNo(); }}>{(pad || !touch) && <kbd>{pad ? PAD.no : 'G'}</kbd>}{DUEL.no}</button>
       </div>
     </section>
   );
 });
 
 /** it is over, and you are still driving: who won, by how much, both times, the same map, and one press for the next one */
-export function Verdict({ duel, touch, hold, onNo }) {
+export function Verdict({ duel, touch, pad, hold, onNo }) {
   const { route: r, result: R } = duel, who = title(R.who), apart = R.secs == null ? '' : R.secs < 10 ? `${R.secs.toFixed(R.secs < 1 ? 2 : 1)} s` : `${Math.round(R.secs)} s`;
   return (
     <section className={`rl-duel rl-duel--done ${R.won ? 'won' : 'lost'}`} role="status">
@@ -52,8 +52,8 @@ export function Verdict({ duel, touch, hold, onNo }) {
         <p className="rl-duel__win"><Beaten n={R.beaten} /><span>{R.time > 0 && (R.best ? (R.old ? DUEL.newBest : DUEL.first) : fill(DUEL.best, { t: clock(R.old) }))}</span></p>
       </div>
       <div className="rl-duel__btns">
-        <button type="button" tabIndex={-1} className="rl-btn rl-btn--go" {...hold('act')}>{!touch && <kbd>F</kbd>}{R.won ? fill(DUEL.next, { who: title(R.nextName) }) : DUEL.again}</button>
-        <button type="button" tabIndex={-1} className="rl-btn" onPointerDown={(e) => { e.preventDefault(); onNo(); }}>{!touch && <kbd>G</kbd>}{DUEL.on}</button>
+        <button type="button" tabIndex={-1} className="rl-btn rl-btn--go" {...hold('act')}>{(pad || !touch) && <kbd>{pad ? PAD.yes : 'F'}</kbd>}{R.won ? fill(DUEL.next, { who: title(R.nextName) }) : DUEL.again}</button>
+        <button type="button" tabIndex={-1} className="rl-btn" onPointerDown={(e) => { e.preventDefault(); onNo(); }}>{(pad || !touch) && <kbd>{pad ? PAD.no : 'G'}</kbd>}{DUEL.on}</button>
       </div>
     </section>
   );

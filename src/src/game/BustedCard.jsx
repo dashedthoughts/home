@@ -1,11 +1,12 @@
 // Over the cut scene of an arrest: the black bars, what is said, and then the stamp, the numbers and one press to go on.
 // Shell.jsx mounts it while an arrest is on. b = { ...report() of busted.js, first: { who, text }, line, second: { who, text } or null, stamped }
+import { PAD } from './story.js';
 import { useEffect, useRef } from 'react';
 import { WORDS as W } from './busted.js';
 
 const mins = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, num = (n) => Math.round(n).toLocaleString('en-GB');
 
-export default function BustedCard({ b, touch, main, others }) {
+export default function BustedCard({ b, touch, pad, main, others }) {
   const go = useRef(null), born = useRef(0), ripe = (f) => () => { if (performance.now() - born.current > 350) f(); }; // the tap that skipped the scene does not press a button too
   useEffect(() => { if (b.stamped) { born.current = performance.now(); go.current?.focus({ preventScroll: true }); } }, [b.stamped]);
   const talk = b.second || b.first;
@@ -13,7 +14,7 @@ export default function BustedCard({ b, touch, main, others }) {
     <div className={`rl-nab ${b.stamped ? 'done' : ''}`} role="dialog" aria-label={W.title}>
       {!b.stamped && <>
         {talk && <p className="rl-nab__say" key={talk.text}><b>{talk.who}</b>{talk.text}</p>}
-        <span className="rl-nab__skip">{touch ? W.tap : W.skip}</span>
+        <span className="rl-nab__skip">{pad ? PAD.skip : touch ? W.tap : W.skip}</span>
       </>}
       {b.stamped && <section>
         <h2><span>{W.title}</span></h2>
