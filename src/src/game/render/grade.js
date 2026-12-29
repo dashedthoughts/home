@@ -3,11 +3,11 @@
 // low: what the shadows lean to, high: what the lights lean to (added, in screen values). gain: the light between them. sat: 1 = as it is. gam: under 1 the middle is lifted, over 1 it is deeper. Black stays black: low only comes in above it
 const G = (low, high, gain, sat, gam) => ({ low, high, gain, sat, gam });
 export const GRADES = {
-  tokyo: G([-0.010, 0.002, 0.022], [0.022, 0.006, -0.022], [1.01, 1, 1.01], 1.09, 1.03),      // midnight: blue in the dark, lamps and faces a little warmer than they are
-  midnight: G([-0.012, 0.006, 0.020], [0.020, 0.008, -0.016], [0.99, 1, 1.02], 1.05, 1.02),
-  dusk: G([-0.004, -0.002, 0.020], [0.022, 0.004, -0.020], [1.01, 1, 0.99], 1.06, 1.02),
-  dawn: G([-0.008, 0.002, 0.018], [0.018, 0.008, -0.018], [1, 1, 1], 1.05, 1.01),
-  outrun: G([0.002, -0.004, 0.022], [0.016, 0, -0.008], [1, 1, 1], 1.03, 1.02),
+  tokyo: G([-0.007, 0.001, 0.011], [0.022, 0.006, -0.022], [1.01, 1, 1.01], 1.09, 1.03),      // midnight: blue in the dark, lamps and faces a little warmer than they are
+  midnight: G([-0.008, 0.003, 0.011], [0.020, 0.008, -0.016], [0.99, 1, 1.02], 1.05, 1.02),
+  dusk: G([-0.003, -0.002, 0.011], [0.022, 0.004, -0.020], [1.01, 1, 0.99], 1.06, 1.02),
+  dawn: G([-0.006, 0.001, 0.010], [0.018, 0.008, -0.018], [1, 1, 1], 1.05, 1.01),
+  outrun: G([0.001, -0.003, 0.012], [0.016, 0, -0.008], [1, 1, 1], 1.03, 1.02),
 };
 export const GRADE_U = () => ({ uGrade: { value: 0 }, uLow: { value: [0, 0, 0] }, uTop: { value: [0, 0, 0] }, uGain: { value: [1, 1, 1] }, uTone: { value: [1, 1] } });
 export const GRADE = /* glsl */ `
