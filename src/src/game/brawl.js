@@ -37,7 +37,7 @@ const BESIDE = 1.5, SLOTS = [74, 54, 37, 23, 12, -9], RUN = 420, LEAD = 95; // m
 const RIPE = 0.55, PURSE = { floor: 50, into: 25, cop: 150, snatch: 20 }, RANK = { threat: 0, again: 1, hurt: 2, win: 3, thanks: 4 }; // from this share of his hold on he is open · what lies on the road for you, times the level · which line wins when two want to talk
 
 export function createBrawl(ctx) {
-  const { S, emit, rnd, fill } = ctx, talk = createLines(rnd), you = { you: true, id: 'YOU', name: 'YOU', d: 0, x: 0, V: 0, vx: 0, w: 0.7, l: 2.1 }; let next = 0, lonely = 0, grace = 0, last = null, feud = 0, wish = null, seen = null, all = [], L = FIGHT.street, rank = 1;
+  const { S, emit, rnd, fill } = ctx, talk = createLines(rnd), you = { you: true, id: 'YOU', name: 'YOU', d: 0, x: 0, V: 0, vx: 0, w: 0.7, l: 2.1 }; let next = 0, lonely = 0, grace = 0, last = null, late = null, feud = 0, wish = null, seen = null, all = [], L = FIGHT.street, rank = 1;
   const cfg = () => ctx.cfg?.().fight || null, fighters = () => ctx.fighters?.() || (S.patrol?.length ? [...S.rivals, ...S.patrol] : S.rivals), V = () => S.B.V * Math.cos(S.B.phi), who = (id) => (id === 'YOU' ? you : all.find((o) => o.id === id) || null);
   /** the level: the season's if there is one, else how hard you asked for it. On EASY nobody comes in twos, whatever the season says */
   function setLevel() { const n = cfg()?.level, easy = ctx.difficulty() === 'chill'; rank = n != null ? clamp(n | 0, 0, 2) : Math.max(0, STEPS.indexOf(ctx.difficulty())); if (n == null && !FIGHT[ctx.difficulty()]) rank = 1; L = FIGHT[STEPS[rank]]; if (easy && rank) L = { ...L, crowd: 1, hold: Math.max(1, L.hold) }; }
@@ -48,7 +48,7 @@ export function createBrawl(ctx) {
     return R.brawl;
   }
   function reset(on) {
-    S.foe = null; S.brawl = null; if (!on) return; setLevel(); const F = cfg(), kit = F?.kit || {}, hpMax = 1 + 0.15 * clamp(kit.armour || 0, 0, 2), mine = WEAPONS[kit.weapon] ? kit.weapon : null; next = 3; grace = lonely = 0; last = wish = seen = null; feud = 9; talk.reset();
+    S.foe = null; S.brawl = null; if (!on) return; setLevel(); const F = cfg(), kit = F?.kit || {}, hpMax = 1 + 0.15 * clamp(kit.armour || 0, 0, 2), mine = WEAPONS[kit.weapon] ? kit.weapon : null; next = 3; grace = lonely = 0; last = late = wish = seen = null; feud = 9; talk.reset();
     S.brawl = { t: 0, dur: 0.36, side: 1, kind: 'punch', hit: 0, cd: 0, hp: hpMax, hpMax, downs: 0, falls: 0, combo: 0, lands: 0, press: -9, was: 0, weapon: mine, uses: mine ? WEAPONS[mine].uses : 0, snatches: 0, cash: 0, form: L.form, lay: false, held: -9, beat: 0.034, want: 0, kick: false, wantAt: -9 };
     const seat = S.rivals.map((R) => [R, (R.pace || 0.95) + rnd() * 0.05]).sort((a, b) => b[1] - a[1]).map((q) => q[0]), bag = ARMS.map((a) => [a, rnd() + ARMS.indexOf(a) * 0.12]).sort((a, b) => a[1] - b[1]).slice(0, L.armed).map((q) => q[0]); // the quickest is up the road, not always the same one, and who has brought something is not always the same either
     S.rivals.forEach((R, i) => { R.aim = null; R.brawl = null; const g = F?.grudges?.[R.id] || 0, arm = bag.find((a) => a[0] === R.id); join(R, { slot: SLOTS[seat.indexOf(R) % SLOTS.length], grudge: g, weapon: arm ? arm[1] : g < -0.5 ? (rnd() < 0.5 ? 'bat' : 'chain') : null }); R.brawl.cd = i * 1.5; });
@@ -165,7 +165,7 @@ export function createBrawl(ctx) {
     const g = R.d - T.d, side0 = w.on; if (w.phase === 'close' && Math.abs(g) > 4 && (R.x - T.x) * side0 < -0.8 && fits(T, -side0) && !taken(T.id, -side0, R)) w.on = -side0; const side = w.on; w.wait += dt; // he comes on the side he is on
     if (w.stun > 0) { w.stun -= dt; if (w.stun <= 0 && w.foul > 1 && rnd() < (w.grudge < -0.5 ? 0.45 : 0.75)) { leave(R); return; } } // twice is enough for most of them: he drops back to think about it
     if (w.phase === 'blow') { if (w.t > 0) return; if (w.hit && me && w.grudge < -0.25 && rank && !w.twice && rnd() < 0.5) { w.twice = true; w.phase = 'close'; w.wait = 3; } else { w.twice = false; leave(R, me && w.hit > 0); } return; } // somebody with a score to settle does not leave it at one
-    if (Math.abs(g) > 24) { if (!w.push) R.aim = null; w.wait -= dt * 0.6; } else { R.aim ||= { x: 0, v: 0 }; R.aim.x = T.x + side * BESIDE; R.aim.v = T.vx; } /* until he is near he rides his own line, round whatever is in the way */ const out = (R.x - T.x) * side, near = Math.abs(g) < 1.8 && out > 0.85 && out < 2.6;
+    if (Math.abs(g) > 24) { if (!w.push) R.aim = null; w.wait -= dt * 0.6; if (me && Math.abs(g) > 42 && w.wait > 1.2) { leave(R); w.cd = 0.5; return; } /* he does not keep the place from somebody who could be here sooner */ } else { R.aim ||= { x: 0, v: 0 }; R.aim.x = T.x + side * BESIDE; R.aim.v = T.vx; } /* until he is near he rides his own line, round whatever is in the way */ const out = (R.x - T.x) * side, near = Math.abs(g) < 1.8 && out > 0.85 && out < 2.6;
     if (w.phase === 'close') {
       if (near && w.stun <= 0) {
         const r = rnd(); w.phase = 'hold'; w.wait = 0; w.side = -side; w.kind = w.weapon && out < BLOWS[w.weapon].side ? w.weapon : out > 1.85 || r < 0.2 ? 'kick' : r < 0.42 ? 'backhand' : 'punch'; w.len = me ? Math.max(0.5, L.hold * (1 + 0.2 * w.grudge)) + (w.kind === w.weapon ? 0.15 : 0) : 0.55;
@@ -200,6 +200,7 @@ export function createBrawl(ctx) {
       if (R.d < S.d - 38 && !R.brawl.down && R.loose > 0) { R.loose = R.hit = R.yaw = R.yawR = R.vx = 0; R.V = Math.max(R.V, Math.min(V(), 0.8 * (ctx.speed ? ctx.speed(R) : 30))); } // and a knock he takes back there costs him a moment, not the race
       const to = S.d - 88 - i * 7; if (R.d < S.d - 125 && !R.brawl.down && !ctx.others().some((o) => o !== R && Math.abs(o.d - to) < 9)) { R.d = to; R.x = R.tx = clamp(TRACK.lineAt(to), -3, 3); R.vx = R.think = R.loose = R.hit = R.yaw = R.yawR = 0; R.V = Math.max(R.V, Math.min(V(), 45)); }
     });
+    if (lonely > 4 && left > RUN + 200) { let N = null; for (const R of S.rivals) if (!R.brawl.down && !(R.loose > 0) && (!N || Math.abs(R.d - S.d) < Math.abs(N.d - S.d))) N = R; const to = S.d - 58; if (N && N !== late && N.d < to - 6 && !ctx.others().some((o) => o !== N && Math.abs(o.d - to) < 7)) { late = N; N.d = to; N.x = N.tx = clamp(TRACK.lineAt(to), -3, 3); N.vx = N.think = N.hit = N.yaw = N.yawR = 0; N.V = Math.max(N.V, Math.min(V() + 4, 50)); N.brawl.cd = 0; } } else if (!lonely) late = null; // still nobody: one of them is nearer than you thought, once
     const quiet = !racing || S.pi || S.down || grace > 0 || left < RUN; next -= dt; let busy = 0, by = false;
     for (const R of all) {
       const w = R.brawl; w.cd -= dt * (lonely > 3 ? 3 : 1); if (w.down) { if (!w.lay) { w.lay = true; w.weapon = null; w.uses = 0; w.phase = 'far'; w.mark = null; w.ripe = false; w.push = null; R.aim = null; } continue; } if (w.lay) up(R);
@@ -216,10 +217,10 @@ export function createBrawl(ctx) {
   function cap(R) {
     const w = R.brawl, g = R.d - S.d, v = V(); if (S.end - S.d < RUN || S.done || S.over) { R.chase = false; return 999; } R.chase = R.chase ? g < -16 : g < -30; /* left behind: he comes after you with all he has */
     if (w.phase !== 'far') { const T = who(w.mark), q = T ? R.d - T.d : 0, u = T ? T.V : v; return w.phase === 'blow' ? Math.max(8, u - q) : Math.max(8, u + clamp(-q * 0.9, -13, 16)); }
-    const easy = g > 6 ? (lonely > 3 && g < 70 ? 0.6 : 0.7) * (ctx.speed ? ctx.speed(R) : 0) : 12; return Math.max(12, easy, v + clamp((w.slot * clamp(v / 45, 0.5, 1.3) - g) * 0.25, -12, 18)); // a distance on the road is a time: in a hairpin it is a few lengths, flat out it is a hundred metres
+    const easy = g > 6 || v < 15 ? (lonely > 3 && g < 70 ? 0.6 : 0.7) * (ctx.speed ? ctx.speed(R) : 0) : 12; return Math.max(12, easy, v + clamp((w.slot * clamp(v / 45, 0.5, 1.3) - g) * 0.25, -12, 18)); // a distance on the road is a time: in a hairpin it is a few lengths, flat out it is a hundred metres
   }
   /** how hard he rides: to stay with you he may use all the bike has, and a breath more when he is out of your sight */
-  const pace = (R, own) => (S.end - S.d < RUN ? Math.max(own, L.sprint + ((R.pace || 0.955) - 0.955) * 0.5) : R.d - S.d < -90 || (lonely > 2 && R.d - S.d < -25) ? 1.1 : 1.02);
+  const pace = (R, own) => (S.end - S.d < RUN ? Math.max(own, L.sprint + ((R.pace || 0.955) - 0.955) * 0.5) : R.d - S.d < -90 || (lonely > 2 && R.d - S.d < -25) ? (lonely > 4 ? 1.18 : 1.1) : 1.02);
   /** what the end of a race is told besides: the purse, and who thinks what of you now */
   const tally = () => ({ cash: S.brawl.cash, snatches: S.brawl.snatches, grudges: Object.fromEntries(S.rivals.map((R) => [R.id, +R.brawl.grudge.toFixed(2)])) });
   return { reset, join, step, slide, cap, pace, clear, tally };
