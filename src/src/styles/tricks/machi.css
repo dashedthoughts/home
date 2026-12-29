@@ -1,0 +1,54 @@
+/* Machi: the block wakes, and the cherry tree lets go. */
+.poster[data-game='machi'] .trick { container-type: size; }
+.poster[data-game='machi'] .mc-town { position: absolute; inset: 0 0 var(--foot, 0); container-type: size; opacity: 0; transition: transform .7s var(--ease-snap, ease-out), opacity .35s; }
+.poster[data-game='machi'].on .mc-town { opacity: 1; }
+.poster[data-game='machi'] .mc-night { position: absolute; inset: 0; background: #0a0630; opacity: .16; }
+/* the same crop as the picture: cover, 40% across */
+.poster[data-game='machi'] .mc-lights { --wide: max(100cqw, 177.78cqh); position: absolute; width: var(--wide); height: calc(var(--wide) * .5625); left: calc((100cqw - var(--wide)) * .4); top: calc((100cqh - var(--wide) * .5625) * .5); overflow: visible; }
+.poster[data-game='machi'] .mc-sign { fill: #ffd98a; opacity: .16; }
+.poster[data-game='machi'] .mc-lamp { transform-box: fill-box; transform-origin: 50% 50%; }
+.poster[data-game='machi'] .mc-wind { position: absolute; inset: 0; opacity: 0; transition: transform .6s cubic-bezier(.2, .8, .3, 1), opacity .3s; }
+.poster[data-game='machi'].on .mc-wind { opacity: 1; }
+.poster[data-game='machi'] .mc-wind--far { transform: translate(calc(var(--px, 0) * 2.5cqw), calc(var(--py, 0) * 1.5cqh)); }
+.poster[data-game='machi'] .mc-wind--near { transform: translate(calc(var(--px, 0) * 8cqw), calc(var(--py, 0) * 4cqh)) rotate(calc(var(--px, 0) * -4deg)); }
+.poster[data-game='machi'] .mc-petal { position: absolute; left: 0; top: 0; width: calc(clamp(58px, 9cqw, 130px) * var(--s)); transform: translate(calc((var(--x0) + (var(--x1) - var(--x0)) * var(--k)) * 1cqw), calc((var(--y0) + (var(--y1) - var(--y0)) * var(--k)) * 1cqh)); }
+.poster[data-game='machi'] .mc-petal svg { display: block; width: 100%; overflow: visible; transform: rotate(var(--r)); }
+.poster[data-game='machi'] .mc-petal path { fill: #ffc4e2; }
+.poster[data-game='machi'] .mc-petal path + path { fill: #ff8fc6; }
+.poster[data-game='machi'] .mc-wind--far path { fill: #e58fc4; }
+.poster[data-game='machi'] .mc-wind--far path + path { fill: #c569a8; }
+
+/* the lights move with the picture: keep equal to .poster.on .poster__pic */
+.poster[data-game='machi'].on .mc-town { transform: scale(1.06) translate(calc(var(--px, 0) * -1.2%), calc(var(--py, 0) * -1.2%)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .poster[data-game='machi'].on .mc-night { animation: machi-dark 2s ease-out both; }
+  .poster[data-game='machi'].on .mc-lit { animation: machi-lit .4s var(--w) linear both; }
+  .poster[data-game='machi'].on .mc-sign { animation: machi-board 1s var(--w) ease-out both; }
+  .poster[data-game='machi'].on .mc-lamp { animation: machi-lamp .55s var(--w) cubic-bezier(.2, 1.7, .4, 1) both; }
+  .poster[data-game='machi'].on .mc-petal { animation: machi-drift var(--t) var(--w) linear infinite both; }
+  .poster[data-game='machi'].on .mc-petal svg { animation: machi-tumble calc(var(--t) * .5) var(--w) ease-in-out infinite alternate both; }
+  .poster[data-game='machi'].on .poster__name i { animation: hop .62s calc(var(--n, 0) * 38ms) var(--ease-snap, ease-out), machi-sign .4s calc(.3s + var(--n, 0) * .16s) linear both; }
+  /* a press is one gust */
+  .poster[data-game='machi'].boom .mc-wind--far { transform: translate(22cqw, -5cqh); transition-duration: .45s; }
+  .poster[data-game='machi'].boom .mc-wind--near { transform: translate(46cqw, -14cqh) rotate(-14deg) scale(1.25); transition-duration: .45s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .poster[data-game='machi'] .mc-town, .poster[data-game='machi'] .mc-wind { transition: none; }
+  .poster[data-game='machi'] .mc-wind, .poster[data-game='machi'].on .mc-town, .poster[data-game='machi'].on .poster__pic { transform: none; }
+}
+
+@keyframes machi-dark { 0% { opacity: 0; } 10%, 35% { opacity: .78; } 100% { opacity: .16; } }
+@keyframes machi-lit { 0% { opacity: 0; } 25% { opacity: .9; } 45% { opacity: .35; } 100% { opacity: 1; } }
+@keyframes machi-board { 0% { opacity: 0; } 12% { opacity: .7; } 22% { opacity: .2; } 32% { opacity: .7; } 100% { opacity: .16; } }
+@keyframes machi-lamp { 0% { opacity: 0; transform: scale(.2); } 40% { opacity: 1; } 100% { opacity: 1; transform: scale(1); } }
+@keyframes machi-sign { 0% { opacity: .25; } 30% { opacity: 1; } 50% { opacity: .5; } 100% { opacity: 1; } }
+@keyframes machi-drift {
+  0% { opacity: 0; transform: translate(calc(var(--x0) * 1cqw), calc(var(--y0) * 1cqh)) scale(.3); }
+  10% { opacity: 1; }
+  35% { transform: translate(calc((var(--x0) * .7 + var(--x1) * .3) * 1cqw), calc((var(--y0) * .5 + var(--y1) * .5) * 1cqh)) scale(1); }
+  60% { transform: translate(calc((var(--x0) * .42 + var(--x1) * .58) * 1cqw), calc((var(--y0) * .55 + var(--y1) * .45) * 1cqh)) scale(1); }
+  88% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--x1) * 1cqw), calc(var(--y1) * 1cqh)) scale(1); }
+}
+@keyframes machi-tumble { from { transform: rotate(var(--r)) rotateY(-50deg); } to { transform: rotate(calc(var(--r) + 150deg)) rotateY(55deg); } }
