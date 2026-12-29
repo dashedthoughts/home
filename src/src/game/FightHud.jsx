@@ -24,7 +24,7 @@ const FightHud = forwardRef(function FightHud({ touch }, ref) {
       const F = live ? b.foe : null; w.gone = F ? 0 : w.gone + dt; const on = live && !b.run && (!!F || w.gone < 0.7); cls('foe', 'show', on);
       if (F) { if (w.id !== F.id) { w.id = F.id; e.foe.classList.add('new'); void e.foe.offsetWidth; e.foe.classList.remove('new'); } put('name', F.name); sty('foe', '--v', F.hp.toFixed(3)); cls('foe', 'cop', F.cop); cls('foe', 'low', F.hp < 0.3); cls('foe', 'armed', !!F.weapon); held('his', F.weapon); }
       // the red sign, on his side. The button on that side lights as well (Shell.jsx, Touch)
-      for (const k of ['l', 'r']) { const D = (live && b.draw && b.draw[k]) || null; cls(k, 'show', !!D); if (D) put(`${k}T`, D.weapon ? W.take.replace('{w}', W[D.weapon] || 'weapon') : W.beat); }
+      for (const k of ['l', 'r']) { const D = (live && b.draw && b.draw[k]) || null; cls(k, 'show', !!D); if (D) put(`${k}T`, D.weapon ? (touch ? W.takeTouch : W.take).replace('{w}', W[D.weapon] || 'weapon') : W.beat); }
       // what is in your hand, and how often it will still do
       cls('arm', 'show', live && !!b.weapon && b.uses > 0); if (b.weapon) { held('mine', b.weapon); put('armT', W[b.weapon] || b.weapon); sty('arm', '--n', String(b.of)); sty('arm', '--left', String(b.uses)); cls('arm', 'last', b.uses <= 1); }
       // your bike, only when it is hurt: for a moment after every knock, and all the time once it is bad
