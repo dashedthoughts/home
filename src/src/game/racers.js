@@ -71,7 +71,7 @@ export function createRacers(ctx) {
   }
   /** how hard he drives this moment, as a share of the best there is. Also sets what he is up to: R.plan, R.defend, R.wide, R.boost, R.late */
   function think(R, dt, left) {
-    const M = MANNERS[R.id], L = F.L, duel = F.duel, t = duel ? S.duel.t : S.raceT, g = R.d - S.d, V = Math.max(20, R.V), [c, cd] = bend(R.d), mine = !S.pi && t > 3, lean = clamp((F.lean - 0.06) / 0.1, 0, 1);
+    const M = MANNERS[R.manner || R.id], L = F.L, duel = F.duel, t = duel ? S.duel.t : S.raceT, g = R.d - S.d, V = Math.max(20, R.V), [c, cd] = bend(R.d), mine = !S.pi && t > 3, lean = clamp((F.lean - 0.06) / 0.1, 0, 1);
     // ---- the level
     const own = !(R.hit > 0) && !R.held; if (t > 6 && own) R.form = learn(R.form ?? F.form, R.d, R.V, dt, R.spec, F.over);
     const near = duel ? 22 : 32, off = Math.max(0, Math.abs(g) - near), hand = g > 0 ? -(duel ? 0.075 : 0.065) * clamp(off / (duel ? 140 : 180), 0, 1) : (L.chase + (1 - L.chase) * lean) * (duel ? 0.07 : 0.05) * clamp(off / (duel ? 90 : 200), 0, 1); // out of your sight he looks after himself, or gets a move on

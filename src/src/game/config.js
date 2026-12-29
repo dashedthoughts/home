@@ -247,6 +247,7 @@ export const DIFFICULTY = {
 export const MODES = {
   roam: { name: 'FREE DRIVE', laps: 0, rivals: false, traffic: 0.9, police: true, heat: 5, damage: false, files: true, roam: true, blurb: 'Four places, one road. Go anywhere, either way round.' },
   race: { name: 'RACE', laps: 2, ghost: true, rivals: true, traffic: 1, police: true, heat: 3, damage: true, files: true, blurb: 'Laps, sprints and duels against the other couriers.' },
+  brawl: { name: 'STREET FIGHT', laps: 1, rivals: true, brawl: true, bikes: true, traffic: 0.7, police: true, heat: 2, damage: true, files: false, blurb: 'Seven motorbikes, one lap, no manners. Strike left and right, stay on your wheels.' },
   trial: { name: 'TIME TRIAL', laps: 1, rolling: true, ghost: true, rivals: false, traffic: 0, police: false, damage: false, files: false, blurb: 'A flying lap on an empty road, against your own ghost.' },
   zen: { name: 'ZEN', laps: 1, rivals: false, traffic: 0.6, police: false, damage: false, files: true, assist: true, blurb: 'One slow lap towards sunrise. Nothing can go wrong.' },
   free: { name: 'FREE RUN', laps: 0, rivals: false, traffic: 0.9, police: true, heat: 5, damage: false, files: true, hidden: true, blurb: 'The whole city, no finish line. Park up when you like.' },
@@ -256,6 +257,15 @@ export const RIVALS = [
   { id: 'mira', name: 'MIRA', car: 'ryusei', body: '#e8e4da', stripe: '#ff7a2a', pace: 0.965, bold: 0.6 },
   { id: 'otto', name: 'OTTO', car: 'vespera', body: '#1f5a4a', stripe: '#e9c46a', pace: 0.935, bold: 0.3 },
 ];
+// who turns up for a street fight, each on one of the five bikes. The three couriers and three who only come for this. manner = whose way of riding he has (racers.js)
+export const BRAWLERS = [
+  { ...RIVALS[0], car: 'veleno', manner: 'kurogane' }, { ...RIVALS[1], car: 'vektor', manner: 'mira' }, { ...RIVALS[2], car: 'kolben', manner: 'otto' },
+  { id: 'tetsu', name: 'TETSU', car: 'kurenai', body: '#8f1a22', stripe: '#f2efe6', pace: 0.96, bold: 0.9, manner: 'kurogane' },
+  { id: 'sable', name: 'SABLE', car: 'bike', body: '#23262e', stripe: '#8fd3ff', pace: 0.95, bold: 0.7, manner: 'mira' },
+  { id: 'juno', name: 'JUNO', car: 'veleno', body: '#d9a514', stripe: '#15161a', pace: 0.94, bold: 0.5, manner: 'otto' },
+];
+/** what you ride in this mode: whoever comes to a street fight with a car gets a bike, the one used last if there is one */
+export const rideIn = (mode, car, last) => (!MODES[mode]?.bikes || CARS[car]?.bike ? car : CARS[last]?.bike ? last : 'bike');
 
 // Render budgets are in pixels, not device ratios: a 4K laptop and a phone both get a frame they can hold at 60.
 // HIGH is every point of the screen up to 2560x1440 (what AUTO may climb to on a strong card), so choosing it by hand is never less sharp than AUTO.
