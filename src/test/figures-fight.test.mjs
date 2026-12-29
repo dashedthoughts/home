@@ -70,4 +70,11 @@ check('what it costs: a weapon is one drawing, a man on foot one, and who rides 
 check('the patrol is told at once: white, two blue lamps, one word, a rider without a drawing on his helmet', () => {
   const c = COP.mat.uniforms.uCol.value; for (const s of [SLOT.RED, SLOT.BLUE]) assert.ok(c[s].b > c[s].r * 4 && c[s].b > c[s].g * 2, 'both lamps are blue'); assert.ok(c[SLOT.PAINT].r > 0.5 && c[SLOT.CLOTH].r < 0.05); const plainBike = V.bike.mat.uniforms.uCol.value; assert.ok(plainBike[SLOT.RED].r > plainBike[SLOT.RED].b, 'the others keep theirs'); assert.ok(isBike('bike')); let n_ = 0; COP.root.traverse((o) => { if (o.isMesh) n_++; }); let m = 0; V.bike.root.traverse((o) => { if (o.isMesh && o.visible) m++; }); assert.ok(n_ <= m, `${n_} pieces for ${m}`);
 });
+import { manOf } from '../src/game/render/vehicles.js';
+check('what goes round his body lies on it and does not dip under: the belts, and the pale band of the patrol, on the fine and on the plain figure', () => {
+  for (const [q, cop, slot, y] of [[0.5, true, SLOT.CALIPER, 1.1825], [1, true, SLOT.CALIPER, 1.1825], [0.5, true, SLOT.TRIM, 1.065], [1, true, SLOT.TRIM, 1.065], [0.5, false, SLOT.TRIM, 1.06], [1, false, SLOT.TRIM, 1.06]]) {
+    const g = manOf(q, cop).geo, S = g.attributes.aS.array, m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), of = (h) => Math.floor(S[h.face.a] + 0.0005); let on = 0;
+    for (let i = 0; i < 72; i++) { const a = ((i + 0.37) / 72) * 2 * Math.PI, h = new THREE.Raycaster(new THREE.Vector3(Math.cos(a) * 0.21, y, Math.sin(a) * 0.21), new THREE.Vector3(-Math.cos(a), 0, -Math.sin(a))).intersectObject(m).find((k) => of(k) === slot || of(k) === SLOT.CLOTH); if (h && of(h) === slot) on++; }
+    assert.ok(on >= 60, `seen from ${on} of 72 sides`); } // an arm hangs in front of the rest
+});
 console.log(`figures of the fight: ${n} checks passed`);
