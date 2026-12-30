@@ -5,7 +5,7 @@ import { drawnOf, against } from './drawn.mjs';
 let n = 0; const check = (what, f) => { f(); n++; console.log(`ok ${what}`); };
 const PAINT = { body: '#c00', stripe: '#fff', trim: '#111', line: '#fff', flake: 0 }, UPRIGHT = ['bike', 'veleno', 'diva'], LAID = ['kurenai'], all = [...UPRIGHT, ...LAID];
 const POSES = { standing: { V: 0 }, 'at ease': { V: 0, ease: 1 }, cruise: { V: 25, throttle: 0.4 }, tuck: { V: 65, throttle: 1 }, braking: { V: 40, brake: 1 }, left: { V: 35, lean: -0.95 }, 'half left': { V: 35, lean: -0.7 }, right: { V: 35, lean: 0.95 }, 'half right': { V: 35, lean: 0.7 }, wheelie: { V: 25, throttle: 1, up: 0.7 } }, WAITS = ['standing', 'at ease'];
-const seen = {}; for (const k of all) { const v = createVehicle(k, PAINT, { q: 1 }), D = drawnOf(v); for (const p in POSES) { const lean = POSES[p].lean || 0, up = v.broad ? Math.max(0, v.broad[0] * Math.sin(Math.abs(lean)) - v.broad[1] * Math.cos(lean)) : 0; seen[`${k}, ${p}`] = { k, p, ...against(v, D, POSES[p], { up }) }; } }
+const seen = {}; for (const k of all) { const v = createVehicle(k, PAINT, { q: 1 }), D = drawnOf(v); for (const p in POSES) { const lean = POSES[p].lean || 0, up = v.rise(lean); seen[`${k}, ${p}`] = { k, p, ...against(v, D, POSES[p], { up }) }; } }
 const each = (f) => { for (const w in seen) f(seen[w], w); }, mm = (x) => `${(x * 1000).toFixed(0)} mm`;
 /** what gives: the cushion under him and his own flesh. Everything else is hard */
 const SOFT = 0.04, HARD = 0.018, sits = (part) => /pelvis|thigh/.test(part);
