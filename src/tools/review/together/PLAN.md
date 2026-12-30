@@ -220,3 +220,6 @@ Seventies coupe and the slammed Italian, searchlight, bus and rarer vans, helmet
 - one street fight on the laptop: is the lead now earned, are the police frightening?
 - a yes or no to one named connection service for multiplayer: I bring a concrete proposal on Thursday, nobody signs up to anything before
 - a listen to engines, sirens and, later, the scanner; a look on the iPhone
+
+## Pace, kept as we go
+- 30 Dec 20:43 (due 21:30): still start line and radio live, 47 minutes early.
