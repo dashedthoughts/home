@@ -16,3 +16,10 @@ export const ROAD_WHEELS = {
   roadStar: spokes({ F: 0.665, n: 5, w0: 0.036, w1: 0.05, dish: 0.026, cap: 0.05, capSlot: 'RIM' }), // the hybrid: five broad ones
   roadTen: spokes({ F: 0.7, n: 10, twin: 0.4, w0: 0.012, w1: 0.012, dish: 0.03 }), // the saloon: ten fine pairs
 };
+/** a condition for paint on the side: only where the skin looks more to the side than back */
+export const flank = (x, y, z, t) => t[0][3] + t[1][3] + t[2][3] > Math.abs(t[0][5] + t[1][5] + t[2][5]);
+/** what lies inside a solid body: a dark lining a hand under the skin, so that a hair crack between two cut panels shows dark and never the street behind */
+export function lining(k, z0, z1) {
+  const { m, sideX, topY, TRIM } = k, Z = Array.from({ length: 13 }, (_, i) => z0 + ((z1 - z0) * i) / 12), S = Z.map((z) => { const t = topY(0.2, z) - 0.05, b = Math.min(0.92, t - 0.06), x = sideX(z, 0.7) - 0.12, y = sideX(z, b) - 0.09, r = Math.max(0.2, Math.min(y, sideX(z, t - 0.12) - 0.1)); return [[0, 0.5], [x, 0.5], [x, 0.7], [y, b], [r, t - 0.1], [r - 0.12, t], [0, t]]; });
+  m.mirrorX(() => m.surf((j, i) => { const n = Math.max(0, Math.min(11, Math.floor(i))), e = Math.max(0, Math.min(5, Math.floor(j))), u = i - n, t = j - e, on = (a, b, w) => a + (b - a) * w, P = (row, c) => on(row[e][c], row[e + 1][c], t); return [on(P(S[n], 0), P(S[n + 1], 0), u), on(P(S[n], 1), P(S[n + 1], 1), u), on(Z[n], Z[n + 1], u)]; }, [0, 1, 2, 3, 4, 5, 6], Z.map((_, i) => i), TRIM));
+}

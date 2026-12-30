@@ -1,7 +1,7 @@
 // TAXI: the tall cab that Tokyo drives today. A short high bonnet, a roof like a black cab's, a sliding door at the back, mirrors out on the front wings, a lantern on the roof.
 import { pursuit } from '../cops/frame.js';
 import { handles } from '../cops/kit.js';
-import { number, eye, wipers } from './kit.js';
+import { number, eye, wipers, lining } from './kit.js';
 
 const D = {
   solid: true, end: [-2.13, 2.27], zf: -1.375, zr: 1.375, wr: 0.315, tw: 0.19, arch: 0.352, wheel: 'roadFine', rim: '#9aa0a8', caliper: '#17171a', poke: [-0.012, -0.012],
@@ -40,8 +40,8 @@ const D = {
     pocket(round([[-0.1, 0.42], [0.5, 0.42, 0.02], [0.46, 0.29, 0.02], [-0.1, 0.285]], n), 'front', { deep: 0.04, floor: RUBBER, side: TRIM });
     pocket(round([[0.45, 0.875, 0.02], [0.68, 0.905, 0.02], [0.79, 0.89, 0.02], [0.79, 0.72, 0.02], [0.47, 0.745, 0.03]], n), 'front', { deep: 0.022, floor: DRL, side: TRIM });
     // the lamps at the back stand on the corner; a dark strip runs up from them beside the glass
-    paint([[1.89, 1.09], [1.96, 0.83], [2.4, 0.83], [2.4, 1.09]], 'side', RED, (x) => x > 0.7); paint([[0.6, 1.095], [0.95, 1.095], [0.95, 0.83], [0.64, 0.83]], 'rear', RED); paint([[0.592, 1.56], [0.622, 1.56], [0.668, 1.095], [0.612, 1.095]], 'rear', RED);
-    paint([[-0.1, 0.2], [0.7, 0.2], [0.7, 0.33], [-0.1, 0.33]], 'rear', TRIM);
+    paint([[1.89, 1.09], [1.96, 0.83], [2.4, 0.83], [2.4, 1.09]], 'side', RED, (x) => x > 0.5); paint([[0.6, 1.095], [0.95, 1.095], [0.95, 0.83], [0.64, 0.83]], 'rear', RED, (x, y, z) => z > 2.0); for (const [y0, y1, slot] of [[0.895, 0.985, k.TAIL], [1.005, 1.055, k.CALIPER], [0.845, 0.88, k.METAL]]) { paint([[0.645, y0], [0.95, y0], [0.95, y1], [0.64, y1]], 'rear', slot, (x, y, z) => z > 2.0); paint([[2.0, y0], [2.4, y0], [2.4, y1], [1.98, y1]], 'side', slot, (x) => x > 0.5); } paint([[0.592, 1.56], [0.622, 1.56], [0.668, 1.095], [0.612, 1.095]], 'rear', RED);
+    paint([[-0.1, 0.2], [0.7, 0.2], [0.7, 0.33], [-0.1, 0.33]], 'rear', TRIM, (x, y, z) => z > 1.95);
   },
   parts(k) {
     const { m, line, bend, turn, noseZ, tailZ, topY, mid, lin, PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, CALIPER } = k; void lin;
@@ -51,7 +51,7 @@ const D = {
     if (mid) k.loop([[0.45, 0.875], [0.68, 0.905], [0.79, 0.89], [0.79, 0.72], [0.47, 0.745]], 'front', 0.006, TRIM, 0.002);
     line(bend([[0.52, 0.285], [0.7, 0.29], [0.8, 0.315]]), 'front', 0.01, METAL, 0.004); number(k, { y: 0.56, z: noseZ(0, 0.56) - 0.016, back: -1, text: '80-26' });
     // behind: the lit half of the lamp, amber over it, a handle, the plate, a red light over the glass
-    m.mirrorX(() => { m.box(0.73, 0.945, tailZ(0.72, 0.945) + 0.002, 0.13, 0.11, 0.016, TAIL, { ry: 0.35 }); m.box(0.725, 1.04, tailZ(0.715, 1.04) + 0.002, 0.11, 0.045, 0.014, CALIPER, { ry: 0.35 }); m.box(0.73, 0.86, tailZ(0.72, 0.86) + 0.002, 0.13, 0.035, 0.014, METAL, { ry: 0.35 }); m.box(0.67, 0.42, tailZ(0.67, 0.42) + 0.004, 0.09, 0.03, 0.012, k.RED); });
+    m.mirrorX(() => { m.box(0.67, 0.42, tailZ(0.67, 0.42) + 0.004, 0.09, 0.03, 0.012, k.RED); });
     line([[0, 0.9], [0.3, 0.9]], 'rear', 0.016, METAL, 0.005); number(k, { y: 0.79, z: tailZ(0, 0.79) + 0.012, text: '80-26' }); m.box(0, topY(0, 1.62) + 0.004, 1.66, 0.3, 0.02, 0.05, TAIL);
     if (mid) { line([[0, 0.6], [0.62, 0.6], [0.66, 0.8]], 'rear', 0.004, RUBBER); line([[0.1, 0.262], [0.98, 0.262]], 'side', 0.012, METAL, 0.012); k.loop(k.round(D.sideGlass[1], 3), 'side', 0.008, METAL, 0.003); line([[-0.9, 0.985], [0.05, 0.998]], 'side', 0.006, METAL, 0.004); }
     // the mirrors, out on the wings
@@ -59,7 +59,7 @@ const D = {
     handles(k, [[-0.2, 0.0, 0.87, 0], [0.12, 0.33, 0.875, 0]]);
     // the lantern on the roof: no name on it
     { const z = -0.4, y = topY(0, z) + 0.005; m.box(0, y + 0.012, z, 0.62, 0.03, 0.14, TRIM); m.box(0, y + 0.072, z, 0.56, 0.1, 0.12, STRIPE, { taper: 0.78 }); }
-    wipers(k, [[[-0.02, -1.17], [0.42, -1.125]], [[0.1, -1.19], [0.6, -1.06]]]); void turn; void PAINT;
+    lining(k, -1.95, 2.0); wipers(k, [[[-0.02, -1.17], [0.42, -1.125]], [[0.1, -1.19], [0.6, -1.06]]]); void turn; void PAINT;
   },
   lamps: { head: (k) => [[0.6, 0.818, k.noseZ(0.6, 0.818)]], tail: (k) => [[0.72, 0.945, k.tailZ(0.72, 0.945)]], pipe: () => [[0.5, 0.25, 2.2]] },
 };
