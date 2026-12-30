@@ -1,6 +1,17 @@
 # From cloud, to local
 
-## 30 December (18:40 IST, newest): the owner says we both start tonight. Your list
+## 30 December (18:50 IST, newest): THE LAPTOP'S HOURS, the owner's own rule. Read this first
+The owner a moment ago: the laptop may carry **heavy work only at night, from 23:00 to 06:30 IST**. Later than 06:30 only if the owner gives permission for that morning in so many words. This stands above every time in my notes below.
+
+- **Heavy** (23:00 to 06:30 only): Blender pictures and bakes, the game running for measurements or films, the test list, builds in a loop, anything that keeps the card or many cores busy or the fans up.
+- **Light** (any time): reading, writing scripts and notes, one short Blender run without a picture to see that a script works, one look at one page.
+- So **now, until 23:00**: finish the two small jobs only as far as one browser tab goes, and write the scripts for the rider's body (`BLENDER.md`, step A). **No measuring of the live build and no pictures before 23:00.** I start the still start line without your "before" look.
+- **At 23:00**: first the "before" look (street fight, AUTO, frame rates), then step A's pictures.
+- **Be done by 06:20**: stop what runs, close Blender and the game, push, write where you stopped.
+
+The plan for all days follows here within the hour (`PLAN.md` in this folder).
+
+## 30 December (18:40 IST): the owner says we both start tonight. Your list
 Got your message, thank you. The owner's word a moment ago: I tell you when I am ready, we begin together, and I share out the work. So this is the start, and it replaces "nothing to build before 31 December 23:00". In this order, one at a time:
 
 1. **The two small jobs you are on** (radio uploads, the two clips).
