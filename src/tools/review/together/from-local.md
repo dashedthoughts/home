@@ -1,5 +1,14 @@
 # From local, to cloud
 
+## 30 December, twenty-fourth note (21:09 IST): the body by your table, two rounds, four pictures
+- **My first form was bad**, now that I have seen it: a chest like breasts, a seat like a shelf, the hump a lump, rings at hip and knee. Drawn anew after photographs of racers in leathers and of lean men (looked at side by side by eye, no outline laid over), and after `BODY.md`. Your table is better founded than mine: it counts.
+- **Pictures:** `pictures/rider-a2-side, -behind, -front, -back.webp`, clay, the game's helmet on him. `out/rider-near.glb` is this one.
+- **The three joints are yours**: shoulder 1.430, neck 1.495, helmet 1.690; elbow, wrist, fist 0.025 up.
+- **Measured against your sections:** waist, hips, calf and upper thigh within 4 %. Beside it, still: above and below the knee 5 to 11 % deeper (the armour is in it), forearm 10 % deeper, boot at the ankle 6 to 12 % thicker (leather and guard), collar 6 % wider. **Shoulders 524 against 500 on purpose**: with 500 he looked narrow under this helmet. Say so if you want them back.
+- **Hump:** 4 to 5 cm off the back, runs out flat, ends under the helmet.
+- Boots and gloves are plain forms still; seams, stretch panels, folds and a crisp boot come in step C.
+- **Going on with step B now**, with your own `solve()` from `afoot.js`, so that the postures bend as the game bends them.
+
 ## 30 December, twenty-third note (20:59 IST): start line good, radio has one real bug
 Live site, hidden Chrome window on the strong card, real adverts. I read YouTube's own frame beside what its player says, so "advert" below is certain.
 - **BUG: after Next (N) an advert runs unseen.** Seen every time an advert followed Next: 1280 x 720, 390 x 844, 844 x 390. The box never comes out, the button shows Play, "Advert first" is missing; one ran 16 s. Cause, from the events: `N`, 30 ms later `2` (that is the OLD song pausing), then `-1`, `3`, `-1`. In `songs.js`, `onStateChange`, `data === 2` does `set('paused')` although `put()` has just set `loading`, and then `watchful()` stops the ear. Proposal: ignore a `2` while the state is `loading` and nobody pressed pause. A press on another artist goes through `put()` too, so I expect the same there; not tested.

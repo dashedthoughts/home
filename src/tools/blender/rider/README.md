@@ -11,6 +11,7 @@ One man in a race suit, built again from nothing in about ten seconds. Nothing i
 | `helmet.mjs` | the game's helmet as numbers, only for pictures |
 | `look.py` | pictures on the graphics card, `clay` or `leather`; `dry` draws nothing |
 
+    bash go.sh <out> clay side,behind,front,back   (all of it in one)
     blender -b --factory-startup --python build.py -- <out>
     node helmet.mjs <out>/helmet.json
     blender -b <out>/rider.blend --python look.py -- <out> <out>/helmet.json clay side,behind,front,game
