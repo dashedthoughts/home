@@ -92,3 +92,17 @@ export function sitDown(man, J0, fit) {
 }
 /** wear a state of ride.js: points and which way they look. sat = what sitDown handed back */
 export function wear(sat, s, lean, up, geo) { const K = seated(sat.F, s, lean, up); dressed({ geo: sat.rider, bones: sat.bones, share: sat.share }, since(K, sat.home), geo); return K; }
+
+/** a rider who was drawn for his machine alone keeps his own clothes: his points are hung on the same bones, by the part they belong to and how far along it they lie */
+export function hangOn(G, fit) {
+  const J = G.joints, F = fitOf(J, fit), home = seated(F, createRide().rest(CALM), 0), P = G.rider.attributes.position.array, n = P.length / 3, bones = new Uint8Array(n * 2), share = new Float32Array(n), w = J.wrist || J.hand, H = [J.hips ?? 0.09, ...J.hip];
+  const past = (p, a, b) => { const v = sub(b, a), l = len(v); return ((p[0] - a[0]) * v[0] + (p[1] - a[1]) * v[1] + (p[2] - a[2]) * v[2]) / l - l; }; // metres beyond the end b of a bone, along it
+  const chain = (i, v, a, mid, b, r) => { const t = clamp(v / r, -1, 1); if (t < 0) { bones[i * 2] = a; bones[i * 2 + 1] = mid; share[i] = 1 + t; } else { bones[i * 2] = mid; bones[i * 2 + 1] = b; share[i] = t; } }, waist = home.waist, neck = [0, ...J.neck];
+  for (const [name, from, to] of G.parts) for (let i = from; i < to; i++) {
+    const x = Math.abs(P[i * 3]), p = [x, P[i * 3 + 1], P[i * 3 + 2]], q = [0, p[1], p[2]], b = P[i * 3] < 0 ? 5 : 14;
+    if (name === 'head') bones[i * 2] = bones[i * 2 + 1] = 4; else if (name === 'back') { const u = past(q, waist, neck); if (u > -0.05) chain(i, u - 0.02, 2, 3, 4, 0.07); else chain(i, past(q, home.root, waist), 0, 1, 2, 0.12); }
+    else if (name === 'arm') chain(i, past(p, J.shoulder, J.elbow), b + 6, b + 7, b + 8, 0.06); else if (name === 'thigh') chain(i, Math.min(0, past(p, H, J.knee)), b, b + 1, b + 2, 0.075); else if (name === 'shin') { const u = past(p, J.knee, J.ankle); if (u > -0.06) chain(i, u, b + 2, b + 3, b + 4, 0.05); else chain(i, Math.max(0, past(p, H, J.knee)), b, b + 1, b + 2, 0.075); }
+    else bones[i * 2] = bones[i * 2 + 1] = b + 4;
+  }
+  return { rider: G.rider, parts: G.parts, joints: J, bones, share, F, home };
+}

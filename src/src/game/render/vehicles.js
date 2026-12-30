@@ -3,7 +3,7 @@
 // One shader paints everything: a vertex carries a slot number, a slot is a colour plus how it shines (or glows).
 import { fight, fighter, ware, WARES, createRope, linked, lowWay, markOf, jointsOf } from './fight.js';
 import { buildMan, createBody, dressed, liftFor, lieOn, patrolWord, plain, shellPoints } from './afoot.js';
-import { sitDown, wear as wearRide, CALM } from './saddle.js';
+import { sitDown, hangOn, wear as wearRide, CALM } from './saddle.js';
 import { createRide } from '../ride.js';
 import * as THREE from 'three';
 import { U, COMMON, LAMP_H, TUBE_H } from './lib.js';
@@ -698,7 +698,7 @@ function sitBack(geo, G, up, brake = 0) {
 
 /** any bike, made once for each fineness */
 const tools = (q) => kitOf({ THREE, Mesh, SLOT, lin, ss, curve, helmet, plain, patrolWord, SKIN }, q), bikeKey = (kind, q, police) => `${kind}${q}${police && BIKES[kind].force ? 'patrol' : ''}`; // force: it has a form for the patrol
-const bikeOf = (kind, q, police = false) => once(bikeKey(kind, q, police), () => { const G = BIKES[kind].build(q, tools(q), police), fit = BIKES[kind].sits; if (!fit) return G; const sat = sitDown(once(`sat${q > 0.6 ? 1 : 0.5}${police}`, () => buildMan(tools(q > 0.6 ? 1 : 0.5), police, patrolWord, q > 0.6 ? 0.8 : 0.72)), G.joints, fit); return Object.assign(G, { sat, rider: sat.rider, parts: sat.parts, joints: sat.joints }); }); // sits: the man of afoot.js rides it, and saddle.js moves him
+const bikeOf = (kind, q, police = false) => once(bikeKey(kind, q, police), () => { const G = BIKES[kind].build(q, tools(q), police), fit = BIKES[kind].sits; if (!fit) return G; if (fit.own) return Object.assign(G, { sat: hangOn(G, fit) }); const sat = sitDown(once(`sat${q > 0.6 ? 1 : 0.5}${police}`, () => buildMan(tools(q > 0.6 ? 1 : 0.5), police, patrolWord, q > 0.6 ? 0.8 : 0.72)), G.joints, fit); return Object.assign(G, { sat, rider: sat.rider, parts: sat.parts, joints: sat.joints }); }); // sits: the man of afoot.js rides it, and saddle.js moves him
 /** a rider standing on his own feet, the same for every machine: he wears the colours of whoever it is (afoot.js). Made once for each fineness */
 export const manOf = (q, police = false) => once(`man${q > 0.6 ? 1 : 0.5}${police}`, () => buildMan(tools(q > 0.6 ? 1 : 0.5), police, patrolWord));
 const wareOf = (name) => once(`ware-${name}`, () => { const m = new Mesh(), long = ware(m, name, SLOT, lin); return { geo: m.build(), long }; });
@@ -745,7 +745,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const root = new THREE.Group(), body = new THREE.Group(), bike = isBike(kind), frame = bike ? new THREE.Group() : root; if (bike) root.add(frame); frame.add(body); // a bike lifts a wheel as one piece, so all of it hangs in a frame
   const dim = (m) => { if (SPECS[kind]?.blind && m.uniforms) { const on = U.uHeadI.value > 0.05, q = m.uniforms.uMt.value; q[BLUE].w = on ? 0.75 : 0; q[TAIL].w = (on ? 0.65 : 0) + (v?.stop || 0) * 2.2; } }; let v = null; // lamps behind a blind are dark till they are lit
   const amber = (m) => { const hue = SPECS[kind]?.hue; if (hue) { m.uniforms.uCol.value[BLUE].set(hue[0]); m.uniforms.uMt.value[BLUE].set(...hue.slice(1)); } if (SPECS[kind]?.amber) { m.uniforms.uCol.value[BLUE].set('#ff7a14'); m.uniforms.uMt.value[BLUE].set(0.04, 0.1, 0, 0.55); dim(m); } return m; }; // a car with no blue lamp may use that slot for its amber ones
-  const force = bike && police; const O = SPECS[kind]?.opts || (BIKES[kind]?.sits ? { cloth: '#25262d', ...BIKES[kind].opts } /* his suit takes some light */ : BIKES[kind]?.opts) || {}, own = (p) => { const t = (SPECS[kind] || BIKES[kind])?.tint?.[p.name]; return t ? { ...p, ...(typeof t === 'string' ? { stripe: t } : t) } : p; }; // some cars wear a stripe or a wheel of their own
+  const force = bike && police; const O = SPECS[kind]?.opts || (BIKES[kind]?.sits && !BIKES[kind].sits.own ? { cloth: '#25262d', ...BIKES[kind].opts } /* his suit takes some light */ : BIKES[kind]?.opts) || {}, own = (p) => { const t = (SPECS[kind] || BIKES[kind])?.tint?.[p.name]; return t ? { ...p, ...(typeof t === 'string' ? { stripe: t } : t) } : p; }; // some cars wear a stripe or a wheel of their own
   const mat = amber(dress(vehicleMaterial(), own(paint), O)), glass = dress(vehicleMaterial({ glass: true }), own(paint), O);
   mat.uniforms.uBend.value = O.bend || 0; if (force) patrolled(mat);
   glass.uniforms = { ...glass.uniforms, uRp: mat.uniforms.uRp, uRd: mat.uniforms.uRd, uRs: mat.uniforms.uRs, uRc: mat.uniforms.uRc, uEnv: mat.uniforms.uEnv, uLamp: mat.uniforms.uLamp, uSg: mat.uniforms.uSg, uSgC: mat.uniforms.uSgC, uSee: mat.uniforms.uSee }; if (!bike) for (const k in damageUniforms()) glass.uniforms[k] = mat.uniforms[k]; // the covers of the lamps fold with the metal round them
