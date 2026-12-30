@@ -191,7 +191,7 @@ function detail({ m, glass }, { hi, lin, TAU, mix, clamp, tube, pair, plate, PAI
 export function mood(s, o) {
   for (const k in s) o[k] = s[k]; const w = s.stand, r = 1 - w, b = Math.min(1, Math.abs(s.hipX)), p = (s.pitch > 0 ? Math.max(0, s.pitch - 0.2 * b) /* in a bend he stays down */ : s.pitch) * r, z = s.hipZ + 0.2 * w;
   o.hipY = 0.12 * s.hipY * r + 0.019 * w; o.hipZ = 0.05 * z - 0.045 * w; o.hipRoll = 0.15 * s.hipRoll; o.hipYaw = 0.12 * s.hipYaw; o.curl = 0; const flat = Math.tanh(Math.max(0, -p) / 0.15); o.pitch = p > 0 ? 0.125 * Math.tanh(p / 0.16) : -0.024 * flat; o.chestRoll = 0.35 * s.chestRoll; o.chestYaw = 0.3 * s.chestYaw;
-  o.kneeL = o.kneeR = 0.15 * w; o.footL = Math.min(s.footL, w); o.footR = Math.min(s.footR, w); o.elbow = mix(-1.1 + 0.35 * clamp(p / 0.25, 0, 1) - 0.35 * flat, 0.1, w); o.nod = mix(0.45 * s.nod + 0.25 - 0.4 * flat, s.nod, w); o.look = 0.8 * s.look; o.level = 0.8 * s.level; o.crane = Math.max(-0.8, 0.4 * s.crane - 0.5 * r); return o;
+  o.kneeL = o.kneeR = 0.15 * w; o.footL = Math.min(s.footL, w); o.footR = Math.min(s.footR, w); o.elbow = mix(-1.1 + 0.35 * clamp(p / 0.25, 0, 1) - 0.35 * flat, 0.1, w); o.nod = mix((s.nod < 0 ? 0.65 : 0.45) * s.nod + 0.25 - 0.4 * flat, s.nod, w); o.look = 0.8 * s.look; o.level = 0.8 * s.level; o.crane = Math.max(-0.8, 0.4 * s.crane - 0.5 * r); return o;
 }
 
 /** a yoke on each side takes hold of the inner rim, the grips point back from the top of it */
