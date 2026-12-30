@@ -98,7 +98,7 @@ const TABLE = [
 /** several heaps laid into one, each spread evenly over the whole, so that no two of a kind come together if it can be helped */
 const spread = (...heaps) => heaps.flatMap((l, h) => l.map((s, k) => ({ s, at: k / l.length, h }))).sort((p, q) => p.at - q.at || p.h - q.h).map((x) => x.s);
 const mine = (id) => TABLE.filter((s) => s.a === id), guests = (id) => TABLE.filter((s) => s.a && s.in?.includes(id)), only = (id) => TABLE.filter((s) => !s.a && s.in?.includes(id));
-/** Everything, every song once */
+/** all songs, each of them once */
 export const SONGS = spread(...ARTISTS.map((a) => mine(a.id)), ...PLAYLISTS.map((p) => only(p.id)));
 const of = { ...Object.fromEntries(ARTISTS.map(({ id }) => [id, mine(id)])), ...Object.fromEntries(PLAYLISTS.map(({ id }) => [id, spread(only(id), guests(id))])), all: SONGS };
 /** whose turn it is after (or before) this one, round and round */

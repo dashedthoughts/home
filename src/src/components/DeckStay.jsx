@@ -45,10 +45,10 @@ export const Player = ({ k, on, going, volume, onVolume, shuffle, onShuffle }) =
     {canTurn() && <input type="range" className="dk-vol" aria-label="Volume" min="0" max="1" step="0.02" value={volume} style={{ '--v': volume }} onChange={(e) => onVolume(+e.target.value)} onPointerUp={(e) => e.currentTarget.blur()} />}
   </div>
 );
-/** the songs of a list, in the order they come. A long one scrolls in its own place, and the song that is on is always in view. now = that song, at = '4 of 16' */
+/** the songs of a list, in the order they come. A long one scrolls in its own place, and the song that is on is always in view, with the one before it. now = that song, at = '4 of 16' */
 function List({ id, name, songs, now, at, onPick }) {
   const box = useRef(null), first = useRef(true), own = ARTISTS.some((a) => a.id === id);
-  useLayoutEffect(() => { const b = box.current, n = b?.querySelector('[aria-current]'); if (!b) return; const calm = first.current || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches; first.current = false; b.scrollTo?.({ top: n ? n.offsetTop - (b.clientHeight - n.offsetHeight) * 0.4 : 0, behavior: calm ? 'auto' : 'smooth' }); }, [now, songs]);
+  useLayoutEffect(() => { const b = box.current, n = b?.querySelector('[aria-current]'); if (!b) return; const calm = first.current || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches; first.current = false; const li = n?.parentNode; b.scrollTo?.({ top: !li ? 0 : ((b.clientHeight >= 2 * li.offsetHeight && li.previousElementSibling) || li).offsetTop, /* whole rows: the one before it, and it */ behavior: calm ? 'auto' : 'smooth' }); }, [now, songs]);
   return <ol ref={box} aria-label={`Songs of ${name}`}>{songs.map((x) => { const on = now === x.v; return <li key={x.v}><button type="button" aria-current={on ? 'true' : undefined} onClick={tap(() => onPick(x.v))}><b>{x.name}</b>{on ? <small>{at}</small> : !own && <span>{x.by}</span>}</button></li>; })}</ol>;
 }
 /** what stands in an open sleeve: the songs of that artist or playlist, the three pads of our own beat, or the line for a link (children). now = the song that is on, list = what the player says of its list */
