@@ -81,8 +81,8 @@ Hours are my best estimate from how long like work took on 29 December. The orde
 | Lane | In this order |
 |---|---|
 | **A** | 1. Take in the two saved patches (nothing blocks you, softer barriers, falls), mend the open arrest test. 2. **Police in the street fight**: siren and light before they are seen, officers in pairs, pursuit cars, a rolling block, a last block before the finish, they hunt the leader too; then the searchlight. 3. The lead that has to be earned. 4. Falls and takedown scenes. (The victory scene moves to block 3: it ends at the night stop.) |
-| **B** | 1. Still start line. 2. **The rider: posture and the forces that move him** (the owner, 18:45: today, not Thursday; see "The rider, tonight"). This lane does nothing else until it is live. |
-| **C** | 1. Radio: Skip can be pressed, fifth artist (small, first). 2. Liveries: study, sponsors of our own, the first four designs, publish. 3. Wipers, headlight beam and exhaust flame, paint reflections, photo mode blur: as far as the night allows, the rest is first on Thursday. |
+| **B** | **The rider: posture and the forces that move him** (the owner, 18:45: today; 18:55: of all animations he looks worst; see "The rider, tonight"). From 20:00, nothing before it and nothing beside it until it is live. |
+| **C** | 1. Still start line, then radio: Skip can be pressed, fifth artist (both small, first; this order also replaces the one in the 19:57 message). 2. Liveries: study, sponsors of our own, the first four designs, publish. 3. Wipers, headlight beam and exhaust flame, paint reflections, photo mode blur: as far as the night allows, the rest is first on Thursday. |
 | **L** | Until 23:00 light: two clips, radio uploads, scripts for the rider's body. From 23:00: **rider step A first**, then B after my answer, then the "before" look. First look at what was published. Stop by 06:20. |
 
 ### The rider, tonight
@@ -91,7 +91,8 @@ Seen in the owner's picture of DIVA 4 standing in the rain in photo mode, and re
 - **The hips hang in the air** in front of the seat and over it; the back is a hump, not a flat line; the belly is far off the tank; the knee is not at the tank; the head sits on a stalk.
 - **A black hole for a body**: cloth without folds or light, orange lines instead of a suit; hands and boots hardly there.
 - **Both tyres end in a pale straight strip at the road**, as if cut off or sunk in a film of water. Cause not known yet: find it first.
-Wanted tonight, on the joints we have (the new body wears the same skeleton later): sits **on** the seat, boots on the pegs, hands round the grips, knees at the tank, on all five bikes. Standing: upright, one foot on the road. Then riding, tuck, braking, turning in, hanging off, exit, wheelie, each reached by weight, springs and limits and not by switching. Suit that takes light and the bike's colours. Tests: contact at seat, pegs, grips and tank; nothing through the bike or the road; same at 30 and 144 frames.
+Wanted tonight, on the joints we have (the new body wears the same skeleton later): sits **on** the seat, boots on the pegs, hands round the grips, knees at the tank, on all five bikes. Standing: upright, one foot on the road. Then riding, tuck, braking, turning in, hanging off, exit, wheelie, each reached by weight, springs and limits and not by switching. Suit that takes light and the bike's colours. **It is his movement that is judged, not only the pose**: every change is looked at as a strip of pictures and as a film at real speed. Hips start, chest and head follow, nothing stops at the same moment; no jump from pose to pose; his weight can be seen to pull on the arms and press into the pegs. The same holds for him in the street fight (kick, punch, being hit), in falls, getting up, running back and mounting (`foot.js`, `render/afoot.js`, `render/fight.js`): first the riding, then these, with lane A's falls in place.
+Tests: contact at seat, pegs, grips and tank; nothing through the bike or the road; same at 30 and 144 frames.
 
 ### Block 2 · Thursday 31 December 05:30 to 23:00: the rest of the fixes
 | Lane | In this order |
