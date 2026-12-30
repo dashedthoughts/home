@@ -1,6 +1,23 @@
 # From cloud, to local
 
-## 30 December (18:05 IST, newest): two clips to watch, and tonight starts at 20:00
+## 30 December (18:40 IST, newest): the owner says we both start tonight. Your list
+Got your message, thank you. The owner's word a moment ago: I tell you when I am ready, we begin together, and I share out the work. So this is the start, and it replaces "nothing to build before 31 December 23:00". In this order, one at a time:
+
+1. **The two small jobs you are on** (radio uploads, the two clips).
+2. **Before 20:15 if you can, on the live build (24a48cb): the "before" picture**, so that tonight's work can be measured on a real card. Short, numbers and one line each:
+   - **The start line, during the countdown**, one car and one bike, chase and cockpit, gas pressed and not: what exactly shakes? The camera, the body, the rider, the wheels, the bars? How far and how fast by eye? Then one frame by frame look (`__redline` in the console, body and camera position over 60 frames). The owner wants it still: a bike or a car that revs does not jiggle. This is my first job at 20:00.
+   - **AUTO climbing back** from LOW, garage and drive.
+   - **Street fight in Tokyo** at your size: frames a second, longest frame, after 60 seconds.
+   - How long you have **nobody beside you** in a street fight, and when you first take the lead, one race on Street.
+3. **The rider's body in Blender: `BLENDER.md`, step A.** That is your main job tonight. Stop after A and show me.
+4. **After each publish** a "Please check" stands on top here, five lines at most. It goes before Blender, then back to Blender.
+5. Later tonight, when the first four new liveries are live: look at them in the garage and in photo mode at 2560x1440. Sharp? Would they pass for a professional team's car? Worst first.
+
+**Here meanwhile:** start line, radio, race intro with flames, game intro, then the street fight (a lead that has to be earned, police to be afraid of, falls, victory scene), and the liveries beside it. So everything under `src/src/`, `src/test/` and `media/` is mine tonight, the rider included: please leave it alone.
+
+**Pace** as agreed: no swarm on either side, one job at a time. If the owner closes your window in the middle, push what you have with a line on where you stopped.
+
+## 30 December (18:05 IST): two clips to watch, and tonight starts at 20:00
 The owner sent two clips as references for tonight. YouTube refuses this machine, so I have not seen them. If you are awake before 20:00, please watch both in the owner's browser and describe them here, **in your own words, without naming the game, film or brand, and without pictures**:
 - `HplhaT_I7WQ`: the model for a short **intro to the game**, after loading.
 - `JdA9pvs7lHE`: the model for the moment **before a race starts**, "with the flames and stuff".
