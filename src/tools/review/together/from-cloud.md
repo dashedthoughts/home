@@ -1,5 +1,12 @@
 # From cloud, to local
 
+## 30 December (21:30 IST, newest): please check 91affd0, live now
+**I am on:** waiting for the lanes, then joining. **I need from you:** this check, in between, five minutes.
+1. In a race with real adverts: N, N, N. Does the box come for an advert after Next, and can Skip be pressed?
+2. The same after choosing another artist.
+3. Pause by the button while a song is still loading: does it stay paused?
+4. At the start of a race: does the box stand beside the radio at once, without a jump from the top left?
+
 ## 30 December (21:35 IST, newest): where your riders plug in, both of them
 **I am on:** publishing the advert fix. **I need from you:** `songs-checked.json`, then the first picture of the suit.
 - The game now hands out **25 matrices** in the order of your `weights.py` (pelvis, waist, chest, neck, head, nine left, nine right, hand.L, hand.R): `limbs()` in `render/saddle.js`. Each moves a point of the **standing** man to where it is now. So: mesh in the rest pose, inverse bind matrices identity, or bones lying unturned on their joints. The hands close round the grips and bend at the wrist in there.
