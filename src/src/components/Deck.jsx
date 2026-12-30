@@ -39,7 +39,7 @@ const Deck = forwardRef(function Deck({ step = 0, ready = false, onDone = () => 
   useLayoutEffect(() => { if (!L) return; vinyl(disc.current, L.R, Math.min(window.devicePixelRatio || 1, 2.5)); k.place(); }, [L, k]);
   if (!shown || !L) return null;
 
-  const { R, cx, cy, side, kind } = L, at = (r) => ({ left: cx - r, top: cy - r, width: 2 * r, height: 2 * r }), s = songs?.song(), note = songs?.note(), ours = who === 'beat' || who === 'fill', going = on && who !== 'hush' && who !== 'none', open = ask || !s ? 'link' : /house|link/.test(choice) ? choice : s.a;
+  const { R, cx, cy, side, kind } = L, at = (r) => ({ left: cx - r, top: cy - r, width: 2 * r, height: 2 * r }), s = songs?.song(), note = songs?.seen?.() === 'advert' ? 'Advert first' : songs?.note(), ours = who === 'beat' || who === 'fill', going = on && who !== 'hush' && who !== 'none', open = ask || !s ? 'link' : /house|link/.test(choice) ? choice : s.a;
   const [big, small] = stay ? (!on ? ['Pick a record', 'Or lay the arm on this one'] : who === 'song' ? [s.name, note || s.by] : who === 'wait' ? [s.name, note || 'The song is on its way'] : who === 'hush' ? [k.last() === 'beat' ? 'House beat' : s?.name, 'Paused'] : ['House beat', choice === 'house' ? `${BPM} beats a minute` : who === 'fill' ? 'Until the song comes' : 'YouTube does not answer, so this is our own']) : !on ? FIRST(phone) : who === 'song' ? [s.name, note || s.by] : who === 'wait' ? [s.name, note || 'The song is on its way'] : ours ? ['House beat', !effects ? 'Sound is off in the settings' : note || (choice === 'house' ? `${BPM} beats a minute` : who === 'fill' ? 'Until the song comes' : 'YouTube does not answer')] : !music ? ['Music is off', 'Pick a sleeve to turn it on'] : [s?.name || 'The needle is down', note || 'Paused'];
   const send = (e) => { e.preventDefault(); const v = new FormData(e.currentTarget).get('link').trim(); if (k.pick('link', v)) { setAsk(false); document.activeElement?.blur?.(); } else setBad(true); };
   const press = (id) => (e) => { if (e.detail) e.currentTarget.blur(); /* picked with a hand: Space and Enter go on meaning the record */ if (id === 'link') { setAsk(true); setBad(false); return; } setAsk(false); k.pick(id); };
@@ -71,6 +71,7 @@ const Deck = forwardRef(function Deck({ step = 0, ready = false, onDone = () => 
       </div>
       <div className="dk-skips">
         {!held && <button type="button" className="dk-skip" onClick={() => k.gate.skip()}>{stay || 'To the garage'}</button>}
+        {stay && s && who === 'song' && <button type="button" className="dk-skip" aria-pressed={songs.seen?.() === 'hand'} onClick={() => songs.show()}>YouTube player</button>}
         {onStay && <button type="button" className="dk-skip" onClick={k.stayOn}>Just play records</button>}
       </div>
     </section>
@@ -202,7 +203,7 @@ export function desk(live, el, tell) {
     stayOn: () => { if (!gate.left()) P().onStay?.(P().on && who !== 'hush' && who !== 'none' ? (who === 'beat' ? 'beat' : 'song') : ''); },
     /** a sleeve is pulled: false if the link is none */
     pick: (id, link, v) => { gate.touch(); return stays() ? start(id, link, v) : begin(id, link); },
-    open() { open = true; dj = createDJ({ songs: { on: (f) => P().songs?.on(f) || (() => {}), state: () => P().songs?.state(), wanted: () => P().songs?.wanted(), volume: (v) => P().songs?.volume(v), play: () => P().songs?.play(), pause: () => P().songs?.pause(), stop: () => P().songs?.stop() }, sound, ask: (id, link, v) => P().onPick(id, link, v), patience: () => (P().here ? 6000 : SOON), tell: heard }); settings(); window.addEventListener('keydown', key, true); window.addEventListener('keyup', up, true); window.addEventListener('blur', lost); if (!stays()) { gate.open(); return; }
+    open() { open = true; dj = createDJ({ songs: { on: (f) => P().songs?.on(f) || (() => {}), state: () => P().songs?.state(), seen: () => P().songs?.seen?.(), wanted: () => P().songs?.wanted(), volume: (v) => P().songs?.volume(v), play: () => P().songs?.play(), pause: () => P().songs?.pause(), stop: () => P().songs?.stop() }, sound, ask: (id, link, v) => P().onPick(id, link, v), patience: () => (P().here ? 6000 : SOON), tell: heard }); settings(); window.addEventListener('keydown', key, true); window.addEventListener('keyup', up, true); window.addEventListener('blur', lost); if (!stays()) { gate.open(); return; }
       gate.stay(); if (dj.adopt()) { last = 'song'; down = true; tell.setOn(true); } else if (P().came === 'beat') start(); off = P().songs?.clock?.(report) || null; },
     /** taken away. If the garage has the word already the beat runs out by itself within a second; otherwise it is over now */
     close() { const said = gate.left(); off?.(); off = null; shut(); gate.stop(); for (const t of timers) clearTimeout(t); timers.clear(); if (!said) { dj?.destroy(); sound.destroy(); } },

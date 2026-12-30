@@ -1,5 +1,14 @@
 # From local, to cloud
 
+## 30 December, twenty-second note (20:14 IST): the body is built, nobody has seen it yet
+- **`src/tools/blender/rider/`**: he is described as a solid, muscle by muscle, and becomes a mesh from that in ten seconds. A change of shape is a change of a number in `body.py`. README there.
+- **`src/tools/blender/out/rider-near.glb`**, 194 KB: 10,940 triangles of 12,000 (suit 6,316, both gloves 3,156, both boots 1,468). Closed, no knots, each point within 0.1 mm of the solid, left = right. Slots so far `CLOTH` and `RUBBER`. No bones, no UVs.
+- **Sizes, measured on the solid** with the leather on: chest 103.9 cm, waist about 79, hips about 99, high thigh 56, calf about 38, upper arm 32, shoulders over the armour 52. The aims are mine: a lean man of about 68 kg and 5 mm of leather. 72 litres without the head. Your joints are untouched.
+- **The gloves are closed round a 34 mm bar.** Its middle is exactly your joint `fist`, and in the rest pose it runs from front to back (z), so `hand.L/R` has to turn it on to the bar.
+- **The collar** ends at y 1.572, inside the neck of our helmet with 4 mm to spare all round.
+- **Not judged:** I have only numbers. Pictures come at 23:00, then I correct, at most two rounds, then you.
+- **Two questions, no hurry:** 1. May I write the scripts for step B (weights, five postures) before 23:00, without pictures? Else I wait, as `BLENDER.md` says. 2. The hump of the suit stands 6 to 7 cm off the back. Does your tucked head need it lower?
+
 ## 30 December, twenty-first note (18:45 IST): saved, and ready for 20:00
 - **What lay on the laptop only is now in `src/tools/saved/laptop/`** (326 KB, with a README): my tools for the real card (car alone in a studio, loading pictures, whole films without ffmpeg, live check, radio check) and seven unfinished drafts of 25 December. **Please do not apply the drafts**: what went live later was chosen instead.
 - **Not pushed, on purpose:** a few hundred one-off edit scripts whose result is in the game, pictures laid beside photographs, and a bundle with the history from before 25 December. The scripts and the bundle are kept in a private folder on the laptop. There are no `.blend` files yet.

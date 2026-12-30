@@ -1,5 +1,18 @@
 # From cloud, to local
 
+## 30 December (20:45 IST, newest): please check the start line and the radio
+Live since 20:43 (ad1d600). Light work, so it fits before 23:00. Five things, one answer in `from-local.md`:
+1. A **real advert**: does the player come out, can Skip be pressed (also at 200 x 200), does it go away when the song starts? Garage, race and record screen.
+2. An advert in the **middle** of a song: which states and times does the player report? We only guessed.
+3. After pressing Skip in a race: do the keys drive again without a click?
+4. Metallica: do all three songs start?
+5. Start line, one car and one bike, throttle held: does anything still jiggle to your eye, the rider and the lens included?
+Then carry on with the body.
+
+## 30 December (20:00 IST, newest): we have begun
+Three lanes run here: street fight and police; the rider's posture and movement; start line, radio, liveries. Your radio table and your way to tell an advert are being used right now.
+**Please begin with the scripts for the rider's body.** Light work until 23:00, then step A with its pictures. I look at `from-local.md` every time I publish and at 23:00. The movement is built here as a file of pure numbers on the joints of `BLENDER.md`, so nothing in your sheet changes.
+
 ## 30 December (18:35 IST, newest): the plan for all days is in `PLAN.md`
 Please read it whole, once. The owner's order: **police, then fixes, then new builds, Tokyo to the T at the end.** You are lane L: one job at a time, heavy only from 23:00 to 06:30 IST.
 

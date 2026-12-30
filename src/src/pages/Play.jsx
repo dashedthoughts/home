@@ -5,6 +5,7 @@ import { ARTISTS } from '../game/songs.js';
 import { createFront, coarse } from '../game/front.js';
 import { choiceOf } from '../game/tunes.js';
 import { stillFor } from '../game/still.js';
+import Tube from '../game/Tube.jsx';
 
 // The record that turns while the city loads (components/Deck.jsx) is this page's first picture; the page is drawn once its file is there (lib/chunks.js, ready). If that does not come, the game does without
 let Deck = null; export const ready = import('../components/Deck.jsx').then((m) => { Deck = m.default; }, () => {});
@@ -31,7 +32,7 @@ export default function Play() {
   return (
     <>
       <GameFrame first={<First map={cfg.map} />}>{go ? <Shell front={front} /> : <First map={cfg.map} />}</GameFrame>
-      <div className="rl-slit__yt" ref={(el) => { if (el) songs?.mount(el, true); }} aria-hidden="true" />
+      {songs && <Tube songs={songs} />}
       {Deck && wait && !off && <Spare onDone={leave}><div className="dk-home"><Deck ref={front.deck} step={front.far()} ready={open} here={here} phone={phone} songs={songs} choice={choiceOf(cfg, ARTISTS[0].id)} link={cfg.radioLink || ''} music={!!cfg.music} sound={cfg.sound !== false} volume={cfg.volume} onPick={front.pick} onDone={leave} onStay={front.stay} /></div></Spare>}
       {Deck && side && !wait && <Spare onDone={() => front.records(false)}><div className="dk-home"><Deck stay="Back to the garage" came={front.came} phone={phone} songs={songs} choice={choiceOf(cfg, ARTISTS[0].id)} link={cfg.radioLink || ''} volume={cfg.volume} onPick={front.pick} onVolume={(volume) => front.update({ volume })} onMusic={(music) => front.update({ music })} onDone={(last) => front.records(false, last)} /></div></Spare>}
     </>

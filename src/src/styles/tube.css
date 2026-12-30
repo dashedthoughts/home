@@ -1,0 +1,9 @@
+/* YouTube's real player (game/Tube.jsx). Out of sight it keeps the 200 x 200 YouTube asks for; it is never display: none, or the song would stop */
+.rl-tube { position: fixed; left: 0; top: 0; width: 200px; z-index: -1; opacity: 0; pointer-events: none; box-sizing: border-box; font-family: var(--f-display); }
+.rl-tube p { box-sizing: border-box; height: 34px; margin: 0; padding: 0 4px 0 12px; display: flex; align-items: center; gap: 9px; overflow: hidden; white-space: nowrap; color: #f3f1ea; background: #08090e; font-size: 1rem; line-height: 1; }
+.rl-tube p b { font-weight: 700; } .rl-tube p span { overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: .92rem; } .rl-tube.ad p { color: #0d0d0d; background: #fcee0a; }
+.rl-tube p button { flex: none; width: 44px; height: 34px; margin-left: auto; display: grid; place-items: center; border: 0; padding: 0; color: inherit; background: none; cursor: pointer; } .rl-tube p button:hover { background: rgba(255, 255, 255, .14); } .rl-tube p button:focus-visible { outline: 2px solid #fcee0a; outline-offset: -3px; } .rl-tube svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; }
+.rl-tube__box { height: var(--h, 200px); background: #000; } .rl-tube__box > *, .rl-tube__box iframe { display: block; width: 100%; height: 100%; border: 0; }
+.rl-tube.on { z-index: 10000; opacity: 1; pointer-events: auto; box-shadow: 0 8px 26px rgba(0, 0, 0, .5); animation: rl-tube 240ms cubic-bezier(.2, .9, .2, 1); }
+@keyframes rl-tube { from { transform: translateY(18px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rl-tube.on { animation: none; } }

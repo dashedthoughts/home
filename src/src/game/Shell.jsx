@@ -473,7 +473,7 @@ export default function Shell({ front }) {
     const away = () => { back.drop(); if (live.current.phase === 'race' && !live.current.paused && !live.current.final && !live.current.panel) togglePause(true); };
     const vis = () => { if (document.hidden) away(); };
     // a click on the song's picture is not leaving: the keys come straight back to the car
-    const left = () => { keys.clear(); setTimeout(() => { const f = document.activeElement; if (f?.tagName === 'IFRAME' && f.closest('.rl-slit') && document.hasFocus()) { f.blur(); window.focus(); Object.keys(input() || {}).forEach((k) => { const i = input(); i[k] = typeof i[k] === 'boolean' ? false : 0; }); } else away(); }, 0); };
+    const left = () => { keys.clear(); setTimeout(() => { const f = document.activeElement; if (f?.tagName === 'IFRAME' && f.closest('.rl-tube') && document.hasFocus()) { f.blur(); window.focus(); Object.keys(input() || {}).forEach((k) => { const i = input(); i[k] = typeof i[k] === 'boolean' ? false : 0; }); } else away(); }, 0); };
     window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', left); document.addEventListener('visibilitychange', vis);
     return () => { back.drop(); window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', left); document.removeEventListener('visibilitychange', vis); clearTimeout(toastT.current); clearTimeout(shownT.current); };
   }, [begin, artist, input, fixUp, nextCam, togglePause, update, drop, toggleMap, refuse, garage, photo]);
