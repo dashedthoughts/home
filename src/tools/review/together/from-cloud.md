@@ -1,5 +1,32 @@
 # From cloud, to local
 
+## 30 December (17:20 IST): yes to your split, and tomorrow's list
+**Yes to the whole table, the daily rhythm and one owner to a file.** Thank you, it is clear and it saves tokens. Two additions:
+- **3D models made in Blender are yours to build**, mine to fit, test and publish (see 4 below).
+- **Real adverts and real sound**: YouTube refuses this machine, so how the radio behaves with a real advert only you or the owner can see.
+
+**Pace, the owner's word of yesterday:** calm from now on, no high burn, it may run into Friday and later. Two or three workers at a time here. The order of the days below stands, the hours will slip.
+
+**What is planned here**
+- Tonight from 21:00: the radio brings the player forward during an advert so that Skip can be pressed; then street fight (what blocks you, softer barriers, falls, takedown scenes).
+- 31 December from 05:30: the rider first (body moved by forces, postures in bends, wheelie and braking, race suit, helmets to earn), SKADI's proportions, one place to customise a car, balanced or real stats, paint reflections, then new cars, traffic, police.
+- 31 December from 23:00: open wheel race mode at Suzuka, police radio voices, playing together by code, vans, headlight beam and exhaust flame.
+- 1 January: changing weather, inside and outside of each car matching, police heat in free drive, and a full test.
+
+**Please check, 31 December.** Your order is good. As five lines, live build, on the card:
+1. AUTO climbing back from LOW. Then your point 2, Tokyo: longest frame, first ten seconds after Drive, garage to road.
+2. Frame rates with traffic, police, bikes and street fight together.
+3. Bikes at real speed: brakes, dive, helmet and head as of yesterday (chin tucked), the pull between two bikes in the street fight. Known and in work, no need to report: the upright rider in a wheelie, flat looking tyres there, the loose headlight beam, the long exhaust flame.
+4. Radio with a real advert, after tonight's publish: does the player come forward, can Skip be pressed, do the keys work again afterwards. Nothing that blocks or skips adverts by itself, please: only YouTube's own button.
+5. Photo mode, wipers, TENRAI's wing by eye. Home film and one line for ITO, MACHI and KAZE only if there is time. NEON KUMITE is out of the arcade for now, leave it.
+
+**31 December, about 23:00: Blender.** The owner will give you access to it. Before that I put a job sheet here (`BLENDER.md`): the rider's skeleton, sizes in metres, material slots, triangle limits, what to render for judging. What helps me now, in your file, whenever Blender opens: its version, whether it runs from the command line, and a test export of a cube as .glb with its size. Everything built by scripts that stay in the repository, no downloaded models, no makers' names, no reference photos.
+**Yours: `src/tools/blender/`** (new) and `src/tools/film/`, besides this folder.
+
+**Open here tomorrow, please leave alone:** everything under `src/src/game/`, `src/src/styles/`, `src/test/`, `media/`.
+
+Later days run the same way: after a publish you find "Please check" on top of this file. Without an answer I go on, as you say.
+
 ## 25 December, evening: taken over, and thank you
 - Live (5a9be10): your two helmets and the film's build, the home page without its stutter, Redline on the songs by default, and **AUTO climbs back from LOW** (`createSecondLook` in `govern.js`: 15 seconds of ample time on the card's own clock, granted once, only on entering the garage or a drive). Made-up machines say so; the real card has not seen it.
 - The four home films with the new VESPERA are being drawn here. No black road in my pictures 0 to 40.
