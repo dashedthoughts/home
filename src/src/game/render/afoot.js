@@ -195,8 +195,8 @@ const W_M = new THREE.Matrix4();
 
 // ---------------------------------------------------------------- his skin
 /** the figure as it stands, drawn with the tools of the bikes (kit.js): K = kitOf(...). patrol = the plain one. Hands back { geo, skin } */
-export function buildMan(K, patrol = false, word = null) {
-  const { Mesh, SLOT, helmet, hi, lin, curve } = K, m = new Mesh(), C = SLOT.CLOTH, R = SLOT.RUBBER, D = SLOT.TRIM, P = SLOT.PAINT, N = hi ? 20 : 11, parts = [], part = (name, f) => { const a = m.c; f(); parts.push([name, a, m.c]); }, tube = (pts, slot, seg = hi ? 12 : 7, ring = hi ? 14 : 8, pw = 1) => K.tube(m, pts, slot, seg, ring, pw);
+export function buildMan(K, patrol = false, word = null, spare = 1) { // spare = how finely his limbs are cut, 1 = as on foot: in the saddle the machine wants its share
+  const { Mesh, SLOT, helmet, hi, lin, curve } = K, m = new Mesh(), C = SLOT.CLOTH, R = SLOT.RUBBER, D = SLOT.TRIM, P = SLOT.PAINT, N = hi ? 20 : 11, parts = [], part = (name, f) => { const a = m.c; f(); parts.push([name, a, m.c]); }, tube = (pts, slot, seg = hi ? 12 : 7, ring = hi ? 14 : 8, pw = 1) => K.tube(m, pts, slot, Math.max(3, Math.round(seg * spare)), Math.max(5, Math.round(ring * spare)), pw);
   // height, middle, half width, how far to the front, how far to the back
   const ROWS = [[0.835, 0.012, 0.045, 0.04, 0.05], [0.86, 0.008, 0.115, 0.09, 0.105], [0.905, 0.004, 0.16, 0.106, 0.14], [0.955, 0.002, 0.168, 0.108, 0.146], [1.01, 0.002, 0.16, 0.108, 0.126], [1.07, 0.004, 0.148, 0.108, 0.106], [1.13, 0.004, 0.146, 0.112, 0.102], [1.21, 0.004, 0.161, 0.124, 0.112], [1.3, 0.006, 0.18, 0.13, 0.122], [1.37, 0.01, 0.188, 0.118, 0.12], [1.42, 0.014, 0.172, 0.094, 0.104], [1.455, 0.016, 0.125, 0.076, 0.084], [1.49, 0.014, 0.076, 0.064, 0.066], [1.55, 0.004, 0.062, 0.06, 0.06]];
   const at = [1, 2, 3, 4].map((k) => curve(ROWS.map((r) => [r[0], r[k]]))), body = (y, a, e = 0) => { const c = Math.cos(a), s = Math.sin(a), cc = Math.sign(c) * Math.abs(c) ** 0.86, d = s < 0 ? at[2](y) : at[3](y); return [cc * (at[1](y) + e), y, at[0](y) + Math.sign(s) * Math.abs(s) ** 0.9 * (d + e)]; }, BACK = PI / 2, FRONT = -PI / 2;
