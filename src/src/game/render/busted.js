@@ -2,6 +2,7 @@
 // its lamps, the cars that really stand round it (render/police.js draws them, exactly where the chase left them), and an officer with a torch.
 // No shader of its own, no light of its own: the torch borrows the beam of your headlamps, which are out by then.
 import * as THREE from 'three';
+import { headOf } from './beam.js';
 import { plan, cast, shotAt, blackAt, lampsAt, walkAt, under, CUTS } from '../busted.js';
 import { paths } from '../track/circuit.js';
 import { joined } from './police.js';
@@ -92,7 +93,7 @@ export function createBusted(h) {
       if (!lamp || lamp.car !== me) { if (lamp) { lamp.m[HEAD].w = lamp.head; lamp.m[DRL].w = lamp.drl; } const m = me.mat.uniforms.uMt.value; lamp = { car: me, m, head: m[HEAD].w, drl: m[DRL].w }; }
       const on = lampsAt(t, L), R = me.root; h.seat(R, path, s, S.x, B.phi + B.beta, 0); me.root.visible = true; me.pose(0, 0, 0, Math.max(-0.5, Math.min(0.5, B.delta)), 0); me.ride(0); if (C) people(S, path, s - S.d, t, dt, still); h.light(me, path, s, S.x, S); me.brake(on.brake); lamp.m[TAIL].w *= 0.05 + 0.95 * Math.max(on.brake, on.head); lamp.m[HEAD].w = Math.max(0.02, lamp.head * on.head); lamp.m[DRL].w = Math.max(0.02, lamp.drl * on.head);
       if (on.head > 0.5) h.tails(me, on.brake, true); else h.plant(me);
-      V.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(V); D.set(0, 0, -1).transformDirection(R.matrixWorld); U.uHeadD.value.copy(D); U.uHeadI.value = on.head;
+      headOf(me, U.uHeadP.value, U.uHeadD.value); U.uHeadI.value = on.head;
       h.police.update(S, dt, { play: true, on: true, still, scene: true });
       // their headlamps on the wet road, as far as they reach
       for (const b of P.st.boxes) if (b.who && b.who.role && b.who.lights && !b.who.out) { const one = b.who.bike, f = b.hl + 4.6, x = b.x + b.n * f, z = b.z - b.c * f; lay(x, z, 0.04, 5.2, BEAM, 0.16, 9, b.h); for (const sd of one ? [0] : [-1, 1]) glows.add(b.x + b.n * b.hl + b.c * sd * b.hw * 0.7, b.y + (one ? 0.95 : 0.68), b.z - b.c * b.hl + b.n * sd * b.hw * 0.7, one ? 1.7 : 2.1, BEAM, 0.55); }
