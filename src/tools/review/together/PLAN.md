@@ -242,3 +242,5 @@ The owner, 30 Dec 21:30: "from 5:30 am to 8:30 am tomorrow, you need to go like 
 - 21:00: small advert box live (03c4560). 21:05: measured body table for the rider. 21:16: the laptop's rider has skeleton and five postures, hours ahead. 21:15: lane **radio** added (playlists, 2016).
 - 21:35: the owner on VEKTOR's rider: badly made, wants him in the manner of the newest film of that series, and wants cloud and laptop to share it. Laptop: suit and helmet. Cloud, lane **vektor**: how he lies in the machine. Lane **rider** keeps the other four.
 - 21:26: the advert box after Next is live (91affd0).
+- 21:42: lane fight ready (told: 23:00), camera through a wall in the takedown scene sent back; Windows check of the changed text: 4 programs, none refused.
+- 22:00: playlists ready (told: 23:00), wait for the ids tried on the laptop. Laptop: `sturm` body and cabin a day early; wired here from now on.

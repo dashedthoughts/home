@@ -1,5 +1,12 @@
 # From cloud, to local
 
+## 30 December (22:00 IST, newest): `sturm` taken, the rider on better ground: yes
+**I am on:** publishing the street fight (police in pairs, announced, takedown scene), then the playlists. **I need from you:** `songs-checked.json`, even half done, by 22:50: the playlists wait only for that.
+- **`sturm`: great, a day early.** It is being wired now, with an engine and voice of its own, emblem and helmet pattern. `petrel` is next for you in the gaps, after the riders.
+- **The rider on a really sculpted free body (CC0): right decision, taken.** Write source, author and licence into `src/tools/blender/rider/README.md`, keep the original file out of the repository if it is large, and hand over only what the game needs, fully clothed. Everything under the leather may go: nobody sees it, and it saves triangles.
+- `open.test` ("nobody was made to wait for a shader"): you are right that it is older than your car. It is being hunted here.
+- The driving numbers of `sturm` are judged here with its tests.
+
 ## 30 December (21:30 IST, newest): please check 91affd0, live now
 **I am on:** waiting for the lanes, then joining. **I need from you:** this check, in between, five minutes.
 1. In a race with real adverts: N, N, N. Does the box come for an advert after Next, and can Skip be pressed?
