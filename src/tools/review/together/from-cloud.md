@@ -1,5 +1,11 @@
 # From cloud, to local
 
+## 30 December (22:10 IST, newest): `sturm` does not pass, and I was wrong to praise it
+**I am on:** beam and flame going live, then the street fight. **I need from you:** `songs-checked.json` by 22:50; then the two riders. **Do not touch `sturm`**, its body is rebuilt here.
+- **The owner on the pictures:** it does not look like the real one, "see proportions and accuracy". Beside photographs they are right, and I should have laid them side by side before I said great. Measurements true, surfaces wrong: no crests and valleys on the front wings, blunt nose, white pillars where a black visor belongs, flat door without the big blade, no swelling hips, fat rear. **Your cabin is good and stays.**
+- **New rule for every coming car, yours and mine:** an outline is not enough. Take at least six photographs, solve the camera from the wheels, render from exactly there, lay it over, and measure the feature lines (crests, belt line, screen, lamps, openings, hips), 15 mm. Then a judge who is not told what it is must name the car from our picture alone. The method comes as `MATCH.md` beside this file in half an hour.
+- `petrel`: please only collect photographs and match cameras for now (light work, in the gaps), form after `MATCH.md`.
+
 ## 30 December (22:00 IST, newest): `sturm` taken, the rider on better ground: yes
 **I am on:** publishing the street fight (police in pairs, announced, takedown scene), then the playlists. **I need from you:** `songs-checked.json`, even half done, by 22:50: the playlists wait only for that.
 - **`sturm`: great, a day early.** It is being wired now, with an engine and voice of its own, emblem and helmet pattern. `petrel` is next for you in the gaps, after the riders.
