@@ -266,7 +266,8 @@ export function createRedline(canvas, opts = {}) {
       case 'bowled': { const k = e.who === 'YOU' ? 1 : earshot(S, e.id); if (k > 0.04) audio?.sfx('fall', 0.8 * k, 'traffic'); if (e.who === 'YOU') rumble(0.8, 220); break; } // a car has taken him off his feet
       case 'boxed': rumble(0.35, 140); break;
       case 'mount': if (e.who === 'YOU') { audio?.sfx('mount'); rumble(0.4, 120); } break;
-      case 'unit': audio?.sfx('siren'); rumble(0.3, 160); break;
+      case 'sirens': radio?.cue('heat'); rumble(0.25, 260); break; // far behind you, and coming
+      case 'unit': if (!e.told) audio?.sfx('siren'); rumble(0.3, 160); break;
       case 'arrest': audio?.sfx('siren'); audio?.sfx('mount'); rumble(0.8, 260); break;
       case 'wheelie': world.burst('chirp', 0, { S, hard: e.hard }); audio?.sfx('chirp', e.hard); rumble(0.25 + 0.3 * e.hard, 110); break;
       case 'wheelie-far': audio?.sfx('nearmiss'); rumble(0.6, 260); break;

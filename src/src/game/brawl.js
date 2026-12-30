@@ -50,7 +50,7 @@ const DRAW = { back: 0.26, wait: 0.26, along: 2.2, keep: 1.08, his: 3, yours: 0.
 const HEAL = { alone: 0.016, close: 0.006, after: 6 };
 /** struck towards a barrier, you go down there: within so many seconds of a hard blow, with less than this share of your strength left, and only if you really ride into it, m/s */
 const WALLED = { t: 0.9, left: 0.45, into: 2.2 };
-const RIPE = 0.55, SIGN = 0.14 /* seconds before that the sign lights up: no more than the quickest blow needs to land, so nobody who waits for it is ever too early */, PURSE = { into: 0.5, cop: 3, snatch: 0.4 }, RANK = { threat: 0, again: 1, hurt: 2, win: 3, thanks: 4 }; // from this share of his hold on he is open · what somebody on the ground is worth is STAKES.knock: a share more if he met something, times three for a policeman, a share of it for a weapon · which line wins when two want to talk
+const RIPE = 0.55, SIGN = 0.14 /* seconds before that the sign lights up: no more than the quickest blow needs to land, so nobody who waits for it is ever too early */, PURSE = { into: 0.5, cop: 3, snatch: 0.4 }, RANK = { threat: 0, again: 1, siren: 1, hurt: 2, win: 3, thanks: 4 }; // from this share of his hold on he is open · what somebody on the ground is worth is STAKES.knock: a share more if he met something, times three for a policeman, a share of it for a weapon · which line wins when two want to talk
 
 export function createBrawl(ctx) {
   const { S, emit, rnd, fill } = ctx, talk = createLines(rnd), you = { you: true, id: 'YOU', name: 'YOU', d: 0, x: 0, V: 0, vx: 0, w: 0.7, l: 2.1 }; let next = 0, lonely = 0, grace = 0, last = null, late = null, feud = 0, wish = null, seen = null, hitOn = null, all = [], L = FIGHT.street, rank = 1;
@@ -139,7 +139,7 @@ export function createBrawl(ctx) {
   }
   /** he is off. by = whoever did it, into = what he met */
   function floor(R, side, by, into = null) {
-    const w = R.brawl, f = S.brawl, from = w.mark, had = f.cash, V = R.V; leave(R); w.t = w.stun = 0; w.push = null; R.aim = null; w.down = 1e-4; w.side = side; w.hp = 0; w.to = side; w.falls++; R.plan = null; R.boost = R.defend = 0; if (by.you) { f.downs++; pay((R.cop ? PURSE.cop : 1) + (into ? PURSE.into : 0)); fill(0.4); sour(R, -0.35); }
+    const w = R.brawl, f = S.brawl, from = w.mark, had = f.cash, V = R.V; leave(R); w.t = w.stun = 0; w.push = null; R.aim = null; w.down = 1e-4; w.side = side; w.hp = 0; w.to = side; w.falls++; R.plan = null; R.boost = R.defend = 0; if (by.brawl) by.brawl.put = (by.brawl.put || 0) + 1; if (by.you) { f.downs++; pay((R.cop ? PURSE.cop : 1) + (into ? PURSE.into : 0)); fill(0.4); sour(R, -0.35); }
     emit({ type: 'floored', who: R.name, by: by.name, id: R.id, side, n: by.you ? f.downs : w.falls, into, V, kind: by.you ? f.kind : by.brawl?.kind, cash: f.cash - had }); if (by.you) { saved(R, from, 2); if (!wish || wish.about !== 'thanks') tell(R, 'hurt', 0.7); }
   }
   /** you struck somebody who was after somebody else, or had just hurt him: that one saw it */
@@ -227,8 +227,8 @@ export function createBrawl(ctx) {
   }
   /** their own quarrels, where you can see them: two who are near each other and have nothing to do with you just now */
   function quarrel(dt, quiet) {
-    feud -= dt; if (feud > 0 || all.filter((o) => o.brawl.mark && o.brawl.mark !== 'YOU').length >= L.feuds) return; feud = 1.2; let best = 0, A = null, B = null;
-    for (const a of all) { const w = a.brawl; if (w.down || w.phase !== 'far' || w.stun > 0 || a.loose > 0 || Math.abs(a.d - S.d) > 130 || (!quiet && Math.abs(a.d - S.d) < 14)) continue; for (const b of all) { const q = b.brawl, g = Math.abs(a.d - b.d); if (a === b || q.down || q.mark || g > 34 || (a.cop && b.cop) || (S.down && (a.cop || b.cop))) continue; const c = 1 + (FEUD[a.id] === b.id ? 1.5 : 0) + (w.hurtBy === b.id ? 2.5 : 0) + (a.cop || b.cop ? 0.8 : 0) - g / 20 + rnd() * 1.5; if (c > best) { best = c; A = a; B = b; } } }
+    feud -= dt; if (feud > 0 || all.filter((o) => o.brawl.mark && o.brawl.mark !== 'YOU' && o.brawl.phase !== 'far' && !o.cop).length >= L.feuds) return; feud = 1.2; let best = 0, A = null, B = null;
+    for (const a of all) { const w = a.brawl; if (w.down || a.front || w.phase !== 'far' || w.stun > 0 || a.loose > 0 || Math.abs(a.d - S.d) > 130 || (!quiet && Math.abs(a.d - S.d) < 14)) continue; for (const b of all) { const q = b.brawl, g = Math.abs(a.d - b.d); if (a === b || q.down || q.phase !== 'far' || g > 34 || (a.cop && b.cop) || (S.down && (a.cop || b.cop))) continue; const c = 1 + (FEUD[a.id] === b.id ? 1.5 : 0) + (w.hurtBy === b.id ? 2.5 : 0) + (a.cop || b.cop ? 0.8 : 0) - g / 20 + rnd() * 1.5; if (c > best) { best = c; A = a; B = b; } } }
     if (A && goFor(A, B)) feud = 3.5 + rnd() * 3.5;
   }
   /** where everybody would like to be in the field. Ride better than they expect and you come up on them, worse and they come past */
@@ -262,21 +262,26 @@ export function createBrawl(ctx) {
     if (racing) { places(dt, left); if (left > RUN) quarrel(dt, quiet); speak(); } foe();
     lonely = by ? 0 : S.down ? 3.1 : S.pi ? Math.min(4.6, lonely + dt) /* a side road is quiet, but they have not forgotten you: they are there when you come out of it */ : grace > 0 && lonely > 3 ? lonely : quiet ? 0 : lonely + dt * 1.35; if (lonely > 3) next = Math.min(next, 0.2); // nobody at your elbow for a while: the next one does not wait his turn
     if (quiet || next > 0 || busy >= L.crowd + (lonely > 4.5 && L.crowd > 1 ? 1 : 0)) return; // the ones on their way stand in each other's way: one more may come
-    let pick = null, best = 1e9; const open = lonely > 3 ? 30 : 0; for (const R of all) { const w = R.brawl, g = R.d - S.d, a = Math.abs(g); if (w.down || w.phase !== 'far' || w.cd > (lonely > 4 ? 12 : 0) || (w.truce > S.time && lonely < 15) || R.loose > 0 || a > (g > 0 ? 26 - 18 * w.grudge : 48) + open) continue; const c = a + 22 * w.grudge + (R === last && lonely < 5 ? 40 : 0) - (R.cop ? 8 : 0); if (c < best) { best = c; pick = R; } }
+    let pick = null, best = 1e9; const open = lonely > 3 ? 30 : 0; for (const R of all) { const w = R.brawl, g = R.d - S.d, a = Math.abs(g); if (w.down || w.phase !== 'far' || w.cd > (lonely > 4 ? 12 : 0) || (w.truce > S.time && lonely < 15) || R.loose > 0 || a > (g > 0 ? 26 - 18 * w.grudge : 48) + open) continue; const c = a + 22 * w.grudge + (R === last && lonely < 5 ? 40 : 0) - (R.cop ? (R.after && R.after !== 'YOU' ? -25 : 8) : 0); if (c < best) { best = c; pick = R; } }
     if (!pick || !goFor(pick, you)) return; last = pick; next = L.rest;
   }
+  /** a police rider goes for one of the others (pair.js) */
+  const send = (R, T) => R.brawl.phase === 'far' && !(R.brawl.stun > 0) && !T.brawl.down && !taken(T.id, 1, R) && !taken(T.id, -1, R) && goFor(R, T);
+  /** they hear it as you do: one of those near you says so, and everybody rides a little harder until they have had a look at who it is */
+  const alarm = () => { const R = S.rivals.filter((o) => !o.brawl.down && Math.abs(o.d - S.d) < 60).sort((a, b) => Math.abs(a.d - S.d) - Math.abs(b.d - S.d))[0]; if (R) tell(R, 'siren', 1.4); };
   /** the most he may do now: in the field he keeps his distance from you, at somebody's elbow he keeps that one's pace, on the last stretch he rides for himself. Nobody up the road stops to wait for you: he only takes it easy */
   const ahead = (R) => { let n = 0; for (const o of S.rivals) if (o !== R && !o.brawl.down && o.d > S.d - 60 && o.d < R.d) n++; return n < 2; }; // one of the two nearest up the road, when you are far behind them all
-  function cap(R) {
+  const cap = (R) => (R.pen && R.pen.till > S.time ? Math.min(R.pen.v, most(R)) : most(R)); // somebody sits before his wheel and brakes him (pair.js)
+  function most(R) {
     const w = R.brawl, g = R.d - S.d, v = V(); if (S.end - S.d < RUN || S.done || S.over) { R.chase = false; return 999; } R.chase = R.chase ? g < -16 : g < -30; /* left behind: he comes after you with all he has */
     if (w.phase !== 'far') { const T = who(w.mark), q = T ? R.d - T.d : 0, u = T ? T.V : v; if (w.phase === 'blow') return Math.max(8, u - q); if (!T?.you || lonely < 3) return Math.max(8, u + clamp(-q * 0.9, -13, 16)); return Math.max(8, u + (Math.abs(q) < 1.2 ? -q * 0.9 : -Math.sign(q) * clamp(Math.abs(q) * 1.5, 3, q > 0 ? 22 : 26))); /* you have been alone for a while: he does not creep up over the last few metres, he arrives */ }
     const near = g >= (S.down || grace > 0 ? 0 : 70) && ahead(R); /* you are on the ground: two of them sit up and look round */ let easy = g > 6 || v < 15 ? (lonely > 3 || S.down || grace > 0 ? (near ? 0.36 : g < 70 ? 0.5 : 0.62) : 0.7) * (ctx.speed ? ctx.speed(R) : 0) : 12; if (near && (lonely > 3 || S.down || grace > 0)) easy = Math.min(easy, 8 + 0.3 * v); return Math.max(12, easy, v + clamp((w.slot * clamp(v / 45, 0.5, 1.3) - g) * 0.25, -12, 18)); // a distance on the road is a time: in a hairpin it is a few lengths, flat out it is a hundred metres
   }
   /** how hard he rides: to stay with you he may use all the bike has, and a breath more when he is out of your sight */
-  const pace = (R, own) => (S.end - S.d < RUN ? Math.max(own, L.sprint + ((R.pace || 0.955) - 0.955) * 0.5) : R.d - S.d < -90 || (lonely > 2 && R.d - S.d < -25) ? (lonely > 3 ? 1.2 : 1.1) : 1.02);
+  const pace = (R, own) => (S.end - S.d < RUN ? Math.max(own, L.sprint + ((R.pace || 0.955) - 0.955) * 0.5) : R.d - S.d < -90 || (lonely > 2 && R.d - S.d < -25) ? (lonely > 3 ? 1.2 : 1.1) : S.siren ? 1.05 : 1.02);
   /** what the end of a race is told besides: the purse, blows struck and landed, how often you were on the ground (falls) and how often somebody put you there (knocked), and who thinks what of you now */
   const tally = () => ({ cash: S.brawl.cash, swings: S.brawl.swings, lands: S.brawl.lands, falls: S.brawl.falls, knocked: S.brawl.knocked, snatches: S.brawl.snatches, grudges: Object.fromEntries(S.rivals.map((R) => [R.id, +R.brawl.grudge.toFixed(2)])) });
   /** nobody has been beside you for a while and he is on his way up to you: a breath more than his bike has */
   const eager = (R) => (lonely > 2.5 && R.brawl.mark === 'YOU' && R.brawl.phase === 'close' && S.d - R.d > 1.2 && S.d - R.d < 90 ? (lonely > 6 ? 9 : 6) : 0);
-  return { reset, join, walled, eager, step, slide, cap, pace, clear, tally };
+  return { reset, join, send, alarm, walled, eager, step, slide, cap, pace, clear, tally };
 }

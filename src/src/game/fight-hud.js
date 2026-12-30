@@ -38,12 +38,17 @@ function nearest(S) {
   return best && { id: best.id, name: best.name, hp: num(best.brawl.hp, 1) / num(best.brawl.hpMax, 1), weapon: best.brawl.weapon || null, side: side(num(best.x) - num(S.x)), near: far, cop: !!best.cop };
 }
 /** S = the state of the sim. Null when nobody is fighting */
+/** the light of the police at the lower edge of the screen: how near they are behind you, 0..1, those on their way (S.siren) and those who are there, and from which side it comes, -1..1 */
+export function lights(S) {
+  let k = S.siren ? 0.75 * num(S.siren.k) : 0, x = 0; for (const R of S.patrol || []) { const g = num(S.d) - num(R.d); if (!R.brawl || R.brawl.down || g < 1 || g > 110) continue; const n = 1 - g / 130; if (n > k) { k = n; x = clamp((num(R.x) - num(S.x)) / 4, -1, 1); } } return { k: clamp(k), side: x };
+}
 export function reading(S) {
   const b = S && S.brawl; if (!b) return null; const him = (id) => fighters(S).find((R) => R.id === id), F = S.foe === undefined ? nearest(S) : S.foe, foot = S.foot || null, w = b.weapon || null, W = WEAPONS[w], most = num(b.hpMax, 1) || 1; let draw = null;
   if (!foot && !(S.down > 0)) for (const R of fighters(S)) { const at = drawn(R) && beside(S, R); if (at) (draw ||= {})[at < 0 ? 'l' : 'r'] = { id: R.id, weapon: R.brawl.weapon || null }; } // two of them may do it at once, one on each side
   return {
     hp: clamp(num(b.hp, 1) / most), size: clamp(most, 1, 1.6), downs: num(b.downs), combo: num(b.combo), cash: num(b.cash), weapon: w, uses: w ? clamp(Math.ceil(num(b.uses, W?.uses || 1)), 0, 24) : 0, of: w ? Math.max(1, num(W?.uses, 1), num(b.uses)) : 0,
     foe: F && !foot ? { id: F.id, name: named(F.name) || 'Somebody', hp: clamp(num(F.hp, 1)), weapon: F.weapon || null, side: side(num(F.side, 1)), near: num(F.near), cop: !!F.cop, up: ((R) => !!R && raised(R) && !drawn(R) && !!beside(S, R))(him(F.id)) } : null, draw,
+    siren: lights(S),
     run: foot ? { phase: foot.phase || 'run', left: Math.max(0, num(foot.left)) } : null, foot, bust: clamp(num(S.bust)), bike: clamp(num(S.hp, 1)),
   };
 }
@@ -69,7 +74,8 @@ export function news(e, st = {}) {
     case 'broke': return you ? [`The ${w || 'weapon'} is finished`, 'Bare hands again', '', 1500] : null;
     case 'floored': return e.who === 'YOU' ? [by && !you ? `${by} took you down` : 'You are down', how(e), 'slow', 1700] : you && who ? [`${who} is down`, [how(e), gain(e)].filter(Boolean).join(', '), 'good', 1700] : null;
     case 'fell': return ['You are down', e.into === 'loop' ? WORDS.loop : how(e) || WORDS.alone, 'slow', 1700];
-    case 'unit': return ['Police on a motorbike', `${named(e.name) || 'One of them'} wants you off the road`, 'bad', 2200];
+    case 'sirens': return ['Sirens behind you', num(e.n, 1) > 1 ? 'Two police riders, coming fast' : 'A police rider, coming fast', 'bad', 2600];
+    case 'unit': return e.told ? null /* you have been warned */ : ['Police on a motorbike', `${named(e.name) || 'One of them'} wants you off the road`, 'bad', 2200];
     case 'arrest': return ['Arrested', by ? `${by} was quicker on foot` : '', 'bad', 2200];
     case 'mount': return e.who === 'YOU' && num(st.bike, 1) < 0.34 ? ['Your bike is nearly done', 'It will not take many more falls', 'slow', 2200] : null;
     default: return null;

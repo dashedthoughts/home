@@ -27,8 +27,8 @@ export const clock = (t) => (t < TAKE.hold ? 0.05 : t < TAKE.end ? lerp(TAKE.slo
 // ---------------------------------------------------------------- the cameras. All in metres along the road (d) and to the right of its middle (x), y = over the road, from where he is (h) and to which side he goes (s)
 // u = 0 at the cut, 1 when the camera lets go. a = where he was at the cut, V = how fast he was, g = seconds of the race since then
 export const SHOTS = {
-  /** before him on the road, low, and he comes at the glass */
-  meet: (o, u, h, s) => { o.d = h.d + lerp(7.6, 9.4, u); o.x = h.x - s * lerp(0.6, 2.6, u); o.y = lerp(0.55, 1.25, u); o.td = h.d; o.tx = h.x - s * lerp(0.35, 0, u); o.ty = 0.62; o.fov = lerp(42, 33, u); },
+  /** before him on the road, low, and he comes at the glass. Between him and you: you go by under it, not through it */
+  meet: (o, u, h, s) => { o.d = h.d + lerp(7.6, 9.4, u); o.x = h.x - s * lerp(0.6, 1.15, u); o.y = lerp(0.55, 2.1, u * u); o.td = h.d; o.tx = h.x - s * lerp(0.35, 0, u); o.ty = 0.62; o.fov = lerp(42, 33, u); },
   /** from the open side of the road, a little behind: him, and what he goes into */
   flank: (o, u, h, s) => { o.d = h.d - lerp(4.2, 3, u); o.x = h.x - s * lerp(4.6, 5.2, u); o.y = lerp(0.75, 1.15, u); o.td = h.d + lerp(0.6, 0.2, u); o.tx = h.x; o.ty = 0.68; o.fov = 50; },
   /** from over the road ahead, looking down on it */
