@@ -81,7 +81,7 @@ export function createBusted(h) {
     const me = h.me(), { foot: F, man, his, unit: v } = C;
     if (F) { const side = F.side < 0 ? -1 : 1, w = me.afoot(); w.on = true; me.rider.visible = false; me.pose(0, 0, 0, side * 0.42, 0); h.seat(me.root, path, F.bd + off, F.bx, F.bh || 0); me.lay(side, 1); if (!w.root.parent) add(w.root); h.seat(w.root, path, man.d + off, man.x, man.turn); w.root.visible = true; w.step(STAND, dt, side); w.root.updateMatrixWorld(); h.light(w, path, man.d + off, man.x, S); const p = w.root.position; shades.add(p.x, p.y + 0.014, p.z, 0.72, BLACK, 0.7, 0.72, -w.root.rotation.y);
       const b = me.root.position; shades.add(b.x, b.y - me.laid[2] + 0.012, b.z, 1, BLACK, 0.8, me.L * 0.98, -me.root.rotation.y); }
-    if (v) { v.root.visible = true; h.offFoot(v); v.rider.visible = !(P.officer && t >= CUTS[2]); v.pose(0, 0, 0, 0.08, 0); h.seat(v.root, path, his.d + off, his.x, his.turn); v.ride(0); v.root.updateMatrixWorld(); h.light(v, path, his.d + off, his.x, S); v.brake(0); h.plant(v); h.lampsOf(v, still); }
+    if (v) { v.root.visible = true; h.offFoot(v); v.rider.visible = !(P.officer && t >= CUTS[2]); v.pose(0, 0, 0, 0.08, 0); h.seat(v.root, path, his.d + off, his.x, his.turn); v.ride(0, 0, null, 0, v.wait()); v.root.updateMatrixWorld(); h.light(v, path, his.d + off, his.x, S); v.brake(0); h.plant(v); h.lampsOf(v, still); }
   }
   const STAND = { phase: 'run', V: 0, side: 1, t: 0 };
   return {
@@ -90,7 +90,7 @@ export function createBusted(h) {
     draw(S, t, dt, still, frame) {
       const me = h.me(), path = paths[S.pi], s = S.pi ? S.bs : S.d, B = S.B; if (!P) { h.seat(me.root, path, s, S.x, B.phi + B.beta, 0); me.root.updateMatrixWorld(); const size = [me.W + 0.02, me.L / 2, me.bike ? 1.2 : 1.25]; C = me.bike && S.brawl ? cast(S, size) : null; P = plan(C ? C.S : S, C ? C.size : size, solids(h.root(), R0.copy(me.root.position))); if (C) C.unit = C.by ? h.unit(S.patrol.indexOf(C.by)) : null; }
       if (!lamp || lamp.car !== me) { if (lamp) { lamp.m[HEAD].w = lamp.head; lamp.m[DRL].w = lamp.drl; } const m = me.mat.uniforms.uMt.value; lamp = { car: me, m, head: m[HEAD].w, drl: m[DRL].w }; }
-      const on = lampsAt(t, L), R = me.root; h.seat(R, path, s, S.x, B.phi + B.beta, 0); me.root.visible = true; me.pose(0, 0, 0, Math.max(-0.5, Math.min(0.5, B.delta)), 0); me.ride(0); if (C) people(S, path, s - S.d, t, dt, still); h.light(me, path, s, S.x, S); me.brake(on.brake); lamp.m[TAIL].w *= 0.05 + 0.95 * Math.max(on.brake, on.head); lamp.m[HEAD].w = Math.max(0.02, lamp.head * on.head); lamp.m[DRL].w = Math.max(0.02, lamp.drl * on.head);
+      const on = lampsAt(t, L), R = me.root; h.seat(R, path, s, S.x, B.phi + B.beta, 0); me.root.visible = true; me.pose(0, 0, 0, Math.max(-0.5, Math.min(0.5, B.delta)), 0); me.ride(0, 0, null, 0, me.wait()); if (C) people(S, path, s - S.d, t, dt, still); h.light(me, path, s, S.x, S); me.brake(on.brake); lamp.m[TAIL].w *= 0.05 + 0.95 * Math.max(on.brake, on.head); lamp.m[HEAD].w = Math.max(0.02, lamp.head * on.head); lamp.m[DRL].w = Math.max(0.02, lamp.drl * on.head);
       if (on.head > 0.5) h.tails(me, on.brake, true); else h.plant(me);
       V.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(V); D.set(0, 0, -1).transformDirection(R.matrixWorld); U.uHeadD.value.copy(D); U.uHeadI.value = on.head;
       h.police.update(S, dt, { play: true, on: true, still, scene: true });

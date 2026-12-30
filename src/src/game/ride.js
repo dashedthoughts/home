@@ -10,12 +10,22 @@ export const FULL = 0.85;
 
 /** what moves, how fast it follows (radians a second) and how well it is damped (1 = no overshoot at all). The hips lead, the chest is heavier and later, the head is quick */
 const PARTS = {
-  hipX: [9.5, 0.95], hipY: [13, 0.8], hipZ: [7.5, 0.95], hipRoll: [9, 0.95], hipYaw: [8.5, 0.95],
-  chestX: [8, 0.88], pitch: [8.5, 0.82], chestRoll: [8, 0.9], chestYaw: [8, 0.9],
+  hipX: [14, 0.95], hipY: [13, 0.8], hipZ: [7.5, 0.95], hipRoll: [12, 0.95], hipYaw: [11, 0.95],
+  chestX: [9.5, 0.88], pitch: [8.5, 0.82], chestRoll: [8, 0.9], chestYaw: [8, 0.9],
   headX: [10, 0.9], nod: [13, 0.9], level: [15, 0.95], look: [11, 0.95],
   stand: [6.5, 1], ease: [5, 1], kneeL: [9, 0.9], kneeR: [9, 0.9], footL: [7.5, 1], footR: [7.5, 1], elbow: [9, 0.9], crane: [10, 0.95],
 };
 export const NAMES = Object.keys(PARTS);
+
+/**
+ * The lean you see has a weight: from one side right over to the other takes 0.6 s and it never swings past. The rules lean the machine as fast as they like, the way it steers and what it can do is theirs alone.
+ * o = whose lean (it is kept on o.heavy_), to = the lean of the rules, radians
+ */
+export function heavy(o, to, dt) {
+  const h = (o.heavy_ ||= { x: to, v: 0, to, left: 0 }); h.to = to; if (!(dt > 0)) return h.x; h.left += Math.min(dt, 0.1);
+  while (h.left >= STEP) { h.left -= STEP; h.v += (clamp((to - h.x) * 11, -3.3, 3.3) - h.v) * HEAVY; h.x += h.v * STEP; } return h.x + h.v * h.left;
+}
+const HEAVY = 1 - Math.exp(-STEP * 46);
 
 /**
  * What he wants, all of it blended by weights that change without a step.

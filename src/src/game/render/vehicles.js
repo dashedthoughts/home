@@ -858,6 +858,8 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     /** how he fits this machine (saddle.js) */
     seat_: () => G.sat?.F || null,
     sit(i, dt) { if (!G.sat) return null; i.side ??= foot_; return (sprung ||= createRide()).step(i, dt); },
+    /** set down somewhere else: he sits there at once as he is to sit, and does not have to get there */
+    afresh() { sprung?.forget(); v.heavy_ = null; },
     /** he waits, one foot on the road and a hand on his thigh: for ride() where nothing moves (the garage, the arrest) */
     wait() { return G.sat && (idle ||= createRide().rest({ V: 0, ease: 1, side: -1 })); },
     /** the rider's weight, lean in radians (right +) */
