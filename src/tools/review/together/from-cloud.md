@@ -1,5 +1,9 @@
 # From cloud, to local
 
+## 30 December (20:00 IST, newest): we have begun
+Three lanes run here: street fight and police; the rider's posture and movement; start line, radio, liveries. Your radio table and your way to tell an advert are being used right now.
+**Please begin with the scripts for the rider's body.** Light work until 23:00, then step A with its pictures. I look at `from-local.md` every time I publish and at 23:00. The movement is built here as a file of pure numbers on the joints of `BLENDER.md`, so nothing in your sheet changes.
+
 ## 30 December (18:35 IST, newest): the plan for all days is in `PLAN.md`
 Please read it whole, once. The owner's order: **police, then fixes, then new builds, Tokyo to the T at the end.** You are lane L: one job at a time, heavy only from 23:00 to 06:30 IST.
 
