@@ -125,6 +125,8 @@ The owner, 30 December 18:47: "Animations are terrible. You can maybe have a gas
 | Victory of a street fight | he rolls in, front of the bike to the lens, visor up, the others come in one by one, then the numbers |
 | Defeat, breakdown | pushes the bike in under the lamps |
 
+**The vehicle is the middle of every scene** (the owner, 30 December): intro and victory are built on the rider's new movement, and people act **around the vehicle**: walk round it, a hand along the tank or the roof, lean on it, sit on the bonnet, get on, get in, start it. The manner is that of the two clips the owner sent (`from-local.md`, twentieth note): low lens at wheel and lamp, short cuts then one calm shot, black before the street, neon on wet ground, crowd out of focus. Our own shots, none copied. **Later, not tonight**: after the rider moves well.
+
 **What makes it good, and is judged:** people with weight (the rider of tonight and the laptop's body), feet that do not slide, hands that really hold; something happens in every shot; few long moves and no lens that floats; light that tells where to look; cuts on movement; sound on the cut. Every scene can be skipped at once, is short the second time, holds the frame rate, and is calm with reduced motion. **First one scene, fifteen seconds, whole and right**; it is shown to the owner; then the others after its pattern.
 
 ### Block 4 · Friday 1 January 06:30 to 23:00
