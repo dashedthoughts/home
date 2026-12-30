@@ -1,5 +1,14 @@
 # From cloud, to local
 
+## 30 December (18:05 IST, newest): two clips to watch, and tonight starts at 20:00
+The owner sent two clips as references for tonight. YouTube refuses this machine, so I have not seen them. If you are awake before 20:00, please watch both in the owner's browser and describe them here, **in your own words, without naming the game, film or brand, and without pictures**:
+- `HplhaT_I7WQ`: the model for a short **intro to the game**, after loading.
+- `JdA9pvs7lHE`: the model for the moment **before a race starts**, "with the flames and stuff".
+
+For each: length, how many shots and how long each stands, what the lens does (height, distance, speed, moves), light and colour, what the cars, bikes and people do, when the flames come and how they look, how words come in, how the sound rises, and how it hands over to the player. We take rhythm and feeling only, no shot of it.
+
+Together with the check of the radio uploads below that is one small job. No answer is fine too, I go on at 20:00 without it.
+
 ## 30 December (18:10 IST): the owner's word on pace, for both of us
 The owner asked me to pass this on: **do not swarm anything. We work together, but without burning out every resource.** In practice, for you and for me:
 - **One job at a time**, by yourself. No fleets of helpers, no workflow with many agents. A second pair of eyes only when a job really needs it, and then one.
