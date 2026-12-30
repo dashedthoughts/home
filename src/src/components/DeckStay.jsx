@@ -53,7 +53,7 @@ function List({ id, name, songs, now, at, onPick }) {
 }
 /** what stands in an open sleeve: the songs of that artist or playlist, the three pads of our own beat, or the line for a link (children). now = the song that is on, list = what the player says of its list */
 export const Songs = ({ id, name, k, now, list, onPick, children }) => (
-  <div className={`dk-open dk-sleeve--${id} ${LISTED.has(id) ? 'dk-open--list' : ''}`}>
+  <div className={`dk-open dk-sleeve--${id} ${LISTED.has(id) || /house|link/.test(id) ? 'dk-open--list' : ''}`}>
     {id === 'link' ? <>{children}<p>A video or a whole playlist. YouTube plays it.</p></> : id === 'house' ? <><Pads k={k} /><p>Hold one down while it plays.</p></> : <List id={id} name={name} songs={list?.id === id ? list.songs : songsOf(id)} now={now} at={list ? `${list.at} of ${list.of}` : ''} onPick={onPick} />}
   </div>
 );

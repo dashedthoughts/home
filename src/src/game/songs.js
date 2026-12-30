@@ -4,7 +4,7 @@
 // Asked of YouTube one by one, 23 and 27 Dec 2026, on the live address: these play on other people's pages. Most Tame Impala uploads, and Nightcall,
 // refuse (error 150): their label allows them on YouTube only. So do Metro Boomin's Creepin', Too Many Nights, Around Me, Trance and, by now, Self Love. The three with Tame Impala
 // below are a remix on the band's own channel and two songs made with friends whose labels do allow it.
-// Those of 30 Dec 2026 (playlists, and more of each artist) were found as uploads of the artist, the label or YouTube's own "Topic" channels, and asked one by one like the others.
+// Those of 30 Dec 2026 (playlists, and more of each artist) were found as uploads of the artist, the label or YouTube's own "Topic" channels. Whether YouTube lets each of them play here has still to be tried on the live address.
 import { PLAYLISTS } from './tunes.js';
 export { PLAYLISTS };
 /** whom you can ask for. a = the artist's mark in the table below */
@@ -216,7 +216,7 @@ export function createSongs({ onGone = () => {}, onRefused = () => {}, onRoll = 
       if (own_) { id = Object.hasOwn(of, artist || '') ? artist : 'all'; base = list = [{ ...own_, own: true, name: 'Your link', by: 'YouTube' }]; i = 0; } else load_(artist, v ? to.find((s) => s.v === v) : undefined); bad = 0; const on = !!player && wanted; if (on) put(); tell(); return on;
     },
     /** every song of the list once, in an order of its own, or as it is written. What plays goes on playing */
-    shuffle(on) { on = !!on; if (on === mix) return; mix = on; if (!custom()) deal(now()); tell(); },
+    shuffle(on) { on = !!on; if (on === mix) return; mix = on; if (!custom()) deal(state === 'idle' ? undefined : now()); tell(); },
     /** the list that is in: { id, name, at: the how manieth, of: how many, shuffle, songs: in the order they come } */
     list: () => (custom() ? { id: 'link', name: 'Your link', at: 1, of: 1, shuffle: mix, songs: [] } : { id, name: nameOf(id), at: i + 1, of: list.length, shuffle: mix, songs: list }),
     volume(v) { vol = Math.round(Math.max(0, Math.min(1, v)) * 100); player?.setVolume?.(vol); },
