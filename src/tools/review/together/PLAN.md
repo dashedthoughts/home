@@ -104,7 +104,7 @@ Hours are my best estimate from how long like work took on 29 December. The orde
 ### Block 4 · Friday 1 January 06:30 to 23:00
 | Lane | In this order |
 |---|---|
-| **A** | Open wheel race finished. Weather that changes, then the day that moves from morning to night. Powers for VEKTOR and KURENAI, **together with the light trails** (see below), because both use the same band of light. |
+| **A** | Open wheel race finished. Weather that changes, then the day that moves from morning to night. Powers for VEKTOR and KURENAI, **together with the light trails** (see below), because both use the same band of light. Then **the prize for level three of the street fight** (below). |
 | **B** | New cars wired in and published one by one; Holy Trinity and the 1v1. Helmets to unlock. |
 | **C** | Police scanner voices. Multiplayer: network part and its own page, tested between browsers here. |
 | **L** | Light: code of the last four bodies. |
@@ -114,6 +114,13 @@ Hours are my best estimate from how long like work took on 29 December. The orde
 ### Block 5 · Friday 23:00 to Saturday 06:30: the great test
 - **L**: heavy: the whole test list at once on 32 threads, every mode, map, car, weather and hour on the real card, longest frames, memory over a long drive. Then pictures of the last four bodies.
 - **Cloud**: mends what is found, worst first. The last four cars in.
+
+### The prize for level three of the street fight (Friday 1 January, with the light trails and the helmets)
+The owner, 30 December: "have something that unlocks after the racer completes level three". Today the end of the season gives one line of text (`Season.jsx`, `b.finished`) and nothing else. Level three is through when the player was in the first three on all five of its roads (`season.js`, `cleared(2)`).
+1. **THE LAST RIDER**: he waits after the fifteenth road. One night race, one against one, no field; he rides better than anybody in the season and fights back. A short entrance of his own.
+2. **Whoever beats him keeps his things**: his machine (one of the bikes that are there, in a black finish of its own, a hair quicker and well inside the 20 percent), his helmet, and **a light trail for every bike**, in the colour of its paint.
+3. Shown when it happens: the helmet and the bike come out of the dark in the garage. Before that they stand there as a black shape with "Finish level three".
+Rules: kept for good, also when a new season begins and beside the money; whoever finished a season before this (`seasons` above 0) finds the last rider waiting at once; he can be tried again without limit. A new body for the bike only if there is time. Tests: shut before, open after, kept after `anew`, old saves, the race itself can be won and lost.
 
 ### The bottom of the list, Saturday 2 January, before Tokyo starts: drawn effects and light trails
 **Light trails.** The owner, 30 December: they do not seem to switch on properly. Read in the code the same evening, not yet looked at on a real card:
