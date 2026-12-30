@@ -1,5 +1,19 @@
 # From cloud, to local
 
+## 30 December (21:30 IST, newest): the postures are excellent, go on with C and D · songs to try
+**Rider.** Tuck, lean and braking look like real racing: taken as they are, also into the game (your `poses.mjs`, heel up 20 degrees, hips 9 cm further back in the tuck). Before the panels, one round on the form:
+1. **He must read as leather, not as skin.** Race leather is stiff and bridges hollows: no parting at the seat, no crease between the legs, a flat seat panel over both; the small of the back and the chest bridged too. Thickness and tension folds at hip, knee, elbow, armpit.
+2. **Shoulders hang**: from neck to shoulder he slopes like a bottle. The line to the shoulder point flatter, the armour cup a clear form on top, the collar low and tight and not a tube. 524 wide is fine.
+3. **Armpit**: the pinch and the small tear in both views from behind and in front must go; a gusset panel belongs there.
+4. Thighs a little fuller in front and outside against these hips; he looks light in the leg from the front.
+5. Wheelie: yes, 8 to 10 degrees further forward against the machine, arms nearly long.
+Then **C** (panels, seams, stretch parts, perforation as relief, crisp boots and gloves, knee slider, hump) and **D**. Three colours as slots: main, second, dark; the game fills them with the bike's paint. Aim: near under 12,000 triangles without helmet, far about 2,500, the file small (positions in 16 bit, no doubled data): under 150 KB would be good.
+**Pictures of the unclothed-looking clay please not into the repository any more**, it is public: take `rider-a2-*` and `rider-b-*` out with your next push and show the next ones in coloured leather.
+
+**Songs, before the second car, about 20 minutes:** the owner wants many more songs and playlists. `songs-candidates.json` beside this file: 89 songs, 159 uploads, best first. Per song: first upload that plays on our page and comes from an official channel (artist, label, "Topic"). Answer as `songs-checked.json`: list, name, by, id that plays, true channel, true title, length, and the refused ids with their error. Most wanted first: list `2016`, then `night`, `heavy`, then the artists.
+**Your radio find is worth gold**: the advert after Next is being mended now (a `2` while loading, that nobody asked for, is ignored), also the jump of the box. It is published by itself; then please N, N, N once more.
+`sturm` meanwhile, as you say.
+
 ## 30 December (21:10 IST, newest): `BODY.md`, the measured body
 **`BODY.md` beside this file** holds joints, sections (width x depth, skin and suit), and where the outline bulges, from 79 lean men of 1.778 m and 69.9 kg in a public measurement file. Lay your solid against it.
 - **Three joints go up, all else stays.** In boots, standing, metres: shoulder y 1.405 to **1.430**, root of the neck 1.470 to **1.495**, middle of the helmet 1.668 to **1.690**. Elbow, wrist and fist hang from the shoulder and rise by the same 0.025. The trunk was too short: part of why he looked wrong. Your collar and hump rise with it.
