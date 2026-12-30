@@ -56,6 +56,8 @@
 .dk:is(.dk--tall, .dk--low) .dk-sleeve[aria-pressed='true'] { transform: none; box-shadow: inset 0 0 0 4px #14112f, 0 0 0 2px var(--cream); } .dk:is(.dk--tall, .dk--low) .dk-sleeve[aria-pressed='true']::after { display: none; }
 .dk--low .dk-skips { flex-direction: row-reverse; left: auto; right: max(14px, env(safe-area-inset-right, 0px)); }
 .dk--low .dk-side { gap: 8px; padding-bottom: 12px; } .dk--low .dk-say { gap: 6px; } .dk--low .dk-say b { font-size: 1.35rem; } .dk--low .dk-say span { font-size: .95rem; } .dk--low .dk-say p { gap: 2px; } .dk--low .dk-crate { gap: 5px; } .dk:is(.dk--tall, .dk--low) .dk-list { font-size: .98rem; } .dk--low .dk-sleeve { min-height: 46px; padding: 0 3px; text-align: center; font-size: 1rem; } .dk--low .dk-link { grid-column: 1 / -1; order: -1; min-height: 46px; } .dk--low .dk-pads button { min-height: 44px; font-size: .95rem; } .dk--low .dk-go { min-height: 54px; font-size: 1.35rem; }
+@media (max-width: 1400px) { .dk--wide .dk-sleeve.dk-list { padding: 0 2px; font-size: .97rem; } }
+@media (max-height: 400px) { .dk--low .dk-crate > .dk-sleeve { font-size: .92rem; } .dk.dk--low .dk-crate > .dk-list { font-size: .88rem; } }
 @media (max-height: 599px) { .dk--tall .dk-sleeve { min-height: 44px; } }
 @media (max-width: 359px) { .dk--tall .dk-sleeve.dk-sleeve { padding: 0 2px; font-size: .95rem; } .dk--tall .dk-sleeve.dk-list { font-size: .9rem; } }
 @media (prefers-reduced-motion: reduce) { .dk .dk-lit, .dk .dk-cone { animation: none; } .dk--bye, .dk :is(.dk-arm, .dk-arm > div, .dk-ring, .dk-sleeve) { transition: none; } }

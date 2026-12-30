@@ -23,7 +23,7 @@ export function layout(w, h, safe = {}, stay = false) {
   const { l = 0, r = 0, t = 0, b = 0 } = safe, tall = w / h < 0.9, low = !tall && h <= 520, g = tall || low ? 14 : Math.max(18, Math.min(30, w * 0.018)), kind = tall ? 'tall' : low ? 'low' : 'wide';
   let R, cx, cy, post, side; // side = the crate and the words, x y w h
   if (tall) { const wide = Math.min(560, w - l - r), top = h - b - (stay ? (h - b - t < 600 ? 356 : h - b - t < 740 ? 388 : 434) : h - b - t < 600 ? 238 : 268); side = { x: (w - wide) / 2, y: top, w: wide, h: h - top }; R = Math.min(0.82 * w, (top - t) * 0.62, (top - t - 74) / 1.47); /* the last one: the arm's post stays clear of the button above it */ cx = w * 0.41; cy = top - R * 0.36; post = 58; }
-  else { const cw = Math.round(low ? (stay ? Math.max(284, Math.min(312, w * 0.37)) : Math.max(226, Math.min(264, w * 0.3))) : Math.max(stay ? 310 : 290, Math.min(400, w * 0.215))); side = { x: w - r - g - cw, y: t, w: cw, h: h - t - b }; cx = l + (low ? 0.31 : 0.345) * w; R = Math.min((low ? 0.78 : 0.63) * h, (side.x - g - cx) / 1.19); cy = h * (low ? 0.98 : 0.93); post = 37; }
+  else { const cw = Math.round(low ? Math.max(284, Math.min(312, w * 0.37)) : Math.max(310, Math.min(400, w * 0.215))); side = { x: w - r - g - cw, y: t, w: cw, h: h - t - b }; cx = l + (low ? 0.31 : 0.345) * w; R = Math.min((low ? 0.78 : 0.63) * h, (side.x - g - cx) / 1.19); cy = h * (low ? 0.98 : 0.93); post = 37; }
   const a = post / DEG, px = cx + REACH * R * Math.cos(a), py = cy - REACH * R * Math.sin(a), home = 180 - post; // home = from the post to the middle of the record, in degrees, the way a page turns (clockwise)
   return { kind, stay, w, h, g, R, cx, cy, px, py, len: ARM * R, home, side };
 }
