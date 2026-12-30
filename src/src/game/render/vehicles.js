@@ -861,6 +861,8 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     seat_: () => G.sat?.F || null,
     worn: () => G.sat, wornTris: () => { const [a, n] = G.sat.tris?.road || [0, G.rider.index.count]; return G.rider.index.array.subarray(a, a + n); }, // his points, their bones and the triangles he has on the road: for the tests
     sit(i, dt) { if (!G.sat) return null; i.side ??= foot_; return (sprung ||= createRide()).step(i, dt); },
+    /** he is in the pose he was drawn in, as an entrance leaves him: from there he goes on */
+    settle() { if (G.sat) (sprung ||= createRide()).rest(CALM); },
     /** set down somewhere else: he sits there at once as he is to sit, and does not have to get there */
     afresh() { sprung?.forget(); v.heavy_ = null; },
     /** he waits, one foot on the road and a hand on his thigh: for ride() where nothing moves (the garage, the arrest) */

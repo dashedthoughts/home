@@ -102,7 +102,7 @@ export function createEntrance(K) { // K: what world.js lends: { add, renderer, 
   }
   /** ready to begin? The road is empty till then, but not for long */
   function waits(me, near) { if (E.going) return false; if (built() && (near || performance.now() - E.wait > WAIT)) { E.going = true; E.begun = E.last = performance.now(); return false; } if (performance.now() - E.wait > WAIT) { stop(); return false; } return true; }
-  function stop(gone = true) { const was = E.on; straighten(); close(); E.on = false; E.me = null; E.left = 0; if (air && gone) { air.mesh.visible = false; air.begin(); air.end(); } if (quick) { quick.mesh.visible = false; } if (was && gone) K.smoke.clear(); return was; }
+  function stop(gone = true) { const was = E.on; if (was) E.me?.settle?.(); /* he sits up from where he is, he does not jump there */ straighten(); close(); E.on = false; E.me = null; E.left = 0; if (air && gone) { air.mesh.visible = false; air.begin(); air.end(); } if (quick) { quick.mesh.visible = false; } if (was && gone) K.smoke.clear(); return was; }
 
   /** the bike stands on its mark (root), h = the way it looks there. From there it is moved to where it is now. False when there is nothing to do */
   function step(dt, me, near, h) {
