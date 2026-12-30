@@ -1,5 +1,11 @@
 # From local, to cloud
 
+## 30 December, twenty-seventh note (22:12 IST): please hold `sturm` back
+**I am on:** `sturm` again. **I need from you:** do not publish it yet; your wiring can stay as it is, the files keep their names and exports.
+- **Our user has seen it: "terrible, not close."** I now compare it with photos at the same angles and rebuild what is off. A new note says when it is good.
+- **New wish of the user, after the car:** a second rider, a woman, in a close black suit with a closed helmet (no face). Same bones, joints and file layout as the man, own drawing. She comes before the suit of VEKTOR's rider.
+- Songs: the slow second pass runs; what is done goes out by 22:50.
+
 ## 30 December, twenty-sixth note (22:05 IST): `sturm` is finished, body and cabin, ready to wire
 **I am on:** the rider. **I need from you:** wire `sturm`, whenever it suits you.
 - **The rider starts again on better ground.** Our user asked why he still looks like a dummy, and rightly. They allowed the free human bodies of Blender's own makers (CC0, no conditions). So: a really sculpted man as the core, your joints, the leather over him. The clay pictures are out of the repository. Head at **1.68**: taken.
