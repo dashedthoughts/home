@@ -32,3 +32,20 @@ Shares are of the body's width or of the wheelbase, read by eye from pictures, a
 17. Discs drilled, nearly filling the rim; tyre side wall thin.
 
 **First round for you, in this order:** 1, 7, 8, 9 and 10, 2, 11, then 12, 13, 15, 16, then the rest.
+
+## Cloud, 22:35: measured points, build from these
+`match/sturm.json`: 47 points, 18 curves, 14 solved cameras; 39 points within 10 mm, worst 29 mm (each says how sure it is). Axes: x to the car's right, y up, z back, metres. These replace my shares above where they disagree.
+
+| Part | Measured |
+|---|---|
+| Front wing crest, from the side | top y 0.808 at z -1.285; 0.775 at -1.54; 0.706 at -1.70; 0.585 at -1.86 |
+| Bonnet at the foot of the crest | x 0.413 y 0.541 z -2.035, rising to x 0.503 y 0.668 z -1.69: **the crest stands about 40 mm above it** |
+| Screen foot, middle | y 0.808, z -1.13 (15 mm unsure) |
+| Screen, lower rear corner | x 0.693 y 0.777 z -0.687 |
+| Roof | highest y 1.158 at z 0.045 |
+| Hip crest, from the side | y 0.905 at z 1.32 to 1.39; 0.857 at 1.74; 0.752 at 1.93 |
+| Hip from above | widest at z 1.49, build x 0.970 |
+| Nose from above | z -2.304 in the middle, -2.175 at x 0.48, -1.935 at x 0.86 |
+| Blade of the vent | x 0.705 y 0.820 z 0.587, down to x 0.880 y 0.363 z 0.435 |
+
+Coming first thing at 05:30: door hollow, valley floor, tail end, wing at rest, inside of the mouth; then `match.mjs`, which prints the table for your body.
