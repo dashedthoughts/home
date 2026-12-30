@@ -29,8 +29,8 @@ import Radio from './Radio.jsx';
 import SongPanel from './SongPanel.jsx';
 import { crowd, fingers, held, AGAIN } from './press.js';
 import { createBanner, PHONE } from './banner.js';
-import { ARTISTS, nextArtist } from './songs.js';
-import { parseYT, onYT } from './tunes.js';
+import { ARTISTS, PLAYLISTS, nextList, nameOf } from './songs.js';
+import { parseYT, onYT, choiceOf } from './tunes.js';
 import { coarse } from './front.js';
 import { useTilt, Lean, TiltSwitch } from './Tilt.jsx';
 import Tune, { hasBench, hasGears } from './Tune.jsx';
@@ -376,7 +376,7 @@ export default function Shell({ front }) {
   useEffect(() => { songs?.volume(cfg.volume); }, [songs, cfg.volume]);
   useEffect(() => { if (!songs) return; if (!yt || !cfg.music) { if (songs.wanted()) songs.pause(); } else if (live.current.phase === 'race' && !songs.wanted()) songs.play(); }, [songs, yt, cfg.music]);
   const fixUp = useCallback(() => { const bike = !!CARS[live.current.cfg.car]?.bike; if (eng()?.fix()) say(bike ? 'Bike as new' : 'Car as new', '', 'good', 900); }, [say]);
-  const artist = useCallback((d = 1) => { const s = live.current.songs, id = nextArtist(live.current.yt ? s?.song().a : '', d); front.pick(id); say(ARTISTS.find((a) => a.id === id).name, '', '', 1100); }, [front, say]); // the radio, on to the next artist
+  const artist = useCallback((d = 1) => { const s = live.current.songs, id = nextList(live.current.yt ? s?.list().id : '', d); front.pick(id); say(nameOf(id), '', '', 1100); }, [front, say]); // the radio, on to the next artist or playlist
   const nextCam = useCallback(() => { const c = eng()?.cycleCam(); if (!c) return; update({ cam: c }); say(VIEWS[c], '', '', 900); }, [say, update]);
   const setRadio = useCallback((patch, quiet) => { const c = live.current.cfg; if (quiet && c.track === patch.track) return; if (patch.radio && onYT(c)) patch = { music: true }; /* they only fill in */ update(patch); }, [update]);
   // ---------------------------------------------------------------- flow
@@ -496,7 +496,8 @@ export default function Shell({ front }) {
       <Seg label="View" value={cfg.cam || 'chase'} options={[['chase', 'CHASE'], ['cockpit', 'SEAT'], ['bonnet', 'BONNET'], ['far', 'FAR']]} onChange={(v) => { update({ cam: v }); eng()?.setCam(v); }} />
       <Seg label="Speed in" value={cfg.units || 'kmh'} options={[['kmh', 'KM/H'], ['mph', 'MPH']]} onChange={(v) => update({ units: v })} />
       <Seg label="Radio" value={cfg.music ? cfg.radio || 'synth' : 'off'} options={[['songs', 'SONGS'], ['synth', 'OUR OWN'], ['link', 'YOUR LINK'], ['off', 'OFF']]} onChange={(v) => { if (v === 'songs' || v === 'link') setNoYT(0); update(v === 'off' ? { music: false } : { music: true, radio: v }); }} />
-      {cfg.music && cfg.radio === 'songs' && <Seg label="Artist" value={cfg.artist || ''} options={[['', 'ALL'], ...ARTISTS.map((a) => [a.id, a.name.toUpperCase()])]} onChange={(v) => { if (v) front.pick(v); else { update({ artist: '' }); front.use({ radio: 'songs', artist: '' }); } }} />}
+      {cfg.music && cfg.radio === 'songs' && [['Artist', ARTISTS], ['Playlist', PLAYLISTS]].map(([t, l]) => <Seg key={t} label={t} value={choiceOf(cfg, ARTISTS[0].id)} options={l.map((a) => [a.id, a.name.toUpperCase()])} onChange={(v) => front.pick(v)} />)}
+      {cfg.music && cfg.radio === 'songs' && <Seg label="Shuffle" value={!!cfg.shuffle} options={[[true, 'ON'], [false, 'OFF']]} onChange={front.shuffle} />}
       {cfg.music && cfg.radio === 'link' && <input type="text" className="rl-link" defaultValue={cfg.radioLink || ''} placeholder="Paste a YouTube link" aria-label="YouTube link" onChange={(e) => { if (parseYT(e.target.value.trim())) update({ radioLink: e.target.value.trim() }); }} />}
       <label className="rl-range"><span>Volume</span><input type="range" min="0" max="1" step="0.05" value={cfg.volume} onChange={(e) => update({ volume: +e.target.value })} /></label>
       <div className="rl-switches">
