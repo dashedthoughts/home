@@ -1,8 +1,8 @@
 // The band across the head of the windscreen that a livery with a name puts there. It is cut out of the car's own glass, so it has the bend and the edges of the pane, and
-// stands four millimetres off it. It wears the same coat as the body: what it says is painted on the sheet of the livery, from above (liveries.js, banner).
+// stands a few millimetres off it. It wears the same coat as the body: what it says is painted on the sheet of the livery, from above (liveries.js, banner).
 import * as THREE from 'three';
 
-const DEEP = 0.125, LIFT = 0.004;
+const DEEP = 0.125, LIFT = 0.009;
 /** where the windscreen ends at the top, in the middle of the car: the panes know it better than the measures of the body */
 export function headOf(glass) {
   if (!glass) return null; const P = glass.attributes.position, N = glass.attributes.normal; let z = -9; for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i)) < 0.3 && P.getZ(i) < 0.9 && N.getZ(i) * Math.sign(N.getY(i) || 1) < -0.18 && P.getY(i) > 0.6) z = Math.max(z, P.getZ(i)); return z > -9 ? z : null;

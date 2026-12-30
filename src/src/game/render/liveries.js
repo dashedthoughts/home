@@ -14,10 +14,8 @@ const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t
 // ---------------------------------------------------------------- the sheet
 /** the brush: side(f), top(f), front(f), back(f) call f(c) with the canvas in the car's metres: sides (z, y up), above (z, x), front and back (x, y up) */
 class Brush {
-  constructor(c, M, k) { this.c = c; this.M = M; this.k = k; this.crop = null; }
-  view(a, b, d, e, f, box, fn, mx, tag) { const { c, k } = this; if (this.crop) return this.peek(fn, mx, tag); c.save(); c.setTransform(k, 0, 0, k, 0, 0); c.beginPath(); c.rect(...box); c.clip(); c.setTransform(a * k, b * k, 0, d * k, e * k, f * k); this.mx = mx; this.at = tag; c.lineJoin = c.lineCap = 'round'; fn(c, tag); c.restore(); }
-  /** only a window on one view, for a small picture: [view, x, y, how many metres wide] */
-  peek(fn, mx, tag) { const { c, crop: [v, x, y, w] } = this; if (tag !== v) return; const s = c.canvas.width / w; c.save(); c.setTransform(s * mx, 0, 0, -s, c.canvas.width / 2 - s * mx * x, c.canvas.height / 2 + s * y); this.mx = mx; this.at = tag; c.lineJoin = c.lineCap = 'round'; fn(c, tag); c.restore(); }
+  constructor(c, M, k) { this.c = c; this.M = M; this.k = k; }
+  view(a, b, d, e, f, box, fn, mx, tag) { const { c, k } = this; c.save(); c.setTransform(k, 0, 0, k, 0, 0); c.beginPath(); c.rect(...box); c.clip(); c.setTransform(a * k, b * k, 0, d * k, e * k, f * k); this.mx = mx; this.at = tag; c.lineJoin = c.lineCap = 'round'; fn(c, tag); c.restore(); }
   left(fn) { const A = ATLAS; this.view(A.K, 0, -A.K, A.HL * A.K, A.left + A.HS * A.K, [0, A.left, A.W, A.right - 1], fn, 1, 'left'); }
   right(fn) { const A = ATLAS; this.view(-A.K, 0, -A.K, A.HL * A.K, A.right + A.HS * A.K, [0, A.right, A.W, A.right - 1], fn, -1, 'right'); }
   side(fn) { this.left(fn); this.right(fn); }
@@ -46,14 +44,14 @@ export const ART = {};
 // ---------------------------------------------------------------- where there is room
 // Read off a sheet of squared paper laid on every car (metres): between the door gaps, clear of lamps, ducts and strakes. x is taken from the middle, z from the middle to the tail.
 // name = the large name on the side [z, y, width, height] · low = along the sill · num = the number [z, y, height] · col = the column of small names [front edge, top, width] · quarter = behind
-// the back wheel [z, y, width] · hood = [z, width, height], read from in front · nose = in front of it [z, width] · roof = [z, height] · tail = [y, width, height] · chin = under the bonnet [y, width, height]
+// the back wheel [z, y, width] · hood = [z, width, height], read from in front · nose = in front of it [z, width] · roof = [z, height] · tail = [y, width, height, and how far from the middle if the middle is taken: then the number stands on the other side] · chin = under the bonnet [y, width, height]
 const ROOM = {
   yoru: { name: [-0.2, 0.495, 1.42, 0.16], low: [-0.2, 0.47, 1.4, 0.13], num: [-0.36, 0.73, 0.25], col: [-0.94, 0.8, 0.23], quarter: [1.84, 0.36, 0.3], hood: [-1.86, 0.86, 0.115], roof: [0.52, 0.34], tail: [0.395, 1.06, 0.1], chin: [0.505, 0.72, 0.05], deck: null },
   wedge: { name: [0.04, 0.44, 1.62, 0.19], low: [0.03, 0.255, 1.5, 0.125], num: [-0.36, 0.71, 0.25], col: [-1, 0.64, 0.25], quarter: [1.98, 0.6, 0.26], hood: [-1.3, 1.1, 0.14], nose: [-1.98, 0.42], roof: [0.55, 0.36], tail: [0.67, 0.78, 0.09] },
-  tenrai: { name: [0.02, 0.235, 1.5, 0.13], low: [0.02, 0.23, 1.45, 0.115], num: [-0.42, 0.56, 0.25], col: [-0.77, 0.7, 0.2], quarter: [2, 0.38, 0.2], hood: [-1.5, 0.6, 0.075], nose: [-2.1, 0.3], tail: [0.7, 0.86, 0.062] },
-  vespera: { name: [-0.02, 0.265, 1.4, 0.105], low: [-0.02, 0.262, 1.4, 0.1], num: [1.8, 0.655, 0.2], col: [-0.89, 0.6, 0.22], hood: [-1.68, 0.78, 0.13], roof: [0.2, 0.34], tail: [0.55, 1.2, 0.062], chin: [0.505, 0.9, 0.042] },
-  ryusei: { name: [-0.1, 0.42, 1.5, 0.19], low: [-0.12, 0.185, 1.35, 0.1], num: [-0.4, 0.7, 0.24], col: [-0.94, 0.72, 0.13], quarter: [1.78, 0.42, 0.3], hood: [-1.92, 0.66, 0.08], roof: [0, 0.3], tail: [0.62, 1.1, 0.105] },
-  skadi: { name: [0.3, 0.7, 1, 0.1], low: [-0.02, 0.185, 0.8, 0.07], num: [-0.64, 0.52, 0.27], col: [-0.93, 0.44, 0.13], hood: [-1.82, 0.86, 0.09], tail: [0.715, 0.86, 0.045], chin: [0.34, 0.72, 0.065] },
+  tenrai: { name: [0.02, 0.243, 1.5, 0.12], low: [0.02, 0.23, 1.45, 0.115], num: [-0.42, 0.56, 0.25], col: [-0.77, 0.7, 0.2], quarter: [2, 0.38, 0.2], hood: [-1.48, 0.42, 0.06], nose: [-2.1, 0.3], tail: [0.713, 0.34, 0.036, 0.335] },
+  vespera: { name: [-0.02, 0.27, 1.4, 0.095], low: [-0.02, 0.262, 1.4, 0.1], num: [1.8, 0.655, 0.2], col: [-0.89, 0.6, 0.22], hood: [-1.68, 0.78, 0.13], roof: [0.2, 0.34], tail: [0.44, 0.46, 0.06, 0.56], chin: [0.505, 0.9, 0.042] },
+  ryusei: { name: [-0.12, 0.2, 1.35, 0.085], low: [-0.12, 0.185, 1.35, 0.1], num: [-0.58, 0.727, 0.18], col: [-0.94, 0.72, 0.13], quarter: [1.78, 0.42, 0.3], hood: [-1.92, 0.66, 0.08], roof: [0, 0.3], tail: [0.62, 1.1, 0.105] },
+  skadi: { name: [0.3, 0.7, 1, 0.1], low: [0.3, 0.7, 1, 0.1], num: [-0.64, 0.52, 0.27], hood: [-1.82, 0.86, 0.09], tail: [0.715, 0.86, 0.045], chin: [0.34, 0.72, 0.065] },
   aliseo: { name: [0.1, 0.36, 1.56, 0.185], low: [0.1, 0.27, 1.45, 0.12], num: [-0.32, 0.61, 0.25], col: [-0.72, 0.72, 0.2], quarter: [2.02, 0.6, 0.26], hood: [-1.62, 1.1, 0.14], tail: [0.69, 1.1, 0.062], chin: [0.405, 0.86, 0.055] },
   bike: { name: [-0.25, 0.42, 0.4, 0.06], num: [-0.27, 0.27, 0.1], quarter: [0.5, 0.87, 0.2], face: [0.86, 0.09] },
   veleno: { name: [-0.23, 0.66, 0.4, 0.06], num: [-0.27, 0.26, 0.13], quarter: [0.55, 0.92, 0.2], face: [0.86, 0.1] },
@@ -68,8 +66,9 @@ const roomOf = (M) => ROOM[M.kind] || { name: [(M.zf + M.zr) / 2, mix(M.sill, M.
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), hex = (v) => '#' + v.map((x) => Math.round(clamp(x, 0, 1) * 255).toString(16).padStart(2, '0')).join('');
 const hsl = (h) => { const [r, g, b] = rgb(h), a = Math.max(r, g, b), i = Math.min(r, g, b), d = a - i, l = (a + i) / 2; return [d ? (((a === r ? (g - b) / d : a === g ? 2 + (b - r) / d : 4 + (r - g) / d) * 60) + 360) % 360 : 0, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l]; };
 const tint = (h, s, l) => { const f = (n) => { const k = (n + h / 30) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return hex([f(0), f(8), f(4)]); };
+const luma = (h) => { const [r, g, b] = rgb(h); return 0.3 * r + 0.59 * g + 0.11 * b; };
 /** the paint you chose, as the second colour of a design: with body enough to stand beside white. A paint that is no colour at all leaves the design its own */
-const accent = (M, own, s, l) => { const [h, q, v] = hsl(M.body || '#d9d3c4'); return q < 0.24 || v < 0.05 || v > 0.93 ? own : tint(h, Math.max(q, s), l ?? clamp(v, 0.26, 0.5)); };
+const accent = (M, own, s, l) => { const [h, q, v] = hsl(M.body || '#d9d3c4'); if (q < 0.24 || v < 0.05 || v > 0.93) return own; let t = l ?? clamp(v, 0.26, 0.5); while (t > 0.2 && luma(tint(h, Math.max(q, s), t)) > (h > 35 && h < 70 ? 0.72 : 0.44)) t -= 0.02; return tint(h, Math.max(q, s), t); };
 
 // ---------------------------------------------------------------- what they all have
 /** the number on its field: upright, a strip at the head of it for the class, a hair of the car's colour round it */
@@ -81,11 +80,17 @@ function plate(P, c, x, y, h, n, { field = '#f6f5f1', ink = '#101114', band = in
 const column = (P, c, [x, y, w], names, col, h = 0.034) => { let v = y; for (const [i, n] of names.entries()) { const q = Math.min(h, w / MARKS[n].w); P.logo(c, n, x, v - q / 2, q, col, { at: -1 }); v -= q + (i ? 0.02 : 0.026); } };
 /** the band across the head of the windscreen (banner.js cuts it to the glass), with its name */
 const banner = (P, M, field, id, col) => { if (M.bike) return; P.top((c) => { const z = M.head ?? M.screen[1]; box(c, z - 0.14, -0.62, z + 0.012, 0.62, field); P.logo(c, id, z - 0.068, 0, 0.07, col, { turn: FORE, max: 0.8 }); }); };
+/** a cut on the slant that goes on over the shoulder: where the line z = at(y) of the side meets the edge of the car as seen from above, [z, how far out] */
+const meets = (M, at) => { let z = 0; for (let i = 0; i < 12; i++) z = mix(z, at(M.ys(clamp(z, M.Z0, M.Z1))), 0.6); return [z, M.edge(clamp(z, M.Z0, M.Z1))]; };
+/** and from there it runs forward to the middle, like the head of an arrow: the band between two such lines, a and b behind the first */
+const arrow = (c, M, at, a, b, k, col) => { const [p, e] = meets(M, (y) => at(y) + Math.max(a, -4)), [q, f] = b > 4 ? [6, 1] : meets(M, (y) => at(y) + b); for (const s of [1, -1]) poly(c, a < -4 ? [[-6, 0], [q - k * f, 0], [q, s * f], [q + 0.2, s * 1.3], [-6, s * 1.3]] : [[p, s * e], [p - k * e, 0], [q - k * f, 0], [q, s * f], [q + 0.2, s * 1.3], [p + 0.2, s * 1.3]], col); };
 /** from above, what stands out beyond the shoulder is a sill or a step low on the flank: there the picture of the side goes on, at that height. fn(s) draws one side of it */
 const ledge = (c, M, fn) => { if (M.bike) return; for (const s of [1, -1]) { c.save(); c.beginPath(); c.moveTo(M.zf + M.af, s * (M.hw(0) - 0.02)); c.lineTo(M.zr - M.ar, s * (M.hw(0) - 0.02)); c.lineTo(M.zr - M.ar, s * 1.12); c.lineTo(M.zf + M.af, s * 1.12); c.closePath(); c.clip(); fn(s); c.restore(); } };
+/** the name across the tail. Where a plate or a spine has the middle: the name to the left of it, the number (or the seal) to the right */
+const rear = (P, c, { tail }, id, n, col) => { if (!tail) return; const [y, w, h, x = 0] = tail; P.logo(c, id, -x, y, h, col, { max: w }); if (x) { if (MARKS[n]) P.logo(c, n, x, y, h * 1.5, col); else P.say(c, 'race', n, x, y, h * 1.5, col); } };
 /** everything below the knee: from the floor up to a line that follows the car */
 const skirt = (c, M, up, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(-3, -1); for (let z = -2.6; z <= 2.6; z += 0.1) c.lineTo(z, M.low(clamp(z, M.Z0, M.Z1)) + up); c.lineTo(3, -1); c.closePath(); c.fill(); };
-const matt = (P) => P.crop || P.all((c) => { c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,.24)'; c.fillRect(-3, -3, 6, 6); }); // from gloss to a dull film
+const matt = (P) => P.all((c) => { c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,.24)'; c.fillRect(-3, -3, 6, 6); }); // from gloss to a dull film
 
 // ---------------------------------------------------------------- the body shop's show car
 /** a wide arch screwed on over the wing: a band with flat feet, a lit rim, and the heads of its screws */
@@ -102,7 +107,7 @@ ART.onigawara = { shine: 0.07, draw(P, M) {
   P.top((c) => { if (!M.bike) { P.logo(c, 'oni', R.hood[0], 0, 0.3, GHOST, { turn: FORE, max: 0.8 }); if (R.nose) P.logo(c, 'bodyworks', R.nose[0], 0, 0.07, W, { turn: FORE, max: R.nose[1] }); } });
   banner(P, M, INK, 'onigawara', '#f7f5ef');
   P.front((c) => { box(c, -1.2, -1, 1.2, M.low(M.Z0) + 0.035, INK); if (R.chin) P.logo(c, 'bodyworks', 0, R.chin[0], R.chin[2], W, { max: R.chin[1] }); if (R.face) P.logo(c, 'oni', 0, R.face[0], R.face[1], W); });
-  P.back((c) => { box(c, -1.2, -1, 1.2, M.low(M.Z1) + 0.035, INK); if (R.tail) P.logo(c, 'onigawara', 0, R.tail[0], R.tail[2], W, { max: R.tail[1] }); });
+  P.back((c) => { box(c, -1.2, -1, 1.2, M.low(M.Z1) + 0.035, INK); rear(P, c, R, 'onigawara', 'oni', W); });
 } };
 
 // ---------------------------------------------------------------- the tyre maker's works car
@@ -111,17 +116,17 @@ ART.namiura = { shine: 0.06, draw(P, M) {
   // the tail is blue, and the blue comes in like the edge of a tread: three bars, each wider than the last. From above the same bars run forward to the middle of the car
   const bars = [[-0.34, 0.035, LIGHT], [-0.25, 0.06, BLUE], [-0.135, 0.09, BLUE], [0, 9, BLUE]].map(([a, b, k]) => [zb + a * w, b > 5 ? 5 : b * w, k]);
   P.coat(WHITE);
-  P.side((c) => { for (const [z, b, k] of bars) poly(c, [[z - (y0 + 0.6) * 0, 0].map((v, i) => (i ? -0.6 : z + (y0 + 0.6) * lean)), [z + b + (y0 + 0.6) * lean, -0.6], [z + b - 1 * lean, y0 + 1], [z - 1 * lean, y0 + 1]], k); skirt(c, M, M.bike ? 0.02 : 0.05, INK); });
-  P.top((c) => { for (const [z, b, k] of bars) for (const s of [1, -1]) { const e = M.edge(M.zr); poly(c, [[z, s * e], [z - e * 0.75, 0], [z - e * 0.75 + b, 0], [z + b, s * e], [z + b + 0.3, s * 1.3], [z + 0.3, s * 1.3]], k); } ledge(c, M, () => box(c, -3, -1.2, 3, 1.2, WHITE)); });
+  P.side((c) => { for (const [z, b, k] of bars) poly(c, [[z + (y0 + 0.6) * lean, -0.6], [z + b + (y0 + 0.6) * lean, -0.6], [z + b - 1 * lean, y0 + 1], [z - 1 * lean, y0 + 1]], k); skirt(c, M, M.bike ? 0.02 : 0.05, INK); });
+  P.top((c) => { for (const [z, b, k] of bars) arrow(c, M, (y) => z - (y - y0) * lean, 0, b, 0.75, k); ledge(c, M, () => box(c, -3, -1.2, 3, 1.2, WHITE)); });
   P.back((c) => box(c, -1.2, -1, 1.2, 1.4, BLUE));
   P.side((c) => {
-    P.logo(c, 'namiura', R.name[0], R.name[1], R.name[3], M.kind === 'vespera' || M.kind === 'skadi' ? BLUE : BLUE, { max: R.name[2] });
+    P.logo(c, 'namiura', R.name[0], R.name[1], R.name[3], BLUE, { max: R.name[2] });
     if (R.num) plate(P, c, R.num[0], R.num[1], R.num[2], '31', { field: BLUE, ink: WHITE, band: INK, word: 'TYRE TEST', on: WHITE }); if (R.col) column(P, c, R.col, ['mukudori', 'sagari', 'tobiuo'], INK, 0.026); if (R.quarter) P.logo(c, 'namiura', R.quarter[0], R.quarter[1], 0.05, WHITE, { max: R.quarter[2] });
   });
   P.top((c) => { if (M.bike) return; P.logo(c, 'namiura', R.hood[0], 0, R.hood[2], BLUE, { turn: FORE, max: R.hood[1], tall: 1.3 }); if (R.roof) P.say(c, 'race', '31', R.roof[0] - 0.18, 0, R.roof[1], INK, { turn: AFT }); });
   banner(P, M, BLUE, 'tyres', WHITE);
   P.front((c) => { box(c, -1.2, -1, 1.2, M.low(M.Z0) + 0.05, INK); if (R.chin) P.logo(c, 'tyres', 0, R.chin[0], R.chin[2], BLUE, { max: R.chin[1] }); if (R.face) P.say(c, 'race', '31', 0, R.face[0], R.face[1], BLUE); });
-  P.back((c) => { box(c, -1.2, -1, 1.2, M.low(M.Z1) + 0.05, INK); if (R.tail) P.logo(c, 'tyres', 0, R.tail[0], R.tail[2], WHITE, { max: R.tail[1] }); });
+  P.back((c) => { box(c, -1.2, -1, 1.2, M.low(M.Z1) + 0.05, INK); rear(P, c, R, 'tyres', '31', WHITE); });
 } };
 
 // ---------------------------------------------------------------- the drift team
@@ -131,45 +136,38 @@ ART.zanzo = { shine: 0.06, draw(P, M) {
   const edge = (y) => zb - (y - 0.5) * lean, slab = (c, a, b, k) => poly(c, [[edge(-1) + a, -1], [edge(-1) + b, -1], [edge(2) + b, 2], [edge(2) + a, 2]], k);
   P.coat(BONE);
   P.side((c) => { slab(c, -9, 0, HOT); for (const [a, b] of [[0.05, 0.15], [0.21, 0.28], [0.35, 0.395], [0.475, 0.5]]) slab(c, a * w, b * w, HOT); skirt(c, M, M.bike ? 0.02 : 0.05, INK); });
-  P.top((c) => { const e = M.edge(0), z = edge(M.ys(0)), run = (a, b) => { for (const s of [1, -1]) poly(c, [[z + a, s * 1.3], [z + b, s * 1.3], [z + b, s * e], [z + b - 0.62 * e, 0], [z + a - 0.62 * e, 0], [z + a, s * e]], HOT); }; run(-9, 0); for (const [a, b] of [[0.05, 0.15], [0.21, 0.28], [0.35, 0.395], [0.475, 0.5]]) run(a * w, b * w);
+  P.top((c) => { const run = (a, b) => arrow(c, M, edge, a, b, 0.62, HOT); run(-9, 0); for (const [a, b] of [[0.05, 0.15], [0.21, 0.28], [0.35, 0.395], [0.475, 0.5]]) run(a * w, b * w);
     ledge(c, M, () => { const q = edge(0.3); box(c, -3, -1.2, 3, 1.2, BONE); for (const [a, b] of [[-9, 0], [0.05, 0.15], [0.21, 0.28], [0.35, 0.395], [0.475, 0.5]]) box(c, q + a, -1.2, q + b, 1.2, HOT); }); });
   P.front((c) => box(c, -1.2, -1, 1.2, 1.4, HOT));
   P.side((c) => {
-    const N = R.name, big = !M.bike && !M.split && M.kind !== 'skadi', h = big ? 0.27 : N[3]; P.logo(c, 'zanzou', big ? N[0] + 0.12 : N[0], N[1], h, INK, { max: big ? 1.14 : N[2], rim: BONE });
+    const N = R.name, big = !M.bike && R.name[3] > 0.15, h = big ? 0.27 : N[3]; P.logo(c, 'zanzou', big ? N[0] + 0.12 : N[0], N[1], h, INK, { max: big ? 1.14 : N[2], rim: BONE });
     if (R.num) plate(P, c, big ? R.num[0] - 0.3 : R.num[0], R.num[1] + (big ? 0.02 : 0), R.num[2], '86', { field: BONE, ink: INK, band: INK, word: 'ZANZO', on: BONE }); if (R.quarter) P.logo(c, 'zanzo', R.quarter[0], R.quarter[1], 0.06, INK, { max: R.quarter[2] });
   });
   P.top((c) => { if (M.bike) return; P.logo(c, 'zanzo', R.hood[0], 0, R.hood[2] * 1.25, BONE, { turn: FORE, max: R.hood[1], tall: 1.3 }); });
   banner(P, M, INK, 'zanzo', BONE);
   P.front((c) => { box(c, -1.2, -1, 1.2, M.low(M.Z0) + 0.05, INK); if (R.chin) P.logo(c, 'namiura', 0, R.chin[0], R.chin[2], BONE, { max: R.chin[1] }); if (R.face) P.say(c, 'race', '86', 0, R.face[0], R.face[1], BONE); });
-  P.back((c) => { box(c, -1.2, -1, 1.2, M.low(M.Z1) + 0.05, INK); if (R.tail) P.logo(c, 'zanzo', 0, R.tail[0], R.tail[2], INK, { max: R.tail[1] }); });
+  P.back((c) => { box(c, -1.2, -1, 1.2, M.low(M.Z1) + 0.05, INK); rear(P, c, R, 'zanzo', '86', INK); });
 } };
 
 // ---------------------------------------------------------------- time attack
 /** woven cloth under resin: two greys on the slant, so fine that it is a grey from ten steps away */
-const weave = (P, dark, light, step = 0.013) => { P.coat(dark); if (P.crop) return; P.all((c) => { c.strokeStyle = light; c.lineWidth = step * 0.46; c.lineCap = 'butt'; c.beginPath(); for (let v = -6; v < 6; v += step) { c.moveTo(v, -1.4); c.lineTo(v + 2.8, 1.4); } c.stroke(); }); };
+const weave = (P, dark, light, step = 0.013) => { P.coat(dark); P.all((c) => { c.strokeStyle = light; c.lineWidth = step * 0.46; c.lineCap = 'butt'; c.beginPath(); for (let v = -6; v < 6; v += step) { c.moveTo(v, -1.4); c.lineTo(v + 2.8, 1.4); } c.stroke(); }); };
 /** where the hook is: a solid arrow and the word */
 const tow = (P, c, x, y, h, col, dir) => { poly(c, [[x + dir * h * 0.8, y], [x, y + h / 2], [x, y - h / 2]], col); };
 ART.tsumuji = { shine: 0.3, draw(P, M) {
   const R = roomOf(M), [h, s] = hsl(M.body || '#d9d3c4'), ACID = s < 0.24 ? '#d4ff1c' : tint(h, 0.98, h > 200 && h < 285 ? 0.64 : 0.55), DIM = '#c9ccd1', INK = '#0d0e11';
   weave(P, '#17181c', '#23252b'); matt(P);
   P.side((c) => {
+    if (!M.bike) { const a = M.zf - M.af, l = M.low(M.Z0), b = M.zr + M.ar, t = M.low(M.Z1); poly(c, [[-3, l + 0.03], [a + 0.2, l + 0.03], [a + 0.2, l + 0.075], [M.Z0 + 0.2, l + 0.2], [-3, l + 0.2]], ACID); const e = M.Z1 - 0.17; poly(c, [[e, t + 0.03], [b - 0.2, t + 0.03], [b - 0.2, t + 0.06], [e - 0.06, t + 0.16], [e, t + 0.16]], ACID); }
     if (!M.bike) { c.fillStyle = ACID; c.beginPath(); for (let z = M.zf + M.af; z <= M.zr - M.ar + 0.001; z += 0.05) c.lineTo(z, M.low(z) + 0.05); for (let z = M.zr - M.ar; z >= M.zf + M.af - 0.001; z -= 0.05) c.lineTo(z, M.low(z) + 0.028); c.closePath(); c.fill(); }
     const N = R.name; P.logo(c, 'tsumuji', N[0], N[1], Math.min(N[3], 0.14), ACID, { max: N[2] }); if (R.num) { plate(P, c, R.num[0], R.num[1], R.num[2], '07', { field: ACID, ink: INK, band: INK, word: 'OPEN CLASS', on: ACID }); }
     if (R.col) column(P, c, R.col, ['namiura', 'kohaku', 'hibana', 'mukudori'], DIM, 0.024); if (R.quarter) tow(P, c, R.quarter[0] + 0.1, R.quarter[1] - 0.1, 0.07, ACID, 1);
   });
   P.top((c) => { if (M.bike) return; P.logo(c, 'tsumuji', R.hood[0], 0, R.hood[2] * 0.8, ACID, { turn: FORE, max: R.hood[1], tall: 1.3 }); if (R.roof) P.say(c, 'race', '07', R.roof[0], 0, R.roof[1] * 0.8, DIM, { turn: AFT }); });
   banner(P, M, ACID, 'tsumuji', INK);
-  P.front((c) => { if (R.chin) P.logo(c, 'namiura', 0, R.chin[0], R.chin[2], DIM, { max: R.chin[1] }); if (R.face) P.say(c, 'race', '07', 0, R.face[0], R.face[1], ACID); box(c, -1.2, M.low(M.Z0) + 0.028, 1.2, M.low(M.Z0) + 0.05, ACID); });
-  P.back((c) => { if (R.tail) P.logo(c, 'tsumuji', 0, R.tail[0], R.tail[2] * 0.9, ACID, { max: R.tail[1] }); });
+  P.front((c) => { if (R.chin) P.logo(c, 'namiura', 0, R.chin[0], R.chin[2], DIM, { max: R.chin[1] }); if (R.face) P.say(c, 'race', '07', 0, R.face[0], R.face[1], ACID); if (!M.bike) { const l = M.low(M.Z0), w = M.hw(M.zf - M.af) - 0.03; for (const s of [1, -1]) poly(c, [[s * w, l + 0.03], [s * 0.3, l + 0.03], [s * 0.34, l + 0.06], [s * 0.62, l + 0.075], [s * 0.74, l + 0.2], [s * w, l + 0.2], [s * w, l + 0.03]], ACID); } });
+  P.back((c) => { rear(P, c, R, 'tsumuji', '07', ACID); if (!M.bike) { const t = M.low(M.Z1); for (const s of [1, -1]) poly(c, [[s * 1.2, t + 0.03], [s * 0.64, t + 0.03], [s * 0.72, t + 0.16], [s * 1.2, t + 0.16]], ACID); } });
 } };
 
 /** draws one on a sheet. k = how large, 1 = 2048 wide */
 export function drawWrap(c, id, M, k = 1) { const A = ART[id]; if (!A) return null; const P = new Brush(c, M, k); A.draw(P, M); return A; }
-
-/** a car of no make, for the small pictures in the garage */
-export const DUMMY = { kind: 'none', L: 4.5, Z0: -2.25, Z1: 2.25, zf: -1.35, zr: 1.3, af: 0.39, ar: 0.4, ry: 0.35, rr: 0.35, sill: 0.15, hw: (z) => 0.95 - 0.2 * ss(-1.9, -2.25, z), ys: (z) => 0.62 + 0.2 * ss(-2.25, -1.4, z), yc: () => 0.75, edge: (z) => 0.89 - 0.2 * ss(-1.9, -2.25, z), low: () => 0.17, roof: () => 1.1, cz: [-0.95, 1.7], screen: [-0.9, -0.1], roofPanel: [0, 0.8], rail: 0.8, boot: [0.42, 0.25], lamp: [0.56, 0.52, -2.2], tail: [0.55, 0.7, 2.25], pale: false };
-/** a small picture of a livery on a canvas, over the paint of the car: the part of it you would know it by */
-export function thumb(cv, id, paint = '#1d3cae', pale = false) {
-  const A = ART[id], c = cv.getContext('2d'); if (!A) return false; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
-  const M = { ...DUMMY, pale }, P = new Brush(c, M, 1); P.crop = A.crop; A.draw(P, M); c.globalCompositeOperation = 'destination-over'; c.fillStyle = paint; c.fillRect(0, 0, cv.width, cv.height); c.globalCompositeOperation = 'source-over'; return true;
-}

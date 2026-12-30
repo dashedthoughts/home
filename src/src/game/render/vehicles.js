@@ -338,13 +338,14 @@ export function measure(kind, G) {
 // the picture itself: one at a time, for the car you drive. Changing the car draws it again, to that car's measure
 let worn = null; // { key, tex, look, by }, by = the materials that wear it: for a moment that is two, the far form of your car and the near one that takes its place
 const bare = (u) => { u.tWrap.value = BLANK; u.uWrap.value.x = 0; }, shed = () => { worn?.tex.dispose(); worn = null; }, undress = (mat) => { if (worn?.by.delete(mat) && !worn.by.size) shed(); }; // a picture nobody wears goes back at once: it is 30 MB of the graphics card
+const sheetOf = (p, kind, G, k) => { const c = document.createElement('canvas'); c.width = Math.round(ATLAS.W * k); c.height = Math.round(ATLAS.H * k); const look = drawWrap(c.getContext('2d'), p.wrap, { ...measure(kind, G), pale: !!p.pale, body: p.body, head: isBike(kind) ? null : (G.head ??= headOf(G.glass)) }, k); return look && { canvas: c, look }; };
 function wear(mat, p, kind, G) {
-  const u = mat.uniforms, id = p.wrap, small = !!p.small, pale = !!p.pale, key = `${id}|${kind}|${small}|${p.body}`, W = typeof document !== 'undefined' && id; // pale: some liveries put a dark film on a light paint
+  const u = mat.uniforms, id = p.wrap, small = !!p.small, k = small ? 0.5 : p.fine ? 1.5 : 1, key = `${id}|${kind}|${k}|${p.body}`, W = typeof document !== 'undefined' && id; // pale: some liveries put a dark film on a light paint
   if (!u.uWrap) return;
   if (!W) { undress(mat); bare(u); return; }
   if (worn?.key !== key) {
-    shed(); const k = small ? 0.5 : 1, c = document.createElement('canvas'); c.width = ATLAS.W * k; c.height = ATLAS.H * k; const look = drawWrap(c.getContext('2d'), id, { ...measure(kind, G), pale, body: p.body, head: isBike(kind) ? null : (G.head ??= headOf(G.glass)) }, k); if (!look) { bare(u); return; }
-    const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = small ? 4 : 8; worn = { key, tex, look, by: new Set() }; // the shader opens the colours itself, after the mixing, so no dark rim grows round a cut edge
+    shed(); const S = sheetOf(p, kind, G, k); if (!S) { bare(u); return; } const { canvas: c, look } = S;
+    const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = small ? 4 : 8; worn = { key, tex, look, by: new Set() }; tex.onUpdate = () => { if (tex.source.dataReady) c.width = c.height = 1; }; /* it is on the card now (dock.js sends it in strips, and says so at the end): the canvas gives its 20 to 50 MB back */ // the shader opens the colours itself, after the mixing, so no dark rim grows round a cut edge
   }
   worn.by.add(mat); u.tWrap.value = worn.tex; if (worn.look.over && SPECS[kind]) u.uNose.value = shellOf(G, measure(kind, G)); u.uWrap.value.set(1, worn.look.shine ?? 0.06, worn.look.over ? 1 : 0, SPECS[kind] ? SPECS[kind].zf - SPECS[kind].arch - 0.01 : BIKES[kind]?.measure?.faired ? -10 : -9); // -10: a bike whose sides are all panel, the livery runs over the whole of them
 }
@@ -780,6 +781,8 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   v = {
     root, body, mat, joints: J, glass, wheels, rider, kind, spec, bike, view: bike ? { ...VIEW, ...G.view } : null, trail: G.trail, lamps: hurt ? hurt.lamps : G.lamps, broad: G.broad, man: bike ? { geo: rideGeo, rest: G.rider, parts: G.parts, J: G.joints } : null /* its rider, for whoever wants to move him (entrance.js) */, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0,
     paint(p) { banner(p); wear(mat, p, kind, G); amber(dress(mat, own(p), { ...O, ...v.opts })); dress(glass, own(p), { ...O, ...v.opts }); },
+    /** for the pictures on the livery buttons (portrait.js): the sheet of p for this car at the size k, and the colours of p in the material m */
+    sheet(p, k) { const on = !!band?.visible; banner(p); if (band) band.visible = on; const S = sheetOf(p, kind, G, k); return S && { ...S, panel: BIKES[kind]?.measure?.faired ? SKIN : 0 }; }, tone: (m, p) => amber(dress(m, own(p), { ...O, ...v.opts })), near: q > 0.7,
     /** an open car puts its hard roof on for the rain. The roof is the end of the body's own list, so it is one drawing either way */
     roof(on) { if (!G.shut) return; v.closed = !!on; for (const [geo, k] of [[G.body, 'body'], [G.glass, 'glass']]) geo.setDrawRange(0, on ? Infinity : G.shut[k]); hurt?.dress(); },
     opts: {},
