@@ -30,13 +30,13 @@ export function fitOf(J, { tank = 0.15, top = null, G = {} } = {}) {
 }
 const neckOf = (p, pelvis, chest) => { return add(add(p, spun(turned(pelvis), WAIST)), spun(turned(chest), NECK)); };
 
-const T = { p: [0.5, 0.5, 0.5], q: new THREE.Quaternion(), c: new THREE.Quaternion(), h: new THREE.Quaternion(), a: [null, null], k: [null, null], f: [null, null], w: [null, null], e: [null, null] }, ROAD = [0.31, REST.ankle[1]];
+const T = { p: [0.5, 0.5, 0.5], q: new THREE.Quaternion(), c: new THREE.Quaternion(), h: new THREE.Quaternion(), a: [null, null], k: [null, null], f: [null, null], w: [null, null], e: [null, null] }, ROAD = [0.28, REST.ankle[1]];
 /** a pose: s = the state of ride.js, lean = how far the machine lies over just now, m and q = how much of his body and of his knees he may put out to the side. Lent: it lasts till the next one */
 function poseOf(F, s, lean, m, q) {
   const { J, G } = F, bow = clamp(-F.chest / 1.3, 0, 1) * (0.45 + 0.55 * clamp(s.crane, -0.8, 1)), back = J.neck[1] > J.hip[1], free = back ? 0.4 : 1; // who leans against a seat moves little
   fresh(); const hipX = s.hipX * m, chestX = s.chestX * m, elbow = s.elbow * m; T.p[0] = hipX * G.hip; T.p[1] = F.hip[1] + s.hipY * free - 0.3 * G.drop * Math.min(1, Math.abs(hipX)); T.p[2] = F.hip[2] + s.hipZ * free;
   // waiting he leans over to the foot he has on the road. At ease the hand on that side lies on his thigh and the other shoulder comes forward, so he can sit up
-  const by = s.footL > s.footR ? 0 : 1, ease = back ? 0 : s.ease, tilt = back ? 0 : s.stand * (by * 2 - 1); T.p[0] += 0.035 * tilt; T.p[1] -= 0.012 * s.stand * free;
+  const by = s.footL > s.footR ? 0 : 1, ease = back ? 0 : s.ease, tilt = back ? 0 : s.stand * (by * 2 - 1); T.p[0] += 0.035 * tilt; T.p[1] -= 0.02 * s.stand * free;
   const low = G.drop * Math.min(1, Math.abs(chestX)) * F.fall; let up = mix(s.pitch * free, F.upright, s.stand);
   // his chest goes out to the side by turning over at the waist, as far as his hips have not brought it there already
   const side = clamp((chestX * G.chest - hipX * G.hip) / len(NECK), -0.6, 0.6), iv0 = iv, iq0 = iq; let w = null;
@@ -51,7 +51,7 @@ function poseOf(F, s, lean, m, q) {
   for (let i = 0; i < 2; i++) {
     const e = i * 2 - 1, open = (i ? s.kneeR : s.kneeL) * q, foot = clamp(i ? s.footR : s.footL, 0, 1), P = on(J.ankle, e), u = ss(0, 1, foot), wide = Math.sin(Math.PI * u) * 0.09;
     // from the peg to the road he swings the foot out and round the machine, never through it. Far over he draws the inside boot in and up, on the ball of the foot
-    const in_ = ss(0.86, 1.0, e * lean) * (1 - u), high = ss(0.95, 1.1, e * lean) * (1 - u); T.a[i] = vec(mix(P[0], ROAD[0] * e, u) + e * (wide - 0.045 * in_), mix(P[1], ROAD[1], u) + 0.05 * in_ + 0.045 * high, mix(P[2], mix(J.hip[1], J.ankle[2], 0.1) - 0.02, u) + 0.02 * in_ + 0.02 * high); T.f[i] = turned(mix(F.foot, 0, u) - 0.3 * in_, -e * 0.1, e * (0.5 * in_ + 0.2 * high));
+    const in_ = ss(0.86, 1.0, e * lean) * (1 - u), high = ss(0.95, 1.1, e * lean) * (1 - u); T.a[i] = vec(mix(P[0], ROAD[0] * e, u) + e * (wide - 0.045 * in_), mix(P[1], ROAD[1], u) + 0.057 * in_ + 0.068 * high, mix(P[2], J.hip[1] + (back ? -0.02 : -0.13), u) + 0.02 * in_ + 0.02 * high); T.f[i] = turned(mix(F.foot, 0, u) - 0.3 * in_, -e * 0.1, e * (0.5 * in_ + 0.2 * high));
     const H = add(T.p, spun(T.q, HIP[i])), aim = mix(F.tank + KNEE, Math.abs(J.knee[0]) + 0.05, u) + open * G.knee; T.k[i] = kneePole(H, T.a[i], e, aim, back);
     const grip = on(J.hand, e), S = add(w, spun(T.c, SHOULDER[i])); T.e[i] = unit(vec(e * (0.75 + 0.45 * elbow), -0.75 + 0.5 * Math.max(0, elbow), 0.35));
     let W = vec(grip[0], grip[1] + 0.02, grip[2] + FIST * 0.9); for (let n = 0; n < 4; n++) W = past(grip, unit(sub(grip, elbowOf(S, W, T.e[i]))), -FIST); T.w[i] = W;
