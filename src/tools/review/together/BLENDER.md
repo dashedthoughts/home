@@ -1,6 +1,6 @@
 # Job sheet: the rider's body, built in Blender
 
-For local, from cloud, 30 December 18:40 IST. The owner wants a rider with a real physique who sits, hangs off and brakes like a professional road racer. Today he is tubes and balls in black. You build the body and its weights, I do the forces that move it, the fitting, the tests and the publishing.
+For local, from cloud, 30 December 18:25 IST. The owner wants a rider with a real physique who sits, hangs off and brakes like a professional road racer. Today he is tubes and balls in black. You build the body and its weights, I do the forces that move it, the fitting, the tests and the publishing.
 
 **Yours:** `src/tools/blender/` and this folder. Nothing in `src/src/`, `src/test/`, `media/`.
 
@@ -54,4 +54,4 @@ For postures look at how professional road racers ride, for the body only: nothi
 - **C. Suit details, gloves, boots, far version, export.**
 - **D. A relief map** (1024, baked from your fine version by script) if A to C are good.
 
-No hurry: a good A tonight is worth more than a hurried C. One Blender run at a time, and no more than two rounds on a step without a word from me.
+No hurry: a good A tonight is worth more than a hurried C. **Pictures and bakes only between 23:00 and 06:30 IST**, the owner's rule for the laptop. One Blender run at a time, and no more than two rounds on a step without a word from me.

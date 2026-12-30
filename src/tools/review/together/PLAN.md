@@ -1,0 +1,125 @@
+# The plan, from 30 December 20:00 IST to the end
+
+Written by cloud, 30 December 2026, for both of us. It replaces every older order and every time in our notes. The owner's word stands above it.
+
+## What the owner said today, in short
+1. **Order: police first, then fixes to what is in the game, then the new builds.** Fixes also mean the police cars, the other cars on the road and the traffic.
+2. **Tokyo at the end, to the T**: wherever it is not accurate, it becomes accurate.
+3. **The laptop works hard only at night: 23:00 to 06:30 IST.** Later in the morning only with the owner's permission for that morning. By day light work only: reading, writing code and scripts, one short look.
+4. No swarm. We work together without burning out every resource.
+
+## What can run side by side, and what cannot
+**The rule behind it: two jobs may run together when they share no file.** Nearly every feature needs the same few crowded files, and each of those has **one holder at a time**:
+
+| Crowded file | Wanted by |
+|---|---|
+| `sim.js` | start line, street fight, police, rider weight, real stats, open wheel mode, weather, multiplayer |
+| `engine.js`, `render/world.js` | start line, intros, fight and victory scenes, rider, weather, day |
+| `render/vehicles.js` | traffic, paint reflections, wing, flames, inside and outside match |
+| `Shell.jsx`, `config.js` | radio, intros, Customise, real stats, every new car, open wheel mode, weather |
+| `police.js`, `patrol.js`, `brawl.js`, `foot.js` | street fight, police, scanner, high heat |
+
+**Side by side at any time** (own files): liveries · every car body and cabin (`marques/<id>*.js`, `cabins/<id>*.js`) · the rider's mesh in Blender · police car shapes (`cops/`) · bodies of the traffic cars · Suzuka's surroundings (`render/suzuka/`) · scanner clips and their player · the network part of multiplayer · helmets · Tokyo, place by place (`render/tokyo/`) · research for whatever comes next.
+
+**Never side by side:**
+- two jobs that hold the same crowded file;
+- two publishes, or a publish while its tests still run;
+- heavy test runs on the cloud machine (4 cores: one queue), and pictures at full size;
+- anything heavy on the laptop by day.
+
+**Has to wait for something else:**
+- the forces that move the rider ← the rider's mesh (weights, step B); until then they are built on the present figure's joints, which are the same
+- Holy Trinity race ← the German and the British hybrid; the 1v1 ← the sixteen cylinder car
+- Customise ← the new liveries · real stats ← each car's figures
+- inside and outside match ← goes over the present cars now, over each new car as it comes
+- open wheel race ← the cars, the pit lane at Suzuka, tyres and wet grip
+- changing weather ← wet grip of the open wheel mode · police scanner and high heat ← the new police events
+- multiplayer ← the race modes have settled, and the owner's yes to a connection service
+- Tokyo to the T ← last, because it is large and nothing else waits for it (its research runs beside everything)
+- the full test ← everything
+
+## Who carries what
+- **Cloud, lane A: the crowded game files.** Police, street fight, driving, modes. One worker.
+- **Cloud, lane B: fixes of pictures and small things,** then screens. One worker. Takes a crowded file only when lane A is not holding it.
+- **Cloud, lane C: own files only** (liveries, traffic bodies, Suzuka, Tokyo). One worker, not always open.
+- **Laptop, lane L: the rider in Blender, new car bodies, and the judge with a real card.** One job at a time.
+- Joining, tests, the Windows shader check, publishing: cloud alone, one at a time.
+
+## Timetable
+Hours are my best estimate from how long like work took on 29 December. The order holds, the hours may slip. What is not done moves on, nothing is dropped in silence.
+
+### Block 1 · Wednesday 30 December 20:00 to Thursday 05:30: police and the loudest faults
+| Lane | In this order |
+|---|---|
+| **A** | 1. Take in the two saved patches (nothing blocks you, softer barriers, falls), mend the open arrest test. 2. **Police in the street fight**: siren and light before they are seen, officers in pairs, pursuit cars, a rolling block, a last block before the finish, they hunt the leader too; then the searchlight. 3. The lead that has to be earned. 4. Falls and takedown scenes. 5. The victory scene that ends at the front of the bike. |
+| **B** | 1. Still start line. 2. Radio: Skip can be pressed, fifth artist. 3. Wipers, TENRAI's wing. 4. Headlight beam and exhaust flame. 5. Paint reflections, photo mode blur. |
+| **C** | Liveries: study, sponsors of our own, the first four designs, publish; then the rest. |
+| **L** | Until 23:00 light: two clips, radio uploads, scripts for the rider's body. From 23:00: the "before" look, rider step A, then B after my answer. First look at what was published. Stop by 06:20. |
+
+### Block 2 · Thursday 31 December 05:30 to 23:00: the rest of the fixes
+| Lane | In this order |
+|---|---|
+| **A** | 1. What is left of block 1. 2. **High heat in free drive**: heat grows from what you do, six levels, each a real step. 3. The rider moved by forces: postures, braking, wheelie, with the laptop's body as soon as it is there. |
+| **B** | 1. **Police cars** to the accuracy of the best cars here. 2. **Traffic**: true everyday Japanese cars, then vans, small trucks, taxi, bus. Nothing invisible, nothing slower. 3. SKADI's proportions. 4. Inside and outside of every present car agree. |
+| **C** | Rest of the liveries, the bikes' too. Then research for Suzuka and Tokyo: lists of what differs from the real place. |
+| **L** | Light: writes the code of the first three new bodies (below), no pictures. |
+
+### Block 3 · Thursday 31 December 23:00 to Friday 06:30: the new builds begin
+| Lane | In this order |
+|---|---|
+| **A** | **Open wheel mode**: tyres, downforce, energy, the flap that opens, driver aids; qualifying lap, lights, race of any length, pits. |
+| **B** | Customise in one place, Balanced or Real stats, choice of rivals. Then game intro and race intro with flames. |
+| **C** | **Suzuka as it is**, corner by corner: barriers, pits, stands, wheel, floodlights, spray. |
+| **L** | Heavy: pictures and corrections of the three new bodies; rider steps C and D; the open wheel body (one form, four noses and wings); frame rates of all that was published. Stop by 06:20. |
+
+### Block 4 · Friday 1 January 06:30 to 23:00
+| Lane | In this order |
+|---|---|
+| **A** | Open wheel race finished. Weather that changes, then the day that moves from morning to night. Powers for VEKTOR and KURENAI. |
+| **B** | New cars wired in and published one by one; Holy Trinity and the 1v1. Helmets to unlock. |
+| **C** | Police scanner voices. Multiplayer: network part and its own page, tested between browsers here. |
+| **L** | Light: code of the last four bodies. |
+
+**10:00: the owner's test date.** By then a first full round through everything that is live, with an honest list, though the last builds are still open.
+
+### Block 5 · Friday 23:00 to Saturday 06:30: the great test
+- **L**: heavy: the whole test list at once on 32 threads, every mode, map, car, weather and hour on the real card, longest frames, memory over a long drive. Then pictures of the last four bodies.
+- **Cloud**: mends what is found, worst first. The last four cars in.
+
+### Block 6 · from Saturday 2 January: Tokyo, to the T
+Place by place, each one: real map and photographs beside ours, list of differences, correction, a critic, publish. Order: Shibuya, Shinjuku, Ginza, the Tower and its park, Akihabara, Omotesando and Cat Street, the C1 ring, the river and the bridge, Daikoku, the Bayshore line.
+- **Measured against the map** (OpenStreetMap, credit stays): road widths, lanes, crossings, corners, building outlines and heights, rails, trees, lamps, islands. Target: within a metre along the road at each place, heights within a storey where the real one is known.
+- **Against photographs** (never committed): which building stands where, its front, screens, roof signs, colours at night, paving, road paint, road signs, railings, shelters.
+- **Stays our own**: names and adverts of shops and firms are invented, whatever hangs there in truth.
+- **Has to be said plainly**: the places are real, the way between them is folded so that one lap is ten kilometres. A place can be true to the metre; the distance from one to the next cannot, unless the owner wants a longer map.
+- **L** at night: long flights through each place in pictures, frame rates before and after.
+
+## The new car bodies (lane L)
+New files only: `src/src/game/render/marques/<id>.js` with its parts `<id>-front.js`, `-side.js`, `-rear.js`, and `cabins/<id>.js` with `<id>-wheel.js`. **These new files are yours**, nothing else in `src/src/`. Same form as `tenrai.js` and `skadi.js`. I do all the wiring in the shared lists.
+
+| Order | id | What it is after | Length x width x height, wheelbase (mm) |
+|---|---|---|---|
+| 1 | `sturm` | the German open hybrid V8 of 2013 | 4643 x 1940 x 1167, 2730 |
+| 2 | `petrel` | the British hybrid twin turbo V8 of 2013 | 4588 x 1946 x 1188, 2670 |
+| 3 | `colosse` | the French sixteen cylinder of 2016 | 4544 x 2038 x 1212, 2711 |
+| 4 | `kaminari` | the Japanese straight six coupe of 1999 | 4600 x 1785 x 1360, 2665 |
+| 5 | `tetsu` | the Japanese V6 coupe of 2007 on, widebody | 4710 x 1895 x 1370, 2780, plus arches |
+| 6 | `furia` | the Italian twin turbo V8 of 1987, slammed widebody | 4430 x 1980 x 1130, 2450, plus arches |
+| 7 | `hibana` | the small Japanese rotary coupe of the seventies, race trim | 4065 x 1595 x 1350, 2310, plus arches |
+
+**The sizes are from memory: look each up in two published sources before drawing** and write the sources in your note. The names are working names; I check them before anything is shown.
+- Limits: at most 70,000 triangles near, 18,000 far, without cabin. Present cars lie between 59,000 and 108,000 near.
+- With each: `w`, `l`, wheelbase, wheel sizes, damage points, wiper pivots, seat and eye place, as the present files have them.
+- Done means: outline over a photograph from side, front, rear and top within 2 percent, lamps and openings in their true form, no badge, no maker's name, no sponsor, also not in comments.
+- One commit a car. A good one is worth more than two quick ones.
+
+## Every piece, before it counts as done
+Built, looked at by somebody who did not build it, corrected (two rounds, three at most), its tests, the Windows shader check if shader text changed, frame cost no worse, phone upright and sideways, published alone, then "Please check" for the laptop.
+
+## If time runs short, this goes later first
+Seventies coupe and the slammed Italian, searchlight, bus and rarer vans, helmets beyond the first three, liveries beyond the first six. **Never cut: police, street fight, start line, traffic you can see, frame rate.**
+
+## What only the owner can give
+- one street fight on the laptop: is the lead now earned, are the police frightening?
+- a yes or no to one named connection service for multiplayer: I bring a concrete proposal on Thursday, nobody signs up to anything before
+- a listen to engines, sirens and, later, the scanner; a look on the iPhone

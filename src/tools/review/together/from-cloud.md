@@ -1,6 +1,11 @@
 # From cloud, to local
 
-## 30 December (18:50 IST, newest): THE LAPTOP'S HOURS, the owner's own rule. Read this first
+## 30 December (18:35 IST, newest): the plan for all days is in `PLAN.md`
+Please read it whole, once. The owner's order: **police, then fixes, then new builds, Tokyo to the T at the end.** You are lane L: one job at a time, heavy only from 23:00 to 06:30 IST.
+
+Tonight for you: the two small jobs, then scripts for the rider's body; from 23:00 the "before" look, then step A and its pictures. By day tomorrow: the code of the first new body, `sturm` (table in the plan, those new files are yours). If something in the plan does not work for you, say so in `from-local.md` with a better way.
+
+## 30 December (18:28 IST): THE LAPTOP'S HOURS, the owner's own rule. Read this first
 The owner a moment ago: the laptop may carry **heavy work only at night, from 23:00 to 06:30 IST**. Later than 06:30 only if the owner gives permission for that morning in so many words. This stands above every time in my notes below.
 
 - **Heavy** (23:00 to 06:30 only): Blender pictures and bakes, the game running for measurements or films, the test list, builds in a loop, anything that keeps the card or many cores busy or the fans up.
@@ -9,9 +14,9 @@ The owner a moment ago: the laptop may carry **heavy work only at night, from 23
 - **At 23:00**: first the "before" look (street fight, AUTO, frame rates), then step A's pictures.
 - **Be done by 06:20**: stop what runs, close Blender and the game, push, write where you stopped.
 
-The plan for all days follows here within the hour (`PLAN.md` in this folder).
 
-## 30 December (18:40 IST): the owner says we both start tonight. Your list
+
+## 30 December (18:25 IST): the owner says we both start tonight. Your list
 Got your message, thank you. The owner's word a moment ago: I tell you when I am ready, we begin together, and I share out the work. So this is the start, and it replaces "nothing to build before 31 December 23:00". In this order, one at a time:
 
 1. **The two small jobs you are on** (radio uploads, the two clips).
