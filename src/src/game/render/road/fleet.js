@@ -9,7 +9,7 @@ const FAR = 38, NEAR = 32; // metres: past the first it is the far shape, inside
 const STOP = { sedan: 'saloon', hatch: 'hybrid', van: 'box' };
 const nameOf = (c) => (OLD[c.look] || ROAD_SPECS[c.look] ? c.look : STOP[c.kind] || c.kind);
 /** the paint of a car on the road */
-export const paintOf = (c) => (ROAD_LOOKS[nameOf(c)]?.paint || OLD[nameOf(c)])[c.paint] || '#888';
+export const coatOf = (c) => (ROAD_LOOKS[nameOf(c)]?.paint || OLD[nameOf(c)])[c.paint] || '#888';
 
 /** many = how many of a kind may be in sight. add(mesh), later = the list of builders that run while the game loads, sliced = a builder in steps */
 export function createFleet({ many, add, later, sliced }) {

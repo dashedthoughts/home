@@ -30,7 +30,7 @@ export function* roadSteps(id, level = 'near') {
 /** a wheel far off: a tyre, a rim, a cap */
 function hub(r, w) {
   const m = [], put = (g, slot) => { g.rotateZ(-Math.PI / 2); g.setAttribute('aS', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(slot), 1)); m.push(g); };
-  put(new THREE.CylinderGeometry(r, r, w, 16), SLOT.RUBBER); put(new THREE.CircleGeometry(r * 0.66, 12).rotateX(-Math.PI / 2).translate(0, w / 2 + 0.006, 0), SLOT.RIM); put(new THREE.CircleGeometry(r * 0.2, 8).rotateX(-Math.PI / 2).translate(0, w / 2 + 0.01, 0), SLOT.TRIM);
+  put(new THREE.CylinderGeometry(r, r, w, 16), SLOT.RUBBER); put(new THREE.CircleGeometry(r * 0.66, 12).rotateX(-Math.PI / 2).translate(0, w / 2 + 0.006, 0), SLOT.RIM + 0.17); put(new THREE.CircleGeometry(r * 0.2, 8).rotateX(-Math.PI / 2).translate(0, w / 2 + 0.01, 0), SLOT.TRIM);
   const P = [], N = [], S = [], I = []; for (const g of m) { const o = P.length / 3; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); S.push(...g.attributes.aS.array); I.push(...Array.from(g.index.array, (i) => i + o)); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 1)); g.setIndex(I); return g;
 }

@@ -219,7 +219,7 @@ export function makeParked({ rows = [], cars = [], quality = 'high', owners = 0,
     if (S.slim) { k.shade(0, 0, 0.5, S.L * 1.02, 0.75); return; } k.shade(0, 0, w * 1.42, S.L * 1.2, 0.6); k.shade(0, 0, w * 1.12, S.L * 1.03, 0.95);
     if (p.hasGlow) { k.pool(0, 0, w * 2.5, S.L * 1.6, p.glow, 0.75); k.pool(0, 0, w * 1.5, S.L * 1.15, p.glow, 0.9); }
     for (const s of [-1, 1]) { if (p.on && kindLamps(p)) for (const h of S.lamps.head.slice(0, 1)) { k.halo(s * h[0], h[1], -h[2] + 0.1, 1.1, '#eaf2ff', 0.3 * p.on); } if (p.on) for (const h of S.lamps.tail.slice(0, 1)) k.halo(s * h[0], h[1], -h[2] - 0.08, 0.8, '#ff1420', 0.3); }
-    if (p.on) k.pool(0, S.L / 2 + 2.2, 3.6, 5, '#fff0d8', 0.1 * p.on); if (p.kind === 'cab') k.halo(0, 1.68, -0.2, 1.3, '#fff0d0', 0.26);
+    if (p.on) k.pool(0, S.L / 2 + 2.2, 3.6, 5, '#fff0d8', 0.1 * p.on); if (p.kind === 'cab') k.halo(0, 1.73, 0.4, 1.2, '#fff0d0', 0.26);
   }); } }); if (soft) group.add(soft);
   const crowd = people.length ? makePeople({ people, quality, seed: seed + 9 }) : null; if (crowd) group.add(crowd.group);
 
