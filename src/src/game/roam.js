@@ -33,7 +33,7 @@ export function createRoam(ctx) {
     const k = kind(D.slow); const lane = -dir * (D.slow ? (rnd() < 0.55 ? 0.28 : 0.68) : rnd() < 0.5 ? 0.25 : 0.75);
     if (S.cars.some((c) => Math.abs(c.d - at) < (c.f * lane > 0 && Math.abs(c.f - lane) < 0.2 ? 24 : 9))) return false;
     ctx.addCar(at, lane, k, (D.lanes === 2 ? 13 : D.slow ? 8.5 : 21) + rnd() * (D.slow ? 5 : 7) - (k === 'truck' ? (D.slow ? 1 : 3) : 0), dir);
-    if (D.slow) { const c = S.cars[S.cars.length - 1]; if (k === 'truck' && rnd() < 0.7) { c.look = 'bus'; [c.w, c.l, c.mass] = ctx.sizes.bus; } else if (k === 'sedan' && rnd() < 0.7) c.look = 'cab'; } // in town every second car is for hire
+    if (D.slow) { const c = S.cars[S.cars.length - 1]; if (k === 'truck' && rnd() < 0.7) { c.look = 'bus'; [c.w, c.l, c.mass] = ctx.sizes.bus; } else if (k === 'sedan' && rnd() < 0.7) { c.look = 'cab'; [c.w, c.l, c.mass] = ctx.sizes.cab; } } // in town every second car is for hire
     return true;
   }
   /** the roads between the maps are not empty either: somebody every hundred metres or so, both ways. They come and go round the bends of the tunnel, where nobody sees it */
