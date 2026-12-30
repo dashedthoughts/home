@@ -80,7 +80,7 @@ Hours are my best estimate from how long like work took on 29 December. The orde
 ### Block 1 · Wednesday 30 December 20:00 to Thursday 05:30: police and the loudest faults
 | Lane | In this order |
 |---|---|
-| **A** | 1. Take in the two saved patches (nothing blocks you, softer barriers, falls), mend the open arrest test. 2. **Police in the street fight**: siren and light before they are seen, officers in pairs, pursuit cars, a rolling block, a last block before the finish, they hunt the leader too; then the searchlight. 3. The lead that has to be earned. 4. Falls and takedown scenes. 5. The victory scene that ends at the front of the bike. |
+| **A** | 1. Take in the two saved patches (nothing blocks you, softer barriers, falls), mend the open arrest test. 2. **Police in the street fight**: siren and light before they are seen, officers in pairs, pursuit cars, a rolling block, a last block before the finish, they hunt the leader too; then the searchlight. 3. The lead that has to be earned. 4. Falls and takedown scenes. (The victory scene moves to block 3: it ends at the night stop.) |
 | **B** | 1. Still start line. 2. **The rider: posture and the forces that move him** (the owner, 18:45: today, not Thursday; see "The rider, tonight"). This lane does nothing else until it is live. |
 | **C** | 1. Radio: Skip can be pressed, fifth artist (small, first). 2. Liveries: study, sponsors of our own, the first four designs, publish. 3. Wipers, headlight beam and exhaust flame, paint reflections, photo mode blur: as far as the night allows, the rest is first on Thursday. |
 | **L** | Until 23:00 light: two clips, radio uploads, scripts for the rider's body. From 23:00: **rider step A first**, then B after my answer, then the "before" look. First look at what was published. Stop by 06:20. |
@@ -98,16 +98,33 @@ Wanted tonight, on the joints we have (the new body wears the same skeleton late
 |---|---|
 | **A** | 1. What is left of block 1. 2. **High heat in free drive**: heat grows from what you do, six levels, each a real step. 3. The laptop's rider body goes over the forces that were made in the night, as soon as it is there. |
 | **B** | 1. **Police cars** to the accuracy of the best cars here. 2. **Traffic**: true everyday Japanese cars, then vans, small trucks, taxi, bus. Nothing invisible, nothing slower. 3. SKADI's proportions. 4. Inside and outside of every present car agree. |
-| **C** | Rest of the liveries, the bikes' too. Then research for Suzuka and Tokyo: lists of what differs from the real place. |
+| **C** | Rest of the liveries, the bikes' too. Then **the night stop** (below): the place, one corner of it first. After that research for Suzuka and Tokyo: lists of what differs from the real place. |
 | **L** | Light: writes the code of the first three new bodies (below), no pictures. |
 
 ### Block 3 · Thursday 31 December 23:00 to Friday 06:30: the new builds begin
 | Lane | In this order |
 |---|---|
 | **A** | **Open wheel mode**: tyres, downforce, energy, the flap that opens, driver aids; qualifying lap, lights, race of any length, pits. |
-| **B** | Customise in one place, Balanced or Real stats, choice of rivals. Then game intro and race intro with flames. |
+| **B** | Customise in one place, Balanced or Real stats, choice of rivals. Then **the scenes, all of them, at the night stop**: game intro, race intro with flames, arrival of each vehicle, victory. |
 | **C** | **Suzuka as it is**, corner by corner: barriers, pits, stands, wheel, floodlights, spray. |
 | **L** | Heavy: pictures and corrections of the three new bodies; rider steps C and D; the open wheel body (one form, four noses and wings); frame rates of all that was published. Stop by 06:20. |
+
+### The night stop: a real place for every scene
+The owner, 30 December 18:47: "Animations are terrible. You can maybe have a gas station or something that way, or a 7-Eleven equivalent". What is there today: three slow lens moves past a grid, bikes that arrive on an empty road, an arrest, a parked end. Nobody does anything in them, and they happen nowhere.
+
+**The place** (new files, `render/stop/`): a small Japanese fuel station with a convenience store beside it, on a wet street of our Tokyo by night. Flat white canopy with light panels, pumps or hoses hanging from the roof as they do there, price board, painted lanes, tyre rack, air hose; the shop with its long bright window, shelves, magazine rack, automatic door, bins, a coffee machine, drinks machines outside, bicycles. Names of our own: the shops of `tokyo/kit/signdata.js` are there already, the fuel brand is new. No real chain's stripes, colours or name. It can be **driven to in free drive** as well: refuel nitrous, repair, change vehicle.
+
+**What happens there**
+| Scene | Idea |
+|---|---|
+| Game intro | short cuts through one night: hand on the pump, shop door opens, helmet on, lamps come on, a flame in the exhaust, out on to the wet street |
+| Choosing a vehicle | it stands under the canopy, the light panels mirror along its flank; the rider leans on it, drinks, puts the helmet on |
+| Arrival | each vehicle rolls in after its character and stops at the pump. The two electric bikes keep their entrances, at the charger |
+| Before a race | black for a second, then the street: low lens at the wheel, crowd out of focus, exhaust fire on wet road, 3 2 1 with a lens each, the last one is the player's own |
+| Victory of a street fight | he rolls in, front of the bike to the lens, visor up, the others come in one by one, then the numbers |
+| Defeat, breakdown | pushes the bike in under the lamps |
+
+**What makes it good, and is judged:** people with weight (the rider of tonight and the laptop's body), feet that do not slide, hands that really hold; something happens in every shot; few long moves and no lens that floats; light that tells where to look; cuts on movement; sound on the cut. Every scene can be skipped at once, is short the second time, holds the frame rate, and is calm with reduced motion. **First one scene, fifteen seconds, whole and right**; it is shown to the owner; then the others after its pattern.
 
 ### Block 4 · Friday 1 January 06:30 to 23:00
 | Lane | In this order |
