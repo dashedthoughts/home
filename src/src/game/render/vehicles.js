@@ -699,10 +699,12 @@ function sitBack(geo, G, up, brake = 0) {
 /** any bike, made once for each fineness */
 const tools = (q, shell = helmet) => kitOf({ THREE, Mesh, SLOT, lin, ss, curve, helmet: shell, plain, patrolWord, SKIN }, q), bikeKey = (kind, q, police) => `${kind}${q}${police && BIKES[kind].force ? 'patrol' : ''}`; // force: it has a form for the patrol
 const ROAD = (m, at, look, q) => helmet(m, at, look, Math.min(q, 0.85)); // on the road he wears the plainer helmet. Up close the full one is drawn in its place (saddle.js, twoHelmets)
+/** the suit that belongs to one machine alone (its sits.man), standing, worn in the saddle and on foot */
+const suited = (kind, q) => once(`suit${kind}${q > 0.6 ? 1 : 0.5}`, () => BIKES[kind].sits.man(tools(q > 0.6 ? 1 : 0.5)));
 const bikeOf = (kind, q, police = false) => once(bikeKey(kind, q, police), () => {
   const fit = BIKES[kind].sits, G = BIKES[kind].build(q, fit ? tools(q, ROAD) : tools(q), police); if (!fit) return G; // sits: the man of afoot.js rides it, and saddle.js moves him
-  const sat = fit.own ? hangOn(G, fit) : sitDown(once(`sat${q > 0.6 ? 1 : 0.5}${police}`, () => buildMan(tools(q > 0.6 ? 1 : 0.5), police, patrolWord, 0.72)), G.joints, fit);
-  if (q > 0.6) twoHelmets(sat, new Mesh(), (m) => { helmet(m, fit.own ? G.joints.head : { x: 0, y: REST.head[1], z: REST.head[2] }, 'bike', 1); if (police) plain(m.s, 0, SLOT); }, fit.own);
+  const sat = fit.own ? hangOn(G, fit) : sitDown(fit.man ? suited(kind, q) : once(`sat${q > 0.6 ? 1 : 0.5}${police}`, () => buildMan(tools(q > 0.6 ? 1 : 0.5), police, patrolWord, 0.72)), G.joints, fit);
+  if (q > 0.6 && !fit.man) twoHelmets(sat, new Mesh(), (m) => { helmet(m, fit.own ? G.joints.head : { x: 0, y: REST.head[1], z: REST.head[2] }, 'bike', 1); if (police) plain(m.s, 0, SLOT); }, fit.own);
   return Object.assign(G, { sat, rider: sat.rider, parts: sat.parts, joints: sat.joints });
 });
 /** a rider standing on his own feet, the same for every machine: he wears the colours of whoever it is (afoot.js). Made once for each fineness */
@@ -849,7 +851,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     afoot_: () => legs_,
     /** the man on his own feet: { root: stands on the road where he is, step(f, dt, bike) }. One drawing, for which the one in the saddle goes away */
     afoot() {
-      if (legs_) return legs_; const man = manOf(q, force), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(man.geo.attributes.position.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('normal', new THREE.BufferAttribute(man.geo.attributes.normal.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aS', man.geo.attributes.aS); geo.setIndex(man.geo.index); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
+      if (legs_) return legs_; const man = BIKES[kind]?.sits?.man && !police ? suited(kind, q) : manOf(q, force), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(man.geo.attributes.position.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('normal', new THREE.BufferAttribute(man.geo.attributes.normal.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aS', man.geo.attributes.aS); geo.setIndex(man.geo.index); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
       const m = vehicleMaterial(); m.uniforms.uCol.value = mat.uniforms.uCol.value; m.uniforms.uMt.value = mat.uniforms.uMt.value; const o = new THREE.Mesh(geo, m), at = new THREE.Group(), who = createBody(); at.add(o); at.name = 'afoot'; o.userData.now = true; at.visible = false;
       const B = bike ? { J, side: 1, at: (p) => v.onRoad(p) } : null;
       return (legs_ = { root: at, mesh: o, mat: m, W: 0.3, L: 0.6, bike: true, wheels: [], body: who, bones: null, reset: () => who.reset(), step(f, dt, side) { at.updateMatrixWorld(); if (B) { B.side = side || 1; B.sat = null; if (!who.pose && f.phase === 'fly') { const K = jointsOf((G.fighter ||= fighter(G.rider.attributes.position.array, G.parts, J)), rideGeo.attributes.position.array), mid = (a, b) => a.map((x, i) => (x + b[i]) / 2); B.sat = { hands: [K['arm-1'][2], K.arm1[2]], shoulders: mid(K['arm-1'][0], K.arm1[0]), hips: mid(K['leg-1'][0], K.leg1[0]) }; } } this.bones = who.step(f, dt, at.matrixWorld, B); dressed(man, this.bones, geo); } });
