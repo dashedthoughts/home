@@ -170,12 +170,12 @@ const WHITE = { name: 'WHITE', body: '#f6f5f1', line: '#ff2448', stripe: '#ff003
 
 // A livery goes over the paint: a film with the paint showing wherever it is cut away. Drawn in render/liveries.js, to the measure of the car it is on.
 // line, stripe = the lights and small parts that go with it · seen = the colour the police call out · best = the car it was drawn for
-// button shows: [metres from the nose, height, metres wide]. '' = bare paint. Saved by id, so the order here is free
+// rim, caliper = the wheels and brakes a car gets with it. '' = bare paint. Saved by id, so the order here is free
 export const WRAPS = [
-  { id: 'onigawara', name: 'ONIGAWARA', note: 'The body shop\'s show car: your paint, screwed on arches, the name along the sill.', seen: '', stripe: '#1b1c21', line: '#ffe9c9', best: 'yoru' },
-  { id: 'namiura', name: 'NAMIURA WORKS', note: 'The tyre maker\'s own car: white, with your paint coming in over the back wheels.', seen: '#f6f6f3', stripe: '#12348f', line: '#8fc4ff', best: 'wedge' },
-  { id: 'zanzo', name: 'TEAM ZANZO', note: 'Drift team: your paint in front, bone behind, cut on the slant.', seen: '', stripe: '#121318', line: '#ffb48a', best: 'ryusei' },
-  { id: 'tsumuji', name: 'TSUMUJI ATTACK', note: 'Time attack car: bare carbon, one bright colour, few names.', seen: '#1b1d22', stripe: '#d4ff1c', line: '#d4ff1c', best: 'tenrai', lock: 'win', how: 'Win a race' },
+  { id: 'onigawara', name: 'ONIGAWARA', note: 'The body shop\'s show car: your paint, screwed on arches, the name along the sill.', seen: '', stripe: '#1b1c21', line: '#ffe9c9', rim: '#6e4f28', caliper: '#c9ccd1', best: 'yoru' },
+  { id: 'namiura', name: 'NAMIURA WORKS', note: 'The tyre maker\'s own car: white, with your paint coming in over the back wheels.', seen: '#f6f6f3', stripe: '#12348f', line: '#8fc4ff', rim: '#dcdcd8', caliper: '#1a1c22', best: 'wedge' },
+  { id: 'zanzo', name: 'TEAM ZANZO', note: 'Drift team: your paint in front, bone behind, cut on the slant.', seen: '', stripe: '#121318', line: '#ffb48a', rim: '#17181d', caliper: '#e8e4da', best: 'ryusei' },
+  { id: 'tsumuji', name: 'TSUMUJI ATTACK', note: 'Time attack car: bare carbon, one bright colour, few names.', seen: '#1b1d22', stripe: '#d4ff1c', line: '#d4ff1c', rim: '#2a2c31', caliper: '#b9bcc2', best: 'tenrai', lock: 'win', how: 'Win a race' },
 ];
 /** the liveries that were here before, and what a car that was saved in one wears now */
 export const GONE = { gulp: 'zanzo', nibble: 'zanzo', sawtooth: 'zanzo', breaker: 'namiura', night24: 'namiura', pond: 'onigawara', after: 'onigawara', inkstorm: 'onigawara' };
@@ -190,8 +190,8 @@ export const coatOf = (c, n = paintNo(c)) => { const L = LIVERIES[n] || LIVERIES
 let lastPaint = null;
 /** what the car wears: its paint, and the livery over it. The same object as long as nothing changes */
 export function paintFor(c) {
-  const L = c.livery === 'white' ? (c.time === 'outrun' ? SUNSET : WHITE) : coatOf(c), W = WRAPS.find((w) => w.id === c.wrap), deg = W ? resolveQuality(c.quality) : '', small = deg === 'low', fine = deg === 'high', key = `${L.name}${L.body}|${W?.id || ''}|${deg}`; // how sharp the sheet is: 200, 400 or 600 points a metre
-  if (lastPaint?.key !== key) lastPaint = W ? { ...L, stripe: W.stripe, line: W.line, wrap: W.id, seen: W.seen || L.body, small, fine, pale: isPale(L.body), key } : { ...L, seen: L.body, key };
+  const L = c.livery === 'white' ? (c.time === 'outrun' ? SUNSET : WHITE) : coatOf(c), W = WRAPS.find((w) => w.id === c.wrap), deg = W ? resolveQuality(c.quality) : '', small = deg === 'low', fine = deg === 'high', own = W && !CARS[c.car]?.bike, key = `${L.name}${L.body}|${W?.id || ''}|${deg}|${own}`; // how sharp the sheet is: 200, 400 or 600 points a metre
+  if (lastPaint?.key !== key) lastPaint = W ? { ...L, stripe: W.stripe, line: W.line, ...(own ? { rim: W.rim, caliper: W.caliper } : null), wrap: W.id, seen: W.seen || L.body, small, fine, pale: isPale(L.body), key } : { ...L, seen: L.body, key };
   return lastPaint;
 }
 

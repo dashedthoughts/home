@@ -48,17 +48,18 @@ export const ART = {};
 const ROOM = {
   yoru: { name: [-0.2, 0.495, 1.42, 0.16], low: [-0.2, 0.47, 1.4, 0.13], num: [-0.36, 0.73, 0.25], col: [-0.94, 0.8, 0.23], quarter: [1.84, 0.36, 0.3], hood: [-1.86, 0.86, 0.115], roof: [0.52, 0.34], tail: [0.395, 1.06, 0.1], chin: [0.505, 0.72, 0.05], deck: null },
   wedge: { name: [0.04, 0.44, 1.62, 0.19], low: [0.03, 0.255, 1.5, 0.125], num: [-0.36, 0.71, 0.25], col: [-1, 0.64, 0.25], quarter: [1.98, 0.6, 0.26], hood: [-1.3, 1.1, 0.14], nose: [-1.98, 0.42], roof: [0.55, 0.36], tail: [0.67, 0.78, 0.09] },
-  tenrai: { name: [0.02, 0.243, 1.5, 0.12], low: [0.02, 0.23, 1.45, 0.115], num: [-0.42, 0.56, 0.25], col: [-0.77, 0.7, 0.2], quarter: [2, 0.38, 0.2], hood: [-1.48, 0.42, 0.06], nose: [-2.1, 0.3], tail: [0.713, 0.34, 0.036, 0.335] },
-  vespera: { name: [-0.02, 0.27, 1.4, 0.095], low: [-0.02, 0.262, 1.4, 0.1], num: [1.8, 0.655, 0.2], col: [-0.89, 0.6, 0.22], hood: [-1.68, 0.78, 0.13], roof: [0.2, 0.34], tail: [0.44, 0.46, 0.06, 0.56], chin: [0.505, 0.9, 0.042] },
-  ryusei: { name: [-0.12, 0.2, 1.35, 0.085], low: [-0.12, 0.185, 1.35, 0.1], num: [-0.58, 0.727, 0.18], col: [-0.94, 0.72, 0.13], quarter: [1.78, 0.42, 0.3], hood: [-1.92, 0.66, 0.08], roof: [0, 0.3], tail: [0.62, 1.1, 0.105] },
+  tenrai: { name: [0.02, 0.243, 1.5, 0.12], low: [0.02, 0.23, 1.45, 0.115], num: [-0.42, 0.56, 0.25], col: [-0.77, 0.7, 0.2], quarter: [2, 0.38, 0.2], hood: [-1.42, 0.34, 0.05], nose: [-2.1, 0.3], tail: [0.713, 0.34, 0.036, 0.335] },
+  vespera: { name: [-0.02, 0.27, 1.4, 0.095], low: [-0.02, 0.272, 1.3, 0.088], num: [1.8, 0.655, 0.2], col: [-0.89, 0.6, 0.22], hood: [-1.68, 0.78, 0.13], roof: [0.2, 0.34], tail: [0.44, 0.46, 0.06, 0.56], chin: [0.505, 0.9, 0.042] },
+  ryusei: { heel: false, name: [-0.12, 0.222, 1.2, 0.07], low: [-0.12, 0.222, 1.2, 0.07], num: [-0.58, 0.727, 0.18], col: [-0.94, 0.72, 0.13], quarter: [1.9, 0.42, 0.2], hood: [-1.92, 0.66, 0.08], roof: [0, 0.3], tail: [0.62, 1.1, 0.105] },
   skadi: { name: [0.3, 0.7, 1, 0.1], low: [0.3, 0.7, 1, 0.1], num: [-0.64, 0.52, 0.27], hood: [-1.82, 0.86, 0.09], tail: [0.715, 0.86, 0.045], chin: [0.34, 0.72, 0.065] },
-  aliseo: { name: [0.1, 0.36, 1.56, 0.185], low: [0.1, 0.27, 1.45, 0.12], num: [-0.32, 0.61, 0.25], col: [-0.72, 0.72, 0.2], quarter: [2.02, 0.6, 0.26], hood: [-1.62, 1.1, 0.14], tail: [0.69, 1.1, 0.062], chin: [0.405, 0.86, 0.055] },
-  bike: { name: [-0.25, 0.42, 0.4, 0.06], num: [-0.27, 0.27, 0.1], quarter: [0.5, 0.87, 0.2], face: [0.86, 0.09] },
-  veleno: { name: [-0.23, 0.66, 0.4, 0.06], num: [-0.27, 0.26, 0.13], quarter: [0.55, 0.92, 0.2], face: [0.86, 0.1] },
-  diva: { name: [-0.24, 0.5, 0.46, 0.065], num: [-0.05, 0.24, 0.12], quarter: [0.62, 0.99, 0.24], face: [0.9, 0.1] },
-  vektor: { name: [0.72, 0.8, 0.5, 0.06], num: [0.45, 0.33, 0.12], quarter: [-0.42, 0.62, 0.2] },
-  kurenai: { name: [0.02, 0.17, 0.92, 0.09], num: [-0.86, 0.6, 0.2], quarter: [0.72, 0.83, 0.34] },
+  aliseo: { heel: false, name: [0.1, 0.36, 1.56, 0.185], low: [0.1, 0.29, 1.4, 0.112], num: [-0.36, 0.585, 0.21], col: [-0.72, 0.72, 0.2], quarter: [2.02, 0.6, 0.26], hood: [-1.62, 1.1, 0.14], tail: [0.69, 1.1, 0.062], chin: [0.405, 0.86, 0.055] },
+  bike: { name: [-0.2, 0.862, 0.24, 0.04], face: [0.782, 0.062] },
+  veleno: { name: [-0.2, 0.205, 0.36, 0.055], num: [-0.52, 0.735, 0.115], quarter: [0.57, 0.9, 0.14], face: [0.79, 0.075] },
+  diva: { name: [-0.265, 0.495, 0.38, 0.055], num: [0.08, 0.205, 0.105], quarter: [0.69, 0.975, 0.2] },
+  vektor: { name: [0.02, 0.172, 0.5, 0.055], num: [0.52, 0.41, 0.12], quarter: [0.8, 0.74, 0.26] },
+  kurenai: { name: [0.33, 0.17, 0.46, 0.06], num: [-0.86, 0.55, 0.18], quarter: [0.69, 0.81, 0.26], face: [0.71, 0.065] },
 };
+// heel: false = the corners of the tail are ducts and fins, nothing to print on
 /** where there is room on a car nobody has laid the paper on */
 const roomOf = (M) => ROOM[M.kind] || { name: [(M.zf + M.zr) / 2, mix(M.sill, M.ys(0), 0.42), (M.zr - M.ar - M.zf - M.af) * 0.94, 0.18], low: [(M.zf + M.zr) / 2, M.sill + 0.13, (M.zr - M.ar - M.zf - M.af) * 0.88, 0.12], num: [M.zf + M.af + 0.6, M.ys(0) - 0.16, 0.24], col: [M.zf + M.af + 0.04, M.ys(M.zf) - 0.06, 0.22], quarter: [mix(M.zr + M.ar, M.Z1, 0.45), mix(M.low(M.Z1), M.ys(M.Z1), 0.5), 0.28], hood: [mix(M.Z0, M.screen[0], 0.5), 0.9, 0.12], roof: M.roofPanel && [(M.roofPanel[0] + M.roofPanel[1]) / 2, 0.32], tail: [M.ys(M.Z1) - 0.14, 0.9, 0.08] };
 
@@ -90,6 +91,10 @@ const ledge = (c, M, fn) => { if (M.bike) return; for (const s of [1, -1]) { c.s
 const rear = (P, c, { tail }, id, n, col) => { if (!tail) return; const [y, w, h, x = 0] = tail; P.logo(c, id, -x, y, h, col, { max: w }); if (x) { if (MARKS[n]) P.logo(c, n, x, y, h * 1.5, col); else P.say(c, 'race', n, x, y, h * 1.5, col); } };
 /** everything below the knee: from the floor up to a line that follows the car */
 const skirt = (c, M, up, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(-3, -1); for (let z = -2.6; z <= 2.6; z += 0.1) c.lineTo(z, M.low(clamp(z, M.Z0, M.Z1)) + up); c.lineTo(3, -1); c.closePath(); c.fill(); };
+/** a name on a motorbike that lies on the dark foot of the fairing */
+const low = (M, R) => M.bike && R.name[1] < M.low(R.name[0]) + 0.02;
+/** who drives: a small flag and a name, on the line under the side window. edge: a pale strip for it to stand on where the colour changes behind it */
+const driver = (P, c, M, name, col, strip) => { if (M.bike || M.kind === 'skadi') return; const z = M.split ? -0.2 : 0.16, y = M.ys(z) - 0.052, h = 0.021, w = widthOf('race', name) * h, s = P.at === 'left' ? 1 : -1; if (strip) box(c, z - 0.055 - w / 2 - 0.02, y - 0.021, z + w / 2 + 0.075, y + 0.021, strip); const f = z - s * (w / 2 + 0.03); box(c, f - 0.021, y - 0.014, f + 0.021, y + 0.014, '#f7f7f4'); disc(c, f, y, 0.0085, '#c4122e'); P.say(c, 'race', name, z + s * 0.012, y, h, col); };
 const matt = (P) => P.all((c) => { c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,.24)'; c.fillRect(-3, -3, 6, 6); }); // from gloss to a dull film
 
 // ---------------------------------------------------------------- the body shop's show car
@@ -99,10 +104,10 @@ function flare(c, z, y, r, floor, col, rim, bolt) {
   c.strokeStyle = rim; c.lineWidth = 0.006; c.beginPath(); c.arc(z, y, o - 0.003, a, Math.PI - a, false); c.stroke(); for (let k = 0; k < 9; k++) { const t = mix(a + 0.1, Math.PI - a - 0.1, k / 8), x = z + Math.cos(t) * (o - 0.03), v = y + Math.sin(t) * (o - 0.03); disc(c, x, v, 0.0105, bolt); disc(c, x, v, 0.0045, col); }
 }
 ART.onigawara = { shine: 0.07, draw(P, M) {
-  const R = roomOf(M), [, , l] = hsl(M.body || '#8a1020'), INK = '#141519', EDGE = l < 0.16 ? '#8c8f95' : '#1b1c21', RIM = l < 0.16 ? '#c9ccd1' : '#4a4d55', BOLT = l < 0.16 ? '#2a2c31' : '#a9adb5', W = M.pale ? INK : '#f7f5ef', GHOST = M.pale ? 'rgba(20,21,25,.13)' : 'rgba(255,255,255,.1)';
+  const R = roomOf(M), [, , l] = hsl(M.body || '#8a1020'), INK = '#141519', coal = luma(M.body || '#8a1020') < 0.1 && l < 0.12, EDGE = coal ? '#4d5057' : '#16171b', RIM = coal ? '#8c9098' : '#4a4d55', BOLT = '#a9adb5', W = M.pale ? INK : '#f7f5ef', GHOST = M.pale ? 'rgba(20,21,25,.13)' : 'rgba(255,255,255,.1)';
   P.side((c) => {
     skirt(c, M, M.bike ? 0 : 0.035, INK); if (!M.bike) { flare(c, M.zf, M.ry, M.af, M.low(M.zf) + 0.03, EDGE, RIM, BOLT); flare(c, M.zr, M.rr, M.ar, M.low(M.zr) + 0.03, EDGE, RIM, BOLT); }
-    const L = R.low || R.name; P.logo(c, 'onigawara', L[0], L[1], L[3], W, { max: L[2] }); if (R.col) column(P, c, R.col, ['namiura', 'sagari', 'wadachi', 'hibana'], W, 0.026); if (R.quarter) P.logo(c, 'oni', R.quarter[0], R.quarter[1], 0.12, W, { max: R.quarter[2] });
+    const L = R.low || R.name; P.logo(c, 'onigawara', L[0], L[1], L[3], W, { max: L[2] }); if (R.col) column(P, c, R.col, ['namiura', 'sagari', 'wadachi', 'hibana'], W, 0.026); if (R.quarter) P.logo(c, 'oni', R.quarter[0], R.quarter[1], M.bike ? 0.065 : 0.12, W, { max: R.quarter[2] });
   });
   P.top((c) => { if (!M.bike) { P.logo(c, 'oni', R.hood[0], 0, 0.3, GHOST, { turn: FORE, max: 0.8 }); if (R.nose) P.logo(c, 'bodyworks', R.nose[0], 0, 0.07, W, { turn: FORE, max: R.nose[1] }); } });
   banner(P, M, INK, 'onigawara', '#f7f5ef');
@@ -112,7 +117,7 @@ ART.onigawara = { shine: 0.07, draw(P, M) {
 
 // ---------------------------------------------------------------- the tyre maker's works car
 ART.namiura = { shine: 0.06, draw(P, M) {
-  const R = roomOf(M), BLUE = accent(M, '#12348f', 0.62, 0.32), LIGHT = tint(hsl(BLUE)[0], 0.6, 0.62), WHITE = '#f6f6f3', INK = '#0f1116', w = M.bike ? 0.4 : 1, zb = M.bike ? 0.16 : M.zr - 0.1, lean = 0.62, y0 = M.ys(M.zr);
+  const R = roomOf(M), [hue, sat] = hsl(M.body || '#d9d3c4'), gold = sat > 0.24 && hue > 36 && hue < 72 /* yellow is a field to print on, no ink */, BLUE = gold ? tint(hue, 0.96, 0.5) : accent(M, '#12348f', 0.62, 0.32), LIGHT = tint(hsl(BLUE)[0], 0.6, 0.62), WHITE = '#f6f6f3', INK = '#0f1116', PEN = gold ? INK : BLUE, ON = gold ? INK : WHITE, w = M.bike ? 0.4 : 1, zb = M.bike ? 0.16 : M.zr - 0.1, lean = 0.62, y0 = M.ys(M.zr);
   // the tail is blue, and the blue comes in like the edge of a tread: three bars, each wider than the last. From above the same bars run forward to the middle of the car
   const bars = [[-0.34, 0.035, LIGHT], [-0.25, 0.06, BLUE], [-0.135, 0.09, BLUE], [0, 9, BLUE]].map(([a, b, k]) => [zb + a * w, b > 5 ? 5 : b * w, k]);
   P.coat(WHITE);
@@ -120,13 +125,13 @@ ART.namiura = { shine: 0.06, draw(P, M) {
   P.top((c) => { for (const [z, b, k] of bars) arrow(c, M, (y) => z - (y - y0) * lean, 0, b, 0.75, k); ledge(c, M, () => box(c, -3, -1.2, 3, 1.2, WHITE)); });
   P.back((c) => box(c, -1.2, -1, 1.2, 1.4, BLUE));
   P.side((c) => {
-    P.logo(c, 'namiura', R.name[0], R.name[1], R.name[3], BLUE, { max: R.name[2] });
-    if (R.num) plate(P, c, R.num[0], R.num[1], R.num[2], '31', { field: BLUE, ink: WHITE, band: INK, word: 'TYRE TEST', on: WHITE }); if (R.col) column(P, c, R.col, ['mukudori', 'sagari', 'tobiuo'], INK, 0.026); if (R.quarter) P.logo(c, 'namiura', R.quarter[0], R.quarter[1], 0.05, WHITE, { max: R.quarter[2] });
+    P.logo(c, 'namiura', R.name[0], R.name[1], R.name[3], low(M, R) ? WHITE : PEN, { max: R.name[2] }); driver(P, c, M, 'S. KUJO', INK);
+    if (R.num) plate(P, c, R.num[0], R.num[1], R.num[2], '31', { field: BLUE, ink: ON, band: INK, word: 'TYRE TEST', on: WHITE }); if (R.col) column(P, c, R.col, ['mukudori', 'sagari', 'tobiuo'], INK, 0.026); if (R.quarter) P.logo(c, 'namiura', R.quarter[0], R.quarter[1], 0.05, ON, { max: R.quarter[2] });
   });
-  P.top((c) => { if (M.bike) return; P.logo(c, 'namiura', R.hood[0], 0, R.hood[2], BLUE, { turn: FORE, max: R.hood[1], tall: 1.3 }); if (R.roof) P.say(c, 'race', '31', R.roof[0] - 0.18, 0, R.roof[1], INK, { turn: AFT }); });
-  banner(P, M, BLUE, 'tyres', WHITE);
-  P.front((c) => { box(c, -1.2, -1, 1.2, M.low(M.Z0) + 0.05, INK); if (R.chin) P.logo(c, 'tyres', 0, R.chin[0], R.chin[2], BLUE, { max: R.chin[1] }); if (R.face) P.say(c, 'race', '31', 0, R.face[0], R.face[1], BLUE); });
-  P.back((c) => { box(c, -1.2, -1, 1.2, M.low(M.Z1) + 0.05, INK); rear(P, c, R, 'tyres', '31', WHITE); });
+  P.top((c) => { if (M.bike) return; P.logo(c, 'namiura', R.hood[0], 0, R.hood[2], PEN, { turn: FORE, max: R.hood[1], tall: 1.3 }); if (R.roof) P.say(c, 'race', '31', R.roof[0] - 0.18, 0, R.roof[1], INK, { turn: AFT }); });
+  banner(P, M, BLUE, 'tyres', ON);
+  P.front((c) => { box(c, -1.2, -1, 1.2, M.low(M.Z0) + 0.05, INK); if (R.chin) P.logo(c, 'tyres', 0, R.chin[0], R.chin[2], PEN, { max: R.chin[1] }); if (R.face) P.say(c, 'race', '31', 0, R.face[0], R.face[1], PEN); });
+  P.back((c) => { box(c, -1.2, -1, 1.2, M.low(M.Z1) + 0.05, INK); rear(P, c, R, 'tyres', '31', ON); });
 } };
 
 // ---------------------------------------------------------------- the drift team
@@ -140,7 +145,7 @@ ART.zanzo = { shine: 0.06, draw(P, M) {
     ledge(c, M, () => { const q = edge(0.3); box(c, -3, -1.2, 3, 1.2, BONE); for (const [a, b] of [[-9, 0], [0.05, 0.15], [0.21, 0.28], [0.35, 0.395], [0.475, 0.5]]) box(c, q + a, -1.2, q + b, 1.2, HOT); }); });
   P.front((c) => box(c, -1.2, -1, 1.2, 1.4, HOT));
   P.side((c) => {
-    const N = R.name, big = !M.bike && R.name[3] > 0.15, h = big ? 0.27 : N[3]; P.logo(c, 'zanzou', big ? N[0] + 0.12 : N[0], N[1], h, INK, { max: big ? 1.14 : N[2], rim: BONE });
+    const N = R.name, big = !M.bike && R.name[3] > 0.15, h = big ? 0.27 : N[3]; P.logo(c, 'zanzou', big ? N[0] + 0.12 : N[0], N[1], h, INK, { max: big ? 1.14 : N[2], rim: BONE }); driver(P, c, M, 'R. ASAHINA', INK, BONE);
     if (R.num) plate(P, c, big ? R.num[0] - 0.3 : R.num[0], R.num[1] + (big ? 0.02 : 0), R.num[2], '86', { field: BONE, ink: INK, band: INK, word: 'ZANZO', on: BONE }); if (R.quarter) P.logo(c, 'zanzo', R.quarter[0], R.quarter[1], 0.06, INK, { max: R.quarter[2] });
   });
   P.top((c) => { if (M.bike) return; P.logo(c, 'zanzo', R.hood[0], 0, R.hood[2] * 1.25, BONE, { turn: FORE, max: R.hood[1], tall: 1.3 }); });
@@ -158,15 +163,15 @@ ART.tsumuji = { shine: 0.3, draw(P, M) {
   const R = roomOf(M), [h, s] = hsl(M.body || '#d9d3c4'), ACID = s < 0.24 ? '#d4ff1c' : tint(h, 0.98, h > 200 && h < 285 ? 0.64 : 0.55), DIM = '#c9ccd1', INK = '#0d0e11';
   weave(P, '#17181c', '#23252b'); matt(P);
   P.side((c) => {
-    if (!M.bike) { const a = M.zf - M.af, l = M.low(M.Z0), b = M.zr + M.ar, t = M.low(M.Z1); poly(c, [[-3, l + 0.03], [a + 0.2, l + 0.03], [a + 0.2, l + 0.075], [M.Z0 + 0.2, l + 0.2], [-3, l + 0.2]], ACID); const e = M.Z1 - 0.17; poly(c, [[e, t + 0.03], [b - 0.2, t + 0.03], [b - 0.2, t + 0.06], [e - 0.06, t + 0.16], [e, t + 0.16]], ACID); }
+    if (!M.bike) { const a = M.zf - M.af, l = M.low(M.Z0), b = M.zr + M.ar, t = M.low(M.Z1); poly(c, [[-3, l + 0.03], [a + 0.2, l + 0.03], [a + 0.2, l + 0.075], [M.Z0 + 0.2, l + 0.2], [-3, l + 0.2]], ACID); const e = M.Z1 - 0.17; if (R.heel !== false) poly(c, [[e, t + 0.03], [b - 0.2, t + 0.03], [b - 0.2, t + 0.06], [e - 0.06, t + 0.16], [e, t + 0.16]], ACID); }
     if (!M.bike) { c.fillStyle = ACID; c.beginPath(); for (let z = M.zf + M.af; z <= M.zr - M.ar + 0.001; z += 0.05) c.lineTo(z, M.low(z) + 0.05); for (let z = M.zr - M.ar; z >= M.zf + M.af - 0.001; z -= 0.05) c.lineTo(z, M.low(z) + 0.028); c.closePath(); c.fill(); }
-    const N = R.name; P.logo(c, 'tsumuji', N[0], N[1], Math.min(N[3], 0.14), ACID, { max: N[2] }); if (R.num) { plate(P, c, R.num[0], R.num[1], R.num[2], '07', { field: ACID, ink: INK, band: INK, word: 'OPEN CLASS', on: ACID }); }
-    if (R.col) column(P, c, R.col, ['namiura', 'kohaku', 'hibana', 'mukudori'], DIM, 0.024); if (R.quarter) tow(P, c, R.quarter[0] + 0.1, R.quarter[1] - 0.1, 0.07, ACID, 1);
+    const N = R.name; P.logo(c, 'tsumuji', N[0], N[1], Math.min(N[3], 0.14), ACID, { max: N[2] }); driver(P, c, M, 'T. HAYAMI', DIM); if (R.num) { plate(P, c, R.num[0], R.num[1], R.num[2], '07', { field: ACID, ink: INK, band: INK, word: 'OPEN CLASS', on: ACID }); }
+    if (R.col) column(P, c, R.col, ['namiura', 'kohaku', 'hibana', 'mukudori'], DIM, 0.024); if (R.quarter && R.heel !== false) tow(P, c, R.quarter[0] + 0.1, R.quarter[1] - 0.1, 0.07, ACID, 1);
   });
   P.top((c) => { if (M.bike) return; P.logo(c, 'tsumuji', R.hood[0], 0, R.hood[2] * 0.8, ACID, { turn: FORE, max: R.hood[1], tall: 1.3 }); if (R.roof) P.say(c, 'race', '07', R.roof[0], 0, R.roof[1] * 0.8, DIM, { turn: AFT }); });
   banner(P, M, ACID, 'tsumuji', INK);
   P.front((c) => { if (R.chin) P.logo(c, 'namiura', 0, R.chin[0], R.chin[2], DIM, { max: R.chin[1] }); if (R.face) P.say(c, 'race', '07', 0, R.face[0], R.face[1], ACID); if (!M.bike) { const l = M.low(M.Z0), w = M.hw(M.zf - M.af) - 0.03; for (const s of [1, -1]) poly(c, [[s * w, l + 0.03], [s * 0.3, l + 0.03], [s * 0.34, l + 0.06], [s * 0.62, l + 0.075], [s * 0.74, l + 0.2], [s * w, l + 0.2], [s * w, l + 0.03]], ACID); } });
-  P.back((c) => { rear(P, c, R, 'tsumuji', '07', ACID); if (!M.bike) { const t = M.low(M.Z1); for (const s of [1, -1]) poly(c, [[s * 1.2, t + 0.03], [s * 0.64, t + 0.03], [s * 0.72, t + 0.16], [s * 1.2, t + 0.16]], ACID); } });
+  P.back((c) => { rear(P, c, R, 'tsumuji', '07', ACID); if (!M.bike && R.heel !== false) { const t = M.low(M.Z1); for (const s of [1, -1]) poly(c, [[s * 1.2, t + 0.03], [s * 0.64, t + 0.03], [s * 0.72, t + 0.16], [s * 1.2, t + 0.16]], ACID); } });
 } };
 
 /** draws one on a sheet. k = how large, 1 = 2048 wide */

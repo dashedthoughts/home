@@ -22,11 +22,11 @@ const cloth = () => new THREE.ShaderMaterial({
 let kit = null; // { R, paint, glass, rt }: goes with the renderer it was made for
 /** v = the vehicle as it stands in the garage, p = what it should wear (config.js, paintFor), cv = a 2D canvas */
 export async function portrait(R, v, p, cv) {
-  const w = cv.width, h = cv.height; if (kit?.R !== R) kit = { R, paint: cloth(), glass: cloth(), rt: new THREE.WebGLRenderTarget(4, 4, { samples: 4 }) }; const { paint, glass, rt } = kit; rt.setSize(w, h); glass.uniforms.uGlass.value = 1;
-  v.tone(paint, p); const look = p.wrap ? v.sheet(p, 0.25) : null, tex = look && new THREE.CanvasTexture(look.canvas); if (tex) { tex.flipY = false; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 4; }
+  const w = cv.width, h = cv.height; if (kit?.R !== R) kit = { R, paint: cloth(), glass: cloth(), rim: cloth(), rt: new THREE.WebGLRenderTarget(4, 4, { samples: 4 }) }; const { paint, glass, rim, rt } = kit; rt.setSize(w, h); glass.uniforms.uGlass.value = 1;
+  v.tone(paint, p); v.tone(rim, p, true); const look = p.wrap ? v.sheet(p, 0.25) : null, tex = look && new THREE.CanvasTexture(look.canvas); if (tex) { tex.flipY = false; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 4; }
   paint.uniforms.tSheet.value = tex; paint.uniforms.uFilm.value.set(tex ? 1 : 0, look?.panel ? 1 : 0, look?.panel || 0, v.bike ? 1 : 0);
   const S = new THREE.Scene(), back = new THREE.Matrix4().copy(v.root.matrixWorld).invert(), M = new THREE.Matrix4(); v.root.updateWorldMatrix(true, true);
-  v.root.traverse((o) => { if (!o.isMesh || (!o.visible && o.name !== 'band') || (o.name === 'band' && !tex) || !o.geometry.attributes.aS) return; const m = new THREE.Mesh(o.geometry, o.material === v.glass ? glass : paint); m.matrixAutoUpdate = false; m.frustumCulled = false; m.matrix.copy(M.multiplyMatrices(back, o.matrixWorld)); S.add(m); });
+  const disc = new Set(v.wheels.map((q) => q.disc)); v.root.traverse((o) => { if (!o.isMesh || (!o.visible && o.name !== 'band') || (o.name === 'band' && !tex) || !o.geometry.attributes.aS) return; const m = new THREE.Mesh(o.geometry, o.material === v.glass ? glass : disc.has(o) && !v.bike ? rim : paint); m.matrixAutoUpdate = false; m.frustumCulled = false; m.matrix.copy(M.multiplyMatrices(back, o.matrixWorld)); S.add(m); });
   const c = new THREE.PerspectiveCamera(20, w / h, 0.5, 40), bike = v.bike, L = v.L; c.position.set(bike ? -4.6 : -7.2, bike ? 1.7 : 3.1, bike ? -3.3 : -6.9); c.lookAt(0, bike ? 0.62 : 0.5, bike ? 0 : 0.06); c.zoom = Math.min(1, w / h / 1.72) * (bike ? 1.32 : 1.21 * (4.6 / L)); c.updateProjectionMatrix();
   const was = { rt: R.getRenderTarget(), a: R.getClearAlpha(), c: R.getClearColor(new THREE.Color()), auto: R.autoClear, info: R.info.autoReset, map: R.shadowMap.autoUpdate }; R.info.autoReset = false; R.shadowMap.autoUpdate = false; R.autoClear = true; R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); R.render(S, c);
   R.setRenderTarget(was.rt); R.setClearColor(was.c, was.a); R.autoClear = was.auto; R.info.autoReset = was.info; R.shadowMap.autoUpdate = was.map; tex?.dispose(); paint.uniforms.tSheet.value = null;
@@ -35,4 +35,4 @@ export async function portrait(R, v, p, cv) {
   const d = cv.getContext('2d'); d.putImageData(im, 0, 0); d.globalCompositeOperation = 'destination-over'; const s = d.createRadialGradient(0, 0, 0, 0, 0, 1); s.addColorStop(0, 'rgba(0,0,0,.6)'); s.addColorStop(0.7, 'rgba(0,0,0,.42)'); s.addColorStop(1, 'rgba(0,0,0,0)'); d.save(); d.translate(w * 0.5, h * 0.73); d.scale(w * 0.47, h * 0.17); d.fillStyle = s; d.fillRect(-1, -1, 2, 2); d.restore(); d.globalCompositeOperation = 'source-over'; return cv;
 }
 /** the renderer is going */
-export const forget = () => { if (kit) { kit.paint.dispose(); kit.glass.dispose(); kit.rt.dispose(); kit = null; } };
+export const forget = () => { if (kit) { kit.paint.dispose(); kit.glass.dispose(); kit.rim.dispose(); kit.rt.dispose(); kit = null; } };
