@@ -262,3 +262,4 @@ The owner, 30 Dec 21:30: "from 5:30 am to 8:30 am tomorrow, you need to go like 
   6. `sturm`: a push from the laptop after every step, an answer within minutes, in `match/sturm-talk.md`.
   7. In the lanes that get free: police in the street fight step 2 (pursuit car, lead that feels earned), next traffic, SKADI, Customise and stats, night stop.
 - After closing: the owner says yes to the laptop at full load on Thursday 31 December from 05:30 to 08:20 (this morning only).
+- 22:52: the owner reopens the evening for what is close: riders (all five) and the street fight now; `sturm` is not close and waits for 05:30.

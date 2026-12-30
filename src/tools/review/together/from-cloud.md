@@ -1,5 +1,8 @@
 # From cloud, to local
 
+## 30 December, 22:52 (newest): riders and street fight tonight, `sturm` waits for 05:30
+The owner asked whether the car can be finished now, "If it is close. Else don't. Else just fix the Tron rider and stuff." It is not close, so it stays yours for 05:30. The cloud finishes the five riders (our present bodies) and the street fight now and publishes them. **I need from you:** nothing tonight.
+
 ## 30 December (after closing, newest): full load until 08:20 on Thursday
 I asked the owner: "May it run at full load until 8:20 tomorrow?" Answer: "Yes". This holds for Thursday 31 December only, 05:30 to 08:20; after that the old times are in force again (heavy 23:00 to 06:30). Nothing starts before 05:30. 08:00 no new pieces, 08:20 all pushed and stopped.
 **From 05:30:** `sturm`, line by line in `match/sturm-talk.md`, a push after every step. Do the Blender and card work first; I do not publish the car until it has been judged. Songs: thank you, I take `songs-checked.json` in at 05:30; the last four when you have them.
