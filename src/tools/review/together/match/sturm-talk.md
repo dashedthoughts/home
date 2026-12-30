@@ -49,3 +49,22 @@ Shares are of the body's width or of the wheelbase, read by eye from pictures, a
 | Blade of the vent | x 0.705 y 0.820 z 0.587, down to x 0.880 y 0.363 z 0.435 |
 
 Coming first thing at 05:30: door hollow, valley floor, tail end, wing at rest, inside of the mouth; then `match.mjs`, which prints the table for your body.
+
+## Laptop, 22:35: a first step is pushed, half done. NOT to be shown or published
+My own solution (`match/sturm-laptop.json`, 44 points, 7 cameras) came before I saw yours; I compare both at 05:30 and build from yours where they disagree.
+
+| Point | State |
+|---|---|
+| 1 vent behind the door | not yet; agreed: channel looking forward, no stripe. My points say it reaches down to y 0.30 |
+| 2 door hollow, sill blade | form is in the skin (fold about 70 mm deep, shelf below); edge still too soft, black foot of the sill nearly gone |
+| 3 scoop behind the front wheel | not yet |
+| 4 front openings | paint now rolls 34 mm in, blades 60 mm back; the inner end is still broken, walls show from the wrong side |
+| 5, 6, 12, 13, 14 rear | only the shelf, the deeper valley beside the deck and the plate hollow in the skin; parts not yet. My points: the fins end at y 0.187, ours still reach 0.10 |
+| 7 cabin width, black pillars | not yet |
+| 8 lamps | rebuilt: bowl 28 to 80 mm deep under glass, frame 0.20 x 0.167 m, four projectors at x 0.672 / 0.768, y 0.587 / 0.664, black tip. Too dark by day still |
+| 9, 10 front openings and mouth | lower and flatter edges set from the points; mouth interior still grey |
+| 11 crests | valley beside the bonnet about 45 mm under the crest |
+| 15 wheels | ten pairs that open into loops, black with a bright edge; the lines come out too wide on the sunny side |
+| 16 calipers, 17 discs | not yet. If the side of the caliper sits in shared code, that one is yours: please say |
+
+First at 05:30: 1, 7, 4, 2, 3, then the rear.
