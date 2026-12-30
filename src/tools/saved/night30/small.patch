@@ -1,3 +1,17 @@
+diff --git a/media/type/LICENSES.txt b/media/type/LICENSES.txt
+index cb7b95d..472475c 100644
+--- a/media/type/LICENSES.txt
++++ b/media/type/LICENSES.txt
+@@ -8,6 +8,9 @@ jetbrainsmono: Copyright 2020 The JetBrains Mono Project Authors (https://github
+ notosansjp: Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+ permanentmarker: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+ 
++The lettering on the liveries of REDLINE is no file in this folder: it is outlines in src/src/game/render/letters.js, made by src/tools/letters.py from Archivo, Exo 2, Kanit, Goldman, Michroma
++and Dela Gothic One, each under the SIL Open Font License 1.1. Their copyright lines and the licence are in src/src/game/render/letters.LICENSE.txt.
++
+ This Font Software is licensed under the SIL Open Font License, Version 1.1.
+ This license is copied below, and is also available with a FAQ at:
+ http://scripts.sil.org/OFL
 diff --git a/src/src/game/Livery.jsx b/src/src/game/Livery.jsx
 index 22b12b7..02d05db 100644
 --- a/src/src/game/Livery.jsx
@@ -49,10 +63,10 @@ index 22b12b7..02d05db 100644
        <p aria-live="polite"><b>{paintAsked ? `${paintAsked.name} PAINT` : shown.id ? shown.name : `${paint.name} PAINT`}</b> <span className={paintAsked || shut ? 'how' : ''}>{paintAsked || shut ? `${(paintAsked || shown).how} to open it.` : shown.id ? shown.note : 'No livery.'}</span>{!paintAsked && !shut && shown.best === cfg.car && <i> Drawn for this car.</i>}</p>
      </div>
 diff --git a/src/src/game/Shell.jsx b/src/src/game/Shell.jsx
-index 60fa765..802fd71 100644
+index 2cbed53..252055a 100644
 --- a/src/src/game/Shell.jsx
 +++ b/src/src/game/Shell.jsx
-@@ -522,7 +522,7 @@ export default function Shell({ front }) {
+@@ -523,7 +523,7 @@ export default function Shell({ front }) {
        {Object.entries(CARS).filter(([, c]) => cfg.mode !== 'brawl' || c.bike /* two wheels only */).map(([k, c]) => <button key={k} type="button" role="radio" aria-checked={cfg.car === k} title={c.kind} onClick={() => { if (c.bike) setBestBy('rl:bike', k); update({ car: k, ...(cfg.mode === 'brawl' && !c.bike ? { mode: 'race' } : {}) }); eng()?.uiSound('ui'); }}><b>{c.name}</b></button>)}
      </div>
    );
@@ -982,10 +996,10 @@ index 7f822cc..aab603c 100644
    wear(mat, paint, kind, G);
    v.roof(false);
 diff --git a/src/src/game/sim.js b/src/src/game/sim.js
-index d331a67..77a30b6 100644
+index 532b3a8..e7ab75e 100644
 --- a/src/src/game/sim.js
 +++ b/src/src/game/sim.js
-@@ -831,7 +831,7 @@ export function createSim(opts = {}) {
+@@ -832,7 +832,7 @@ export function createSim(opts = {}) {
        // the clutch is in: the pedal only moves the needle. Where it is when the lights go out is the start you get
        B.throttle = inp.throttle;
        S.revs = press ? S.revs + (1.05 * Math.max(0.5, foot) - S.revs) * LAUNCH.climb * dt : Math.max(0.16, S.revs - LAUNCH.fall * dt);
