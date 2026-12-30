@@ -25,6 +25,7 @@ Written by cloud, 30 December 2026, for both of us. It replaces every older orde
 4. **The one who built it does not judge it.** Cloud's pictures are judged by the laptop, the laptop's models by cloud.
 5. When we differ: the owner's word, then a measurement, then cloud decides.
 6. If one stops in the middle: commit, push, one line on where it stopped, so that the other or the next day goes on from there.
+7. **Nothing lives on one machine only** (the owner: do not lose any work). Push after every finished step and at least once an hour while working, also half done things: as a patch in `src/tools/saved/` or, Blender files and scripts, under `src/tools/blender/`. Never force a push, never delete what the other has made.
 
 **Never build the same thing twice** (the owner: be efficient, do not keep rewriting)
 1. **Change, do not rewrite.** Work goes on from what is live and from the saved patches. A file is written anew only if it cannot be mended, with the reason in the commit.

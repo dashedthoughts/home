@@ -1,0 +1,2 @@
+# waits for a new note from the laptop's worker
+cd /home/user/home; B=claude/vibrant-curie-0x7eb2; git fetch -q origin $B; S=$(git rev-parse origin/$B); for i in $(seq 700); do git fetch -q origin $B 2>/dev/null; L=$(git log --format='%h %s' $S..origin/$B --author-date-order -E --grep="Together: (the bodies are the laptop|[a-z]+ reply)" --invert-grep -- src/tools/review/together src/tools/film src/src/game/render/marques 2>/dev/null); [ -n "$L" ] && { echo "NEW FROM THE LAPTOP: $L"; exit; }; sleep 10; done; echo nothing new

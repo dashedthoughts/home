@@ -1,0 +1,178 @@
+diff --git a/src/build.mjs b/src/build.mjs
+index b1b7a78..ec88a31 100644
+--- a/src/build.mjs
++++ b/src/build.mjs
+@@ -51,6 +51,9 @@ const rawText = {
+     b.onLoad({ filter: /.*/, namespace: 'raw-text' }, (a) => ({ contents: readFileSync(a.path, 'utf8'), loader: 'text' }));
+   },
+ };
++// NEON KUMITE's four bodies: the title draws two of them, as soon as the game runs (lib/stock.js fetches them ahead, with the number the game asks for)
++const figV = /media\/kumite\/\$\{id\}\.fig(\?v=\d+)/.exec(readFileSync(join(here, 'src/games/kumite/figure.js'), 'utf8'))?.[1], figs = figV ? readdirSync(join(SITE, 'media/kumite')).filter((f) => f.endsWith('.fig')).sort().map((f) => `media/kumite/${f}${figV}`) : [];
++if (!figs.length) console.warn('lib/stock.js: the bodies of NEON KUMITE have another address now, they are not fetched ahead (build.mjs, figV)');
+ const apart = process.env.SKIP_GAMES ? {} : await workers(here, OUT); // what runs on a thread of its own
+ const result = await build({
+   entryPoints: { app: join(here, 'src/main.jsx'), shop: join(here, 'src/game/render/shop.worker.js') }, // and the thread that makes the long shapes of the driving game: it shares the chunks
+@@ -68,6 +71,7 @@ const result = await build({
+     __ROADS__: JSON.stringify(JSON.stringify(await roads())), // what the game would otherwise work out about its roads on every visit. As a string: an object would be put into a file that every page loads
+     'process.env.NODE_ENV': '"production"',
+     __SHEETS__: JSON.stringify(sheets),
++    __FIRST__: JSON.stringify(figs.length ? { kumite: figs } : {}),
+     __SMALL__: JSON.stringify(existsSync(join(SITE, 'media/photos')) ? Object.fromEntries(readdirSync(join(SITE, 'media/photos')).filter((f) => f.endsWith('-800.webp')).map((f) => f.slice(0, -9)).map((f) => [f, [shapeOf(join(SITE, 'media/photos', f + '-800.webp')), existsSync(join(SITE, 'media/photos', f + '-1200.webp')) && existsSync(join(SITE, 'media/photos', f + '-1600.webp')) ? 1 : 0]])) : {}),
+     __PHOTOS__: JSON.stringify(existsSync(join(SITE, 'photos')) ? readdirSync(join(SITE, 'photos')).filter((f) => /\.(jpe?g|png|gif|webp|avif)$/i.test(f)).sort() : []),
+   },
+diff --git a/src/src/App.jsx b/src/src/App.jsx
+index 1215e8e..ee4effb 100644
+--- a/src/src/App.jsx
++++ b/src/src/App.jsx
+@@ -5,6 +5,7 @@ import ScrollKeeper from './components/ScrollKeeper.jsx';
+ import { gameById } from './games/registry.js';
+ import { coverOf } from './components/GameCover.jsx';
+ import { later, refresh } from './lib/chunks.js';
++import { opening } from './lib/stock.js';
+ 
+ // Every page is its own chunk, so a deep link fetches that page and not the home page too.
+ const Home = later('', () => import('./pages/Home.jsx'));
+@@ -24,7 +25,7 @@ export function warm(path, how = 'soon') {
+   const [a, b] = path.split(/[?#]/)[0].split('/').filter(Boolean), near = how === 'near', now = how === 'now';
+   const go = (p) => p.catch(() => {}), game = a === 'arcade' && gameById(b)?.load ? b : ''; // the click will ask again, and that one is looked after. /play stands on a picture of its own (still.js), so the cabinet's is not fetched for it
+   if (game && (near || now)) new Image().src = coverOf(game);
+-  if (a === 'play') return go(Play.preload(now));
++  if (a === 'play') { if (near || now) new Image().src = opening(); return go(Play.preload(now)); }
+   if (a === 'arcade' && b) { const g = gameById(b); if (g?.route) return warm(g.route, how); return go(hostFor(b).preload(now)); }
+   if (a === 'p' && b) return go(Project.preload().then((m) => { if (near) m.ahead(b); }));
+   return go(({ system: System, chill: Chill, arcade: Arcade, chhat: Chhat }[a] || (!a || ['work', 'memes', 'photos', 'contact', 'content'].includes(a) ? Home : Project)).preload(now));
+diff --git a/src/src/components/Cabinets.jsx b/src/src/components/Cabinets.jsx
+index f7f6f03..dd3dc2b 100644
+--- a/src/src/components/Cabinets.jsx
++++ b/src/src/components/Cabinets.jsx
+@@ -1,14 +1,18 @@
++import { useEffect, useRef } from 'react';
+ import { Link } from 'react-router-dom';
+ import { GAMES } from '../games/registry.js';
+ import { LARGE } from '../games/big.js';
++import { stock } from '../lib/stock.js';
+ 
+ // One cabinet per game. A hand on one fetches its game ahead of the click (main.jsx). The screen shows a real capture of the game (media/arcade/<id>-*.webp,
+ // in three sizes, see tools/webp.py); if that file is missing the kanji tile underneath is the whole screen.
+ export default function Cabinets({ compact = false, first = false }) {
++  const row = useRef(null);
++  useEffect(() => stock(row.current), []); // the games somebody stands in front of come while he reads
+   return (
+-    <div className={`cabs${compact ? ' cabs--row' : ''}`}>
++    <div ref={row} className={`cabs${compact ? ' cabs--row' : ''}`}>
+       {GAMES.map((g, i) => (
+-        <Link key={g.id} to={g.route || `/arcade/${g.id}`} className={`cab${i === 0 && !compact ? ' cab--lead' : ''} reveal`} style={{ '--accent': g.accent, '--i': i }}>
++        <Link key={g.id} data-game={g.id} to={g.route || `/arcade/${g.id}`} className={`cab${i === 0 && !compact ? ' cab--lead' : ''} reveal`} style={{ '--accent': g.accent, '--i': i }}>
+           <span className="cab__screen" aria-hidden="true">
+             <i>{g.jp}</i>
+             <picture>
+diff --git a/src/src/lib/stock.js b/src/src/lib/stock.js
+new file mode 100644
+index 0000000..79c94ae
+--- /dev/null
++++ b/src/src/lib/stock.js
+@@ -0,0 +1,47 @@
++// The games on the screen, fetched while nobody does anything, so that a click on one never waits for the line.
++// Whoever comes into the hall and looks around for a second or two has the games in front of him on his machine before he picks one. Fetched only,
++// not unpacked: that takes the page a moment and belongs after the click (App.jsx, warm). A hand on a cabinet still goes first (main.jsx).
++// Never for somebody who saves data or sits on a slow line, never while the page is being scrolled, and a click stops it at once.
++import { gameById } from '../games/registry.js';
++import { stillFor } from '../game/still.js';
++import { getRaceConfig } from './store.js';
++
++/* global __FIRST__ */ // what a game asks for as soon as it runs, beside its code: { kumite: ['media/kumite/ganji.fig?v=4', ...] } from build.mjs
++const FIRST = typeof __FIRST__ === 'undefined' ? {} : __FIRST__;
++const QUIET = 1100, AT_ONCE = 3;
++/** is this a line one may fetch ahead on? */
++export const free = (c = typeof navigator === 'undefined' ? null : navigator.connection) => !c || (!c.saveData && !/2g|3g/.test(c.effectiveType || '') && !(c.downlink < 3));
++/** the picture REDLINE opens with: which one depends on the road somebody drove last and on the window */
++export const opening = () => /url\((.*?)\)/.exec(stillFor(getRaceConfig().map).backgroundImage)[1];
++/** everything a game needs before its first picture, the light things first. ahead: the lists in the head of the page */
++export const needs = (id, ahead = {}, rich = true) => { const g = gameById(id), key = g?.route ? g.route.slice(1) : id; return g ? [...(ahead[key] || []).map((f) => `./assets/${f}`), ...(id === 'redline' && typeof window !== 'undefined' ? [opening()] : []), ...(rich && FIRST[id] ? FIRST[id] : [])] : []; };
++
++const had = new Set(), near = new Map(), flying = new Map(); // near: games in view, in the order they stand
++let touched = 0, clock = 0, on = false;
++const next = () => { for (const [, list] of near) for (const u of list) if (!had.has(u) && !flying.has(u)) return u; return null; };
++const calm = () => performance.now() - touched > QUIET && !document.hidden && document.readyState === 'complete';
++function go() {
++  clearTimeout(clock); if (!near.size) return;
++  if (!calm()) { clock = setTimeout(go, 400); return; }
++  while (flying.size < AT_ONCE) {
++    const u = next(); if (!u) return; const stop = new AbortController(); flying.set(u, stop);
++    fetch(u, { priority: 'low', signal: stop.signal }).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then(() => had.add(u), () => { if (!stop.signal.aborted) had.add(u); /* it is not there: not asked again */ }).then(() => { flying.delete(u); go(); });
++  }
++}
++/** somebody is going somewhere: the line is theirs. What the game he goes to needs anyway comes to its end. If he stays after all, it goes on in a moment */
++export function clearTheLine(path = '') {
++  touched = performance.now(); const id = path.startsWith('/play') ? 'redline' : /^\/arcade\/(\w+)/.exec(path)?.[1], keep = new Set(near.get(id)); for (const [u, stop] of flying) if (!keep.has(u)) stop.abort();
++}
++/** el: a row of cabinets, each with data-game. → stop */
++export function stock(el) {
++  if (!el || typeof IntersectionObserver === 'undefined' || !free()) return () => {};
++  if (!on) { on = true; const hand = () => { touched = performance.now(); }, o = { passive: true, capture: true }; for (const k of ['scroll', 'wheel', 'pointerdown', 'touchmove', 'keydown']) window.addEventListener(k, hand, o); }
++  touched = performance.now(); const rich = window.matchMedia('(hover: hover) and (min-width: 1000px)').matches, order = [...el.children];
++  const io = new IntersectionObserver((l) => { // the ones that stand there with at least half of them, in their order
++    for (const e of l) if (e.isIntersecting) near.set(e.target.dataset.game, needs(e.target.dataset.game, window.__ahead, rich)); else near.delete(e.target.dataset.game);
++    const now = order.map((c) => c.dataset.game).filter((id) => near.has(id)).map((id) => [id, near.get(id)]); near.clear(); for (const [id, list] of now) near.set(id, list);
++    go();
++  }, { threshold: 0.5 });
++  for (const c of order) if (c.dataset.game) io.observe(c);
++  return () => { io.disconnect(); clearTheLine(window.location.hash.slice(1)); near.clear(); };
++}
+diff --git a/src/src/main.jsx b/src/src/main.jsx
+index 702e7e7..547883c 100644
+--- a/src/src/main.jsx
++++ b/src/src/main.jsx
+@@ -5,6 +5,7 @@ import App, { warm } from './App.jsx';
+ import { watchReleases } from './lib/chunks.js';
+ import { getMood } from './lib/store.js';
+ import { dwell } from './lib/dwell.js';
++import { clearTheLine } from './lib/stock.js';
+ import { keepForNextTime } from './lib/keep.js';
+ import { SITE } from './data/content.js';
+ 
+@@ -46,7 +47,7 @@ let off = () => {};
+ const linkOf = (e) => e.target.closest?.('a[href^="#/"]')?.getAttribute('href').slice(1);
+ const heavy = (to) => /^\/(play|chill|arcade\/.)/.test(to); // a megabyte or more: only for a pointer that really stays
+ document.addEventListener('pointerover', (e) => { off(); const to = e.pointerType === 'mouse' && linkOf(e); if (to) off = dwell(() => warm(to, 'near'), heavy(to) ? 240 : 70, heavy(to)); }, { passive: true });
+-document.addEventListener('pointerdown', (e) => { const to = linkOf(e); if (to) warm(to, 'near'); }, { passive: true });
++document.addEventListener('pointerdown', (e) => { const to = linkOf(e); if (to) { clearTheLine(to); warm(to, 'near'); } }, { passive: true });
+ document.addEventListener('focusin', (e) => { off(); const to = linkOf(e); if (to) off = dwell(() => warm(to), 240); }); // not every one the Tab key passes
+ // and the light pages once this one has settled, unless the visitor is saving data
+ const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1));
+diff --git a/src/src/sw.js b/src/src/sw.js
+index 7096ee4..7e5f0d5 100644
+--- a/src/src/sw.js
++++ b/src/src/sw.js
+@@ -25,15 +25,15 @@ function kindOf(url) {
+   const at = url.pathname.slice(HOME.pathname.length);
+   if (at === '' || at === 'index.html') return 'page';
+   if (/^assets\/[\w-]+-[\w]{8}\.(js|css)$/.test(at) || /^media\/type\/[\w-]+-[0-9a-f]{8}\.woff2$/.test(at)) return url.search ? '' : 'code';
+-  if (!/^(media|cases|photos)\/.+\.(webp|avif|jpe?g|png|gif|svg|json|bin)$/i.test(at)) return '';
+-  return /^\?(v=)?\d+$/.test(url.search) ? 'fixed' : url.search || /\.(json|bin)$/.test(at) ? '' : 'pics'; // data without a number belongs to the code that reads it: never an old one
++  if (!/^(media|cases|photos)\/.+\.(webp|avif|jpe?g|png|gif|svg|json|bin|fig)$/i.test(at)) return '';
++  return /^\?(v=)?[\da-f]+$/.test(url.search) ? 'fixed' : url.search || /\.(json|bin|fig)$/.test(at) ? '' : 'pics'; // data without a number belongs to the code that reads it: never an old one
+ }
+ const good = (r) => r && r.status === 200 && r.type === 'basic';
+ const old = (r) => Date.now() - (Date.parse(r.headers.get('date')) || 0);
+ const find = (name, url) => caches.open(name).then((c) => c.match(url, { ignoreVary: true })).catch(() => undefined);
+ async function put(name, url, r) {
+   if (+r.headers.get('content-length') > PIECE) return;
+-  try { await (await caches.open(name)).put(url, r); if (name === PICS) tidySoon(); } catch { await caches.delete(PICS).catch(() => {}); /* the disk is full */ }
++  try { await (await caches.open(name)).put(url, r); if (name === PICS) tidySoon(); } catch (e) { if (e?.name === 'QuotaExceededError') await caches.delete(PICS).catch(() => {}); /* the disk is full. Anything else is a page that no longer wants the file */ }
+ }
+ 
+ // ---- keeping house: the oldest pictures go first
+diff --git a/src/test/names.test.mjs b/src/test/names.test.mjs
+index f8f96fe..1ca8352 100644
+--- a/src/test/names.test.mjs
++++ b/src/test/names.test.mjs
+@@ -4,7 +4,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../src');
+ const KNOWN = new Set([...Object.getOwnPropertyNames(globalThis), ...`window document navigator location history screen localStorage sessionStorage matchMedia getComputedStyle innerWidth innerHeight devicePixelRatio scrollY scrollTo alert
+   requestAnimationFrame cancelAnimationFrame requestIdleCallback cancelIdleCallback addEventListener removeEventListener dispatchEvent self caches indexedDB Image Audio Option Element HTMLElement HTMLCanvasElement HTMLImageElement HTMLVideoElement Node NodeFilter DOMParser
+   IntersectionObserver ResizeObserver MutationObserver PerformanceObserver Path2D ImageData ImageBitmap createImageBitmap OffscreenCanvas FontFace AudioContext webkitAudioContext OfflineAudioContext DeviceOrientationEvent DeviceMotionEvent PointerEvent KeyboardEvent MouseEvent TouchEvent CustomEvent
+-  VideoDecoder VideoFrame EncodedVideoChunk MediaSource MediaRecorder speechSynthesis visualViewport FileReader CSS CSSStyleSheet XMLHttpRequest Worker SharedWorker WebGL2RenderingContext WebGLRenderingContext WebGLRenderer GPUBufferUsage importScripts postMessage close onmessage DOMMatrix DOMPoint DOMRect Notification HTMLInputElement HTMLTextAreaElement __SMALL__ __PHOTOS__ __KAZE_MIX__ __CHHAT_STILL__ __SW_FILES__ __SW_FIRST__ __SW_PICS__ __SHEETS__ __ROADS__ undefined arguments require module exports process`.split(/\s+/)]);
++  VideoDecoder VideoFrame EncodedVideoChunk MediaSource MediaRecorder speechSynthesis visualViewport FileReader CSS CSSStyleSheet XMLHttpRequest Worker SharedWorker WebGL2RenderingContext WebGLRenderingContext WebGLRenderer GPUBufferUsage importScripts postMessage close onmessage DOMMatrix DOMPoint DOMRect Notification HTMLInputElement HTMLTextAreaElement __SMALL__ __PHOTOS__ __KAZE_MIX__ __CHHAT_STILL__ __SW_FILES__ __SW_FIRST__ __SW_PICS__ __SHEETS__ __ROADS__ __FIRST__ undefined arguments require module exports process`.split(/\s+/)]);
+ /** names the pattern p binds */
+ const binds = (p, out) => { if (!p) return; if (p.type === 'Identifier') out.add(p.name); else if (p.type === 'ObjectPattern') p.properties.forEach((q) => binds(q.type === 'RestElement' ? q.argument : q.value, out)); else if (p.type === 'ArrayPattern') p.elements.forEach((q) => binds(q, out)); else if (p.type === 'AssignmentPattern') binds(p.left, out); else if (p.type === 'RestElement') binds(p.argument, out); };
+ export function strangers(code) {

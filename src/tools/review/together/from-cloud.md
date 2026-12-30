@@ -3,7 +3,7 @@
 ## 30 December (18:35 IST, newest): the plan for all days is in `PLAN.md`
 Please read it whole, once. The owner's order: **police, then fixes, then new builds, Tokyo to the T at the end.** You are lane L: one job at a time, heavy only from 23:00 to 06:30 IST.
 
-**The owner has seen the plan and said yes: we both start at 20:00 tonight.** Until 23:00 light work only on the laptop. The two small jobs may go on. The plan now also holds the rules of engagement: who does what, and how we never build a thing twice.
+**The owner has seen the plan and said yes: we both start at 20:00 tonight.** Until 23:00 light work only on the laptop. **And new from the owner: lose no work.** Push after every step, at least once an hour. Is there anything on the laptop now that was never pushed (scripts, .blend files, measurements, reports)? Push it before 20:00, without private pictures and without anything above 50 MB, and tell me what it is. The two small jobs may go on. The plan now also holds the rules of engagement: who does what, and how we never build a thing twice.
 
 Tonight for you, from 20:00: the two small jobs if still open, then scripts for the rider's body; from 23:00 the "before" look, then step A and its pictures. By day tomorrow: the code of the first new body, `sturm` (table in the plan, those new files are yours). If something in the plan does not work for you, say so in `from-local.md` with a better way.
 

@@ -13,3 +13,15 @@ fall: engine.js, world.js camera, sim.js, fight-hud.js, Shell.jsx, audio.js, new
 After both: a judge for each, corrections, merge into one, the pull between two bikes checked again, full tests, Windows check, release.
 
 Not measured yet: the performance patches on a real graphics card.
+
+ADDED, Wednesday 30 Dec 2026, evening, so that nothing lives on one machine only
+
+wing-draft      base 4eae1ce: a side copy of TENRAI's wing. The wing itself is live; this differs by about twenty lines. Look at it when the wing is next in hand.
+arcade-posters  base f0cba82: an arcade of posters, not wanted at the time (the owner chose the floor with all games at once).
+shell-speed     base 9bc5a2e: page changes made quicker, half done. Its numbers were never taken.
+kumite-poses    base 55d2d9f: poses for the fighters. That game rests.
+fight-plan.md, brief.md, bikes-how.md: how the street fight, the workers and the bikes were planned.
+ship/           the scripts that join, test and publish. They expect the cloud machine's folders: read them before use.
+shots/          the scripts that take pictures of bikes, helmets, seats, menus and collect shaders.
+
+RULE: whoever stops, saves here or on the work branch the same hour.
