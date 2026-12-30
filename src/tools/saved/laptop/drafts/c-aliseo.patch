@@ -1,0 +1,13 @@
+diff --git a/src/src/game/render/cabins/aliseo-wheel.js b/src/src/game/render/cabins/aliseo-wheel.js
+index 4a5d0c6..578e43c 100644
+--- a/src/src/game/render/cabins/aliseo-wheel.js
++++ b/src/src/game/render/cabins/aliseo-wheel.js
+@@ -15,7 +15,7 @@ const both = (h) => [...h, ...[...h].reverse().map(([x, ...q]) => [-x, ...q])];
+ const ARCH = fillet([[1.0, 0], [0.998, 0.3, 0.1], [0.93, 0.62, 0.14], [0.72, 0.835, 0.14], [0.4, 0.965, 0.14], [0, 1]], 0.1, 4, false), roofline = (u) => { const a = Math.abs(u); for (let i = 1; i < ARCH.length; i++) if (ARCH[i][0] <= a) { const [x0, y0] = ARCH[i - 1], [x1, y1] = ARCH[i]; return mix(y1, y0, (a - x1) / (x0 - x1 || 1)); } return 1; };
+ /** where the glass stands: in the window between the top of the rim and the boss, as this driver sees it. With a wheel set too low to look through, over it */
+ export function place(D) {
+-  const z = -0.452, c = Math.cos(D.tilt), s = Math.sin(D.tilt), r = D.rim * 0.95 - 0.014, y = D.wheel[1] + r * c, d = D.eye[2] - (D.wheel[2] - r * s), sight = D.eye[1] - ((D.eye[1] - y) / d) * (D.eye[2] - z), through = ss(0.635, 0.67, D.wheel[1]);
++  const z = -0.452, c = Math.cos(D.tilt), s = Math.sin(D.tilt), r = D.rim * 0.95 - 0.014, y = D.wheel[1] + r * c, d = D.eye[2] - (D.wheel[2] - r * s), sight = D.eye[1] - ((D.eye[1] - y) / d) * (D.eye[2] - z), through = 1;
+   // over the wheel it goes as high as the road allows: three degrees and a little under the foot of the windscreen
+   const road = D.eye[1] - (D.eye[2] - z + 0.05) * Math.tan(Math.atan2(D.eye[1] - D.base[0], D.eye[2] - D.base[1]) - 0.046), over = road - 0.026 - SH / 2, at = mix(over, sight - 0.01 - SH / 2, through);
+   return { x: D.wheel[0], y: at, z, M: mat4(D.wheel[0], at, z, mix(-0.2, -0.27, through)), w: SW, h: SH, top: at + SH / 2 + 0.0235 };

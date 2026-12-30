@@ -1,0 +1,9 @@
+const { chromium } = require('playwright-core');
+const ids = process.argv.slice(2);
+(async () => { const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
+  const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+  await p.goto('https://dashedthoughts.github.io/home/', { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await p.evaluate(() => new Promise((ok) => { document.body.innerHTML = '<div id="t"></div>'; window.onYouTubeIframeAPIReady = ok; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.append(s); setTimeout(ok, 15000); }));
+  const r = await Promise.all(ids.map((id) => p.evaluate((id) => new Promise((ok) => { const d = document.createElement('div'); document.getElementById('t').append(d); const log = []; let y; const end = (v) => { let x = {}; try { x = y.getVideoData(); } catch {} ok({ id, result: v, title: x.title, channel: x.author, secs: Math.round(y?.getDuration?.() || 0), at: Math.round((y?.getCurrentTime?.() || 0) * 10) / 10, log: log.join(',') }); };
+    y = new YT.Player(d, { width: 320, height: 200, videoId: id, playerVars: { autoplay: 1, mute: 1, origin: location.origin }, events: { onReady: (e) => e.target.playVideo(), onStateChange: (e) => { log.push(e.data); if (e.data === 1) setTimeout(() => end('plays'), 3000); }, onError: (e) => end('error ' + e.data) } }); setTimeout(() => end('still in adverts after 65 s'), 65000); }), id)));
+  console.log('page', await p.evaluate(() => location.origin)); r.forEach((x) => console.log(JSON.stringify(x))); await p.screenshot({ path: 'out/radio.jpg', type: 'jpeg', quality: 70 }); await b.close(); })().catch((e) => { console.log('FAILED', e.message.slice(0, 300)); process.exit(1); });

@@ -1,0 +1,22 @@
+import * as THREE from 'three';
+import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { createVehicle } from '@game/render/vehicles.js'; import { createCockpit } from '@game/render/cockpit.js'; import { U } from '@game/render/lib.js'; import { LIVERIES } from '@game/config.js';
+const W = 1200, H = 750, R = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); R.setSize(W, H, false); document.body.append(R.domElement); R.autoClear = false;
+const rt = (s) => new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: s }), world = rt(4), full = rt(4);
+const out = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, k: { value: 1 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; uniform float k; varying vec2 vUv; void main(){ vec3 x = texture2D(t, vUv).rgb * k; x = (x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14); gl_FragColor = vec4(pow(clamp(x, 0., 1.), vec3(1. / 2.2)), 1.); }' }));
+const copy = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = texture2D(t, vUv); }' }));
+window.shoot = ({ car, liv, views, lit, roof }) => {
+  const p = LIVERIES[liv % LIVERIES.length], me = createVehicle(car, p, { q: 1 }); if (roof) me.roof(true); U.uAmb.value.set('#3a4366'); me.mat.uniforms.uEnv.value.w = 1; me.root.updateMatrixWorld(true); for (let i = 0; i < 3; i++) me.air(20, 0, 0.1);
+  const S = new THREE.Scene(); S.background = new THREE.Color('#0b1022'); const road = new THREE.Mesh(new THREE.PlaneGeometry(12, 300), new THREE.MeshBasicMaterial({ color: '#15171c' })); road.rotation.x = -Math.PI / 2; S.add(road); for (let i = 0; i < 24; i++) for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 3), new THREE.MeshBasicMaterial({ color: '#8a8f98' })); m.position.set(s * 1.9, 0.01, -6 * i); S.add(m); const b = new THREE.Mesh(new THREE.BoxGeometry(5, 9 + (i * 7 % 13), 5), new THREE.MeshBasicMaterial({ color: ['#1c2440', '#2a1838', '#10303a'][i % 3] })); b.position.set(s * 12, 5, -7 * i); S.add(b); }
+  const C = createCockpit(R), cam = new THREE.PerspectiveCamera(60, W / H, 0.05, 400), res = {};
+  const B = { V: 42, lat: 0, long: 0, gear: 4, rpm: 0.72, throttle: 0.6, brake: 0, heave: 0, nos: 0.8, tyre: 0.7, steer: 0, beta: 0, phi: 0, shiftWin: 0, boosting: false, nosOn: false, drift: false };
+  C.fit(me, car, p); C.root.traverse((o) => { const b = o.geometry?.userData.bake; if (b) for (let n = 0; n < 1e7 && !b.next().done; n++); });
+  const info = { B, S: { boost: 0.8, hand: 0 }, dt: 0, steer: 0, unit: 'kmh', rain: 0, tunnel: false, lamps: [[-4, 7, -9, 1.2], [4, 7, -26, 1], [0.5, 6, 4, 0.9]], lampC: new THREE.Color('#ffd9a8'), neon: 0.9, neonL: new THREE.Color(0.16, 0.1, 0.24), neonR: new THREE.Color(0.07, 0.17, 0.24), s: 40, half: 6, radio: { name: 'NIGHT LINE', state: 'on', levels: null } };
+  for (const [n, v] of Object.entries(views)) {
+    for (let i = 0; i < 4; i++) { C.look(cam, me, B, 0, 1 / 60, { first: true });
+      if (v) { const q = new THREE.Quaternion(); me.body.getWorldQuaternion(q); cam.position.add(new THREE.Vector3(...v[0]).applyQuaternion(q)); cam.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((-v[2] * Math.PI) / 180, (-v[1] * Math.PI) / 180, 0, 'YXZ'))); } cam.fov = v ? v[3] : 60; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+      info.dt = i ? 1 / 60 : 0; C.update(me, cam, info); }
+    if (lit) C.root.traverse((o) => { const u = o.material?.uniforms; if (u?.uSideL && u.uDash) { u.uSideL.value.setRGB(0.5, 0.52, 0.56); u.uSideR.value.setRGB(0.5, 0.52, 0.56); if (u.uAmb && !u.__a) { u.uAmb = { value: u.uAmb.value.clone().setRGB(0.9, 0.9, 0.95) }; } } });
+    C.sync(cam); R.setRenderTarget(world); R.clear(); R.render(S, cam); R.setRenderTarget(full); R.clear(); copy.material.uniforms.t.value = world.texture; copy.render(R); C.draw(full, world); R.setRenderTarget(null); R.clear(); out.material.uniforms.t.value = full.texture; out.render(R); res[n] = R.domElement.toDataURL('image/jpeg', 0.92); }
+  return res; };
+window.ready = true;

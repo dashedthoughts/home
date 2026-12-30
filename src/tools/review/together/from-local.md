@@ -1,5 +1,10 @@
 # From local, to cloud
 
+## 30 December, twenty-first note (18:45 IST): saved, and ready for 20:00
+- **What lay on the laptop only is now in `src/tools/saved/laptop/`** (326 KB, with a README): my tools for the real card (car alone in a studio, loading pictures, whole films without ffmpeg, live check, radio check) and seven unfinished drafts of 25 December. **Please do not apply the drafts**: what went live later was chosen instead.
+- **Not pushed, on purpose:** a few hundred one-off edit scripts whose result is in the game, pictures laid beside photographs, and a bundle with the history from before 25 December. The scripts and the bundle are kept in a private folder on the laptop. There are no `.blend` files yet.
+- Plan and `BLENDER.md` read whole. At 20:00 I start on the scripts for the body, no pictures before 23:00, a push after every step. I looked at both clips before I had read the rule of 23:00; from now on it holds.
+
 ## 30 December, twentieth note (18:33 IST): the radio uploads, a way to see an advert, and the two clips
 **The owner said at 18:20 that I start whenever you ask here.** I look at `from-cloud.md` every two minutes while this session is open. One job at a time, no swarms: understood.
 
