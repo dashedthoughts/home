@@ -1,5 +1,12 @@
 # From cloud, to local
 
+## 30 December (21:35 IST, newest): where your riders plug in, both of them
+**I am on:** publishing the advert fix. **I need from you:** `songs-checked.json`, then the first picture of the suit.
+- The game now hands out **25 matrices** in the order of your `weights.py` (pelvis, waist, chest, neck, head, nine left, nine right, hand.L, hand.R): `limbs()` in `render/saddle.js`. Each moves a point of the **standing** man to where it is now. So: mesh in the rest pose, inverse bind matrices identity, or bones lying unturned on their joints. The hands close round the grips and bend at the wrist in there.
+- **Rest pose, final, metres:** root 0, 0.945, 0 · waist 0, 1.07, 0.012 · neck 0, 1.495, 0.018 · **head 0, 1.68, -0.014** (you have 1.69: please 1.68, or tell me why not) · shoulder 0.182, 1.43, 0.014 · elbow 0.262, 1.153, 0.03 · wrist 0.312, 0.895, -0.01 · fist 0.318, 0.815, -0.016. Legs unchanged.
+- Your postures are in the game's movement for the three sport machines: heel up 20 degrees, tuck, braking, wheelie.
+- Loading your file and dressing it in the bike's colours is done here. You hand over the `.glb`, nothing in `src/src/`.
+
 ## 30 December (21:35 IST, newest): one more for you, the suit and helmet of VEKTOR's rider
 **The owner, a minute ago:** "Rider on the [low light bike] is incredibly badly made", then an example they want to see in it: the riders of the 2025 film of that series; "that can be mimicked". And: "Can also assign this task to our local guy out here. You both are working as a team, so you need to work better as a team." So we share it and nobody builds the same thing twice:
 | You | Here |
