@@ -75,30 +75,33 @@ export function createRibbon(n = 70, life = 1.7) {
     let c = 0; for (const r of row) { if (r.t >= 1) break; P.set(r.p, c * 12); A.fill(r.t, c * 4, c * 4 + 4); c++; } mesh.visible = c > 1; geo.setDrawRange(0, Math.max(0, c - 1) * 18); if (c) { fresh(at.P, c * 4); fresh(at.A, c * 4); } } };
 }
 
-/** the flames out of the pipes. Each is two cards in one draw: a jet laid along the pipe and turned to the lens, and a round one in the mouth of it for whoever looks straight in, as the
- *  chase view does. The heart is several times brighter than white, so it is the one thing on a car that blooms; round it blue, and orange where it tears off.
- *  add(root xyz, direction xyz, length, width, how blue: 1 nitrous .. 0 unburnt fuel at a gear change, how strong) */
+/** the flames out of the pipes. Each is two pieces in one draw: a short jet laid along the pipe and turned to the lens, and a round one in the mouth of it for whoever looks straight in, as the
+ *  chase view does. Blue where it leaves the pipe, orange where it tears off, and never the same length twice. Knots of light one behind the other only on full boost. The wind takes it along: it leaves
+ *  the pipe the way the pipe points and ends the way the air goes, so on the back wheel it does not run down into the road.
+ *  add(mouth xyz, direction xyz, length, width, how blue: 1 nitrous .. 0 unburnt fuel at a gear change, how strong, a number of its own, wind xyz: where the air goes, and how much it bends) */
+const JET = 4;
 export function createFlames(n) {
-  const geo = new THREE.InstancedBufferGeometry(), P = new Float32Array(n * 8), D = new Float32Array(n * 8), q = [], I = []; for (const k of [0, 1]) { const b = k * 4; for (const [x, y] of [[0, -1], [1, -1], [0, 1], [1, 1]]) q.push(x, y, k); I.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
+  const geo = new THREE.InstancedBufferGeometry(), P = new Float32Array(n * 8), D = new Float32Array(n * 8), q = [], I = []; for (let i = 0; i <= JET; i++) q.push(i / JET, -1, 0, i / JET, 1, 0); q.push(0, -1, 1, 1, -1, 1, 0, 1, 1, 1, 1, 1); for (let b = 0; b < q.length / 3 - 2; b += 2) if (b !== JET * 2) I.push(b, b + 1, b + 2, b + 2, b + 1, b + 3);
   geo.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); geo.setIndex(I); const L = [P, D].map((a, i) => { const t = new THREE.InstancedInterleavedBuffer(a, 8, 1).setUsage(THREE.DynamicDrawUsage); geo.setAttribute(i ? 'aD' : 'aP', new THREE.InterleavedBufferAttribute(t, 4, 0)); geo.setAttribute(i ? 'aC' : 'aS', new THREE.InterleavedBufferAttribute(t, 4, 4)); return t; });
   geo.instanceCount = 0; let k = 0;
-  const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    vertexShader: `attribute vec4 aP, aD, aS, aC; varying vec3 vQ; varying vec4 vF; void main(){ // aP: the mouth of the pipe, length. aD: which way it blows, width. aS: how blue, how strong, a number of its own
-      vec3 d = aD.xyz, e = cameraPosition - aP.xyz; float l = length(e); e /= max(l, .01); float along = abs(dot(d, e)); vec3 w; vQ = vec3(position.x, position.y, position.z); vF = vec4(aS.xyz, 0.);
-      if (position.z < .5) { vec3 s = cross(d, e); s /= max(length(s), .02); w = aP.xyz + d * (position.x * aP.w - .02) + s * position.y * aD.w; vF.w = smoothstep(.999, .9, along); }
-      else { vec3 s = normalize(cross(e, vec3(0., 1., .001))), u = cross(s, e); w = aP.xyz + d * .05 + (s * (position.x * 2. - 1.) + u * position.y) * aD.w * 1.5; vF.w = smoothstep(.2, .9, dot(d, e)); }
+  const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime, uKept: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: `attribute vec4 aP, aD, aS, aC; varying vec3 vQ; varying vec4 vF; void main(){ // aP: the mouth of the pipe, length. aD: which way it blows, width. aS: how blue, how strong, a number of its own. aC: the wind
+      vec3 d = aD.xyz, e = cameraPosition - aP.xyz; float l = length(e); e /= max(l, .01); vec3 w; vQ = position; vF = vec4(aS.xyz, 0.);
+      if (position.z < .5) { float u = position.x; vec3 t = normalize(d + aC.xyz * (2. * u)), s = cross(t, e); vF.w = smoothstep(.999, .9, abs(dot(t, e))); s /= max(length(s), .02); w = aP.xyz + (d * u + aC.xyz * (u * u)) * aP.w - d * .01 + s * position.y * aD.w; }
+      else { vec3 s = normalize(cross(e, vec3(0., 1., .001))), u = cross(s, e); w = aP.xyz + d * .03 + (s * (position.x * 2. - 1.) + u * position.y) * aD.w * 2.2; vF.w = smoothstep(.2, .9, dot(d, e)); }
       vF.w *= smoothstep(.4, 1.6, l); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
-    fragmentShader: `uniform float uTime; varying vec3 vQ; varying vec4 vF; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); } float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+    fragmentShader: `uniform float uTime, uKept; varying vec3 vQ; varying vec4 vF; float sq2(float a){ return a * a; } float h(vec2 p){ return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); } float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
       void main(){ vec3 c; float blue = vF.x, seed = vF.z * 17.; if (vF.w <= 0.) discard;
-        if (vQ.z < .5) { float u = vQ.x, t = uTime * 21. + seed, n = vn(vec2(u * 5. - t, vQ.y * 2.2 + seed)) - .5, n2 = vn(vec2(u * 13. - t * 1.7, vQ.y * 5. - seed)) - .5;
-          float y = abs(vQ.y + (n * .4 + n2 * .22) * u), r = mix(.45, .66, smoothstep(0., .14, u)) * sqrt(max(0., 1. - u * u)) * (1. - .45 * u) * (1. + .5 * n) + .02, q = y / r; // it swells out of the pipe and runs to a point that never holds still
-          float body = max(0., 1. - q * q), core = max(0., 1. - sq2(q / .52)) * smoothstep(.8, .15, u), ring = .55 + .45 * cos(u * 34. - 1.2) * smoothstep(.75, .1, u); // knots of light one behind the other, as in every fast jet
-          vec3 tail = mix(vec3(1.3, .42, .07), mix(vec3(.12, .42, 1.6), vec3(.5, .2, 1.2), u * u), blue); c = tail * body * (1.6 + n2 * 1.8) * smoothstep(1., .35, u) + mix(vec3(1., .74, .4), vec3(.86, .94, 1.), blue) * core * core * ring * 7.5; }
-        else { float d = length(vec2(vQ.x * 2. - 1., vQ.y)), n = vn(vQ.xy * 4. + uTime * 13. + seed); float a = max(0., 1. - d); c = mix(vec3(1., .78, .46), vec3(.88, .95, 1.), blue) * smoothstep(.34, .12, d + n * .08) * 6. + mix(vec3(1., .36, .06), vec3(.14, .42, 1.3), blue) * a * a * (1. + n); }
-        gl_FragColor = vec4(c * vF.y * vF.w, 1.); }`.replace('float h(vec2 p)', 'float sq2(float a){ return a * a; } float h(vec2 p)') }));
+        if (vQ.z < .5) { float t = uTime * 19. + seed, u = vQ.x / (.7 + .3 * vn(vec2(t * 1.3, seed))), n = vn(vec2(u * 3.4 - t, vQ.y * 1.6 + seed)) - .5, n2 = vn(vec2(u * 9. - t * 1.7, vQ.y * 4. - seed)) - .5; if (u >= 1.) discard; // the tip never holds still
+          float y = abs(vQ.y + (n * .7 + n2 * .35) * u), r = mix(.5, .74, smoothstep(0., .25, u)) * sqrt(1. - u) * (1. + .6 * n) + .02, q = y / r;
+          float body = sq2(max(0., 1. - q * q)), core = sq2(max(0., 1. - sq2(q / .5))) * smoothstep(.62, .05, u), knots = mix(1., .3 + 1.1 * sq2(.5 + .5 * cos(u * 26. - 1.)), smoothstep(.6, 1., blue));
+          vec3 root = mix(vec3(.5, .42, .9), vec3(.1, .38, 1.5), blue), tip = vec3(1.35, .42, .06), hue = mix(root, mix(vec3(1.3, .75, .32), vec3(.62, .5, 1.05), blue), smoothstep(.12, .45, u)); hue = mix(hue, tip, smoothstep(.4, .78, u + n * .3));
+          c = (hue * body * (1.5 + 1.6 * n2) * (1. - .55 * u) + mix(vec3(1., .78, .5), vec3(.7, .86, 1.), blue) * core * knots * 2.6) * smoothstep(1., .55, u); }
+        else { vec2 p = vec2(vQ.x * 2. - 1., vQ.y); float d = length(p), t = uTime * 15. + seed, n = vn(p * 3. + vec2(t, -t * .7)), a = max(0., 1. - d * (.85 + .5 * n)); c = mix(vec3(1., .72, .42), vec3(.7, .86, 1.), blue) * smoothstep(.26, .02, d + n * .12) * 2.2 + mix(vec3(1.2, .4, .06), mix(vec3(1.1, .42, .1), vec3(.12, .4, 1.4), smoothstep(.75, .3, d + n * .2)), blue) * a * a * (1. + 1.6 * n); }
+        c *= vF.y * vF.w; if (max(c.r, c.b) < uKept) discard; gl_FragColor = vec4(c, 1.); }` }));
   mesh.frustumCulled = false; mesh.renderOrder = 8; mesh.visible = false;
-  return { mesh, begin() { k = 0; },
-    add(x, y, z, dx, dy, dz, len, wide, blue, a, seed) { if (k >= n) return; const i = k++ * 8; P[i] = x; P[i + 1] = y; P[i + 2] = z; P[i + 3] = len; P[i + 4] = blue; P[i + 5] = a; P[i + 6] = seed; D[i] = dx; D[i + 1] = dy; D[i + 2] = dz; D[i + 3] = wide; },
+  return { mesh, begin(kept = false) { k = 0; mesh.material.depthWrite = kept; mesh.material.uniforms.uKept.value = kept ? 0.22 : -1; }, // kept: for a photograph. It says how near it is, or the lens would blur it with whatever stands far behind
+    add(x, y, z, dx, dy, dz, len, wide, blue, a, seed, wx = 0, wy = 0, wz = 0) { if (k >= n) return; const i = k++ * 8; P[i] = x; P[i + 1] = y; P[i + 2] = z; P[i + 3] = len; P[i + 4] = blue; P[i + 5] = a; P[i + 6] = seed; D[i] = dx; D[i + 1] = dy; D[i + 2] = dz; D[i + 3] = wide; D[i + 4] = wx; D[i + 5] = wy; D[i + 6] = wz; },
     end() { mesh.visible = k > 0; geo.instanceCount = k; if (k) for (const t of L) { t.clearUpdateRanges(); t.addUpdateRange(0, k * 8); t.needsUpdate = true; } } };
 }
 
