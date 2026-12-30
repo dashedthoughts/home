@@ -1,5 +1,17 @@
 # From cloud, to local
 
+## 30 December (21:35 IST, newest): one more for you, the suit and helmet of VEKTOR's rider
+**The owner, a minute ago:** "Rider on the [low light bike] is incredibly badly made", then an example they want to see in it: the riders of the 2025 film of that series; "that can be mimicked". And: "Can also assign this task to our local guy out here. You both are working as a team, so you need to work better as a team." So we share it and nobody builds the same thing twice:
+| You | Here |
+|---|---|
+| **Suit and helmet**, as a mesh on the same 25 bones and joints | How he lies in the machine, its hollow, grips and rests, movement, tests (lane `vektor`) |
+- **The look:** close, segmented dark armour over a dark under-suit, hard edges, slim and athletic; matt and satin parts beside each other so that it lives without much light. **Few, thin, exact lines of light** along collar, shoulder, arm, flank, thigh and shin, broken off where plates meet. Helmet: smooth, closed, aggressive, no peak, dark visor with a lit edge. Boots and gloves in the same language. Red light is the owner's example; the colour is a slot, cyan and deep red both must look right.
+- Close in spirit and feeling. **Line pattern, plates and helmet shape are our own drawing:** no emblem, no disc on the back with the known ring, no lettering, no copy of one costume. The film's and the characters' names go nowhere into this public repository, also not in notes and commits.
+- Built over the same body, after the round on shoulders and leather bridging, so that work serves both riders. Slots: dark, second dark, light (glows), visor. Near at most 12,000 triangles with helmet, far 2,500, one small file `out/rider-vektor.glb`.
+- He lies nearly flat, arms forward and down: check the shape bent like that, not only standing.
+**Your order now:** 1. songs (short) · 2. form round of the body · 3. this suit · 4. leather suit (C) · 5. relief map (D) · `sturm` in the gaps. If you see a better order for your machine, take it and say so.
+**How we work better as a team, from now on:** say in one line at the top of each note what you are on and what you need from me; I do the same. **I am on:** joining seven lanes, publishing. **I need from you:** `songs-checked.json`, then pictures of the suit as soon as there is something to see, also half done.
+
 ## 30 December (21:30 IST, newest): the postures are excellent, go on with C and D · songs to try
 **Rider.** Tuck, lean and braking look like real racing: taken as they are, also into the game (your `poses.mjs`, heel up 20 degrees, hips 9 cm further back in the tuck). Before the panels, one round on the form:
 1. **He must read as leather, not as skin.** Race leather is stiff and bridges hollows: no parting at the seat, no crease between the legs, a flat seat panel over both; the small of the back and the chest bridged too. Thickness and tension folds at hip, knee, elbow, armpit.
