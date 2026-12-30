@@ -698,12 +698,12 @@ function sitBack(geo, G, up, brake = 0) {
 
 /** any bike, made once for each fineness */
 const tools = (q, shell = helmet) => kitOf({ THREE, Mesh, SLOT, lin, ss, curve, helmet: shell, plain, patrolWord, SKIN }, q), bikeKey = (kind, q, police) => `${kind}${q}${police && BIKES[kind].force ? 'patrol' : ''}`; // force: it has a form for the patrol
-const ROAD = (m, at, look, q) => helmet(m, at, look, Math.min(q, 0.85)); // on the road he wears the plainer helmet. Up close the full one is drawn in its place (saddle.js, twoHelmets)
 /** the suit that belongs to one machine alone (its sits.man), standing, worn in the saddle and on foot */
 const suited = (kind, q) => once(`suit${kind}${q > 0.6 ? 1 : 0.5}`, () => BIKES[kind].sits.man(tools(q > 0.6 ? 1 : 0.5)));
+const ROAD = (m, at, look, q) => helmet(m, at, look, Math.min(q, 0.85)); // on the road he wears the plainer helmet. Up close the full one is drawn in its place (saddle.js, twoHelmets)
 const bikeOf = (kind, q, police = false) => once(bikeKey(kind, q, police), () => {
   const fit = BIKES[kind].sits, G = BIKES[kind].build(q, fit ? tools(q, ROAD) : tools(q), police); if (!fit) return G; // sits: the man of afoot.js rides it, and saddle.js moves him
-  const sat = fit.own ? hangOn(G, fit) : sitDown(fit.man ? suited(kind, q) : once(`sat${q > 0.6 ? 1 : 0.5}${police}`, () => buildMan(tools(q > 0.6 ? 1 : 0.5), police, patrolWord, 0.72)), G.joints, fit);
+  const sat = fit.own ? hangOn(G, fit) : sitDown(fit.man ? suited(kind, q) : once(`sat${q > 0.6 ? 1 : 0.5}${police}${!!fit.trunk}`, () => buildMan({ ...tools(q > 0.6 ? 1 : 0.5), flat: !!fit.trunk }, police, patrolWord, 0.72)), G.joints, fit);
   if (q > 0.6 && !fit.man) twoHelmets(sat, new Mesh(), (m) => { helmet(m, fit.own ? G.joints.head : { x: 0, y: REST.head[1], z: REST.head[2] }, 'bike', 1); if (police) plain(m.s, 0, SLOT); }, fit.own);
   return Object.assign(G, { sat, rider: sat.rider, parts: sat.parts, joints: sat.joints });
 });
@@ -859,6 +859,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     /** he moves on by dt on his own springs (../ride.js): what the machine does goes in, where he is comes out, for ride() below. null = this one has a rider of its own kind */
     /** how he fits this machine (saddle.js) */
     seat_: () => G.sat?.F || null,
+    worn: () => G.sat, wornTris: () => { const [a, n] = G.sat.tris?.road || [0, G.rider.index.count]; return G.rider.index.array.subarray(a, a + n); }, // his points, their bones and the triangles he has on the road: for the tests
     sit(i, dt) { if (!G.sat) return null; i.side ??= foot_; return (sprung ||= createRide()).step(i, dt); },
     /** set down somewhere else: he sits there at once as he is to sit, and does not have to get there */
     afresh() { sprung?.forget(); v.heavy_ = null; },

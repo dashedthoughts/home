@@ -20,7 +20,7 @@ function build(q, given) {
 
 export default {
   build, opts: { caliper: '#b98a35', rim: '#141518', blue: ['#c9170f', 0.06, 0.1, 0, 0] },
-  sits: { tank: 0.158, G: { hip: 0.14, chest: 0.26, drop: 0.1, knee: 0.27 } }, // half the width of the tank between his knees, and how far he goes off (saddle.js)
+  sits: { back: 0.08, top: [[-0.4, 0.93], [-0.2, 0.94], [0, 0.97], [0.15, 0.93], [0.25, 0.83], [0.4, 0.85], [0.5, 0.88], [0.55, 0.94], [0.6, 1.01]] /* seat and tank on the middle line, z and y */, tank: 0.158, peg: [0.25, 0.4155, 0.301], G: { hip: 0.115, chest: 0.26, drop: 0.1, knee: 0.27 } }, // half the width of the tank between his knees, and how far he goes off (saddle.js)
   seat: { eye: [0, 1.29, 0.05], tip: 0.2, base: [0.935, -0.8], head: [1.08, -0.45], wb: 0.12, wt: 0.17, style: 'bike', cut: 0.12, roof: 0, bike: true, clear: true },
   measure: { Z0: -0.894, Z1: 1.1, zf: ZF, zr: ZR, af: RF, ar: RR, ry: RF, rr: RR, sill: 0.126, hw: 0.235, ys: 0.86, yc: 0.965, edge: 0.13, low: 0.27, roof: 1, cz: [-0.36, 0.3], screen: [-0.4, -0.14], roofPanel: [-0.14, 0.18], rail: 0.9, faired: true },
 };
