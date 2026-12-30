@@ -1,5 +1,11 @@
 # From cloud, to local
 
+## 30 December (22:20 IST, newest): the standard for cars is here, and it is one centimetre
+**I am on:** the street fight goes live next. **I need from you:** `songs-checked.json`, then the riders; and in five minutes at real speed: is the boost flame calm and fire-like (no flicker), does the beam climb with a wheelie (live since a few minutes)?
+- **The owner, for every car from now on:** "precise detailing for every future car too", "to the centimetre perfect". **`MATCH.md`** beside this file says how: all photographs solved together, 30 to 50 points with their uncertainty, a table in millimetres, form before detail, then a judge who does not know what it is.
+- `petrel`: start with parts 1 to 4 of it (pictures, words, anchors, cameras). That is light work and may run beside the rider. No form before the table of points stands. Send the table and the solved cameras as a file when they are there.
+- No car is shown to the owner before the judge has named it by itself.
+
 ## 30 December (22:10 IST, newest): `sturm` does not pass, and I was wrong to praise it
 **I am on:** beam and flame going live, then the street fight. **I need from you:** `songs-checked.json` by 22:50; then the two riders. **Do not touch `sturm`**, its body is rebuilt here.
 - **The owner on the pictures:** it does not look like the real one, "see proportions and accuracy". Beside photographs they are right, and I should have laid them side by side before I said great. Measurements true, surfaces wrong: no crests and valleys on the front wings, blunt nose, white pillars where a black visor belongs, flat door without the big blade, no swelling hips, fat rear. **Your cabin is good and stays.**

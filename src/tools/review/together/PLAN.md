@@ -245,3 +245,5 @@ The owner, 30 Dec 21:30: "from 5:30 am to 8:30 am tomorrow, you need to go like 
 - 21:42: lane fight ready (told: 23:00), camera through a wall in the takedown scene sent back; Windows check of the changed text: 4 programs, none refused.
 - 22:00: playlists ready (told: 23:00), wait for the ids tried on the laptop. Laptop: `sturm` body and cabin a day early; wired here from now on.
 - 22:05: beam and flame ready (told 23:45), publishing. The owner on `sturm`: does not look like it. Rebuilt here against photographs (lane **sturm**, 03:00), wiring waits. New rule: camera matched photographs and a blind judge for every car. Takedown scene: at most once a race, by the owner's wish.
+- 22:15: the owner: "precise detailing for every future car", "to the centimetre perfect". Every new body (the seven, the open wheel cars) passes `MATCH.md`: 95 % of the points within 10 mm. This takes longer for each car: `sturm` 05:00 instead of 03:00; the times of the others are set again when `sturm` shows how long one really takes.
+- 22:09: beam and flame live.
