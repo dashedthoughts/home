@@ -11,14 +11,14 @@ import { LAMP_PACE } from '../busted.js';
 const { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, RED, BLUE, LENS } = SLOT;
 const col = (h) => new THREE.Color(h), clamp = (v, a, b) => (v < a ? a : v > b ? b : v), PI = Math.PI;
 const CR = col('#ff1424'), CB = col('#2448ff'), WHITE = col('#dfeaff'), AMBER = col('#ff8a1c'), FLARE = col('#ff3a22'), FIRE = col('#ff7a2a'), GREENL = col('#36ff8c');
-// Four cars that really are used for this, drawn by us (cops/): the black and white saloon, the fast coupe beside it, the American bruiser with a frame of steel on its nose, and the
-// captain's black one with nothing on its roof. The word on them is the game's own; no crest, no real force. bar = where its lamps shine from: [_, y, z, half their distance],
+// Four cars that really are used for this, drawn by us (cops/): the black and white saloon, the fast coupe beside it, the tall off-roader with a rack of
+// spotlights, and the captain's black one with nothing on its roof. The word on them is the game's own; no crest, no real force. bar = where its lamps shine from: [_, y, z, half their distance],
 // top = how high the light over the street hangs, red = both its lamps are red, nose = where it smokes from
 const LOOK = {
-  patrol: { kind: 'copPatrol', police: true, red: true, paint: { body: '#dfe2e6', stripe: '#08080b', trim: '#0e0e12', flake: 0 }, plate: '#d3121e', bar: [0, 1.625, 0.13, 0.42], top: 1.6, tall: 1.45, roof: [1.457, 0.66, 0], nose: -1.55 },
-  swift: { kind: 'copSwift', police: true, red: true, paint: { body: '#dfe2e6', stripe: '#08080b', trim: '#0e0e12', flake: 0 }, plate: '#d3121e', bar: [0, 1.485, 0.28, 0.42], top: 1.46, tall: 1.37, roof: [1.366, 0.54, 0.09], nose: -1.45 },
-  heavy: { kind: 'copHeavy', police: true, paint: { body: '#dfe2e6', stripe: '#08080b', trim: '#0e0e12', flake: 0 }, plate: '#0b0b10', bar: [0, 1.585, 0.35, 0.42], top: 1.58, tall: 1.5, roof: [1.474, 0.8, 0.13], nose: -1.6 },
-  elite: { kind: 'copElite', police: true, paint: { body: '#08080b', stripe: '#050507', trim: '#0b0b0e', flake: 0.45 }, bar: [0, 0.41, -2.18, 0.31], back: [1.1, 1.03, 0.17], top: 0.8, tall: 1.23, nose: 1.0, hidden: true },
+  patrol: { kind: 'copPatrol', police: true, red: true, paint: { body: '#dfe2e6', stripe: '#08080b', trim: '#0e0e12', flake: 0 }, plate: '#d3121e', bar: [0, 1.6, 0.16, 0.42], top: 1.58, tall: 1.45, roof: [1.457, 0.66, 0], nose: -1.55 },
+  swift: { kind: 'copSwift', police: true, red: true, paint: { body: '#dfe2e6', stripe: '#08080b', trim: '#0e0e12', flake: 0 }, plate: '#d3121e', bar: [0, 1.475, 0.28, 0.42], top: 1.46, tall: 1.37, roof: [1.366, 0.54, 0.09], nose: -1.45 },
+  heavy: { kind: 'copHeavy', police: true, red: true, paint: { body: '#dfe2e6', stripe: '#08080b', trim: '#0e0e12', flake: 0 }, plate: '#d3121e', bar: [0, 2.02, 0.4, 0.42], top: 1.98, tall: 1.84, roof: [1.9, 1.0, 0], nose: -1.6 },
+  elite: { kind: 'copElite', police: true, red: true, paint: { body: '#08080b', stripe: '#050507', trim: '#0b0b0e', flake: 0.45 }, bar: [0, 0.51, -2.36, 0.27], back: [1.1, 1.5, 0.2], top: 0.8, tall: 1.34, nose: -1.5, hidden: true },
 };
 
 /** the shapes these cars are made of, for whoever builds them ahead of time (shapes in vehicles.js) */
@@ -72,7 +72,7 @@ export function createPoliceView(h) {
     m[RED].w = (1.2 + 7 * fr) * k; m[BLUE].w = (L.red ? 1.2 + 7 * fb : 1.6 + 9 * fb) * k;
     const far = 1 + cd * 0.012;
     if (g > 0.05) for (const [sg, c, f] of [[-1, CR, fr], [1, C2, fb]]) { V.set(sg * L.bar[3], L.bar[1], L.bar[2]).applyMatrix4(v.body.matrixWorld); glows.add(V.x, V.y, V.z, (1.3 + 5.2 * f) * far, c, (0.35 + 1.0 * f) * k * g); if (f > 0.5) glows.add(V.x, V.y, V.z, (0.5 + 0.9 * f) * far, WHITE, 0.5 * f * k * g); }
-    if (L.hidden && g > 0.05) for (const [sg, c, f] of [[-1, CR, fr], [1, CB, fb]]) { V.set(sg * L.back[2], L.back[0], L.back[1]).applyMatrix4(v.body.matrixWorld); glows.add(V.x, V.y, V.z, 1.2 + 3 * f, c, (0.3 + 0.7 * f) * k * g); }
+    if (L.hidden && g > 0.05) for (const [sg, c, f] of [[-1, CR, fr], [1, C2, fb]]) { V.set(sg * L.back[2], L.back[0], L.back[1]).applyMatrix4(v.body.matrixWorld); glows.add(V.x, V.y, V.z, 1.2 + 3 * f, c, (0.3 + 0.7 * f) * k * g); }
     // light on the road lies as the road does: on a climb a level patch would be cut off where it goes under the asphalt
     const e = v.root.matrixWorld.elements, flat = e[5] < 0.9 * Math.hypot(e[4], e[5], e[6]), nx = flat ? 0 : -e[4] / e[5], nz = flat ? 0 : -e[6] / e[5]; lie[0] = nx; lie[1] = nz;
     const cast = (ax, az, d, s, c, a, len) => { const pitch = Math.atan(nx * ax + nz * az); pools.add(x + ax * d, y - 1.3 + (nx * ax + nz * az) * d, z + az * d, s, c, a, len, Math.atan2(ax, -az), pitch, Math.atan((nz * ax - nx * az) * Math.cos(pitch))); };

@@ -82,14 +82,14 @@ function* own(c, D) {
   // ---- glass
   const window_ = (o0, view, cond, d = 0.012) => { const o = round(o0, n), { out, rim } = saw(o, view, cond), sink = (e) => (p) => [p[0] - p[3] * e, p[1] - p[4] * e, p[2] - p[5] * e]; pane.push(...move(out, sink(0.004), LENS)); if (hi) half.push(...wall(rim, sink(d), TRIM)); };
   for (const o of D.sideGlass) window_(o, 'side', (x, y) => y > 0.75);
-  window_(D.screen, 'top', (x, y, z) => y > D.cowlY - 0.05 && z < 0.3 + (D.screenZ || 0)); if (D.back) window_(D.back, 'top', (x, y, z) => y > 0.8 && z > 0.5); yield;
+  window_(D.screen, 'top', (x, y, z) => y > D.cowlY - 0.05 && z < 0.3 + (D.screenZ || 0)); if (D.back) window_(D.back, D.backView ?? 'top', (x, y, z) => y > 0.8 && z > 0.5); yield;
   // ---- the wheels' openings, with a lip rolled in, then the well
   const WH = [[D.zf, S.wr / (D.sy || 1), S.arch], [D.zr, (S.wrR || S.wr) / (D.sy || 1), S.archR || S.arch]], bot = K(D.form.yb);
   for (const [z, y, r] of WH) {
-    const N = hi ? 60 : mid ? 28 : 14, { rim } = sk.cut(Array.from({ length: N }, (_, i) => [z + cos((i / N) * TAU) * r, y + sin((i / N) * TAU) * r]), ZY, (x, h) => x > 0.42 && h < y + r + 0.05), a0 = Math.asin(clamp((y - 0.17) / r, -1, 1)), A = lin(-a0, PI + a0, hi ? 33 : mid ? 17 : 11);
+    const N = hi ? 60 : mid ? 28 : 14, { rim } = sk.cut(Array.from({ length: N }, (_, i) => [z + cos((i / N) * TAU) * r, y + sin((i / N) * TAU) * r]), ZY, (x, h) => x > 0.42 && h < y + r + 0.05), a0 = Math.asin(clamp((y - (D.well ?? 0.17)) / r, -1, 1)), a1 = min(0.5, a0), A = lin(-a0, PI + a0, hi ? 33 : mid ? 17 : 11);
     if (mid) half.push(...wall(rim, (p) => [p[0] - 0.03, p[1], p[2]], D.lip ?? TRIM));
     half.push(...sheet(A.map((a) => { const p = [y + sin(a) * r, z + cos(a) * r]; return [[sideX(p[1], max(p[0], bot(p[1]) + 0.03)) - (mid ? 0.028 : 0.004), p[0], p[1]], [0.5, p[0], p[1]]]; }), RUBBER, [0, -1, 0]));
-    m.mirrorX(() => m.surf((q, t) => [0.5, y + sin(t) * r * q * 1.03, z + cos(t) * r * q * 1.03], [0, 1], lin(-0.5, PI + 0.5, hi ? 19 : 9), RUBBER));
+    m.mirrorX(() => m.surf((q, t) => [0.5, y + sin(t) * r * q * 1.03, z + cos(t) * r * q * 1.03], [0, 1], lin(-a1, PI + a1, hi ? 19 : 9), RUBBER));
   } yield;
   D.cuts(k); yield; // the openings of its own face and back
   if (!hi) sk.t = thin(sk.t); yield;

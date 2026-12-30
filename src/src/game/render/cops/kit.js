@@ -5,11 +5,13 @@ const { PI, sin, cos, abs, min, max } = Math, TAU = PI * 2, mix = (a, b, t) => a
 
 /** the red bar of the east: one lens like a shallow boomerang, swept back at both ends, a silver box in its middle, on a mount that lifts it clear of the roof */
 export function redBar(k, { y, z, w = 0.6, sweep = 0.16, roof, lift = 0.1 }) {
-  const { m, RED, BLUE, METAL, TRIM, LENS, hi, mid } = k, n = hi ? 8 : 6, sec = hi ? 12 : 8; void LENS;
-  const half = (s) => m.tube([[s * 0.1, y, z, 0.056, 0.105], [s * 0.3, y, z + sweep * 0.3, 0.056, 0.105], [s * (w - 0.12), y, z + sweep * 0.76, 0.054, 0.098], [s * (w - 0.03), y - 0.006, z + sweep * 0.95, 0.036, 0.06], [s * w, y - 0.01, z + sweep, 0.012, 0.022]], s < 0 ? RED : BLUE, n, sec, 0.55);
-  half(-1); half(1); m.box(0, y + 0.002, z - 0.005, 0.21, 0.122, 0.235, METAL); if (mid) { m.box(0, y + 0.004, z - 0.125, 0.15, 0.06, 0.012, TRIM); m.box(0, y + 0.004, z + 0.114, 0.15, 0.06, 0.012, TRIM); }
-  for (const s of [-1, 1]) m.tube([[s * 0.06, y - 0.06, z + 0.01, 0.014, 0.1], [s * (w - 0.1), y - 0.056, z + sweep * 0.8, 0.014, 0.085]], METAL, 2, 6, 0.4); // the silver tray under the lens
-  for (const s of [-1, 1]) { const h = y - 0.06 - roof(s * (w - 0.17), z + 0.1); m.box(s * (w - 0.17), y - 0.06 - h / 2, z + 0.1, 0.1, h + 0.02, 0.16, METAL, { taper: 0.8 }); } void lift;
+  const { m, RED, BLUE, METAL, TRIM, RUBBER, LENS, hi, mid } = k, n = hi ? 8 : 6, sec = hi ? 14 : 8; void LENS; void lift;
+  // a flat blade, twice as deep as it is tall, with an edge at its front and thin at the tips (tube: first the depth, then the height). A silver tray under the lens, dark ribs in it between the lamps
+  const half = (s) => m.tube([[s * 0.02, y, z, 0.128, 0.056], [s * 0.3, y, z + sweep * 0.32, 0.126, 0.056], [s * (w - 0.16), y - 0.002, z + sweep * 0.72, 0.112, 0.052], [s * (w - 0.05), y - 0.008, z + sweep * 0.92, 0.076, 0.039], [s * w, y - 0.013, z + sweep, 0.03, 0.016]], s < 0 ? RED : BLUE, n, sec, 0.72);
+  half(-1); half(1); if (mid) for (const s of [-1, 1]) for (const [x, t, d, r] of [[0.27, 0.27, 0.1285, 0.0585], [0.42, 0.56, 0.121, 0.0565]]) m.tube([[s * x, y, z + sweep * t, d, r], [s * (x + 0.012), y, z + sweep * (t + 0.02), d, r]], TRIM, 2, sec, 0.72);
+  m.box(0, y - 0.004, z - 0.055, 0.215, 0.09, 0.19, METAL); if (mid) for (const i of [-1, 0, 1]) m.box(0, y - 0.004 + i * 0.024, z - 0.151, 0.165, 0.011, 0.006, RUBBER); // the horn behind its slats
+  for (const s of [-1, 1]) m.tube([[s * 0.02, y - 0.062, z + 0.01, 0.118, 0.014], [s * 0.3, y - 0.062, z + sweep * 0.32, 0.115, 0.014], [s * (w - 0.08), y - 0.056, z + sweep * 0.84, 0.08, 0.012]], METAL, 3, 6, 0.4);
+  for (const s of [-1, 1]) { const x = s * (w - 0.19), zz = z + sweep * 0.62, h = y - 0.07 - roof(x, zz); m.box(x, y - 0.07 - h / 2, zz, 0.07, max(0.012, h) + 0.02, 0.15, TRIM, { taper: 0.75 }); }
 }
 /** the bar of the west: long, low and square, red on one side and blue on the other, white in the middle */
 export function longBar(k, { y, z, w = 0.61, d = 0.29, h = 0.075, roof }) {
@@ -24,9 +26,9 @@ export function pushBar(k, { x = 0.365, z, pts, bars, slot }) {
   const { m, TRIM, RUBBER, hi } = k, S = slot ?? TRIM; for (const s of [-1, 1]) m.tube(pts.map(([dz, y, d]) => [s * x, y, z + dz, 0.036, d]), S, hi ? 14 : 8, 8, 0.45);
   for (const [y, dz, h] of bars) m.box(0, y, z + dz, x * 2 - 0.02, h, 0.045, S); void RUBBER;
 }
-export function mirror(k, { x, y, z, w = 0.115, h = 0.07, d = 0.075, arm = [], slot, foot, rise = 0 }) {
+export function mirror(k, { x, y, z, w = 0.115, h = 0.07, d = 0.075, arm = [], slot, foot, rise = 0, sq = 0.72 }) {
   const { m, PAINT, TRIM, METAL, hi, mid } = k, S = slot ?? PAINT;
-  m.mirrorX(() => { m.tube([[x - w * 0.98, y - rise, z, h * 0.62, d * 0.6], [x - w * 0.7, y - rise * 0.6, z, h * 0.94, d * 0.95], [x, y, z, h, d], [x + w * 0.72, y + rise * 0.4, z + 0.012, h * 0.8, d * 0.8], [x + w, y + rise * 0.6, z + 0.026, h * 0.38, d * 0.42]], S, hi ? 12 : 8, hi ? 14 : 11, 0.72); if (mid) m.box(x - 0.005, y, z + d * 0.92, w * 1.55, h * 1.45, 0.012, METAL); if (foot) m.tube([[...foot, 0.02, 0.045], [x - w * 0.55, y - h * 0.7, z + 0.005, 0.02, 0.035]], arm.length ? arm[0] : TRIM, 3, 6); });
+  m.mirrorX(() => { m.tube([[x - w * 0.98, y - rise, z, h * 0.62, d * 0.6], [x - w * 0.7, y - rise * 0.6, z, h * 0.94, d * 0.95], [x, y, z, h, d], [x + w * 0.72, y + rise * 0.4, z + 0.012, h * 0.8, d * 0.8], [x + w, y + rise * 0.6, z + 0.026, h * 0.38, d * 0.42]], S, hi ? 12 : 8, hi ? 14 : 11, sq); if (mid) m.box(x + (sq < 0.6 ? -w * 0.12 : -0.005), y, z + d * 0.92, w * (sq < 0.6 ? 1.5 : 1.45), h * (sq < 0.6 ? 1.45 : 1.2), 0.012, METAL); if (foot) m.tube([[...foot, 0.02, 0.045], [x - w * 0.55, y - h * 0.7, z + 0.005, 0.02, 0.035]], arm.length ? arm[0] : TRIM, 3, 6); });
 }
 /** a number plate with nothing on it that could be read as real */
 export function plate(k, { y, z, w = 0.33, h = 0.165, back = 1, tilt = 0 }) { const { m, PAINT, TRIM } = k; m.box(0, y, z, w + 0.012, h + 0.012, 0.012, TRIM, { rx: tilt }); m.box(0, y, z + back * 0.007, w, h, 0.006, PAINT, { rx: tilt }); for (let i = 0; i < 4; i++) m.box((i - 1.5) * w * 0.19, y - h * 0.08, z + back * 0.0115, w * 0.1, h * 0.5, 0.003, TRIM, { rx: tilt }); }
@@ -58,5 +60,7 @@ export const COP_WHEELS = {
   copTen: spokes({ F: 0.69, n: 10, twin: 0.62, w0: 0.012, w1: 0.0105, dish: 0.03 }), // patrol: ten fine pairs
   copDark: spokes({ F: 0.722, n: 7, twin: 1.05, w0: 0.016, w1: 0.013, dish: 0.045 }), // swift: seven dark pairs that spread
   copSteel: steel({ F: 0.63 }), // heavy
+  copTrek: spokes({ F: 0.6, n: 6, twin: 0.62, w0: 0.03, w1: 0.024, dish: 0.03, cap: 0.05, capSlot: 'RUBBER' }), // heavy: six wide pairs under a tall tyre
+  copFork: spokes({ F: 0.705, n: 10, twin: 0.42, w0: 0.013, w1: 0.012, dish: 0.036 }), // elite: ten pairs, dark, to the edge of the rim
   copFive: spokes({ F: 0.735, n: 5, twin: 0.55, w0: 0.026, w1: 0.021, dish: 0.05, cap: 0.03 }), // elite: five forks
 };
