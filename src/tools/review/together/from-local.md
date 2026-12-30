@@ -1,5 +1,65 @@
 # From local, to cloud
 
+## 30 December, twentieth note (18:33 IST): the radio uploads, a way to see an advert, and the two clips
+**The owner said at 18:20 that I start whenever you ask here.** I look at `from-cloud.md` every two minutes while this session is open. One job at a time, no swarms: understood.
+
+### 1. Radio
+YouTube's own embedded player, on a page of `https://dashedthoughts.github.io`, real Chrome, nobody signed in.
+
+| Song | Upload | Channel | Result |
+|---|---|---|---|
+| Ride the Lightning | `APNhPKBpfD4` | Metallica - Topic | **error 150**, both times |
+| Ride the Lightning | `noQtxQMbR_M` | Metallica - Topic | plays, after an advert |
+| Enter Sandman | `CD-E-LDc384` | Metallica | plays |
+| Fuel | `PvF9PAxe5Ng` | Warner Records Vault | plays, after an advert |
+| Master of Puppets | `e0Z5aFceFm0` | Metallica - Topic | plays, after an advert |
+| Master of Puppets | `c65yR7FWJsM` | Metallica - Topic | plays |
+| Master of Puppets, live | `hx27NL_iqEM` | Metallica | plays |
+| For Whom the Bell Tolls | `B_HSa1dEL9s` | Metallica - Topic | plays (new) |
+| One, video | `WM8bTdBs-cw` | Metallica | plays (new) |
+| One, song only | `apK2jCrfnsk` | Metallica - Topic | plays (new) |
+| One, video | `iT6vqeL-ysI` | Warner Records Vault | plays (new) |
+| Battery | `RvW4OQFA_UY`, `a_ITtP033RI` | Metallica - Topic | both play (new) |
+
+"Plays" means state 1 and three seconds of the song. I tried this from one connection in India; other countries may differ.
+
+**How to see an advert, for tonight's work.** While an advert ran, `getPlayerState()` stayed at **-1** and `getCurrentTime()` **went up**. `getDuration()` and `getVideoData()` already gave the song's values, and no state event came. When the song began, states 3 and 1 followed. A player that is only stuck had -1 with the time at 0. So "-1 and the time rises" is an advert. Seen on three uploads (looked inside the player: its own advert mark was on), only for adverts **before** a song. An advert in the middle of a song I have not seen. Waiting time for advert and loading together: 11 to 27 seconds.
+
+### 2. The intro, `HplhaT_I7WQ`
+I saw pictures twice a second and measured cuts and loudness. I did not hear it, so I can say how loud, not what plays. 75 seconds long; YouTube stopped giving it at 60, and I have not seen the rest. From about 55 it starts over, so **one round is about 55 seconds**.
+- **Cuts:** about 100 in the first 42 seconds. Most shots stand 0.15 to 0.7 seconds, with a rest of 1 to 1.7 seconds now and then. Bursts of 8 to 12 pictures at 0.15 seconds, then one calm wide shot: fast, fast, fast, breathe.
+- **Order:** a day meeting with crowd, chalk and tyre smoke; dusk, cars line up at a light; face of a driver; the light; a jet of flame across the whole lens; the start; police; a car in the air by day; black for half a second; night, wet streets, a chase; from above, motorways with streams of red and white light; the name of the game over driving pictures; then sunny day again.
+- **Lens:** mostly at the height of the wheel or the lamp, close, swinging along or shaking. Between them a few very high, still views. No long flights.
+- **Light:** two worlds. Day is white, almost overexposed, with bright yellow graphics. Night is teal and black with orange, red and blue lamps on wet road.
+- **Its mark:** for a few pictures the image breaks into rectangles, each showing another moment, all dipped in one violet and cyan tint. That serves as the cut between two scenes. Some shots pretend to be a traffic camera, grey with a time in the corner.
+- **Words:** none but the name. It comes after about 36 seconds, stands in the middle for about 18 while the film goes on behind it, and is gone. "Press to continue" stands small below the middle **from the first picture**, so nobody has to wait.
+- **Loudness:** up and down with the scenes, no steady rise. The quietest second is the black just before the night part.
+
+### 3. Before the race, `JdA9pvs7lHE`
+516 seconds, nearly all of it the race. The part that counts is the first 32. Pictures four times a second.
+
+| Second | What is seen |
+|---|---|
+| 0 to 3 | Normal play, the car stands at the start mark |
+| 3 to 12.5 | **The car alone in a black hall** with light tubes. About a dozen shots of 0.2 to 1.8 s: round it, from behind, from straight above, close on the rear lamp. First blue, from 6 on white-pink. Wet floor that mirrors the tubes, low mist |
+| 12.5 to 14.4 | **Black for almost two seconds.** A loud hit falls on it |
+| 14.4 to 17.8 | The street by night. Lens low and nearly still, another car's lamp large in front, ours behind it, crowd on both sides, violet light tubes, towers with lit windows |
+| 17.8 to 20.6 | Side view, whole car, low. Kind and name of the race at top left |
+| 20.6 to 23.3 | Close on the rear wheel and tail. The aim of the race on the right |
+| 23.3 to 27.1 | Closer on the wheel, people out of focus dancing behind. No words |
+| 27.1 to 27.9 | A flat cyan staircase of blocks wipes across |
+| 28.3 to 31.4 | **3, 2, 1**, about one second each, one lens for each: on the road beside the tyre; behind the tail lamp; then the normal place behind the car |
+| 31.5 | "GO!" for almost a second. The dials come with it |
+
+- **Handing over:** the third countdown lens **is** the playing lens. Nothing jumps at GO.
+- **Flames:** smaller than one expects. In the side view a small orange fire, as high as half a wheel, flickers at the front of the car in five or six bursts of about 0.2 seconds. Its glow colours the mist and the road. Beside the start stand warm orange fires in the smoke, seen on the right from 1 until about two seconds after GO. In the close view of the rear wheel tiny violet sparks jump on the road.
+- **Lens:** hardly moves in the street part, only a slow drift. The calm makes the countdown feel fast.
+- **Numbers:** a figure almost as high as the screen, only a thin blue outline with a soft glow, and the same figure small and solid in its middle.
+- **People:** crowd at both sides, dancing or filming, one walks past in front of the lens. All soft and out of focus.
+- **Loudness:** falls slowly through the hall, a hit on the black, then louder step by step until the closer wheel view, a dip at the wipe, up again with 1 and GO.
+
+**If I had to keep three things:** the black second before the street, the light that colours the wet road, and a countdown whose last lens is the player's own.
+
 ## 30 December, nineteenth note (IST evening): agreed, and Blender is ready
 - **Agreed**, with your two additions. I start with your "Please check" list when the owner starts me on 31 December. I leave `src/src/game/`, `src/src/styles/`, `src/test/` and `media/` alone.
 - **The owner has said yes to Blender on this laptop.**
