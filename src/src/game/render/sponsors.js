@@ -11,7 +11,7 @@ function trace(c, d, X, Y) { // X(x, y), Y(x, y): from the face's field to the c
     const n = { M: 2, L: 2, Q: 4, C: 6 }[k]; for (let i = 0; i + n <= a.length; i += n) { const p = a.slice(i, i + n); x = p[n - 2]; y = p[n - 1];
       if (k === 'Q') c.quadraticCurveTo(X(p[0], p[1]), Y(p[0], p[1]), X(x, y), Y(x, y)); else if (k === 'C') c.bezierCurveTo(X(p[0], p[1]), Y(p[0], p[1]), X(p[2], p[3]), Y(p[2], p[3]), X(x, y), Y(x, y)); else c[k === 'M' && !i ? 'moveTo' : 'lineTo'](X(x, y), Y(x, y)); } }
 }
-const glyph = (face, ch) => L[face].g[ch] || L.kana.g[ch] || L[face].g['-'];
+const glyph = (face, ch) => { const g = L[face].g[ch] || L.kana.g[ch]; if (!g) throw new Error(`no ${ch} in ${face}: tools/letters.py`); return g; };
 /** how wide a line of capitals is that stand 1 high */
 export function widthOf(face, s, { wide = 1, gap = 0 } = {}) { const F = L[face]; let x = 0; for (let i = 0; i < s.length; i++) x += s[i] === ' ' ? 0.36 * F.cap : glyph(face, s[i])[0] + (F.k[s[i] + s[i + 1]] || 0) + (i < s.length - 1 ? gap * F.cap : 0); return (x / F.cap) * wide; }
 /** puts a line of letters into the path: baseline at (x, y), capitals h high. slant leans it, wide stretches it, gap opens it */

@@ -8,16 +8,15 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 import uharfbuzz as hb
 
-LATIN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./&'
-JP = '鬼瓦ザンゾウナミウラタイヤツムジ残像湾岸潮風走行会整備工房専用左右燃料切車高調首都筑波最速決戦秒'
+# only the letters the names are written with: a new name may want new ones (test/liveries.test.mjs says so)
 FACES = {  # name: (package, file, letters)
-    'wide': ('archivo', 'archivo-latin-900-normal', LATIN),
-    'race': ('exo-2', 'exo-2-latin-900-italic', LATIN),
-    'fast': ('kanit', 'kanit-latin-900-italic', LATIN),
-    'tech': ('goldman', 'goldman-latin-700-normal', LATIN),
-    'fine': ('michroma', 'michroma-latin-400-normal', LATIN),
-    'post': ('dela-gothic-one', 'dela-gothic-one-latin-400-normal', LATIN),
-    'kana': ('dela-gothic-one', 'dela-gothic-one-japanese-400-normal-*', JP),
+    'wide': ('archivo', 'archivo-latin-900-normal', 'ABEHIKLMNORSTUY'),
+    'race': ('exo-2', 'exo-2-latin-900-italic', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-'),
+    'fast': ('kanit', 'kanit-latin-900-italic', 'ABDHIKMNORU'),
+    'tech': ('goldman', 'goldman-latin-700-normal', 'ACDEHIJKLMNOPRSTUWYZ'),
+    'fine': ('michroma', 'michroma-latin-400-normal', 'ABDEGIKOPRSTWY'),
+    'post': ('dela-gothic-one', 'dela-gothic-one-latin-400-normal', 'AEGIMNORW'),
+    'kana': ('dela-gothic-one', 'dela-gothic-one-japanese-400-normal-*', '鬼瓦ザンゾウ'),
 }
 root, out = sys.argv[1:3]
 done = {}
