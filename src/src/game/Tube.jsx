@@ -3,14 +3,14 @@ import { notch } from '../lib/deck.js';
 import { placeTube } from '../lib/tubeplace.js';
 import css from '../styles/tube.css?raw';
 
-// YouTube's real player. It is always there, in one place of the page, because moving it would start the song again. Mostly it is out of sight. It comes out by itself while an advert runs, so that YouTube's own
-// Skip button can be pressed, or while YouTube keeps us waiting, and goes when the song begins; or somebody asks for it. What is in it is YouTube's: nothing here touches an advert.
-const WHY = { advert: ['Advert', 'Press Skip'], slow: ['Waiting for YouTube', ''], hand: ['YouTube player', ''] };
+// YouTube's real player. It is always there, in one place of the page, because moving it would start the song again. Mostly it is out of sight. It comes out by itself only while an advert runs, so that YouTube's own
+// Skip button can be pressed, and goes when the song begins; or somebody asks for it. A slow line alone brings nothing out. What is in it is YouTube's: nothing here touches an advert.
+const WHY = { advert: ['Advert', 'Press Skip'], hand: ['YouTube player', ''] };
 const KEEP = '.rl-pause button, .rl-end button, .rl-touch button, .rl-touch [role=slider], .rl-touch .rl-stick, .rl-dials > *, .rl-gauge, .rl-speed, .rl-pausebtn, .rl-viewbtn, .rl-mapbtn, .rl-slit, .rl-count, .rl-toast, .rl-hud > :not(.rl-police), .rl-police > *, .rl-go, .rl-panel, .rl-top > *, .dk-side, .dk-skips, .rl-end, .rl-pause';
 const boxes = (sel, least = 0) => [...document.querySelectorAll(sel)].map((n) => { const q = n.getBoundingClientRect(), c = getComputedStyle(n); return q.width * q.height > least && c.visibility !== 'hidden' && c.opacity !== '0' && c.display !== 'none' ? { x: q.left, y: q.top, w: q.width, h: q.height } : null; }).filter((q) => q && q.w * q.h < window.innerWidth * window.innerHeight * 0.72);
 
 export default function Tube({ songs }) {
-  const [, bump] = useState(0), [at, setAt] = useState(null), box = useRef(null), why = songs?.seen?.() || '', said = useRef('hand'); if (why) said.current = why;
+  const [, bump] = useState(0), [at, setAt] = useState(null), box = useRef(null), seen = songs?.seen?.() || '', why = seen === 'slow' ? '' : seen, said = useRef('hand'); if (why) said.current = why;
   useEffect(() => songs?.on(() => bump((n) => n + 1)), [songs]);
   useLayoutEffect(() => { if (box.current) songs?.mount(box.current, true); }, [songs]);
   useLayoutEffect(() => { // it looks for its place when it comes out, and again when the screen under it has become another one
