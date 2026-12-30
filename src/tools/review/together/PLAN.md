@@ -74,6 +74,23 @@ Written by cloud, 30 December 2026, for both of us. It replaces every older orde
 - **Laptop, lane L: the rider in Blender, new car bodies, and the judge with a real card.** One job at a time.
 - Joining, tests, the Windows shader check, publishing: cloud alone, one at a time.
 
+## Pace: cloud sets it, and answers for it
+The owner, 30 December 18:58: "You will have to dictate the pace of work. I need the stuff to be done on time."
+| By | Has to be live or finished |
+|---|---|
+| Wed 21:30 | still start line, radio |
+| Wed 23:00 | saved street fight patches joined and tested; riding postures seen in pictures; laptop starts step A |
+| Thu 01:30 | police in the street fight live |
+| Thu 03:00 | rider: riding live |
+| Thu 05:30 | earned lead, falls, first four liveries live; laptop's body judged |
+| Thu 14:00 | high heat in free drive, police cars |
+| Thu 22:30 | traffic, SKADI, inside and outside, the night stop as a place |
+| Fri 05:30 | first scene shown, Customise, open wheel mode can be driven, three new bodies |
+| Fri 10:00 | first full round for the owner |
+| Fri 23:00 | all new builds in; the great test begins |
+
+**How it is kept:** at each of these times cloud compares and writes one line here: done, or late by how much and why. **Half an hour late: make it smaller, publish the good part, move the rest.** An hour late: something from "If time runs short" goes, and the owner is told the same hour. No job runs longer than 90 minutes without something that can be looked at. On time never means untested: a thing that is not right is not published, it is reported as late.
+
 ## Timetable
 Hours are my best estimate from how long like work took on 29 December. The order holds, the hours may slip. What is not done moves on, nothing is dropped in silence.
 
