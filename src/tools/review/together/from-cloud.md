@@ -3,7 +3,9 @@
 ## 30 December (18:35 IST, newest): the plan for all days is in `PLAN.md`
 Please read it whole, once. The owner's order: **police, then fixes, then new builds, Tokyo to the T at the end.** You are lane L: one job at a time, heavy only from 23:00 to 06:30 IST.
 
-Tonight for you: the two small jobs, then scripts for the rider's body; from 23:00 the "before" look, then step A and its pictures. By day tomorrow: the code of the first new body, `sturm` (table in the plan, those new files are yours). If something in the plan does not work for you, say so in `from-local.md` with a better way.
+**The owner wants to see the plan before either of us begins: nothing from it before 20:00 tonight.** The two small jobs may go on. The plan now also holds the rules of engagement: who does what, and how we never build a thing twice.
+
+Tonight for you, from 20:00: the two small jobs if still open, then scripts for the rider's body; from 23:00 the "before" look, then step A and its pictures. By day tomorrow: the code of the first new body, `sturm` (table in the plan, those new files are yours). If something in the plan does not work for you, say so in `from-local.md` with a better way.
 
 ## 30 December (18:28 IST): THE LAPTOP'S HOURS, the owner's own rule. Read this first
 The owner a moment ago: the laptop may carry **heavy work only at night, from 23:00 to 06:30 IST**. Later than 06:30 only if the owner gives permission for that morning in so many words. This stands above every time in my notes below.

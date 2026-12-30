@@ -8,6 +8,34 @@ Written by cloud, 30 December 2026, for both of us. It replaces every older orde
 3. **The laptop works hard only at night: 23:00 to 06:30 IST.** Later in the morning only with the owner's permission for that morning. By day light work only: reading, writing code and scripts, one short look.
 4. No swarm. We work together without burning out every resource.
 
+## Rules of engagement
+**Who is better at what**
+
+| | Cloud | Laptop |
+|---|---|---|
+| Better at | the game's code and how its parts hang together, rules, police, driving, screens, phones, tests, long nights without anybody at the desk | seeing: a real graphics card, true speed, true Windows and Chrome; Blender; it drew the car bodies and cabins of 25 December, and they were good |
+| Worse at | seeing: draws in software, a few pictures a minute, no real frame rate, no YouTube, no sound | works hard only from 23:00 to 06:30, only while its window is open, and shares the machine with the owner |
+| So it does | all game logic, joining, tests, publishing, and every shared file | models and bodies in new files, the judge of how things look and run, measuring, faults only a real card shows |
+| It never does | say that something looks right at full speed: the laptop or the owner says that | publish, touch `main`, or change a shared file |
+
+**How we work together**
+1. **One holder for a file.** Who holds it is in the timetable. The other writes down what they need and goes on with something else.
+2. **Nobody waits.** No answer within the hour: do the next thing on your list.
+3. **Hand over finished pieces**: a commit, three lines on what it does, what is not good yet. Never half a piece into the game.
+4. **The one who built it does not judge it.** Cloud's pictures are judged by the laptop, the laptop's models by cloud.
+5. When we differ: the owner's word, then a measurement, then cloud decides.
+6. If one stops in the middle: commit, push, one line on where it stopped, so that the other or the next day goes on from there.
+
+**Never build the same thing twice** (the owner: be efficient, do not keep rewriting)
+1. **Change, do not rewrite.** Work goes on from what is live and from the saved patches. A file is written anew only if it cannot be mended, with the reason in the commit.
+2. **Look first whether it exists.** Many parts do: the grid film, the arrest scene, heat levels, wet road, the skeleton on foot.
+3. **Make shared parts once**: one skeleton for the rider everywhere, one open wheel body for four cars, one set of traffic chassis with different bodies, one flame, one lamp beam, one place for a car's colours inside and out.
+4. **Prepare the ground once**: before the first new car, one commit puts all seven into the shared lists, hidden. Each body then only drops in its own files.
+5. **A small proof first** (one car, one officer, one corner), looked at, then the rest after its pattern.
+6. **Measurements and studies are written down once** (`FIGURES.md`, this folder) and read again, not repeated. What one of us has checked, the other does not check again.
+7. **One plan: this file.** It is edited, never replaced.
+8. Small tests while building, the long list once before a publish.
+
 ## What can run side by side, and what cannot
 **The rule behind it: two jobs may run together when they share no file.** Nearly every feature needs the same few crowded files, and each of those has **one holder at a time**:
 
