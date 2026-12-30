@@ -24,7 +24,7 @@ import { dockOf } from './render/dock.js';
 import { wrap, sample, paths, useMap, sketch, map, mapOf, mapId, ways, HOME, SCENE } from './track/circuit.js';
 import { policeHud } from './police.js';
 import { reading, createCues, earshot, KNOCK } from './fight-hud.js';
-import { createTakes, solid, TAKE } from './takedown.js';
+import { sag, createTakes, solid, TAKE } from './takedown.js';
 import { CAPTAIN } from './radio.js';
 import { CUES, SKIP, STAMP, report } from './busted.js';
 import { createPoliceAudio, listen } from './police-audio.js';
@@ -260,7 +260,7 @@ export function createRedline(canvas, opts = {}) {
       case 'heading': radio?.cue('heat'); break;
       case 'casefile': world.burst('file', 0, { S }); audio?.sfx('file'); rumble(0.3, 120); break;
       case 'blow': { world.burst('blow', 0, { ...e, S }); const mine = e.by === 'YOU' || e.on === 'YOU', k = mine ? 1 : 0.55 * earshot(S, e.id); if (mine) { heldTill = performance.now() + 60; rumble(e.on === 'YOU' ? 0.8 : 0.5, 110); } if (k > 0.04) audio?.sfx(e.guard ? 'fist' : KNOCK[e.kind] || 'fist', (e.guard ? 0.38 : e.hard ? 0.95 : 0.65) * k); break; }
-      case 'floored': case 'fell': { const you = e.who === 'YOU', k = you ? 1 : earshot(S, e.id) ** 1.6; if (k > 0.02) audio?.sfx('fall', k, e.into); if (!you && k > 0.04) audio?.sfx('slide', 0.5 * k); if (you || e.by === 'YOU') rumble(you ? 1 : 0.9, you ? 380 : 220); if (!e.scene) { if (k > 0.1) world.burst('fall', k, { ...e, S }); if (you || e.by === 'YOU') heldTill = fellAt = Math.max(heldTill, performance.now() + (you ? 170 : 130)); } break; }
+      case 'floored': case 'fell': { const you = e.who === 'YOU', k = you ? 1 : earshot(S, e.id) ** 1.6; if (k > 0.02) audio?.sfx('fall', k, e.into); if (!you && k > 0.04) audio?.sfx('slide', 0.5 * k); if (you || e.by === 'YOU') rumble(you ? 1 : 0.9, you ? 380 : 220); if (!e.scene) { if (k > 0.1) world.burst('fall', k, { ...e, S }); if (you) heldTill = fellAt = Math.max(heldTill, performance.now() + 170); if (!you && e.by === 'YOU') { heldTill = 0; downAt = performance.now(); } } break; }
       case 'snatch': if (e.by === 'YOU' || e.from === 'YOU') { audio?.sfx('snatch', e.by === 'YOU' ? 1 : 0.6); rumble(0.4, 90); } break;
       case 'broke': if (e.by === 'YOU' || !e.by) { audio?.sfx('broke', 1, e.weapon); rumble(0.6, 140); } break;
       case 'bowled': { const k = e.who === 'YOU' ? 1 : earshot(S, e.id); if (k > 0.04) audio?.sfx('fall', 0.8 * k, 'traffic'); if (e.who === 'YOU') rumble(0.8, 220); break; } // a car has taken him off his feet
@@ -326,7 +326,7 @@ export function createRedline(canvas, opts = {}) {
   function scene(dt) { const T = takes.on; if (!T) { takes.step(dt); return; } turn(T, takes.step(dt, sim.input)); if (T.free) sim.S.scene = null; if (sim.S.scene) sim.input.punchL = sim.input.punchR = false; /* the fists wait too */ }
   function turn(T, what) {
     if (what === 'cut') { if (fx.cam === 'cockpit' || fx.cam === 'bonnet') { sat = fx.cam; fx.cam = 'chase'; } fx.scene = { T, takes }; world.burst('fall', 1, { ...T.told, S: sim.S }); onEvent({ ...T.told, type: 'scene', on: true }); }
-    if (what === 'left' || what === 'end') { if (what === 'end' || T.free) sim.S.scene = null; if (T.cut && !T.shut) { T.shut = true; onEvent({ type: 'scene', on: false }); } if (T.wreck) { if (outro) outro.t = Math.max(outro.t, outro.cut - 0.3); return; } if (sat) { fx.cam = sat; sat = ''; fx.scene = null; world.recut(); } if (what === 'end') fx.scene = null; } // into the seat there is no way through the air: a cut there, a cut back
+    if (what === 'left' || what === 'end') { sim.S.scene = null; if (!T.wreck) sim.S.safe = Math.max(sim.S.safe || 0, TAKE.back); /* it is his again, and for a moment nobody can touch him */ if (T.cut && !T.shut) { T.shut = true; onEvent({ type: 'scene', on: false }); } if (T.wreck) { if (outro) outro.t = Math.max(outro.t, outro.cut - 0.3); return; } if (sat) { fx.cam = sat; sat = ''; fx.scene = null; world.recut(); } if (what === 'end') fx.scene = null; } // into the seat there is no way through the air: a cut there, a cut back
   }
   /** a tap ends it as a key does */
   const endTake = () => { const T = takes.on; if (T && T.t > TAKE.deaf && !T.left) turn(T, takes.skip()); };
@@ -385,7 +385,7 @@ export function createRedline(canvas, opts = {}) {
 
   // ---- loop
   let raf = 0, running = false, paused = false, stood = 0, last = 0, tick = 0, frameAvg = 16, drew = 0, raw = 0.016; const HERE = { x: 0, z: 0 };
-  let heldTill = 0, fellAt = -1e9; // a blow that lands holds the picture for a moment. A fall too, and then the clock takes a third of a second to run again: long enough to see who it was
+  let heldTill = 0, fellAt = -1e9, downAt = -1e9; // downAt: you put somebody down, and the clock sags (takedown.js). // a blow that lands holds the picture for a moment. A fall too, and then the clock takes a third of a second to run again: long enough to see who it was
   let lensCam = ''; audio?.radio.set(cfg.track);
   const fx = { full: cfg.effects !== 'reduced', view: opts.view || 'chase', cam: !lite && CAMS.includes(cfg.cam) ? cfg.cam : 'chase', orbit: null, frame: opts.frame?.() || null, photo: null, pin: null }; // opts.frame: the lens of the very first picture, so that it lies on the still before it
 
@@ -438,7 +438,7 @@ export function createRedline(canvas, opts = {}) {
     world.setRadio(radioInfo);
   }
   const LINE = (t) => (t < 0 ? 1 : 0.3 + 0.7 * Math.min(1, Math.max(0, (t - 1.25) / 0.6)));
-  const rate = (S) => (fx.pace = Math.min(performance.now() < heldTill && cfg.effects !== 'reduced' ? 0.03 : 1, 1 - 0.7 * Math.min(1, Math.max(0, S.slow || 0) / 0.09), 1 - (1 - CONFIG.SLOW.rate) * (S.deep || 0), LINE(flag), takes.rate(), S.brawl && cfg.effects !== 'reduced' ? Math.min(1, 0.38 + 0.62 * Math.max(0, performance.now() - fellAt) / 380) : 1)); // a truly bad one: time holds its breath, and lets go again. deep: the slow key
+  const rate = (S) => (fx.pace = Math.min(performance.now() < heldTill && cfg.effects !== 'reduced' ? 0.03 : 1, 1 - 0.7 * Math.min(1, Math.max(0, S.slow || 0) / 0.09), 1 - (1 - CONFIG.SLOW.rate) * (S.deep || 0), LINE(flag), takes.rate(), S.brawl && cfg.effects !== 'reduced' ? sag((performance.now() - downAt) / 1000) : 1, S.brawl && cfg.effects !== 'reduced' ? Math.min(1, 0.38 + 0.62 * Math.max(0, performance.now() - fellAt) / 380) : 1)); // a truly bad one: time holds its breath, and lets go again. deep: the slow key
   // ---- the opening of a race (opening.js): the clock waits while the lens goes over the grid
   let opening = null; const shut3 = () => { if (!opening && fx.view !== 'showroom' && world.leave()) { hush(); onEvent({ type: 'intro', i: -1 }); return true; } if (!opening) return false; opening = fx.sweep = null; world.recut(); onEvent({ type: 'intro', i: -1 }); return true; };
   function sweep(dt) { const n = sim.S.rivals.length, late = performance.now() - (opening.at ??= performance.now()) > lasts(n) * 1400, i = late ? -1 : who(opening.t, n); /* a slow machine cuts it short: it is never longer than it was meant to be by much */ if (i < 0) { shut3(); return; } if (i > n && opening.i <= n && world.enter('drive', sim.S)) { opening = fx.sweep = null; shown = true; onEvent({ type: 'intro', i, n, id: '', name: '', car: '' }); return; } /* one of the two that come in a way of their own: that takes the place of the last part */ if (i !== opening.i) { opening.i = i; const r = i > 0 && i <= n ? opening.foes[i - 1] : null; onEvent({ type: 'intro', i, n, id: r?.id || '', name: r?.name || '', car: r?.car || '' }); } opening.t += dt; }

@@ -30,7 +30,7 @@ export function createFoot(ctx) {
   function fall(R, side, was, on = 1) {
     const b = bikeOf(R), vs = R ? R.V : S.B.V * Math.cos(S.B.phi), vx = R ? R.vx || 0 : S.B.V * Math.sin(S.B.phi), dead = vs * on < was * 0.5; // dead = the bike stopped at something and he did not
     const f = { phase: 'fly', t: 0, x: b.x, d: b.d, y: 0.8, V: 0, h: 0, side, bx: b.x, bd: b.d, bh: b.h, left: 0, s: b.s, pi: b.pi, n: 0, idle: 0, tf: 0, a: 0, all: 0, from: 0, wait: 0, hurry: false, was };
-    const v = dead ? Math.min(20, was * 0.6) : Math.abs(vs) * 0.86; go(f, Math.max(3.5, v) * on, vx * 0.8 + side * ((dead ? 1.6 : 3.4) + 1.4 * rnd())); /* knocked out of the saddle he is off to the side and left behind at once: nobody slides along inside his own machine */ throwUp(f, 0.45 + 0.004 * Math.min(80, Math.abs(v)) + (dead ? 0.16 : 0)); if (R) R.brawl.foot = f; else S.foot = f; return f;
+    const v = dead ? Math.min(20, was * 0.6) : Math.abs(vs) * (R?.brawl.thrown ? 1.06 : 0.86) /* put there by you he flies on beside you, where you see him */; go(f, Math.max(3.5, v) * on, vx * 0.8 + side * ((dead ? 1.6 : 3.4) + 1.4 * rnd())); /* knocked out of the saddle he is off to the side and left behind at once: nobody slides along inside his own machine */ throwUp(f, 0.45 + 0.004 * Math.min(80, Math.abs(v)) + (dead ? 0.16 : 0)); if (R) R.brawl.foot = f; else S.foot = f; return f;
   }
   /** so many seconds in the air, from the height he is at */
   function throwUp(f, tf) { f.phase = 'fly'; f.t = 0; f.tf = tf; f.y0 = Math.max(0.05, f.y); f.vy = G / 2 * tf - f.y0 / tf; f.a = Math.max(13, f.V / (1.1 + f.V / 60)); }

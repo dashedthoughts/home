@@ -32,7 +32,7 @@ import { createHouses } from './safehouses.js';
 import { createBusted } from './busted.js';
 import { roomFor } from './shots.js';
 import { shot } from '../opening.js';
-import { place as stands } from '../takedown.js';
+import { place as stands, kept as inside_ } from '../takedown.js';
 import { enters, placeOf } from '../entry.js';
 import { FLAT, JOINT, atHome, behind, seatFov, sight, FOLLOW, GLANCE, shiver, thrown, tremble, knock, dip, drift, lines, shutter, surface } from './lens.js';
 import { createRush } from './rush.js';
@@ -379,14 +379,14 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
 
   /** the opening of a race: the lens goes over the grid (opening.js) */
   const LENS = {}, AT = new THREE.Vector3(), onRoad = (d, x, y, v) => { sample(main, wrap(d), o2); return v.set(o2.x + Math.cos(o2.h) * x, o2.y + y, o2.z + Math.sin(o2.h) * x); };
-  /** THE SCENE OF A TAKEDOWN (takedown.js says where the lens stands): it is laid over your own view, which goes on under it, and swings back into it when the scene lets go. T = the scene, takes = its clock */
-  const tk = { of: null, v: null, hit: 0, him: { d: 0, x: 0 }, y: 0 }, TKL = {}, TKP = new THREE.Vector3(), TKQ = new THREE.Quaternion();
+  /** THE SCENE OF A TAKEDOWN (takedown.js says where the lens stands): it is laid over your own view, which goes on under it, and it is a cut there and a cut back. T = the scene, takes = its clock */
+  const tk = { of: null, v: null, hit: 0, him: { d: 0, x: 0 }, y: 0 }, TKL = {};
   const spotOver = (d, x, y, to) => { sample(main, wrap(d), o2); return to.set(o2.x + Math.cos(o2.h) * x, o2.y - Math.sin(o2.cam) * x + y, o2.z + Math.sin(o2.h) * x); };
   function takeShot(S, { T, takes }, dt) {
-    const i = S.rivals.findIndex((r) => r.id === T.id), u = i < 0 ? (S.patrol || NONE).findIndex((r) => r.id === T.id) : -1, F = T.wreck ? S.foot : (S.rivals[i] || S.patrol?.[u])?.brawl.foot; if (tk.of !== T) { tk.of = T; tk.v = T.wreck ? me : i >= 0 ? rivals[i] : units[u]; tk.hit = 0; cuts++; tk.him.d = T.at.d; tk.him.x = T.at.x; } if (F) { tk.him.d = F.d; tk.him.x = F.x; tk.y = F.phase === 'fly' ? (F.y || 0) : 0; }
-    const L = stands(TKL, T.shot, takes.part(), tk.him, T.side, T.at, T.V, S.tunnel), k = T.wreck ? 0 : takes.back(); if (aspect < 1) L.d = tk.him.d + (L.d - tk.him.d) * 1.15; // an upright phone sees less to the sides
-    TKP.copy(camera.position); TKQ.copy(camera.quaternion); spotOver(L.d, L.x, L.y, camera.position); spotOver(L.td, L.tx, L.ty + tk.y * 0.45, AT); camera.up.set(0, 1, 0); camera.lookAt(AT); tk.hit *= Math.exp(-dt * 7); if (tk.hit > 0.01) { camera.rotateX(tk.hit * 0.02 * Math.sin(clock * 74)); camera.rotateZ(tk.hit * 0.016 * Math.sin(clock * 57)); }
-    if (k > 0) { camera.position.lerp(TKP, k); camera.quaternion.slerp(TKQ, k); } camera.fov = fovFor(L.fov) * (1 - k) + camera.fov * k; me.mat.uniforms.uFuzz.value = 0;
+    const i = S.rivals.findIndex((r) => r.id === T.id), u = i < 0 ? (S.patrol || NONE).findIndex((r) => r.id === T.id) : -1, F = T.wreck ? S.foot : (S.rivals[i] || S.patrol?.[u])?.brawl.foot; if (!T.wreck && takes.back()) { if (tk.of) { tk.of = tk.v = null; cuts++; } return; } if (tk.of !== T) { tk.of = T; tk.v = T.wreck ? me : i >= 0 ? rivals[i] : units[u]; tk.hit = 0; cuts++; tk.him.d = T.at.d; tk.him.x = T.at.x; } if (F) { tk.him.d = F.d; tk.him.x = F.x; tk.y = F.phase === 'fly' ? (F.y || 0) : 0; }
+    const L = stands(TKL, T.shot, takes.part(), tk.him, T.side, T.at, T.V, S.tunnel); if (aspect < 1) { L.d = tk.him.d + (L.d - tk.him.d) * 1.15; inside_(L); } // an upright phone sees less to the sides
+    spotOver(L.d, L.x, L.y, camera.position); spotOver(L.td, L.tx, L.ty + tk.y * 0.45, AT); camera.up.set(0, 1, 0); camera.lookAt(AT); tk.hit *= Math.exp(-dt * 7); if (tk.hit > 0.01) { camera.rotateX(tk.hit * 0.02 * Math.sin(clock * 74)); camera.rotateZ(tk.hit * 0.016 * Math.sin(clock * 57)); }
+    camera.fov = fovFor(L.fov); me.mat.uniforms.uFuzz.value = 0;
   }
   /** somebody comes off: sparks and pieces of his machine where it goes down, dust, and the lens leans over to him. k = how near, 1 beside you */
   function comesOff(ev, S, k) {
@@ -448,7 +448,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
       shaken(S, V, dt, fx, me.bike ? 0.8 : 0.6, push, true); cam.first = false; camera.fov = fovFor(cam.fov); knocked(dt, fx, 0.14); punched(fx, 0.5); return;
     }
     const bike = me.bike, far = mode === 'far' ? 1.38 : 1, lens = lite && !bike ? atHome(V) : behind(V, bike);
-    cam.offT = cam.first ? 9 : (cam.offT ?? 9) + dt * Math.min(1, 0.4 + slowed); const off = fx.full && cam.offT < 1 && !fx.scene ? eased(0, 0.12, cam.offT) * (1 - eased(0.4, 1, cam.offT)) : 0; // somebody has just gone down beside you: a step back and a look at him
+    cam.offT = cam.first ? 9 : (cam.offT ?? 9) + dt * Math.min(1, 0.4 + slowed); const off = fx.full && cam.offT < 1 && !fx.scene ? eased(0, 0.12, cam.offT) * (1 - eased(0.4, 1, cam.offT)) : 0; // somebody has just gone down beside you: the lens gives a little and comes back. It looks where you ride, always
     const distW = (lens.dist + (bike ? me.view.back : 0) + clamp(B.long / 17, -0.7, 0.8) * 1.1 + (B.boosting ? 0.35 : 0) + 2.7 * (S.tail || 0)) * far; // police right behind you: back and up, so you can see their roof lights
     cam.dist += (distW - cam.dist) * (cam.first ? 1 : ease(5, dt));
     const fovW = (fx.full ? lens.fov + (B.boosting ? thrown(lens.fov) : 0) : 60 + 8 * Math.min(1, V / FLAT)) + (mode === 'bonnet' ? 4 : 0) - (fx.full ? 7 * (S.deep || 0) : 0); // slow time: the lens closes in a little
@@ -465,10 +465,10 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
       camera.position.set(px + Math.sin(hh) * l, py + up + h + jy * 0.4 + (fx.full ? B.heave + B.bump * 0.6 : 0), pz - Math.cos(hh) * l);
       camera.up.set(0, 1, 0); const ya = hh - B.beta * (bike ? 0 : 0.4) + cam.look * 0.8; /* the lens stands on the car and looks part of the way back to where it is going: in a slide the road stays in the picture */ camera.lookAt(px + Math.sin(ya) * 30, py + up + h - 0.9 + tp * 30, pz - Math.cos(ya) * 30); camera.rotateZ(cam.roll * 2.2 - (bike ? me.leanNow * 0.55 : 0)); if (bike) { const k = eased(0.27, 0.41, Math.abs(cam.peek || 0)); if (k > 0) { me.root.updateMatrixWorld(); v1.set(0, 1.42, 0.42).applyMatrix4(me.body.matrixWorld); camera.position.lerp(v1, k); } glance(S, dt, fx, false); }
     } else {
-      const tall = lite && fx.frame, D = cam.dist + 0.9 * push * far + 2.4 * off, h = tall ? 1.35 : cam.h * (far > 1 ? 1.35 : 1); // on a phone the home page has a letterbox of sky to fill: low camera, the Tower over the roof
+      const tall = lite && fx.frame, D = cam.dist + 0.9 * push * far + 1.3 * off, h = tall ? 1.35 : cam.h * (far > 1 ? 1.35 : 1); // on a phone the home page has a letterbox of sky to fill: low camera, the Tower over the roof
       let cy0 = py + h - tp * D * 0.8 + jy + cam.bob; if (S.tunnel) cy0 = Math.min(cy0, py + 4.4);
       cam.lift = cam.first ? lifted : (cam.lift || 0) + (lifted - (cam.lift || 0)) * ease(3, dt); const by = 1.5 * cam.lift * to; /* and a step to the side with more room: from straight behind the rider hides the wheel that is up */ camera.position.set(px - sy * D + (jx - by) * -cy, cy0, pz - cy * D + (jx - by) * sy);
-      const ya = y + cam.look * (lite ? 1 : GLANCE), L = 14; camera.up.set(0, 1, 0); camera.lookAt(px + Math.sin(ya) * L * 1.0 - sy * 2 - by * 0.75 * cy, py + (tall ? 1.35 : 1.1) + tp * L + jy * 0.5 + cam.bob * 0.6, pz - Math.cos(ya) * L - cy * 2 + by * 0.75 * sy); camera.rotateZ(cam.roll - 0.03 * off * (cam.offS || 0)); if (off > 0) camera.rotateY(-0.11 * off * cam.offS); if (S.foot || cam.walk > 0.001) afterHim(S, dt, fx, path, s, is); else cam.walk = 0;
+      const ya = y + cam.look * (lite ? 1 : GLANCE), L = 14; camera.up.set(0, 1, 0); camera.lookAt(px + Math.sin(ya) * L * 1.0 - sy * 2 - by * 0.75 * cy, py + (tall ? 1.35 : 1.1) + tp * L + jy * 0.5 + cam.bob * 0.6, pz - Math.cos(ya) * L - cy * 2 + by * 0.75 * sy); camera.rotateZ(cam.roll - 0.012 * off * (cam.offS || 0)); if (S.foot || cam.walk > 0.001) afterHim(S, dt, fx, path, s, is); else cam.walk = 0;
     }
     if (!lite && fx.road && mode !== 'bonnet') shift.y = fx.road; shaken(S, V, dt, fx, bike ? 0.8 : 1, push); knocked(dt, fx, mode === 'bonnet' ? 0.3 : 1); punched(fx); cam.first = false; camera.fov = fovFor(cam.fov); if (lite && fx.frame) { camera.fov /= fx.frame.zoom; shift.x = fx.frame.x; shift.y = fx.frame.y; } else if (lite && aspect > 1.1) { shift.x = 0.21; shift.y = 0.02; } // the home page keeps its words on the left, so the car drives on the right (tall screens send their own frame)
   }

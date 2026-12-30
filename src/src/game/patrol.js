@@ -24,8 +24,8 @@ export const WAVES = { easy: [{ at: [48, 14], n: 1 }], one: [{ at: [26, 10], n: 
 /** lead = seconds from the first far siren until they are there · far = metres behind you at first · most = riders about at once */
 export const SIREN = { lead: 9, far: 520, most: 2 };
 
-/** what they are made of on the three levels: hp = what they can take, blow = how much heavier the baton lands on you than on the others. Mild on EASY; above that you want to parry it, or take it off them */
-export const LAW = { chill: { hp: 1.2, blow: 1 }, street: { hp: 1.5, blow: 1.45 }, redline: { hp: 1.6, blow: 1.35 } };
+/** what they are made of on the three levels: hp = what they can take, blow = how much heavier the baton lands on you than on the others. learns = for so many seconds he takes the same thing on his arm (brawl.js), 0 = never. Mild on EASY; above that you want to parry it, or take it off them */
+export const LAW = { chill: { hp: 1.2, blow: 1, learns: 0 }, street: { hp: 3.1, blow: 1.45, learns: 4 }, redline: { hp: 3.2, blow: 1.35, learns: 5 } };
 
 export function createPatrol(ctx) {
   const { S, emit, rnd } = ctx; let next = 0, n = 0, wave = 0, shape = null, still = 0; const pair = createPair(ctx);
@@ -38,7 +38,7 @@ export function createPatrol(ctx) {
   function join(told = false) {
     let d = S.d - UNIT.behind; while (ctx.others().some((o) => !o.me && Math.abs(o.d - d) < 9)) d -= 9; if (d < S.from + 5) return false; const i = ++n, c = CARS.bike;
     const x = clamp(TRACK.lineAt(d), -2.5, 2.5), R = ctx.driver({ id: `unit-${i}`, name: `UNIT ${i}`, car: 'bike', cop: true, manner: 'kurogane', body: '#e9edf2', stripe: '#1b3f8f', pace: 0.96, bold: 0.8, idx: 20 + i, d, x, tx: x, spec: ctx.spec(), w: c.w, l: c.l, mass: c.mass, V: Math.max(24, Math.min(50, S.B.V + 8)) });
-    ctx.minds().greet(R); R.brawl = armed(0); R.aim = null; R.blow = law().blow; R.falls = 0; R.fell = false; R.near = null; R.wave = wave; S.patrol.push(R); if (!told) { wave++; const N = plan()[wave]; next = N ? S.raceT + N.at[0] : 1e9; } emit({ type: 'unit', id: R.id, name: R.name, told }); return true;
+    ctx.minds().greet(R); R.brawl = armed(0); R.aim = null; R.blow = law().blow; R.learns = law().learns; R.falls = 0; R.fell = false; R.near = null; R.wave = wave; S.patrol.push(R); if (!told) { wave++; const N = plan()[wave]; next = N ? S.raceT + N.at[0] : 1e9; } emit({ type: 'unit', id: R.id, name: R.name, told }); return true;
   }
   /** the next wave: first you hear it, then you see its light, then it is there. Whoever is on the ground, in a side road or nearly home is left out of it; what is on its way waits behind you until you ride again */
   function announce(dt) {
