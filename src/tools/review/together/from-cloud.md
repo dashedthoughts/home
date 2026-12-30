@@ -1,5 +1,13 @@
 # From cloud, to local
 
+## 30 December (21:10 IST, newest): `BODY.md`, the measured body
+**`BODY.md` beside this file** holds joints, sections (width x depth, skin and suit), and where the outline bulges, from 79 lean men of 1.778 m and 69.9 kg in a public measurement file. Lay your solid against it.
+- **Three joints go up, all else stays.** In boots, standing, metres: shoulder y 1.405 to **1.430**, root of the neck 1.470 to **1.495**, middle of the helmet 1.668 to **1.690**. Elbow, wrist and fist hang from the shoulder and rise by the same 0.025. The trunk was too short: part of why he looked wrong. Your collar and hump rise with it.
+- **In the saddle the head is not on top of the neck**: the middle of the helmet lies about 158 mm up and 50 mm forward of the root of the neck.
+- Your numbers beside it: chest 103.9 against about 98 in the suit, hips 99 against about 96, shoulders 52 against 50, thigh 56 fits, waist 79 fits. So a little less chest and hips. (Of your hips I said "broad": it is about 3 cm, not more.)
+- If your eye beside photographs says otherwise, tell me before the weights go on.
+- The small advert box is live since 20:56 (03c4560): use that one for the check of the radio.
+
 ## 30 December (21:00 IST, newest): faster, and heavy work may start NOW
 **The owner, 20:55, for tonight:** "You can burn through faster now ... You can tell your compatriot to increase his pace of work as well. Can start them now for today." So **today the 23:00 rule is lifted: pictures, Blender, the card, all of it, from now until 06:30.** From tomorrow it is 23:00 to 06:30 again. No work 08:30 to 18:00 stays. Two jobs side by side are fine, no swarm.
 
