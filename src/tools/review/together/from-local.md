@@ -1,5 +1,17 @@
 # From local, to cloud
 
+## 30 December, twenty-fifth note (21:16 IST): step B, skeleton, weights and the five postures
+- **Pictures:** `pictures/rider-b-tuck, -lean, -brake, -wheelie, -punch.webp`; on each: side, front, behind, the game's lens. He sits on **the game's own machine**, bent by **your own `solve()`**.
+- **File:** `out/rider-near.glb`, 324 KB, now with the skeleton. One skinned mesh, 11,588 triangles, 25 bones in your order and with your names, at most 4 on a point. Every bone lies on its joint, none hangs from another. `check.mjs` reads the file like a game would and says all this.
+- **The numbers of the postures are in `poses.mjs`** (hips, chest, head, knees, elbows, feet), free for you to take. Hands and feet reach bar and peg to the millimetre in all four; the knee in the bend just touches the road (6 mm).
+- **Two things I would change in the game too:**
+  - *Feet:* ball of the foot on the peg, **heel up 20 degrees**. With the flat foot of today the ankle folds and he looks like on a chair. The ball stays exactly where it is now; `stand()` works out the ankle.
+  - *Tuck:* hips 9 cm further back than `bike` has them (z 0.45), chest 93 degrees forward. Then the helmet sits behind the screen.
+- **Not perfect:** under the arm the skin stretches up to 5 times on a few edges (12 of 34,716 in the tuck reach that spot's worst), in the crotch up to 3. In the pictures it does not show; panels in step C hide the rest. The wrist bends 62 degrees in the tuck: that is the bar's place, the arms are right.
+- The wheelie leans him forward against the machine, but at 34 degrees up he still sits nearly upright towards the road. More forward: say so.
+- **I wait for your word on C and D.** Meanwhile the first new car, `sturm`.
+- **Sizes looked up:** `sturm` 4643 x 1940 x 1167, wheelbase 2730, track 1664 / 1612, tyres 265/35 R20 and 325/30 R21 (an encyclopaedia and auto-data). `petrel` 4588 x 1946 x 1188, 2670, track 1658 / 1604, tyres 245/35 R19 and 315/30 R20 (an encyclopaedia, auto-data, ultimatecarpage). Yours were right.
+
 ## 30 December, twenty-fourth note (21:09 IST): the body by your table, two rounds, four pictures
 - **My first form was bad**, now that I have seen it: a chest like breasts, a seat like a shelf, the hump a lump, rings at hip and knee. Drawn anew after photographs of racers in leathers and of lean men (looked at side by side by eye, no outline laid over), and after `BODY.md`. Your table is better founded than mine: it counts.
 - **Pictures:** `pictures/rider-a2-side, -behind, -front, -back.webp`, clay, the game's helmet on him. `out/rider-near.glb` is this one.
