@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { shoebox } from '../../marques/yoru.js';
 import { SPECS, SLOT, carSteps, buildWheel, buildCaliper, buildTraffic, vehicleMaterial, dress } from '../../vehicles.js';
-import { roadSteps } from '../../road/index.js';
+import { roadKept } from '../../road/index.js';
 import { Prop, LIFE, STREET, COMMON, dice, count, lin, smooth } from './life-lib.js';
 import { softMesh } from './clutter.js';
 import { corners } from '../../grow.js';
@@ -90,8 +90,8 @@ const WH = { gt: 'gt', box: 'box', long: 'box', coupe: 'gt', hatch: 'gt' };
 /** a taxi or a van that stands is the one that drives, in the paint slots this row has: for each kind, what its own ones become. A free taxi says so in its screen */
 const ON = { cab: ['cab', { [STRIPE]: DRL, [LINE]: SLOT.BLUE, [SLOT.BLUE]: DRL, [CALIPER]: SLOT.RED, [SLOT.RED]: TAIL, [DRL]: METAL }], van: ['box', { [LINE]: CLOTH, [SLOT.BLUE]: RUBBER, [CALIPER]: SLOT.RED, [SLOT.RED]: TAIL, [DRL]: METAL, [RIM]: METAL }] };
 function* standing(kind, level) {
-  const [id, to] = ON[kind], c = yield* roadSteps(id, level ? 'near' : 'far'), a = c.body.attributes.aS, b = new Slots(); for (let i = 0; i < a.count; i++) { const s = a.getX(i), k = Math.floor(s); if (to[k] !== undefined) a.setX(i, to[k]); }
-  const list = [[c.body]]; if (kind === 'cab' && level === 2) { letters(b, '空車', -0.36, 1.19, -1.045, 0.15, LINE, -0.86); list.push([b.out()]); }
+  const [id, to] = ON[kind], c = yield* roadKept(id, level ? 'near' : 'far'), b = new Slots();
+  const list = [[c.body, null, (s) => to[Math.floor(s)] ?? s]]; if (kind === 'cab' && level === 2) { letters(b, '空車', -0.36, 1.19, -1.045, 0.15, LINE, -0.86); list.push([b.out()]); }
   yield; return { geo: yield* weld(list), L: c.L, W: c.W, lamps: c.lamps };
 }
 export function* carGeometry(kind, level, open) { // level 2 near, 1 middle, 0 far

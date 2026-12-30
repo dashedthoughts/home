@@ -25,7 +25,7 @@ export function createFleet({ many, add, later, sliced }) {
   return {
     all,
     /** the shape for this car at this distance */
-    of(c, gap) { const k = nameOf(c), g = Math.abs(gap); if (g < NEAR) near.add(c); else if (g > FAR) near.delete(c); return all[near.has(c) ? k : `${k}:far`] || all[k]; },
+    of(c, gap) { const k = nameOf(c), g = Math.abs(gap); if (g < NEAR) near.add(c); else if (g > FAR) near.delete(c); return all[near.has(c) ? k : `${k}:far`] || all[k] || all[`${k}:far`]; },
     hide() { for (const k in all) all[k].im.visible = false; },
   };
 }

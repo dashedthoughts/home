@@ -3,7 +3,7 @@
 export const ROAD = {
   cab: { kind: 'sedan', size: [1.695, 4.4, 1.1], high: 1.75 }, // the tall taxi of today
   saloon: { kind: 'sedan', size: [1.84, 4.91, 1.1], high: 1.445 },
-  hybrid: { kind: 'hatch', size: [1.745, 4.46, 0.9], high: 1.49 },
+  hybrid: { kind: 'hatch', size: [1.745, 4.48, 0.9], high: 1.49 },
   box: { kind: 'van', size: [1.695, 4.695, 1.7], high: 1.98 },
 };
 const FOR = { sedan: ['saloon'], hatch: ['hybrid'], van: ['box'] };

@@ -11,7 +11,7 @@ import { SIZES, createSim } from '../src/game/sim.js';
 
 let n = 0; const ok = (t) => { n++; console.log(`ok ${t}`); };
 // length, width without mirrors, height without an aerial or a lantern, wheelbase, size of the tyre: published (tools/review/FIGURES.md)
-const REAL = { cab: [4.4, 1.695, 1.75, 2.75, 0.63], box: [4.695, 1.695, 1.98, 2.57, 0.68], hybrid: [4.46, 1.745, 1.49, 2.7, 0.635], saloon: [4.91, 1.84, 1.445, 2.825, 0.69] };
+const REAL = { cab: [4.4, 1.695, 1.75, 2.75, 0.63], box: [4.695, 1.695, 1.98, 2.57, 0.68], hybrid: [4.48, 1.745, 1.49, 2.7, 0.635], saloon: [4.91, 1.84, 1.445, 2.825, 0.69] };
 const look = (id, level) => {
   const g = buildRoad(id, level), p = g.body.attributes.position, s = g.body.attributes.aS, o = { g, tris: g.body.index.count / 3, bytes: 0, bad: 0, z0: 9, z1: -9, wide: 0, high: 0, low: 9, slots: new Set() }, wheel = [9, -9];
   for (const k in g.body.attributes) { const a = g.body.attributes[k].array; o.bytes += a.byteLength; for (const x of a) if (!Number.isFinite(x)) o.bad++; } o.bytes += g.body.index.array.byteLength;

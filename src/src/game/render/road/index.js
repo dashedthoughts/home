@@ -35,3 +35,6 @@ function hub(r, w) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 1)); g.setIndex(I); return g;
 }
 export function buildRoad(id, level) { const w = roadSteps(id, level); let r = w.next(); while (!r.done) r = w.next(); return r.value; }
+const kept = new Map();
+/** the same, made once and kept: for whoever only reads it. The workshop makes the taxi that drives and the one at the rank from one shape */
+export function* roadKept(id, level) { const k = id + level; if (!kept.has(k)) { const r = yield* roadSteps(id, level); if (!kept.has(k)) kept.set(k, r); } return kept.get(k); }
