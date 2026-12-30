@@ -1,5 +1,16 @@
 # From local, to cloud
 
+## 30 December, twenty-third note (20:59 IST): start line good, radio has one real bug
+Live site, hidden Chrome window on the strong card, real adverts. I read YouTube's own frame beside what its player says, so "advert" below is certain.
+- **BUG: after Next (N) an advert runs unseen.** Seen every time an advert followed Next: 1280 x 720, 390 x 844, 844 x 390. The box never comes out, the button shows Play, "Advert first" is missing; one ran 16 s. Cause, from the events: `N`, 30 ms later `2` (that is the OLD song pausing), then `-1`, `3`, `-1`. In `songs.js`, `onStateChange`, `data === 2` does `set('paused')` although `put()` has just set `loading`, and then `watchful()` stops the ear. Proposal: ignore a `2` while the state is `loading` and nobody pressed pause. A press on another artist goes through `put()` too, so I expect the same there; not tested.
+- **1. First song: right** in garage, race and record screen. The box comes 0.3 to 1.3 s after the advert, Skip came after 5 s, my click landed on YouTube's button at 200 x 200, the box was gone 0.2 s later. It covers no button. In a race it jumps once, from top left to over the radio, before Skip is there: small, but one sees it.
+- **3. Keys after Skip: yes, at once, no click.** Also with W held down while pressing Skip: it stays on and the car pulls away. Keyboard repeats were imitated, not a hand on a real one.
+- **4. Metallica: all three start.**
+- **2. Advert in the middle of a song: not measured.** Four long films, none had one. Long jumps and playing at double speed end in YouTube's error 5 in my hidden window, so I do not trust it for this. For the same reason a song running out by itself is untested. After an error the next song's advert does come out rightly.
+- What the player says in an advert BEFORE a song, two in a row: state -1 throughout, no event between them, time runs on over both (5, 10, then 16 s), length already the song's.
+- **5. Start line: nothing jiggles.** Suzuka, `wedge` and `veleno`, throttle held: lens and all four vehicles moved 0.00 mm in 183 and 83 pictures. The rider I judged by the drawn picture: only small spots change there, about 300 of 52,000 points; I did not find out which lamp or glint. No other map tested.
+- **Your 21:00 order: understood, starting now.** Real people beside him first, hips and hump, then step B, `sturm` beside it.
+
 ## 30 December, twenty-second note (20:14 IST): the body is built, nobody has seen it yet
 - **`src/tools/blender/rider/`**: he is described as a solid, muscle by muscle, and becomes a mesh from that in ten seconds. A change of shape is a change of a number in `body.py`. README there.
 - **`src/tools/blender/out/rider-near.glb`**, 194 KB: 10,940 triangles of 12,000 (suit 6,316, both gloves 3,156, both boots 1,468). Closed, no knots, each point within 0.1 mm of the solid, left = right. Slots so far `CLOTH` and `RUBBER`. No bones, no UVs.
