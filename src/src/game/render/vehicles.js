@@ -138,7 +138,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
     vertexShader: /* glsl */ `
       attribute float aS; uniform vec3 uCol[${PAL}]; uniform vec4 uMt[${PAL}];
       #ifdef FLEET
-        attribute vec4 aI; uniform float uEnd; // paint, brake (0..1) + 2 x how far an end of it is folded in: 1..8 the tail, 9..16 the nose
+        attribute vec4 aI; uniform float uEnd; varying float vSee; // paint, brake (0..1) + 2 x how far an end of it is folded in: 1..8 the tail, 9..16 the nose, + 64 x how much of it is out of the picture, in fifteenths (world.js, aside)
       #else
         uniform vec4 uWrap; varying vec4 vW; varying vec3 vE; // vE = where the eye is, in the car's own metres. vW = the way the panel looks, and whether a film sticks to it: 1 = paint, 0.5 = a dark part
         ${instanced ? '' : DAMAGE_DECL + DAMAGE_VERT}
@@ -155,7 +155,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         #endif
         mat4 m = modelMatrix;
         #ifdef FLEET
-          float dent = floor(aI.a * .5), lit = aI.a - dent * 2., end = dent > 8. ? -1. : 1.; m = m * instanceMatrix; if (k == 0) vC = aI.rgb; if (k == ${TAIL}) vM.w *= .5 + lit * 2.2;
+          float gone = floor(aI.a / 64.), own = aI.a - gone * 64., dent = floor(own * .5), lit = own - dent * 2., end = dent > 8. ? -1. : 1.; m = m * instanceMatrix; vSee = 1. - gone / 15.; if (k == 0) vC = aI.rgb; if (k == ${TAIL}) vM.w *= .5 + lit * 2.2;
           if (dent > 0.) { dent = (dent > 8. ? dent - 8. : dent) / 8.; ${FLEET_DENT} if (vM.w > .001 && f * dent > .3 && sin(position.x * 3. + 1.) > 0.) { vM.w *= .05; vC *= .3; } }
         #else
           { mat3 q = mat3(modelMatrix); vec3 e = cameraPosition - modelMatrix[3].xyz; vE = vec3(dot(e, q[0]) / dot(q[0], q[0]), dot(e, q[1]) / dot(q[1], q[1]), dot(e, q[2]) / dot(q[2], q[2])); }
@@ -230,9 +230,9 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
           vec3 sc = uSgC[i]; sc = max(vec3(0.), mix(vec3(dot(sc, vec3(.33))), sc, .88)); fall += sc * (.04 + .96 * max(0., dot(n, v))) * (2. - 1.72 * sq(n.y)) * min(1., (.25 + .2 * g.w) * 230. / (60. + d2 - al * al)) * exp(-al * al / 72.); // each one passes: it swells as you come level with it and is gone ten metres on
           seen += uSgC[i] * smoothstep(q * 1.5 + rough * .35, q * .3, 1. - dot(r, v)) / (1. + rough * 5.); } }
       ${COAT}
-      ${instanced ? '' : 'uniform float uSee;'}
+      ${instanced ? 'varying float vSee;' : 'uniform float uSee;'}
       vec4 gOut; void shade(){ // the haze is laid over it at one place, in main(): Windows writes it out again for every way that leads there
-        ${instanced ? '' : 'if (uSee < .996 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= uSee) discard;'}
+        ${`if (${instanced ? 'vSee' : 'uSee'} < .98 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= ${instanced ? 'vSee' : 'uSee'}) discard;`}
         vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n; vec4 mt = vM; vec3 alb = vC;
         ${glass || instanced ? '' : /* glsl */ `vec3 ab = abs(vW.xyz), dx = dFdx(vL), dy = dFdy(vL); vec2 fw = fwidth(vec2(ab.y - max(ab.x, ab.z), ab.x - ab.z));
         vec3 fp = vL; float hole = 0.; if (uWrap.z > 0. && vW.w < .9) { vec2 g; vec3 d = normalize(vL - vE); hole = smoothstep(-.05, -.02, shell(vL, g)) * step(vL.z, uWrap.w) * step(uNose[5], vL.y); for (int i = 0; i < 4; i++) { float f = shell(fp, g); fp -= d * clamp(f / max(d.z - g.x * d.x - g.y * d.y, .22), -.5, .5); } ab = vec3(step(1., abs(g.x)), 0., 1. - step(1., abs(g.x))); fw = vec2(1e-4); dx = dFdx(fp); dy = dFdy(fp); }

@@ -111,7 +111,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     const m = dress(vehicleMaterial({ instanced: true }), { body: '#888', stripe: '#2b3550', trim: '#111', flake: 0.2 }, { rim: '#4a4d55' });
     if (k === 'van' || k === 'truck') { const c = m.uniforms.uCol.value, t = m.uniforms.uMt.value; c[SLOT.DRL].set('#c9cdbf'); t[SLOT.DRL].w = 0.3; c[SLOT.CALIPER].set('#ff8a1c'); t[SLOT.CALIPER].w = 0.14; t[SLOT.RED].w = 0.2; c[SLOT.RUBBER].set('#08080a'); } // the plate under its lamp, amber glass, reflectors if (k === 'bus') { m.uniforms.uMt.value[SLOT.DRL].w = 0.55; m.uniforms.uCol.value[SLOT.LINE].set('#ffa21c'); m.uniforms.uCol.value[SLOT.STRIPE].set('#0f5a3a'); }
 
-    m.uniforms.uEnd.value = g.L / 2; const im = new THREE.InstancedMesh(geo, m, NT); im.count = 0; im.name = 'traffic'; im.frustumCulled = false; add(im); fleet[k] = { im, aI, m, g, n: 0 };
+    m.uniforms.uEnd.value = g.L / 2; const im = new THREE.InstancedMesh(geo, m, NT); im.count = 0; im.name = 'traffic'; im.frustumCulled = false; add(im); fleet[k] = { im, aI, m, g, n: 0, of: [] };
   }));
   // the ten case files: a yellow folder you can read from a long way off
   const fileG = (() => { // two covers standing a little open, a thick sheaf between them that shows on three sides, the tab, a label and an elastic band
@@ -455,6 +455,15 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     for (let i = 0; i < n; i++) for (const q of ['x', 'y', 'z', 'r', 'p']) { const v = 'v' + q; kick[v] += (-95 * kick[q] - 13 * kick[v]) * d; kick[q] += kick[v] * d; }
     camera.position.x += kick.x * k; camera.position.y += Math.max(-0.25, kick.y) * k; camera.position.z += kick.z * k; camera.rotateZ(kick.r * Math.max(k, 0.4)); camera.rotateX(kick.p * Math.max(k, 0.4));
   }
+  /** the same for the traffic. It stops behind a rider who lies in the road, and that is where the lens stands: he picked up his bike and looked at the inside of a van. Whatever of it is on the line from the lens to him steps aside. What runs beside him stays, however close: he can still hit it */
+  const stepped = new WeakMap(), VISIBLE = (q) => q * q * (3 - 2 * q);
+  function queue(dt, want) {
+    const c = camera.position, to = cam.walk > 0 ? Fp : me.root.position, far = Math.hypot(to.x - c.x, to.z - c.z) || 1;
+    for (const k of KINDS) { const f = fleet[k]; if (!f?.n) continue; const M = f.im.instanceMatrix.array, W = f.g.W || 0.9, H = f.g.L / 2;
+      for (let i = 0; i < f.n; i++) { const e = i * 16, ax = c.x - M[e + 12], az = c.z - M[e + 14], was = stepped.get(f.of[i]) ?? 1; if (was === 1 && (!want || ax * ax + az * az > 400)) continue; let near = 9;
+        if (want && Math.abs(M[e + 13] - to.y) < 2.5) for (let j = 0; j < 7; j++) { const t = (j / 6) * Math.max(0, far - 1.5) / far, x = ax + (to.x - c.x) * t, z = az + (to.z - c.z) * t; near = Math.min(near, Math.hypot(Math.max(0, Math.abs(x * M[e] + z * M[e + 2]) - W), Math.max(0, Math.abs(x * M[e + 8] + z * M[e + 10]) - H))); }
+        const goal = VISIBLE(clamp((near - 0.05) / 0.3, 0, 1)), now = want && dt > 0 && !cam.first ? was + clamp(goal - was, -dt * 7, dt * 4) : goal; stepped.set(f.of[i], now); const A = f.aI.array, a = i * 4 + 3; A[a] = (A[a] % 64) + 64 * Math.round((1 - now) * 15); } }
+  }
   /** a car on your bumper, the police above all, stands between the lens and yours and hides both it and the road. It steps out of the picture while it does; its light on the road, its mark on the bottom edge and the mirrors still tell of it */
   function aside(dt, want) {
     const dx = me.root.position.x - camera.position.x, dz = me.root.position.z - camera.position.z, L = Math.hypot(dx, dz) || 1, fx = dx / L, fz = dz / L;
@@ -462,6 +471,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
       if (want) { const x = v.root.position.x - camera.position.x, z = v.root.position.z - camera.position.z, along = x * fx + z * fz, side = Math.abs(x * fz - z * fx); if (along > -v.L / 2 && along < L - 1.5 && Math.abs(v.root.position.y - me.root.position.y) < 2.5) { const q = clamp((side - v.W - me.W * Math.max(0, along) / L + 0.1) / 0.65, 0, 1); to = q * q * (3 - 2 * q); } }
       u.value = want && dt > 0 && !cam.first ? u.value + clamp(to - u.value, -dt * 7, dt * 4) : to; if (v.signs) for (const s of v.signs) s.visible = u.value > 0.5; };
     for (const v of rivals) if (v) one(v); for (const v of units) one(v); if (police) for (const v of police.all()) one(v);
+    queue(dt, want);
   }
   /** a camera that looks at a point: used by the showroom and the closing shots */
   function orbitCam(p, az, el, dist, ty, fov, sx = 0, sy = 0) {
@@ -533,7 +543,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     if (!fx.peek) for (const k of KINDS) fleet[k].n = 0;
     for (const c of fx.peek ? [] : S.through.length ? [...S.cars, ...S.through] : S.cars) {
       const f = fleet[c.look || c.kind]; const gap = c.pi && c.pi === S.pi ? c.bs - S.bs : c.d - S.d; if (f.n >= NT || gap > reach || gap < (S.roam ? -240 : -70)) continue; const on = c.dir < 0;
-      seat(ROOT, paths[c.pi || 0], c.pi ? c.bs : c.d, c.x, c.yaw + (on ? Math.PI : 0)); tip(ROOT, c, 0.8, f.g.L * 0.3); ROOT.updateMatrix(); if (c.hit && dt > 0 && gap < 160) rub(c, dt, f.g.L); f.im.setMatrixAt(f.n, ROOT.matrix); if (stirs && gap < 160) movers.add(c, ROOT.matrix, f.g.W || 0.9, c.kind === 'truck' ? 3.2 : c.kind === 'van' ? 2.2 : 1.5, f.g.L / 2); tc.set((LOOKS[c.look] || (c.kind === 'van' || c.kind === 'truck' ? VCOL : TCOL))[c.paint]); f.aI.setXYZW(f.n, tc.r, tc.g, tc.b, (c.brake || (c.hit && Math.sin(clock * 9) > 0) ? 1 : 0) + (c.dent ? 2 * (Math.max(1, Math.round(Math.abs(c.dent) * 8)) + (c.dent < 0 ? 8 : 0)) : 0)); f.n++;
+      seat(ROOT, paths[c.pi || 0], c.pi ? c.bs : c.d, c.x, c.yaw + (on ? Math.PI : 0)); tip(ROOT, c, 0.8, f.g.L * 0.3); ROOT.updateMatrix(); if (c.hit && dt > 0 && gap < 160) rub(c, dt, f.g.L); f.im.setMatrixAt(f.n, ROOT.matrix); f.of[f.n] = c; if (stirs && gap < 160) movers.add(c, ROOT.matrix, f.g.W || 0.9, c.kind === 'truck' ? 3.2 : c.kind === 'van' ? 2.2 : 1.5, f.g.L / 2); tc.set((LOOKS[c.look] || (c.kind === 'van' || c.kind === 'truck' ? VCOL : TCOL))[c.paint]); f.aI.setXYZW(f.n, tc.r, tc.g, tc.b, (c.brake || (c.hit && Math.sin(clock * 9) > 0) ? 1 : 0) + (c.dent ? 2 * (Math.max(1, Math.round(Math.abs(c.dent) * 8)) + (c.dent < 0 ? 8 : 0)) : 0)); f.n++;
       ROOT.matrixWorld.copy(ROOT.matrix); if (gap < 95 && gap > -12) rain.fan(ROOT.position, -ROOT.rotation.y, c.V, c.kind === 'truck' ? 1.15 : 0.88, f.g.L / 2 - 0.9, c.brake ? 1 : 0.45, sprayK * (c.kind === 'truck' ? 1.3 : 1), ROOT.rotation.x); if (gap < 110) night.add(ROOT, c.kind === 'truck' ? 1.16 : 0.88, f.g.L, c.kind === 'truck' ? 3.2 : c.kind === 'van' ? 2.2 : 1.4); if (gap < 130) shadow(ROOT, (c.kind === 'truck' ? 1.16 : 0.92) * 2.7, f.g.L * 1.2);
       for (const p of f.g.lamps.tail) for (const sg of p[0] < 0 || c.kind === 'van' || c.kind === 'truck' ? [1] : [-1, 1]) { W3.set(p[0] * sg, p[1], p[2] + 0.06).applyMatrix4(ROOT.matrix); glows.add(W3.x, W3.y, W3.z, 0.5 + (c.brake ? 0.3 : 0) + gap * 0.005, RED, 0.4 + (c.brake ? 0.35 : 0)); }
       if (on && gap > -8) for (const p of f.g.lamps.head) for (const sg of p[0] < 0 || c.kind === 'van' || c.kind === 'truck' ? [1] : [-1, 1]) { W3.set(p[0] * sg, p[1], p[2] - 0.1).applyMatrix4(ROOT.matrix); glows.add(W3.x, W3.y, W3.z, (1.5 + Math.min(gap, 260) * 0.007) * (fx.photo ? near22(W3) : 1), WARM, 0.75); }
