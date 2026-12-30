@@ -186,11 +186,11 @@ function detail({ m, glass }, { hi, lin, TAU, mix, clamp, tube, pair, plate, PAI
 
 /**
  * What he can do in here, told from the state of ../ride.js: he goes with the machine. His hips stay where they are, his knees in and his boots on their rests. In a bend his head and the inner shoulder go to the inside, on the brakes his chest comes up
- * by seven degrees and his arms take it, with full power he lies down flat, and waiting he sits up over the foot he puts down, his hands on the edge of the hood
+ * by three degrees and his arms take it, with full power he lies down flat, and waiting he sits up over the foot he puts down, his hands on the edge of the hood
  */
 export function mood(s, o) {
   for (const k in s) o[k] = s[k]; const w = s.stand, r = 1 - w, b = Math.min(1, Math.abs(s.hipX)), p = (s.pitch > 0 ? Math.max(0, s.pitch - 0.2 * b) /* in a bend he stays down */ : s.pitch) * r, z = s.hipZ + 0.2 * w;
-  o.hipY = 0.12 * s.hipY * r + 0.019 * w; o.hipZ = 0.05 * z - 0.045 * w; o.hipRoll = 0.15 * s.hipRoll; o.hipYaw = 0.12 * s.hipYaw; o.curl = 0; const flat = Math.tanh(Math.max(0, -p) / 0.15); o.pitch = p > 0 ? 0.125 * Math.tanh(p / 0.16) : -0.024 * flat; o.chestRoll = 0.35 * s.chestRoll; o.chestYaw = 0.3 * s.chestYaw;
+  o.hipY = 0.12 * s.hipY * r + 0.019 * w; o.hipZ = 0.05 * z - 0.045 * w; o.hipRoll = 0.15 * s.hipRoll; o.hipYaw = 0.12 * s.hipYaw; o.curl = 0; const flat = Math.tanh(Math.max(0, -p) / 0.15); o.pitch = p > 0 ? 0.046 * Math.tanh(p / 0.16) : -0.024 * flat; o.chestRoll = 0.35 * s.chestRoll; o.chestYaw = 0.3 * s.chestYaw;
   o.kneeL = o.kneeR = 0.15 * w; o.footL = Math.min(s.footL, w); o.footR = Math.min(s.footR, w); o.elbow = mix(-1.1 + 0.35 * clamp(p / 0.25, 0, 1) - 0.35 * flat, 0.1, w); o.nod = mix((s.nod < 0 ? 0.65 : 0.45) * s.nod + 0.25 - 0.4 * flat, s.nod, w); o.look = 0.8 * s.look; o.level = 0.8 * s.level; o.crane = Math.max(-0.8, 0.4 * s.crane - 0.5 * r); return o;
 }
 
@@ -198,13 +198,12 @@ export function mood(s, o) {
 function bars(b, { hi, tube, pair, plate, TRIM, RUBBER, METAL, LENS, LINE, RIM }) {
   const n = hi ? 16 : 8; pair(b, () => {
     const pl = (x, P, th, slot) => plate(b, x / 1000, P.map(([z, y]) => [-z / 1000, y / 1000]), th / 1000, slot);
-    pl(313, [[700, 768], [736, 754], [842, 592], [806, 578]], 20, METAL); pl(313, [[652, 736], [688, 752], [784, 548], [742, 522]], 20, METAL); pl(312, [[652, 736], [664, 768], [712, 776], [740, 750], [690, 728]], 28, METAL); pl(306, [[728, 520], [766, 506], [850, 566], [838, 612], [796, 592], [752, 562]], 26, METAL);
+    pl(313, [[700, 768], [736, 754], [842, 592], [806, 578]], 20, TRIM); pl(313, [[652, 736], [688, 752], [784, 548], [742, 522]], 20, TRIM); pl(312, [[652, 736], [664, 768], [712, 776], [740, 750], [690, 728]], 28, TRIM); pl(306, [[728, 520], [766, 506], [850, 566], [838, 612], [796, 592], [752, 562]], 26, TRIM);
     tube(b, [[0.276, 0.556, -0.79, 0.02, 0.03], [0.306, 0.556, -0.79, 0.02, 0.03]], TRIM, 2, 8, 0.6); tube(b, [[0.268, 0.572, -0.845, 0.012, 0.018], [0.27, 0.51, -0.74, 0.012, 0.018]], TRIM, 3, 8, 0.6); // the shoes that hold the rim
-    for (const [z, y] of [[757, 536], [824, 584], [684, 752]]) b.cyl(0.327, y / 1000, -z / 1000, 0.009, 0.009, 0.01, TRIM, 'x', n);
-    // the grip: upright in a loop outside the yoke, so that a hand coming from behind and above closes round it with the elbow down
+    for (const [z, y] of [[757, 536], [824, 584], [684, 752]]) b.cyl(0.327, y / 1000, -z / 1000, 0.009, 0.009, 0.01, METAL + 0.2, 'x', n);
+    // the grip: upright, held above and below by the yoke, so that a hand coming from behind and above closes round it with the elbow down
     { const [x, y, z] = [POSE.hand[0], POSE.hand[1], -POSE.hand[2]], at = (d, o = 0, f = 0) => [x + POSE.axis[0] * d + o, y + POSE.axis[1] * d, -z + POSE.axis[2] * d - f], A = at(-0.062), B = at(0.062); tube(b, [[...A, 0.0165, 0.0165], [...at(-0.03), 0.0185, 0.0185], [...at(0.02), 0.0175, 0.0175], [...B, 0.0165, 0.0165]], RUBBER, hi ? 10 : 4, hi ? 14 : 7);
-      for (const d of [-0.07, 0.07]) { const p = at(d); tube(b, [[0.312, p[1], p[2] - 0.004, 0.016, 0.0085], [0.34, p[1], p[2], 0.017, 0.0085], [p[0] + 0.012, p[1], p[2], 0.019, 0.0085], [p[0] + 0.026, p[1], p[2], 0.012, 0.007]].map(([X, Y, Z, w, h]) => [X, Y, Z, h, w]), METAL, hi ? 8 : 4, hi ? 10 : 6, 0.7); }
-      const o = [-0.076, 0.076].map((d) => at(d, 0.026)); tube(b, [[...o[0], 0.0065, 0.013], [...at(0, 0.047, 0.03), 0.006, 0.011], [...o[1], 0.0065, 0.013]], METAL, hi ? 9 : 4, 8, 0.7); tube(b, [[...at(-0.05, 0.043, 0.022), 0.003, 0.004], [...at(0, 0.0545, 0.03), 0.003, 0.004], [...at(0.05, 0.043, 0.022), 0.003, 0.004]], LINE, hi ? 8 : 4, 5); }
+      for (const d of [-0.07, 0.07]) { const p = at(d); tube(b, [[0.312, p[1], p[2] - 0.004, 0.016, 0.0085], [0.34, p[1], p[2], 0.017, 0.0085], [p[0] + 0.012, p[1], p[2], 0.019, 0.0085], [p[0] + 0.026, p[1], p[2], 0.012, 0.007]].map(([X, Y, Z, w, h]) => [X, Y, Z, h, w]), TRIM, hi ? 8 : 4, hi ? 10 : 6, 0.7); } }
     // an eye that looks back, on the head of the yoke
     tube(b, [[0.32, 0.79, -0.705, 0.006, 0.008], [0.36, 0.806, -0.712, 0.006, 0.008], [0.392, 0.812, -0.715, 0.006, 0.008]], TRIM, 4, 6); b.ball(0.418, 0.814, -0.722, 0.036, 0.018, 0.032, TRIM, hi ? 16 : 8, hi ? 10 : 6); b.ball(0.418, 0.814, -0.704, 0.029, 0.0125, 0.018, LENS, hi ? 14 : 7, 6);
   });

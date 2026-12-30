@@ -863,11 +863,11 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     worn: () => G.sat, wornTris: () => { const [a, n] = G.sat.tris?.road || [0, G.rider.index.count]; return G.rider.index.array.subarray(a, a + n); }, // his points, their bones and the triangles he has on the road: for the tests
     sit(i, dt) { if (!G.sat) return null; i.side ??= foot_; return (sprung ||= createRide()).step(i, dt); },
     /** he is in the pose he was drawn in, as an entrance leaves him: from there he goes on */
-    settle() { if (G.sat) (sprung ||= createRide()).rest(CALM); },
+    settle() { if (!G.sat) return; (sprung ||= createRide()).rest(CALM); (downs = createRide()).rest(CALM); },
     /** set down somewhere else: he sits there at once as he is to sit, and does not have to get there */
     afresh() { sprung?.forget(); v.heavy_ = null; },
-    /** he waits, one foot on the road and a hand on his thigh: for ride() where nothing moves (the garage, the arrest). After an entrance (v.came) both his feet are up: with dt he puts the one down from there, in his own time */
-    wait(dt = 0) { if (!G.sat) return null; if (v.came && dt) { v.came = false; downs = createRide(); downs.rest(CALM); } if (downs && dt) return downs.step(WAITS, dt); return (idle ||= createRide().rest(WAITS)); },
+    /** he waits, one foot on the road and a hand on his thigh: for ride() where nothing moves (the garage, the arrest). After an entrance (settle) both his feet are up: with dt he puts the one down from there, in his own time */
+    wait(dt = 0) { if (!G.sat) return null; if (downs) return downs.step(WAITS, dt); return (idle ||= createRide().rest(WAITS)); },
     /** WHERE A SKINNED RIDER TAKES OVER: the 25 bones of how he sat at the last ride(), as matrices (saddle.js, limbs). null = there is none, or he is fighting just now: then the points of rider.children[0] are what is drawn */
     limbs(out) { return G.sat && !fought && !arms?.name ? limbs(G.sat.F, worn || (still ||= createRide()).rest({ ...CALM, lean: hung, up: rose, brake: sat }), hung, G.broad ? Math.max(0, G.broad[0] * Math.sin(Math.abs(hung)) - G.broad[1] * Math.cos(hung)) : 0, out) : null; },
     /** the rider's weight, lean in radians (right +) */
