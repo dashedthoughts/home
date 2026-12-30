@@ -247,3 +247,5 @@ The owner, 30 Dec 21:30: "from 5:30 am to 8:30 am tomorrow, you need to go like 
 - 22:05: beam and flame ready (told 23:45), publishing. The owner on `sturm`: does not look like it. Rebuilt here against photographs (lane **sturm**, 03:00), wiring waits. New rule: camera matched photographs and a blind judge for every car. Takedown scene: at most once a race, by the owner's wish.
 - 22:15: the owner: "precise detailing for every future car", "to the centimetre perfect". Every new body (the seven, the open wheel cars) passes `MATCH.md`: 95 % of the points within 10 mm. This takes longer for each car: `sturm` 05:00 instead of 03:00; the times of the others are set again when `sturm` shows how long one really takes.
 - 22:09: beam and flame live.
+- 22:30: `sturm`: laptop builds the body, cloud lane **sturm** measures (points in space from photographs) and judges; the same for all later cars. New from the owner through the laptop: a woman rider, close black suit, closed helmet, before VEKTOR's suit.
+- 22:20: playlists done and tidy, wait for the song ids.
