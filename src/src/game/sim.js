@@ -99,7 +99,7 @@ export function createSim(opts = {}) {
       found: [], files: 0, nearMisses: 0, wheelBest: 0, tipping: false, looped: 0, driftBest: 0, driftTotal: 0, idle: 0, score: 0, chainBest: 0, chain: { live: false, pts: 0, mult: 1, t: 0, gap: 0, swaps: 0, links: 0, word: '' }, perfects: 0, calm: play ? SLOW.start : 0, calmOn: false, calmLet: true, deep: 0, slowed: false, slowLaps: [], towT: 0, airT: 0, top: 0, dist: 0, hits: 0,
       cars: [], through: [], run: null, rivals: [], patrol: [], foot: null, posts: [], snapped: [], chaseCd: play ? 18 : 0,
       blocks: BLOCKS.map((b) => ({ ...b, gone: 0, vs: 0, vx: 0 })),
-      pos: 1, field: 1, uid: 1, nextT: 0, wallT: 0, steelT: 0, wall: 0, pin: 0, daze: 0, offT: 0, offOf: 0, again: 0, againV: 0, vWas: 0, downV: 0, jam: 0, jamT: 0, jamSide: 0, jamHit: 0, down: 0, downSide: 0, downR: 0, dam: null, damT: -9, damOf: null, damSide: 0, tryT: 0, blowT: -9, beatT: -9, rubs: null, tipR: 0, tipP: 0, tipRv: 0, tipPv: 0, kerb: false, off: 0, sand: false, wide: false, wideV: 0, grassT: 0, handT: 9, home: 0, backT: 0, backV: 0, shake: 0, flash: 0, slow: 0, safe: 0,
+      pos: 1, field: 1, uid: 1, nextT: 0, wallT: 0, steelT: 0, wall: 0, pin: 0, daze: 0, offT: 0, offOf: 0, again: 0, againV: 0, vWas: 0, downV: 0, jam: 0, jamT: 0, jamSide: 0, jamHit: 0, down: 0, downSide: 0, downR: 0, dam: null, damT: -9, damOf: null, damSide: 0, tryT: 0, blowT: -9, beatT: -9, rubs: null, tipR: 0, tipP: 0, tipRv: 0, tipPv: 0, kerb: false, off: 0, sand: false, wide: false, wideV: 0, grassT: 0, handT: 9, home: 0, backT: 0, backV: 0, shake: 0, flash: 0, slow: 0, safe: 0, scene: null, ghost: 0,
       roam, next: null, wet: false, tunnel: false, district: 'skyway', corner: null, fork: null, brakeLight: false,
       ghostAt: null, rec: [], recs: [], recT: 0, speed: 0, z: 0, auto: null, hurtT: 0, posT: -9, pressT: 0, wrong: 0, stuck: 0, gWas: 0, resetWas: false, wetNow: false,
       record: ghost ? ghost.length / 40 : 0, // seconds of the lap to beat, 0 = none yet
@@ -383,7 +383,7 @@ export function createSim(opts = {}) {
   function fix() { if (mode !== 'play' || cfg.mode === 'brawl' || S.over || S.done || S.foot) return false; S.hp = 1; S.hurtT = 0; return true; }
   function hurt(amount) {
     if (!rules().damage || mode !== 'play' || S.over || S.done) return 0;
-    if (S.foot) return 0; /* he is off, and has paid for that already (foot.js) */ if (S.safe > 0) amount *= 0.25;
+    if (S.foot || S.scene) return 0; /* he is off, and has paid for that already (foot.js). Or a takedown is being shown */ if (S.safe > 0) amount *= 0.25;
     const a = amount * S.car.tough * diff().damage;
     S.hurtT = S.time;
     S.hp = Math.max(0, S.hp - a);
@@ -470,6 +470,7 @@ export function createSim(opts = {}) {
   }
   /** you and somebody else. dt = the step to look back over, 0 = only as they stand */
   function contact(o, dt = 0) {
+    if (S.ghost > 0 && !S.down) return 0; // a takedown is being shown
     if (o.brawl && o.near) { // a police rider turning round beside you: nobody is knocked over at foot pace, and riding off from him you only lean past. Come at him from afar and it is a crash like any other
       const g = Math.abs((S.pi ? S.bs : S.d) - o.d), dx = o.x - S.x; if (S.down || S.safe > 0 || Math.abs(S.B.V) < 16) o.by0 = S.time;
       if (S.time - (o.by0 ?? -9) < 1.2) { const ov = (o.w + S.car.w) / 2 + 0.1 - Math.abs(dx); if (dt && !S.down && ov > 0 && g < 2) o.x += Math.min(ov, 2.2 * dt) * (dx < 0 ? -1 : 1); return 0; }
@@ -539,6 +540,7 @@ export function createSim(opts = {}) {
     if (!dt && S.clipT > 0) return; const B = S.B, path = paths[S.pi];
     if (S.pi) sample(path, S.bs, P); else sample(main, lapS(), P);
     if (dt) { S.wallT = Math.max(0, S.wallT - dt); S.steelT = Math.max(0, S.steelT - dt); S.wall = 0; } S.pin = 0;
+    if (S.scene) { const m = S.car.w / 2 + 0.2, to = clamp(S.x, m - P.wl - P.gl, P.wr + P.gr - m); if (to !== S.x) { if (B.V * Math.sin(B.phi) * (S.x - to) > 0) setTravel(B, B.V * Math.cos(B.phi), 0); S.x = to; } } // a takedown is being shown: beside the barrier, not in it
     const R = P.wr + P.gr + FACE, L_ = P.wl + P.gl + FACE, side = S.x > (R - L_) / 2 ? 1 : -1, A = meBox(), sa = A.s, x0 = S.x, vs = A.vs, vx = A.vx, mat = stuff(S.pi, sa), into = wall(A, side, side > 0 ? R : L_, S.clipT > 0 ? 0 : edgeSlope(S.pi, sa, side), GRAB[mat] * 0.24); // yours slides along it: a touch costs speed, not the race
     if (into !== null) {
       const at = spot(A, way); if (S.clipT > 0) { const to = A.x; A.x = side > 0 ? Math.max(to, x0 - ASIDE(Math.abs(B.V)) * STEP) : Math.min(to, x0 + ASIDE(Math.abs(B.V)) * STEP); if (A.x !== to) S.clipT = Math.max(S.clipT, 0.05); /* until it is clear of it */ } // the wall that begins behind a post takes over as gently as the post did
@@ -771,6 +773,8 @@ export function createSim(opts = {}) {
     if (S.pi) return; const B = S.B; sample(main, lapS(), P); const r = P.br + P.gr - 0.6, l = P.bl + P.gl - 0.6, out = S.x > r ? S.x - r : S.x < -l ? S.x + l : 0; if (Math.abs(out) < 0.35) return; // at the barrier the barrier does it
     S.clipT = 0.35; S.x -= Math.sign(out) * Math.min(Math.abs(out), ASIDE(Math.abs(B.V)) * dt); if (B.V * Math.sin(B.phi) * out > 0) setTravel(B, B.V * Math.cos(B.phi), 0);
   }
+  /** nobody stands in you */
+  const clear = () => ![S.cars, S.rivals, S.patrol].some((l) => l.some((o) => Math.abs(o.d - S.d) < (o.l + S.car.l) / 2 + 0.4 && Math.abs(o.x - S.x) < (across(o) + S.car.w) / 2 + 0.15));
   /** a sensible speed for this bit of road */
   const cruise = () => (S.pi ? (ways[S.pi - 1].link ? 44 : 22) : Math.min(lineSpeed(profile(S.car), S.d + S.B.V * 0.35) * 0.8, P.bl < 5.5 ? Math.sqrt((S.car.grip * 0.82) / Math.max(1e-4, Math.abs(P.k))) : 99)); // no wide line to take on a mountain road, so the bend itself is the limit
   /** free drive: the middle of the lane you are nearest to, or where you are if you are heading for a way off */
@@ -778,7 +782,7 @@ export function createSim(opts = {}) {
   /** where a careful pair of hands would hold the wheel now: along the lane, and into a slide */
   const HANDSOFF = 0.33; // what is left of the light assist when nobody steers: next to nothing on a mountain road
   function hands() {
-    const B = S.B, V = Math.max(4, B.V), w = P.bl - 2.4, line = S.pi ? 0 : S.roam && !head.on() ? lane() : clamp(lineAt(S.d + V * 0.5) * 0.7, -w, w) * (P.bl < 5.5 ? 0.35 : 1); // on a mountain road it stays near the middle
+    const B = S.B, V = Math.max(4, B.V), w = P.bl - 2.4, line = S.pi ? 0 : S.scene ? clamp(S.scene.x, -w, w) : S.roam && !head.on() ? lane() : clamp(lineAt(S.d + V * 0.5) * 0.7, -w, w) * (P.bl < 5.5 ? 0.35 : 1); // on a mountain road it stays near the middle
     let aim = line;
     if (!S.pi && env.assist === 1) for (const o of S.cars) { const g = o.d - S.d; if (g > -3 && g < 14 + Math.max(0, V - o.V) * 2.4 && Math.abs(o.x - aim) < 2.9 && !S.roam) aim = clamp(o.x + (o.x > 0 ? -3.4 : 3.4), -w, w); } // the chauffeur goes round people
     // it looks as far ahead as the car takes to answer: a tenth of a second on four wheels, a third on two
@@ -807,6 +811,7 @@ export function createSim(opts = {}) {
     if (S.slow > 0) S.slow = Math.max(0, S.slow - dt); // the engine runs the clock slower while this lasts
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * (0.6 + S.shake * 2));
     if (S.safe > 0) S.safe -= dt;
+    if (S.scene) { S.safe = Math.max(S.safe, 1); S.ghost = 1.5; } else if (S.ghost > 0 && ((S.ghost -= dt) <= 0 || clear())) S.ghost = 0; // the scene of a takedown (takedown.js): nobody can touch you, and after it not until you are clear of everybody
     if (S.hp < 1 && mends() && !S.over && S.time - (S.hurtT || 0) > 3) S.hp = Math.min(1, S.hp + dt * (S.brawl ? 0.004 : 0.03)); // clean driving mends it. In a street fight slowly: a fall and a bit over a minute, and it is the falls that count
     if (mode !== 'play') { stepAttract(dt); return; }
 
@@ -860,6 +865,9 @@ export function createSim(opts = {}) {
       else { inp.throttle = 0; inp.brake = S.nick > 0 || S.reason === 'busted' ? (S.B.V > 1 ? 1 : 0.45) : 0.55; }
     }
 
+    // ---- the scene of a takedown: your line is held for you, and your speed. With the throttle open you go on as you would have, and brake for a bend as you would have, so nobody wins or loses a metre by it
+    if (S.scene && racing && !S.down) { const top = cruise() * 1.17; inp.throttle = B.V > top ? 0 : inp.throttle > 0.5 ? 1 : clamp(0.35 + (S.scene.V - B.V) * 0.4, 0, 1); inp.brake = clamp((B.V - top - 1) / 5, 0, 0.72); /* as a rider brakes for it, not in a panic */ inp.steer = 0; inp.hand = inp.boost = inp.wheel = false; }
+
     // ---- in at the door of a safe house: the car is driven for you, and only the rest of the road goes on
     if (S.house) { if (!racing) S.house = null; else if (den.step(dt)) { gather(); stepTraffic(dt); spawnTraffic(); police.step(dt); settle(); if (((S.time * 15) | 0) !== (((S.time - dt) * 15) | 0)) signs(); return; } }
 
@@ -874,7 +882,7 @@ export function createSim(opts = {}) {
     // It helps a driver, it is not one: two seconds without a touch of the wheel in the bends and it fades to a third, back the moment you steer.
     S.handT = Math.abs(inp.steer) > 0.05 ? 0 : S.handT + dt; if (Math.abs(inp.steer) > 0.05) S.idle = 0; else if (racing && Math.abs(P.k) > 0.004) S.idle += dt;
     env.rail = B.touch > 0 && B.V < 18; // crawling along a wall: the back is let go so that the nose can come off it (sit, physics.js). At speed a wall is a wall
-    env.assist = !racing || R.assist ? 1 : cfg.assist ? 0.4 * clamp(1 - (S.idle - 2) / 1.5, HANDSOFF * (P.bl < 5.5 ? 0.3 : 1), 1) : 0;
+    env.assist = !racing || R.assist || S.scene ? 1 : cfg.assist ? 0.4 * clamp(1 - (S.idle - 2) / 1.5, HANDSOFF * (P.bl < 5.5 ? 0.3 : 1), 1) : 0;
     env.help = env.assist ? hands() : 0;
     if (S.roam && racing) { const top = head.limit(); if (B.V > top) { inp.throttle = 0; inp.boost = false; inp.brake = Math.max(inp.brake, clamp((B.V - top - 1) / 6, 0, 0.75)); } } // rolling up to a start line beside somebody: the pedals wait for him, the wheel is yours
     if (racing && R.assist && B.V > cruise() + 1) { inp.throttle = 0; inp.brake = Math.max(inp.brake, 0.6); }

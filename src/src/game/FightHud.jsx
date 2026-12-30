@@ -2,7 +2,7 @@
 // Written to directly, like the rest of the HUD: Shell.jsx mounts it, ticks it and hands it the taunts. What stands in it is worked out in fight-hud.js. Your strength is the bar at the lower left (Shell.jsx, Hud).
 import { forwardRef, useImperativeHandle, useRef } from 'react';
 import { PAD } from './story.js';
-import { WORDS as W, metres, createSpeech, SAY } from './fight-hud.js';
+import { WORDS as W, metres, wayBack, createSpeech, SAY } from './fight-hud.js';
 
 /** what somebody has in his hand, seen from the side */
 const HELD = {
@@ -36,7 +36,7 @@ const FightHud = forwardRef(function FightHud({ touch, pad }, ref) {
       // your bike, only when it is hurt: for a moment after every knock, and all the time once it is bad
       if (w.bike != null && b.bike < w.bike - 0.004) w.bikeT = 4; w.bike = b.bike; w.bikeT = (w.bikeT || 0) - dt; cls('wear', 'show', live && !touch && (b.bike < 0.4 || w.bikeT > 0)); sty('wear', '--v', b.bike.toFixed(2)); cls('wear', 'low', b.bike < 0.34);
       // on foot: there is one thing to do
-      const R = live ? b.run : null, go = !!R && (R.phase === 'run' || R.phase === 'up'); cls('run', 'show', go); if (go) { put('runT', R.phase === 'up' ? W.up : W.run); put('runS', R.phase === 'up' ? '' : metres(R.left)); cls('run', 'way', R.phase === 'run' && t.brawl.way != null); if (t.brawl.way != null) sty('arrow', '--turn', `${(Math.round(t.brawl.way * 57.3 / 5) * 5)}deg`); if (!w.ran && R.phase === 'run') { w.ran = 1; w.hint = 5; } w.hint = (w.hint || 0) - dt; put('runH', w.hint > 0 ? (touch ? W.runTouch : W.runKeys) : ''); }
+      const R = live ? b.run : null, go = !!R; cls('run', 'show', go); if (!go) w.far = w.ran = 0; if (go) { const f = R.phase; if (f === 'run') w.far = Math.max(w.far || 0, R.left); put('runT', f === 'up' ? W.up : f === 'run' ? W.run : f === 'mount' ? W.mount : W.off); put('runS', f === 'run' ? metres(R.left) : ''); sty('run', '--back', wayBack(b.foot, w.far).toFixed(3)); cls('run', 'way', R.phase === 'run' && t.brawl.way != null); if (t.brawl.way != null) sty('arrow', '--turn', `${(Math.round(t.brawl.way * 57.3 / 5) * 5)}deg`); if (!w.ran && R.phase === 'run') { w.ran = 1; w.hint = 5; } w.hint = (w.hint || 0) - dt; put('runH', f === 'slide' ? W.wait : f === 'run' && w.hint > 0 ? (touch ? W.runTouch : W.runKeys) : ''); }
       const A = go && R.phase === 'run' && R.left > 7 && b.bikeAt; cls('mark', 'show', !!A); if (A) e.mark.style.transform = `translate(${(A[0] * window.innerWidth).toFixed(0)}px, ${(A[1] * window.innerHeight).toFixed(0)}px)`;
       // the arrest: the same bar the patrol cars have, unless they are using theirs
       const caught = live && b.bust > 0.04 && !(t.police?.heat > 0.02); cls('bust', 'show', caught); if (caught) { sty('bust', '--v', b.bust.toFixed(2)); put('bustT', W.arrest[b.bust > 0.7 ? 0 : R ? 2 : 1]); }
@@ -47,7 +47,7 @@ const FightHud = forwardRef(function FightHud({ touch, pad }, ref) {
   return (
     <div className={`rl-fight ${touch ? 'rl-fight--touch' : ''}`} aria-hidden="true" ref={r('box')}>
       <div className="rl-rival" ref={r('foe')}><p><b ref={r('name')} /><Raised /><Held ref={r('his')} /></p><i /></div>
-      <div className="rl-run" ref={r('run')}><svg viewBox="0 0 24 24" ref={r('arrow')}><path d="M12 21V5M5 11l7-7 7 7" /></svg><div><b ref={r('runT')}>{W.run}</b><span ref={r('runS')} /></div><small ref={r('runH')} /></div>
+      <div className="rl-run" ref={r('run')}><svg viewBox="0 0 24 24" ref={r('arrow')}><path d="M12 21V5M5 11l7-7 7 7" /></svg><div><b ref={r('runT')}>{W.run}</b><span ref={r('runS')} /></div><i /><small ref={r('runH')} /></div>
       <div className="rl-bust rl-bust--foot" ref={r('bust')}><b ref={r('bustT')} /><i /></div>
       <div className="rl-taunt" ref={r('say')} style={{ '--say': `${SAY}s` }}><b ref={r('who')} /><span ref={r('line')} /></div>
       {['l', 'r'].map((k) => <div key={k} className={`rl-draw ${k}`} ref={r(k)}><p>{touch && !pad ? <svg viewBox="0 0 12 20"><path d={k === 'l' ? 'M9 3L3 10l6 7' : 'M3 3l6 7-6 7'} /></svg> : <kbd>{pad ? (k === 'l' ? PAD.left : PAD.right) : k === 'l' ? 'Q' : 'E'}</kbd>}<b ref={r(`${k}T`)}>{W.beat}</b></p></div>)}

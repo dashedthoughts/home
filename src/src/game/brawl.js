@@ -139,8 +139,8 @@ export function createBrawl(ctx) {
   }
   /** he is off. by = whoever did it, into = what he met */
   function floor(R, side, by, into = null) {
-    const w = R.brawl, f = S.brawl, from = w.mark; leave(R); w.t = w.stun = 0; w.push = null; R.aim = null; w.down = 1e-4; w.side = side; w.hp = 0; w.to = side; w.falls++; R.plan = null; R.boost = R.defend = 0; if (by.you) { f.downs++; pay((R.cop ? PURSE.cop : 1) + (into ? PURSE.into : 0)); fill(0.4); sour(R, -0.35); }
-    emit({ type: 'floored', who: R.name, by: by.name, id: R.id, side, n: by.you ? f.downs : w.falls, into }); if (by.you) { saved(R, from, 2); if (!wish || wish.about !== 'thanks') tell(R, 'hurt', 0.7); }
+    const w = R.brawl, f = S.brawl, from = w.mark, had = f.cash, V = R.V; leave(R); w.t = w.stun = 0; w.push = null; R.aim = null; w.down = 1e-4; w.side = side; w.hp = 0; w.to = side; w.falls++; R.plan = null; R.boost = R.defend = 0; if (by.you) { f.downs++; pay((R.cop ? PURSE.cop : 1) + (into ? PURSE.into : 0)); fill(0.4); sour(R, -0.35); }
+    emit({ type: 'floored', who: R.name, by: by.name, id: R.id, side, n: by.you ? f.downs : w.falls, into, V, kind: by.you ? f.kind : by.brawl?.kind, cash: f.cash - had }); if (by.you) { saved(R, from, 2); if (!wish || wish.about !== 'thanks') tell(R, 'hurt', 0.7); }
   }
   /** you struck somebody who was after somebody else, or had just hurt him: that one saw it */
   function saved(R, from, much) {
@@ -182,7 +182,7 @@ export function createBrawl(ctx) {
     const w = R.brawl, f = S.brawl, B = S.B, K = BLOWS[w.kind], T = who(w.mark); if (!T || !touches(K, R, T) || (T.x - R.x) * w.side < 0) return; const hard = w.kind !== 'punch';
     if (!T.you) { if (T.brawl.down) return; w.hit = 1; if (w.kind === w.weapon) spend(w, R.name); take(T, R, w.kind, w.side, K.hurt * 0.7, hard); return; }
     if (S.down || S.safe > 0) return; w.hit = 1; f.combo = 0; if (hard) f.sent = { by: R, side: w.side, at: S.time }; f.hp = Math.max(0, f.hp - L.hurt * K.bad * (1 - 0.15 * w.grudge)); B.V *= 0.95; S.shake = Math.max(S.shake, 0.3); B.wob = Math.max(B.wob || 0, 0.4 + 0.3 * (1 - f.hp / f.hpMax)); emit({ type: 'blow', by: R.name, on: 'YOU', id: R.id, side: w.side, kind: w.kind, hard }); if (w.kind === w.weapon) spend(w, R.name);
-    if (clear(S.d, S.x, S.x + w.side * 1.3, R)) ctx.push(w.side * (hard ? 2.4 : 1.7)); if (f.hp <= 0) { f.knocked++; grace = 3.5; ctx.fall(w.side); emit({ type: 'floored', who: 'YOU', by: R.name, id: R.id, side: w.side, n: f.knocked, into: null }); sour(R, 0.25); tell(R, 'win', 0.5); }
+    if (clear(S.d, S.x, S.x + w.side * 1.3, R)) ctx.push(w.side * (hard ? 2.4 : 1.7)); if (f.hp <= 0) { f.knocked++; grace = 3.5; ctx.fall(w.side); emit({ type: 'floored', who: 'YOU', by: R.name, id: R.id, side: w.side, n: f.knocked, into: null, kind: w.kind }); sour(R, 0.25); tell(R, 'win', 0.5); }
   }
 
   /** you have just met the barrier on that side: was it he who put you there? Then you are off, and he has done it */
