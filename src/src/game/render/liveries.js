@@ -156,7 +156,7 @@ ART.zanzo = { shine: 0.06, draw(P, M) {
   P.front((c) => box(c, -1.2, -1, 1.2, 1.4, HOT));
   P.side((c) => {
     const N = R.name, big = !M.bike && R.name[3] > 0.15, h = big ? 0.27 : N[3]; P.logo(c, 'zanzou', big ? N[0] + 0.12 : N[0], N[1], h, INK, { max: big ? 1.14 : N[2], rim: BONE }); driver(P, c, M, 'R. ASAHINA', INK, BONE);
-    if (R.num) plate(P, c, big ? R.num[0] - 0.2 : R.num[0], R.num[1] + (big ? 0.03 : 0), R.num[2], '86', { field: BONE, ink: INK, band: INK, word: 'ZANZO', on: BONE }); if (R.quarter) P.logo(c, 'zanzo', R.quarter[0], R.quarter[1], 0.06, INK, { max: R.quarter[2] });
+    if (R.num) plate(P, c, big ? R.num[0] - 0.1 : R.num[0], R.num[1] + (big ? 0.03 : 0), R.num[2], '86', { field: BONE, ink: INK, band: INK, word: 'ZANZO', on: BONE }); if (R.quarter) P.logo(c, 'zanzo', R.quarter[0], R.quarter[1], 0.06, INK, { max: R.quarter[2] });
   });
   P.top((c) => { hump(P, c, R, '86', INK); if (M.bike) return; P.logo(c, 'zanzo', R.hood[0], 0, R.hood[2] * 1.25, BONE, { turn: FORE, max: R.hood[1], tall: 1.3 }); });
   banner(P, M, INK, 'zanzo', BONE);
@@ -166,7 +166,7 @@ ART.zanzo = { shine: 0.06, draw(P, M) {
 
 // ---------------------------------------------------------------- time attack
 /** woven cloth under resin: two greys on the slant, so fine that it is a grey from ten steps away */
-const weave = (P, dark, light, step = 0.013) => { P.coat(dark); P.all((c) => { c.strokeStyle = light; c.lineWidth = step * 0.46; c.lineCap = 'butt'; c.beginPath(); for (let v = -6; v < 6; v += step) { c.moveTo(v, -1.4); c.lineTo(v + 2.8, 1.4); } c.stroke(); }); };
+const weave = (P, dark, light, step = 0.013) => { P.coat(dark); P.all((c) => { c.strokeStyle = light; c.lineWidth = step * 0.46; c.lineCap = 'butt'; for (let v = -5.3; v < 2.5;) { c.beginPath(); for (let j = 0; j < 12; j++, v += step) { c.moveTo(v, -1.4); c.lineTo(v + 2.8, 1.4); } c.stroke(); } }); }; // a dozen threads at a time: a thousand in one stroke took half a second
 /** where the hook is: a solid arrow and the word */
 const tow = (P, c, x, y, h, col, dir) => { poly(c, [[x + dir * h * 0.8, y], [x, y + h / 2], [x, y - h / 2]], col); };
 ART.tsumuji = { shine: 0.3, draw(P, M) {
