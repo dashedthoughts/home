@@ -39,7 +39,7 @@ function build(q, given) {
 
 export default {
   build, opts: { caliper: '#b98a35', rim: '#17181b', blue: ['#8d8168', 0.3, 0.42, 0, 0] /* the pale bronze of the engine covers */ },
-  sits: { back: 0.045, top: [[-0.4, 0.91], [-0.3, 0.97], [-0.2, 1.02], [-0.1, 1.02], [0.05, 0.98], [0.1, 0.95], [0.2, 0.85], [0.35, 0.85], [0.45, 0.88], [0.55, 1.01]] /* seat and tank on the middle line, z and y */, peg: [0.235, 0.422, 0.2985], tank: 0.165, G: { hip: 0.115, chest: 0.26, drop: 0.1, knee: 0.27 } }, // half the width of the tank between his knees, and how far he goes off (saddle.js)
+  sits: { back: 0.03, top: [[-0.4, 0.91], [-0.3, 0.97], [-0.2, 1.02], [-0.1, 1.02], [0.05, 0.98], [0.1, 0.95], [0.2, 0.85], [0.35, 0.85], [0.45, 0.88], [0.55, 1.01]] /* seat and tank on the middle line, z and y */, peg: [0.235, 0.422, 0.2985], tank: 0.165, G: { hip: 0.115, chest: 0.26, drop: 0.1, knee: 0.27 } }, // half the width of the tank between his knees, and how far he goes off (saddle.js)
   seat: { eye: [0, 1.3, 0.1], tip: 0.2, base: [0.975, -0.82], head: [1.12, -0.47], wb: 0.12, wt: 0.17, style: 'bike', cut: 0.12, roof: 0, bike: true, clear: true },
   measure: { Z0: -0.87, Z1: 0.806, zf: ZF, zr: ZR, af: RF, ar: RR, ry: RF, rr: RR, sill: 0.14, hw: 0.27, ys: 0.88, yc: 0.98, edge: 0.13, low: 0.28, roof: 1, cz: [-0.38, 0.3], screen: [-0.38, -0.12], roofPanel: [-0.12, 0.18], rail: 0.9, faired: true },
 };

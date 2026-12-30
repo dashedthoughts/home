@@ -18,6 +18,7 @@ import { BIKES, isBike } from './bikes/index.js';
 import { kitOf, room, VIEW } from './bikes/kit.js';
 import { OUTSIDE, createWipers, screenOf } from './wipers.js';
 import { createDamage, worked, wreckSteps, damageUniforms, DAMAGE_DECL, DAMAGE_VERT, DAMAGE_MOVE, DAMAGE_FRAG, DAMAGE_PAINT, DAMAGE_GLASS } from './damage.js';
+const WAITS = { V: 0, ease: 1, side: -1 }; // how a rider waits (ride.js)
 
 export const SLOT = { PAINT: 0, STRIPE: 1, TRIM: 2, RUBBER: 3, METAL: 4, HEAD: 5, TAIL: 6, CLOTH: 7, DRL: 8, LENS: 9, CALIPER: 10, RED: 11, BLUE: 12, RIM: 13, LINE: 14 };
 const { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, CLOTH, DRL, LENS, CALIPER, RED, BLUE, RIM, LINE } = SLOT;
@@ -765,7 +766,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const add = (geo, mt, parent = body) => { const o = new THREE.Mesh(geo, mt); parent.add(o); return o; };
   const skin = add(G.body, mat);
   const rider = bike ? new THREE.Group() : null;
-  const rideGeo = bike ? G.rider.clone() : null; let hung = 0, rose = 0, sat = 0, fought = false, still = null, sprung = null, idle = null, worn = null; const foot_ = (++riders * 7) % 5 < 2 ? 1 : -1 /* the foot he puts down when he waits */, eye = { drawn: false, unseen: 0, far: 0, close: 0, full: true, tick: riders }; // eye: how the lens sees him: riders far away or behind it are not worked out in every picture
+  const rideGeo = bike ? G.rider.clone() : null; let hung = 0, rose = 0, sat = 0, fought = false, still = null, sprung = null, idle = null, downs = null, worn = null; const foot_ = (++riders * 7) % 5 < 2 ? 1 : -1 /* the foot he puts down when he waits */, eye = { drawn: false, unseen: 0, far: 0, close: 0, full: true, tick: riders }; // eye: how the lens sees him: riders far away or behind it are not worked out in every picture
   if (bike) {
     body.add(rider); const o = add(rideGeo, mat, rider), T = G.sat?.tris; if (T) rideGeo.setDrawRange(...T.road);
     if (G.sat) o.onBeforeRender = (_, scene, lens) => { if (!lens.isPerspectiveCamera) return; const e = o.matrixWorld.elements, c = lens.matrixWorld.elements, h = J.head, d = Math.hypot(e[4] * h.y + e[8] * h.z + e[12] - c[12], e[5] * h.y + e[9] * h.z + e[13] - c[13], e[6] * h.y + e[10] * h.z + e[14] - c[14]); eye.drawn = true; eye.unseen = 0; eye.far = d; if (T) { if (d * Math.tan(lens.fov * 0.00873) < 1.2) eye.close = 20; const t = eye.close > 0 && eye.full ? T.close : T.road; rideGeo.setDrawRange(t[0], t[1]); } };
@@ -865,8 +866,8 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     settle() { if (G.sat) (sprung ||= createRide()).rest(CALM); },
     /** set down somewhere else: he sits there at once as he is to sit, and does not have to get there */
     afresh() { sprung?.forget(); v.heavy_ = null; },
-    /** he waits, one foot on the road and a hand on his thigh: for ride() where nothing moves (the garage, the arrest) */
-    wait() { return G.sat && (idle ||= createRide().rest({ V: 0, ease: 1, side: -1 })); },
+    /** he waits, one foot on the road and a hand on his thigh: for ride() where nothing moves (the garage, the arrest). After an entrance (v.came) both his feet are up: with dt he puts the one down from there, in his own time */
+    wait(dt = 0) { if (!G.sat) return null; if (v.came && dt) { v.came = false; downs = createRide(); downs.rest(CALM); } if (downs && dt) return downs.step(WAITS, dt); return (idle ||= createRide().rest(WAITS)); },
     /** WHERE A SKINNED RIDER TAKES OVER: the 25 bones of how he sat at the last ride(), as matrices (saddle.js, limbs). null = there is none, or he is fighting just now: then the points of rider.children[0] are what is drawn */
     limbs(out) { return G.sat && !fought && !arms?.name ? limbs(G.sat.F, worn || (still ||= createRide()).rest({ ...CALM, lean: hung, up: rose, brake: sat }), hung, G.broad ? Math.max(0, G.broad[0] * Math.sin(Math.abs(hung)) - G.broad[1] * Math.cos(hung)) : 0, out) : null; },
     /** the rider's weight, lean in radians (right +) */
