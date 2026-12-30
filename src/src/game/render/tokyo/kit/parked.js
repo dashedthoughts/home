@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { shoebox } from '../../marques/yoru.js';
 import { SPECS, SLOT, carSteps, buildWheel, buildCaliper, buildTraffic, vehicleMaterial, dress } from '../../vehicles.js';
+import { roadKept } from '../../road/index.js';
 import { Prop, LIFE, STREET, COMMON, dice, count, lin, smooth } from './life-lib.js';
 import { softMesh } from './clutter.js';
 import { corners } from '../../grow.js';
@@ -42,7 +43,7 @@ const BODY = {
   long: stretch(shoebox, 1.02, 0.95, 1.07, { sill: 0.13 }),
   coupe: { ...stretch(SPECS.sedan, 1.02, 0.9, 0.97), sill: 0.14, wr: 0.33, tw: 0.25, tail0: 0.24, nose0: 0.15, bulge: 0.13, roof: [[-0.86, 0.835], [-0.4, 1.1], [-0.05, 1.205], [0.4, 1.225], [0.85, 1.16], [1.35, 1.0], [1.8, 0.89]], cab: [[-0.86, 0.68], [-0.3, 0.76], [0.6, 0.75], [1.8, 0.55]], cz: [-0.86, 1.8], screen: [-0.83, -0.12], roofPanel: [-0.04, 0.86] },
   hatch: { ...stretch(SPECS.hatch, 1.03, 0.95, 1), sill: 0.14, wr: 0.315, tw: 0.24, nose0: 0.15, tail0: 0.2 },
-  cab: { ...stretch(SPECS.sedan, 0.97, 1.04, 0.98), roof: [[-0.98, 0.97], [-0.42, 1.36], [-0.1, 1.49], [0.5, 1.52], [1.02, 1.48], [1.42, 1.24], [1.68, 1.03]], cab: [[-0.98, 0.68], [-0.3, 0.77], [0.8, 0.78], [1.68, 0.66]], cz: [-0.98, 1.68], screen: [-0.95, -0.14], roofPanel: [-0.08, 1.04] },
+  cab: true, van: true, // the ones that also drive past you: road/index.js
 };
 const inv = (c, y) => { for (let i = 0; i < c.length - 1; i++) if (y >= c[i][1] && y <= c[i + 1][1]) return c[i][0] + ((c[i + 1][0] - c[i][0]) * (y - c[i][1])) / (c[i + 1][1] - c[i][1]); return c[0][0]; };
 const at = (c, x) => { for (let i = 0; i < c.length - 1; i++) if (x <= c[i + 1][0]) return c[i][1] + ((c[i + 1][1] - c[i][1]) * Math.max(0, x - c[i][0])) / (c[i + 1][0] - c[i][0]); return c[c.length - 1][1]; };
@@ -85,12 +86,20 @@ function* lift(geo, S, hi) {
 /** at this coarseness the paint pokes through lamps laid on it: stand them off a little */
 function proud(geo, level, all = 0) { const g = geo.clone(), P = g.attributes.position, N = g.attributes.normal, S = g.attributes.aS, k = level === 2 ? 1 : 1.7; for (let i = 0; i < P.count; i++) { const s = S.getX(i), x = P.getX(i), y = P.getY(i) - 0.55, z = P.getZ(i), out = N.getX(i) * x * 1.5 + N.getY(i) * y + N.getZ(i) * z < 0 ? -1 : 1, d = out * (all ? all * 0.012 : s === LENS ? 0.012 : s === HEAD || s === TAIL ? 0.02 : s === DRL ? 0.022 : 0) * k; if (d) P.setXYZ(i, P.getX(i) + N.getX(i) * d, P.getY(i) + N.getY(i) * d, P.getZ(i) + N.getZ(i) * d); } return g; }
 
-const WH = { gt: 'gt', box: 'box', long: 'box', coupe: 'gt', hatch: 'gt', cab: 'gt' };
+const WH = { gt: 'gt', box: 'box', long: 'box', coupe: 'gt', hatch: 'gt' };
+/** a taxi or a van that stands is the one that drives, in the paint slots this row has: for each kind, what its own ones become. A free taxi says so in its screen */
+const ON = { cab: ['cab', { [STRIPE]: DRL, [LINE]: SLOT.BLUE, [SLOT.BLUE]: DRL, [CALIPER]: SLOT.RED, [SLOT.RED]: TAIL, [DRL]: METAL }], van: ['box', { [LINE]: CLOTH, [SLOT.BLUE]: RUBBER, [CALIPER]: SLOT.RED, [SLOT.RED]: TAIL, [DRL]: METAL, [RIM]: METAL }] };
+function* standing(kind, level) {
+  const [id, to] = ON[kind], c = yield* roadKept(id, level ? 'near' : 'far'), b = new Slots();
+  const list = [[c.body, null, (s) => to[Math.floor(s)] ?? s]]; if (kind === 'cab' && level === 2) { letters(b, '空車', -0.36, 1.19, -1.045, 0.15, LINE, -0.86); list.push([b.out()]); }
+  yield; return { geo: yield* weld(list), L: c.L, W: c.W, lamps: c.lamps };
+}
 export function* carGeometry(kind, level, open) { // level 2 near, 1 middle, 0 far
-  const S = BODY[kind], q = [0.18, 0.36, 0.55][level], c = yield* carSteps(S, q, { driver: false }), list = []; yield; let body = proud(c.body, level); yield; const cab = kind === 'cab';
-  if (open) body = yield* lift(body, S, level === 2); const drop = cab ? 0 : 0.035, D = new THREE.Matrix4().makeTranslation(0, -drop, 0); list.push([body, D, (s) => (s === RIM ? METAL : s)], [proud(c.glass, level, level ? 0.45 : 1), D, () => LENS]);
-  const st = cab ? 0 : { gt: 0.42, box: -0.36, long: 0.3, coupe: 0.46, hatch: -0.3 }[kind], camber = cab ? 0 : 0.06, wq = [0, 0.18, 0.55][level];
-  yield; if (level) { const wg = buildWheel(c.wr, c.tw, wq, WH[kind]), cg = level === 2 && !cab ? buildCaliper(c.wr, c.tw) : null; yield; const E = new THREE.Euler(), Q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1); for (const [x, y, z, sg] of c.wheels) { E.set(0.4 + z, (sg < 0 ? Math.PI : 0) + (z < 0 ? st : 0), z < 0 ? 0 : 0, 'YXZ'); const M = new THREE.Matrix4().makeTranslation(x + sg * (cab ? 0 : 0.018), y, z).multiply(new THREE.Matrix4().makeRotationZ(sg * camber)).multiply(new THREE.Matrix4().compose(new THREE.Vector3(), Q.setFromEuler(E), one)); list.push([wg, M]); if (cg) { E.x = 0; list.push([cg, new THREE.Matrix4().makeTranslation(x + sg * 0.018, y, z).multiply(new THREE.Matrix4().makeRotationZ(sg * camber)).multiply(new THREE.Matrix4().makeRotationFromEuler(E))]); } } }
+  if (ON[kind]) return yield* standing(kind, level);
+  const S = BODY[kind], q = [0.18, 0.36, 0.55][level], c = yield* carSteps(S, q, { driver: false }), list = []; yield; let body = proud(c.body, level);
+  if (open) body = yield* lift(body, S, level === 2); const drop = 0.035, D = new THREE.Matrix4().makeTranslation(0, -drop, 0); list.push([body, D, (s) => (s === RIM ? METAL : s)], [proud(c.glass, level, level ? 0.45 : 1), D, () => LENS]);
+  const st = { gt: 0.42, box: -0.36, long: 0.3, coupe: 0.46, hatch: -0.3 }[kind], camber = 0.06, wq = [0, 0.18, 0.55][level];
+  yield; if (level) { const wg = buildWheel(c.wr, c.tw, wq, WH[kind]), cg = level === 2 ? buildCaliper(c.wr, c.tw) : null; yield; const E = new THREE.Euler(), Q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1); for (const [x, y, z, sg] of c.wheels) { E.set(0.4 + z, (sg < 0 ? Math.PI : 0) + (z < 0 ? st : 0), z < 0 ? 0 : 0, 'YXZ'); const M = new THREE.Matrix4().makeTranslation(x + sg * 0.018, y, z).multiply(new THREE.Matrix4().makeRotationZ(sg * camber)).multiply(new THREE.Matrix4().compose(new THREE.Vector3(), Q.setFromEuler(E), one)); list.push([wg, M]); if (cg) { E.x = 0; list.push([cg, new THREE.Matrix4().makeTranslation(x + sg * 0.018, y, z).multiply(new THREE.Matrix4().makeRotationZ(sg * camber)).multiply(new THREE.Matrix4().makeRotationFromEuler(E))]); } } }
   yield; const b = new Slots(), ys = (z) => at(S.ys, z) - drop, seg = [6, 8, 14][level]; if (!level) for (const [x, y, z, sg] of c.wheels) b.at(x, y, z, 0, () => { b.ink2(RUBBER).lathe(0, 0, 0, [[c.wr, -c.tw / 2], [c.wr, c.tw / 2]], 10); const Y = -sg * (c.tw / 2 + 0.006), R = c.wr * 0.74; b.ink2(RIM); for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 + z, o = (e, q) => [Math.cos(a + e) * R * q, Y, Math.sin(a + e) * R * q]; b.face(...(sg < 0 ? [o(-0.6, 0.12), o(-0.2, 1), o(0.2, 1), o(0.6, 0.12)] : [o(0.6, 0.12), o(0.2, 1), o(-0.2, 1), o(-0.6, 0.12)])); } }, 0, Math.PI / 2);
   const Z1 = S.L / 2;
   if (kind === 'coupe') { // a ducktail and a tall wing on swan necks, side skirts, a lip
@@ -98,11 +107,6 @@ export function* carGeometry(kind, level, open) { // level 2 near, 1 middle, 0 f
     b.ink2(METAL); for (const s of [-1, 1]) b.at(s * 0.52, 0.27, Z1 - 0.02, 0, () => b.lathe(0, 0, 0, [[0.05, 0], [0.055, 0.12], [0.045, 0.12], [0.04, 0.03]], seg, { cap: false }), Math.PI / 2);
     b.ink2(STRIPE).face([-0.2, at(S.yc, -Z1 + 0.5) - drop + 0.03, -Z1 + 0.5], [-0.05, at(S.yc, -Z1 + 0.5) - drop + 0.035, -Z1 + 0.5], [-0.05, at(S.yc, -1.0) - drop + 0.035, -1.0], [-0.2, at(S.yc, -1.0) - drop + 0.03, -1.0]);
   } else if (kind === 'hatch') { b.ink2(TRIM).box(0, at(S.roof, 1.5) - drop + 0.03, 1.66, 1.18, 0.024, 0.34, 0.01); b.box(0, 0.09, -Z1 + 0.14, 1.16, 0.022, 0.28, 0.008); for (const s of [-1, 1]) { b.box(s * (at(S.hw, 0) - 0.02), S.sill - drop - 0.01, 0, 0.08, 0.03, 1.7, 0.01); b.ink2(DRL).at(s * 0.52, 0.42, -Z1 - 0.1, 0, () => b.lathe(0, 0, 0, [[0.07, -0.02], [0.07, 0.01]], seg), Math.PI / 2); b.ink2(TRIM); } b.ink2(METAL).at(0.45, 0.25, Z1, 0, () => b.lathe(0, 0, 0, [[0.06, 0], [0.065, 0.12], [0.05, 0.12]], seg, { cap: false }), Math.PI / 2); }
-  else if (cab) { // the lantern on the roof, the red word in the screen, a band down the side, mirrors out on the wings
-    const ry = at(S.roof, 0.2) + 0.012; b.ink2(DRL).lathe(0, ry, 0.2, [[0.001, 0], [0.19, 0.0], [0.2, 0.03], [0.17, 0.12], [0.1, 0.165], [0.001, 0.17]], [8, 10, 18][level]); b.ink2(STRIPE).lathe(0, ry - 0.005, 0.2, [[0.23, 0], [0.23, 0.02], [0.2, 0.03]], [8, 10, 18][level]);
-    if (level === 2) { const gz = inv(S.roof, 1.2); b.ink2(TRIM).at(-0.42, 1.12, gz - 0.13, 0, () => b.box(0, 0, 0, 0.42, 0.18, 0.012), 0.62); letters(b, '空車', -0.42, 1.125, gz - 0.15, 0.15, LINE, -0.62); letters(b, 'タクシー', 0, ry + 0.075, 0.2 - 0.2, 0.085, RUBBER, 0.25); letters(b, 'タクシー', 0, ry + 0.075, 0.2 + 0.2, 0.085, RUBBER, 0.25, -1); }
-    for (const s of [-1, 1]) { b.ink2(STRIPE); const x = (z) => s * (at(S.hw, z) + 0.006); for (let i = 0, n = 10; i < n; i++) { const a = -1.0 + (i / n) * 2.0, e = -1.0 + ((i + 1) / n) * 2.0, w = [x(a), x(e)]; b.face([w[0], 0.6, a], [w[1], 0.6, e], [w[1], 0.68, e], [w[0], 0.68, a]); } b.ink2(TRIM).bar([[s * 0.72, ys(-1.45), -1.5], [s * 0.78, ys(-1.45) + 0.17, -1.52]], 0.01, 5); b.box(s * 0.79, ys(-1.45) + 0.2, -1.52, 0.13, 0.1, 0.05, 0.02); }
-  }
   yield; if (b.v) list.push([b.out()]); return { geo: yield* weld(list), L: S.L, W: at(S.hw, S.zr), lamps: { head: c.lamps.head, tail: c.lamps.tail } };
 }
 
@@ -156,7 +160,7 @@ function bikeGeometry(level) {
 let fleetM = null;
 function fleetMaterial() {
   if (fleetM) return fleetM; const m = vehicleMaterial({ instanced: true }); Object.assign(m.uniforms, { uNeonA: LIFE.uNeonA, uNeonB: LIFE.uNeonB, uShop: LIFE.uShop, uStreet: LIFE.uStreet });
-  dress(m, { body: '#888', stripe: '#c9ccd2', trim: '#111', flake: 0.5, line: '#ff2a18' }, { rim: '#9aa0a8', caliper: '#c8141f', cloth: '#1a1a1e' }); m.uniforms.uMt.value[LINE].w = 2.4;
+  dress(m, { body: '#888', stripe: '#c9ccd2', trim: '#111', flake: 0.5, line: '#ff2a18' }, { rim: '#9aa0a8', caliper: '#c8141f', cloth: '#1a1a1e', red: ['#ff8a1c', 0.04, 0.1, 0, 0.12], blue: ['#1d6a43', 0.04, 0.4, 0, 0.1] }); /* amber glass, and the green plate of a car for hire */ m.uniforms.uMt.value[LINE].w = 2.4;
   const sub = (k, a, b) => { if (!m[k].includes(a)) throw new Error('parked.js: the vehicle shader has moved on: ' + a.slice(0, 40)); m[k] = m[k].replace(a, b); };
   sub('vertexShader', 'attribute vec4 aI;', 'attribute vec4 aU; varying vec3 vG; attribute vec4 aI;');
   sub('vertexShader', 'if (k == 0) vC = aI.rgb;', `if (k == 0) vC = aI.rgb; vG = aU.rgb; float hue = floor(aU.w), on = fract(aU.w) * 2.;
@@ -174,11 +178,11 @@ function fleetMaterial() {
 const PAINTS = { street: ['#0e1a5a', '#c9ccd0', '#7d0a14', '#b8420c', '#1c1e22', '#5a1a8a', '#0c5a4a', '#d8a80c', '#2a6ab0', '#e6e4dc', '#8a8f96', '#8a1644', '#3a4a1a', '#0a0b0d'], taxi: ['#10131c', '#1a2a5a', '#d89a08', '#0d4a34', '#c8c8c4'], kei: ['#d2d4d2', '#c2c8cc', '#8a9aa0', '#d6d0b8', '#5a6a5a'], van: ['#b9bcbe', '#c8c4b4', '#20242a', '#7f8a90', '#c9ccd0'], truck: ['#b9bcbe', '#1c3357', '#c9a227', '#3b4a42'], bus: ['#c9c6b8', '#a9bda6', '#c9b892'], two: ['#c8c4b8', '#7a1420', '#1a3a5a', '#1a1c1f', '#5a7a6a', '#c89a3a', '#d8d8d4'] };
 const GLOWS = ['#ff2a8a', '#22c8ff', '#8a3aff', '#2aff9a', '#ff5a1a', '#3a5aff'];
 const MIX = { street: ['gt', 'box', 'long', 'coupe', 'hatch', 'coupe', 'box'], taxi: ['cab'], kei: ['kei'], scooter: ['scooter', 'scooter', 'bike'], bike: ['bike', 'bike', 'bike', 'scooter'] };
-const plain = (kind) => WORK.includes(kind) || kind === 'kei'; // one model for near and far
+const plain = (kind) => OLD.includes(kind) || kind === 'kei'; // one model for near and far
 const kindLamps = (p) => !WORK.includes(p.kind) || p.on > 0.5; // a lit bus at its stop has its cabin on, not its main beam
-const WORK = ['van', 'truck', 'bus'], workGeometry = (kind) => { const t = buildTraffic(kind); return { geo: t.body, L: t.L, W: t.W, lamps: t.lamps, both: 1 }; };
+const WORK = ['van', 'truck', 'bus'], OLD = ['truck', 'bus'], workGeometry = (kind) => { const t = buildTraffic(kind); return { geo: t.body, L: t.L, W: t.W, lamps: t.lamps, both: 1 }; };
 const cache = new Map(), once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
-const shape = (kind, level, open) => once(`${kind}${level}${open ? 'o' : ''}`, () => (kind === 'kei' ? keiGeometry(level) : kind === 'scooter' ? scooterGeometry(level) : kind === 'bike' ? bikeGeometry(level) : WORK.includes(kind) ? workGeometry(kind) : finish(carGeometry(kind, level, open))));
+const shape = (kind, level, open) => once(`${kind}${level}${open ? 'o' : ''}`, () => (kind === 'kei' ? keiGeometry(level) : kind === 'scooter' ? scooterGeometry(level) : kind === 'bike' ? bikeGeometry(level) : OLD.includes(kind) ? workGeometry(kind) : finish(carGeometry(kind, level, open))));
 /** model every kind of car once, a step each: for a map that is built while somebody drives */
 export function* modelCars(opt) { for (const [k, level, open, id] of forms(opt)) { if (BODY[k] && !cache.has(id)) { const made = yield* order('parked', [k, level, open], () => carGeometry(k, level, open)); once(id, () => made); } else shape(k, level, open); yield; } }
 /** they will be wanted: the workshop can begin (shop.js) */
@@ -215,7 +219,7 @@ export function makeParked({ rows = [], cars = [], quality = 'high', owners = 0,
     if (S.slim) { k.shade(0, 0, 0.5, S.L * 1.02, 0.75); return; } k.shade(0, 0, w * 1.42, S.L * 1.2, 0.6); k.shade(0, 0, w * 1.12, S.L * 1.03, 0.95);
     if (p.hasGlow) { k.pool(0, 0, w * 2.5, S.L * 1.6, p.glow, 0.75); k.pool(0, 0, w * 1.5, S.L * 1.15, p.glow, 0.9); }
     for (const s of [-1, 1]) { if (p.on && kindLamps(p)) for (const h of S.lamps.head.slice(0, 1)) { k.halo(s * h[0], h[1], -h[2] + 0.1, 1.1, '#eaf2ff', 0.3 * p.on); } if (p.on) for (const h of S.lamps.tail.slice(0, 1)) k.halo(s * h[0], h[1], -h[2] - 0.08, 0.8, '#ff1420', 0.3); }
-    if (p.on) k.pool(0, S.L / 2 + 2.2, 3.6, 5, '#fff0d8', 0.1 * p.on); if (p.kind === 'cab') k.halo(0, 1.68, -0.2, 1.3, '#fff0d0', 0.26);
+    if (p.on) k.pool(0, S.L / 2 + 2.2, 3.6, 5, '#fff0d8', 0.1 * p.on); if (p.kind === 'cab') k.halo(0, 1.73, 0.4, 1.2, '#fff0d0', 0.26);
   }); } }); if (soft) group.add(soft);
   const crowd = people.length ? makePeople({ people, quality, seed: seed + 9 }) : null; if (crowd) group.add(crowd.group);
 

@@ -19,6 +19,7 @@ import {
   FILE_SPOTS, BLOCKS, SECTORS, WALL, curvature, rise, DISTRICTS, ATTRACT, HOME, mapId, flipped, lapOf, useMap, openLinks, isOpen, MAPS,
 } from './track/circuit.js';
 import { raced, planOf, MARKS, FOES } from './track/routes.js';
+import { lookOf, sizeOf } from './road.js';
 
 export const STEP = DT;
 export let TOTAL_FILES = 10; // set from the map each time a run is set up
@@ -56,7 +57,7 @@ function learn(cars, ms) {
 /** races are run in one class: the others turn up in their own cars, brought to the power, the tyres and the brakes of yours. Real figures lie minutes a lap apart */
 const inClass = (of, you) => ({ ...you, w: of.w, l: of.l, power: of.power, wide: of.wide, cd: 0 });
 const LANES4 = [-0.75, -0.25, 0.25, 0.75];
-export const SIZES = { truck: [2.5, 7.7, 5.5], bus: [2.55, 9, 6.5], van: [2.05, 5.1, 1.7], sedan: [1.9, 4.9, 1.1], hatch: [1.85, 4.2, 0.9] }; // width, length and weight, as they are drawn
+export const SIZES = { truck: [2.5, 7.7, 5.5], bus: [2.55, 9, 6.5], van: sizeOf('box'), sedan: sizeOf('saloon'), hatch: sizeOf('hybrid'), cab: sizeOf('cab') }; // width, length and weight, as they are drawn
 
 export function createSim(opts = {}) {
   const emit = opts.onEvent || (() => {});
@@ -153,8 +154,8 @@ export function createSim(opts = {}) {
   }
   /** f = where across the road, -1..1. In free drive a car also has dir: -1 comes towards you, and its V is negative. pi: on that link road, at metres along it (S.through; everybody else is on the lap, S.cars) */
   function addCar(at, f, kind, V, dir, pi = 0) {
-    if (dir) sample(paths[pi], at, Q);
-    (pi ? S.through : S.cars).push({ id: S.uid++, d: pi ? near(mainS(pi, at)) : at, ...(pi ? { pi, bs: at } : {}), f, x: f * (f < 0 ? Q.bl : Q.br), V: V * (dir || 1), cruise: V, ...(dir ? { dir } : {}), vx: 0, yaw: 0, yawR: 0, kind, paint: (rnd() * 6) | 0, hit: 0, brake: false, passed: false, w: SIZES[kind][0], l: SIZES[kind][1], mass: SIZES[kind][2] });
+    if (dir) sample(paths[pi], at, Q); const look = lookOf(kind, S.uid), [w, l, mass] = sizeOf(look) || SIZES[kind];
+    (pi ? S.through : S.cars).push({ id: S.uid++, d: pi ? near(mainS(pi, at)) : at, ...(pi ? { pi, bs: at } : {}), f, x: f * (f < 0 ? Q.bl : Q.br), V: V * (dir || 1), cruise: V, ...(dir ? { dir } : {}), vx: 0, yaw: 0, yawR: 0, kind, look, paint: (rnd() * 6) | 0, hit: 0, brake: false, passed: false, w, l, mass });
   }
   function stepTraffic(dt) {
     const lie = S.brawl ? foot.lying() : NONE; drive(S.cars, dt, lie.length ? others.concat(lie) : others); // in a street fight they brake for whoever lies on the road, too

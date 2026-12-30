@@ -82,22 +82,22 @@ function* own(c, D) {
   // ---- glass
   const window_ = (o0, view, cond, d = 0.012) => { const o = round(o0, n), { out, rim } = saw(o, view, cond), sink = (e) => (p) => [p[0] - p[3] * e, p[1] - p[4] * e, p[2] - p[5] * e]; pane.push(...move(out, sink(0.004), LENS)); if (hi) half.push(...wall(rim, sink(d), TRIM)); };
   for (const o of D.sideGlass) window_(o, 'side', (x, y) => y > 0.75);
-  window_(D.screen, 'top', (x, y, z) => y > D.cowlY - 0.05 && z < 0.3 + (D.screenZ || 0)); if (D.back) window_(D.back, 'top', (x, y, z) => y > 0.8 && z > 0.5); yield;
+  window_(D.screen, 'top', (x, y, z) => y > D.cowlY - 0.05 && z < 0.3 + (D.screenZ || 0)); if (D.back) window_(D.back, D.backView ?? 'top', (x, y, z) => y > 0.8 && z > 0.5); yield;
   // ---- the wheels' openings, with a lip rolled in, then the well
   const WH = [[D.zf, S.wr / (D.sy || 1), S.arch], [D.zr, (S.wrR || S.wr) / (D.sy || 1), S.archR || S.arch]], bot = K(D.form.yb);
   for (const [z, y, r] of WH) {
-    const N = hi ? 60 : mid ? 28 : 14, { rim } = sk.cut(Array.from({ length: N }, (_, i) => [z + cos((i / N) * TAU) * r, y + sin((i / N) * TAU) * r]), ZY, (x, h) => x > 0.42 && h < y + r + 0.05), a0 = Math.asin(clamp((y - 0.17) / r, -1, 1)), A = lin(-a0, PI + a0, hi ? 33 : mid ? 17 : 11);
+    const N = hi ? 60 : mid ? 28 : 14, { rim } = sk.cut(Array.from({ length: N }, (_, i) => [z + cos((i / N) * TAU) * r, y + sin((i / N) * TAU) * r]), ZY, (x, h) => x > 0.42 && h < y + r + 0.05), a0 = Math.asin(clamp((y - (D.well ?? 0.17)) / r, -1, 1)), a1 = min(0.5, a0), A = lin(-a0, PI + a0, hi ? 33 : mid ? 17 : 11);
     if (mid) half.push(...wall(rim, (p) => [p[0] - 0.03, p[1], p[2]], D.lip ?? TRIM));
     half.push(...sheet(A.map((a) => { const p = [y + sin(a) * r, z + cos(a) * r]; return [[sideX(p[1], max(p[0], bot(p[1]) + 0.03)) - (mid ? 0.028 : 0.004), p[0], p[1]], [0.5, p[0], p[1]]]; }), RUBBER, [0, -1, 0]));
-    m.mirrorX(() => m.surf((q, t) => [0.5, y + sin(t) * r * q * 1.03, z + cos(t) * r * q * 1.03], [0, 1], lin(-0.5, PI + 0.5, hi ? 19 : 9), RUBBER));
+    m.mirrorX(() => m.surf((q, t) => [0.5, y + sin(t) * r * q * 1.03, z + cos(t) * r * q * 1.03], [0, 1], lin(-a1, PI + a1, hi ? 19 : 9), RUBBER));
   } yield;
   D.cuts(k); yield; // the openings of its own face and back
   if (!hi) sk.t = thin(sk.t); yield;
-  lay(m, sk.t); lay(m, half.splice(0)); lay(g, pane); yield;
+  lay(m, sk.t); lay(m, half.splice(0)); lay(D.solid ? m : g, pane); yield; // solid: dark glass and nothing behind it, for the many cars of the road
   D.parts(k); if (mid) for (const [pts, wd = hi ? 0.003 : 0.0042, sm = 1] of D.shuts || []) line(sm ? bend(pts) : pts, 'side', wd, RUBBER); if (mid) for (const pts of D.lids || []) line(bend(pts), 'top', hi ? 0.003 : 0.0045, RUBBER);
   lay(m, half.splice(0)); yield;
   // ---- through the glass: a dark tub, the dash, seats, a wheel and somebody at it
-  { const C = D.cabin, fl = 0.5, [z0, z1, z2] = C.z, b = C.belt, w = C.w; m.surf((x, z) => [x * w, fl, z], [-1, 1], [z0, z2], TRIM); m.surf((x, t) => [x * w, mix(b - 0.01, fl, t), z0 + (t > 0.01 ? 0.5 : 0) + 0.06 * abs(x)], lin(-1, 1, 3), [0, 0.02, 1], RUBBER); m.surf((x, t) => [x * w * 0.96, b + 0.01, mix(z1, z2, t)], [-1, 1], [0, 1], TRIM); m.surf((x, t) => [x * w * 0.96, mix(fl, b + 0.01, t), z1], [1, -1], [0, 1], TRIM); m.mirrorX(() => m.surf((z, t) => [w, mix(fl, b - 0.03, t), z], [z0 + 0.1, z1], [1, 0], TRIM));
+  if (!D.solid) { const C = D.cabin, fl = 0.5, [z0, z1, z2] = C.z, b = C.belt, w = C.w; m.surf((x, z) => [x * w, fl, z], [-1, 1], [z0, z2], TRIM); m.surf((x, t) => [x * w, mix(b - 0.01, fl, t), z0 + (t > 0.01 ? 0.5 : 0) + 0.06 * abs(x)], lin(-1, 1, 3), [0, 0.02, 1], RUBBER); m.surf((x, t) => [x * w * 0.96, b + 0.01, mix(z1, z2, t)], [-1, 1], [0, 1], TRIM); m.surf((x, t) => [x * w * 0.96, mix(fl, b + 0.01, t), z1], [1, -1], [0, 1], TRIM); m.mirrorX(() => m.surf((z, t) => [w, mix(fl, b - 0.03, t), z], [z0 + 0.1, z1], [1, 0], TRIM));
     if (mid) { const X = 0.37, Z = C.seat, y = C.y; const seat = (z, h) => m.mirrorX(() => m.tube([[X, y, z - 0.14, 0.2, 0.06], [X, y + 0.2, z - 0.06, 0.225, 0.06], [X, y + 0.42, z + 0.02, 0.18, 0.05], [X, y + h, z + 0.05, 0.11, 0.045], [X, y + h + 0.08, z + 0.06, 0.09, 0.03]], CLOTH, hi ? 10 : 5, hi ? 11 : 6)); seat(Z, 0.55); if (C.bench) seat(C.bench, 0.5);
       if (hi) m.geo(new THREE.TorusGeometry(0.18, 0.013, 7, 24).rotateX(-0.42).translate(X, y + 0.23, Z - 0.56), RUBBER);
       if (driver) for (const [q, wheel] of police ? [[X, 1], [-X, 0]] : [[X, 1]]) { m.tube([[q, y, Z - 0.12, 0.19, 0.11], [q, y + 0.2, Z - 0.09, 0.215, 0.115], [q, y + 0.33, Z - 0.07, 0.15, 0.09], [q, y + 0.38, Z - 0.07, 0.06, 0.06]], CLOTH, hi ? 9 : 5, hi ? 11 : 7); m.ball(q, y + 0.475, Z - 0.09, 0.083, 0.115, 0.1, CLOTH, hi ? 14 : 9, hi ? 10 : 7); m.ball(q, y + 0.535, Z - 0.085, 0.1, 0.055, 0.118, police && D.cap ? PAINT : RUBBER, hi ? 14 : 9, 6); if (wheel) for (const [a, d, e] of [[-0.19, -0.2, -0.13], [0.19, 0.2, 0.13]]) m.tube([[q + a, y + 0.28, Z - 0.09, 0.05, 0.05], [q + d, y + 0.13, Z - 0.34, 0.042, 0.042], [q + e, y + 0.24, Z - 0.55, 0.033, 0.033]], CLOTH, hi ? 7 : 3, hi ? 8 : 5); } } }
