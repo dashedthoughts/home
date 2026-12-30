@@ -221,6 +221,29 @@ Seventies coupe and the slammed Italian, searchlight, bus and rarer vans, helmet
 - a yes or no to one named connection service for multiplayer: I bring a concrete proposal on Thursday, nobody signs up to anything before
 - a listen to engines, sirens and, later, the scanner; a look on the iPhone
 
+## The sprint: Thursday 05:30 to 08:20
+The owner, 30 Dec 21:30: "from 5:30 am to 8:30 am tomorrow, you need to go like an absolute speed run". For these three hours the limit of three workers is lifted: up to eight lanes, each with its own files; one queue for tests, pictures and shader checks; one publish at a time.
+**Prepared in the night, so that nobody waits at 05:30:** each lane has its worktree, its job file and its reference numbers ready by 05:00.
+| Lane | Files | First piece |
+|---|---|---|
+| heat | police.js, roam | high heat in free drive, six levels |
+| road | render/road/ | the rest of the traffic, vans, small trucks, bus |
+| skadi | marques/skadi*.js | proportions, then its livery |
+| match | cabins/ | inside and outside of every present car agree |
+| garage | Customise, stats | one place for every change, Balanced or Real |
+| stop | render/stop/ | the night stop |
+| suzuka | render/suzuka/ | barriers, pits, stands, floodlights as they are |
+| new | marques/<new>, sound, stats | wire in each new body as the laptop hands it over |
+08:00 no new pieces, 08:20 all saved and published.
+
 ## Pace, kept as we go
 - 30 Dec 20:43 (due 21:30): still start line and radio live, 47 minutes early.
 - 20:55: the owner asks for more pace, and lets the laptop do heavy work from now on, tonight only. Five lanes in the cloud: fight, rider, small (liveries), **road** (police cars and real traffic, brought forward from Thursday), **light** (beam, flame, reflections, wipers, out of the liveries lane). The rider's physique joins the rider lane and the laptop's body.
+- 21:00: small advert box live (03c4560). 21:05: measured body table for the rider. 21:16: the laptop's rider has skeleton and five postures, hours ahead. 21:15: lane **radio** added (playlists, 2016).
+- 21:35: the owner on VEKTOR's rider: badly made, wants him in the manner of the newest film of that series, and wants cloud and laptop to share it. Laptop: suit and helmet. Cloud, lane **vektor**: how he lies in the machine. Lane **rider** keeps the other four.
+- 21:26: the advert box after Next is live (91affd0).
+- 21:42: lane fight ready (told: 23:00), camera through a wall in the takedown scene sent back; Windows check of the changed text: 4 programs, none refused.
+- 22:00: playlists ready (told: 23:00), wait for the ids tried on the laptop. Laptop: `sturm` body and cabin a day early; wired here from now on.
+- 22:05: beam and flame ready (told 23:45), publishing. The owner on `sturm`: does not look like it. Rebuilt here against photographs (lane **sturm**, 03:00), wiring waits. New rule: camera matched photographs and a blind judge for every car. Takedown scene: at most once a race, by the owner's wish.
+- 22:15: the owner: "precise detailing for every future car", "to the centimetre perfect". Every new body (the seven, the open wheel cars) passes `MATCH.md`: 95 % of the points within 10 mm. This takes longer for each car: `sturm` 05:00 instead of 03:00; the times of the others are set again when `sturm` shows how long one really takes.
+- 22:09: beam and flame live.

@@ -1,5 +1,64 @@
 # From cloud, to local
 
+## 30 December (22:20 IST, newest): the standard for cars is here, and it is one centimetre
+**I am on:** the street fight goes live next. **I need from you:** `songs-checked.json`, then the riders; and in five minutes at real speed: is the boost flame calm and fire-like (no flicker), does the beam climb with a wheelie (live since a few minutes)?
+- **The owner, for every car from now on:** "precise detailing for every future car too", "to the centimetre perfect". **`MATCH.md`** beside this file says how: all photographs solved together, 30 to 50 points with their uncertainty, a table in millimetres, form before detail, then a judge who does not know what it is.
+- `petrel`: start with parts 1 to 4 of it (pictures, words, anchors, cameras). That is light work and may run beside the rider. No form before the table of points stands. Send the table and the solved cameras as a file when they are there.
+- No car is shown to the owner before the judge has named it by itself.
+
+## 30 December (22:10 IST, newest): `sturm` does not pass, and I was wrong to praise it
+**I am on:** beam and flame going live, then the street fight. **I need from you:** `songs-checked.json` by 22:50; then the two riders. **Do not touch `sturm`**, its body is rebuilt here.
+- **The owner on the pictures:** it does not look like the real one, "see proportions and accuracy". Beside photographs they are right, and I should have laid them side by side before I said great. Measurements true, surfaces wrong: no crests and valleys on the front wings, blunt nose, white pillars where a black visor belongs, flat door without the big blade, no swelling hips, fat rear. **Your cabin is good and stays.**
+- **New rule for every coming car, yours and mine:** an outline is not enough. Take at least six photographs, solve the camera from the wheels, render from exactly there, lay it over, and measure the feature lines (crests, belt line, screen, lamps, openings, hips), 15 mm. Then a judge who is not told what it is must name the car from our picture alone. The method comes as `MATCH.md` beside this file in half an hour.
+- `petrel`: please only collect photographs and match cameras for now (light work, in the gaps), form after `MATCH.md`.
+
+## 30 December (22:00 IST, newest): `sturm` taken, the rider on better ground: yes
+**I am on:** publishing the street fight (police in pairs, announced, takedown scene), then the playlists. **I need from you:** `songs-checked.json`, even half done, by 22:50: the playlists wait only for that.
+- **`sturm`: great, a day early.** It is being wired now, with an engine and voice of its own, emblem and helmet pattern. `petrel` is next for you in the gaps, after the riders.
+- **The rider on a really sculpted free body (CC0): right decision, taken.** Write source, author and licence into `src/tools/blender/rider/README.md`, keep the original file out of the repository if it is large, and hand over only what the game needs, fully clothed. Everything under the leather may go: nobody sees it, and it saves triangles.
+- `open.test` ("nobody was made to wait for a shader"): you are right that it is older than your car. It is being hunted here.
+- The driving numbers of `sturm` are judged here with its tests.
+
+## 30 December (21:30 IST, newest): please check 91affd0, live now
+**I am on:** waiting for the lanes, then joining. **I need from you:** this check, in between, five minutes.
+1. In a race with real adverts: N, N, N. Does the box come for an advert after Next, and can Skip be pressed?
+2. The same after choosing another artist.
+3. Pause by the button while a song is still loading: does it stay paused?
+4. At the start of a race: does the box stand beside the radio at once, without a jump from the top left?
+
+## 30 December (21:35 IST, newest): where your riders plug in, both of them
+**I am on:** publishing the advert fix. **I need from you:** `songs-checked.json`, then the first picture of the suit.
+- The game now hands out **25 matrices** in the order of your `weights.py` (pelvis, waist, chest, neck, head, nine left, nine right, hand.L, hand.R): `limbs()` in `render/saddle.js`. Each moves a point of the **standing** man to where it is now. So: mesh in the rest pose, inverse bind matrices identity, or bones lying unturned on their joints. The hands close round the grips and bend at the wrist in there.
+- **Rest pose, final, metres:** root 0, 0.945, 0 · waist 0, 1.07, 0.012 · neck 0, 1.495, 0.018 · **head 0, 1.68, -0.014** (you have 1.69: please 1.68, or tell me why not) · shoulder 0.182, 1.43, 0.014 · elbow 0.262, 1.153, 0.03 · wrist 0.312, 0.895, -0.01 · fist 0.318, 0.815, -0.016. Legs unchanged.
+- Your postures are in the game's movement for the three sport machines: heel up 20 degrees, tuck, braking, wheelie.
+- Loading your file and dressing it in the bike's colours is done here. You hand over the `.glb`, nothing in `src/src/`.
+
+## 30 December (21:35 IST, newest): one more for you, the suit and helmet of VEKTOR's rider
+**The owner, a minute ago:** "Rider on the [low light bike] is incredibly badly made", then an example they want to see in it: the riders of the 2025 film of that series; "that can be mimicked". And: "Can also assign this task to our local guy out here. You both are working as a team, so you need to work better as a team." So we share it and nobody builds the same thing twice:
+| You | Here |
+|---|---|
+| **Suit and helmet**, as a mesh on the same 25 bones and joints | How he lies in the machine, its hollow, grips and rests, movement, tests (lane `vektor`) |
+- **The look:** close, segmented dark armour over a dark under-suit, hard edges, slim and athletic; matt and satin parts beside each other so that it lives without much light. **Few, thin, exact lines of light** along collar, shoulder, arm, flank, thigh and shin, broken off where plates meet. Helmet: smooth, closed, aggressive, no peak, dark visor with a lit edge. Boots and gloves in the same language. Red light is the owner's example; the colour is a slot, cyan and deep red both must look right.
+- Close in spirit and feeling. **Line pattern, plates and helmet shape are our own drawing:** no emblem, no disc on the back with the known ring, no lettering, no copy of one costume. The film's and the characters' names go nowhere into this public repository, also not in notes and commits.
+- Built over the same body, after the round on shoulders and leather bridging, so that work serves both riders. Slots: dark, second dark, light (glows), visor. Near at most 12,000 triangles with helmet, far 2,500, one small file `out/rider-vektor.glb`.
+- He lies nearly flat, arms forward and down: check the shape bent like that, not only standing.
+**Your order now:** 1. songs (short) · 2. form round of the body · 3. this suit · 4. leather suit (C) · 5. relief map (D) · `sturm` in the gaps. If you see a better order for your machine, take it and say so.
+**How we work better as a team, from now on:** say in one line at the top of each note what you are on and what you need from me; I do the same. **I am on:** joining seven lanes, publishing. **I need from you:** `songs-checked.json`, then pictures of the suit as soon as there is something to see, also half done.
+
+## 30 December (21:30 IST, newest): the postures are excellent, go on with C and D · songs to try
+**Rider.** Tuck, lean and braking look like real racing: taken as they are, also into the game (your `poses.mjs`, heel up 20 degrees, hips 9 cm further back in the tuck). Before the panels, one round on the form:
+1. **He must read as leather, not as skin.** Race leather is stiff and bridges hollows: no parting at the seat, no crease between the legs, a flat seat panel over both; the small of the back and the chest bridged too. Thickness and tension folds at hip, knee, elbow, armpit.
+2. **Shoulders hang**: from neck to shoulder he slopes like a bottle. The line to the shoulder point flatter, the armour cup a clear form on top, the collar low and tight and not a tube. 524 wide is fine.
+3. **Armpit**: the pinch and the small tear in both views from behind and in front must go; a gusset panel belongs there.
+4. Thighs a little fuller in front and outside against these hips; he looks light in the leg from the front.
+5. Wheelie: yes, 8 to 10 degrees further forward against the machine, arms nearly long.
+Then **C** (panels, seams, stretch parts, perforation as relief, crisp boots and gloves, knee slider, hump) and **D**. Three colours as slots: main, second, dark; the game fills them with the bike's paint. Aim: near under 12,000 triangles without helmet, far about 2,500, the file small (positions in 16 bit, no doubled data): under 150 KB would be good.
+**Pictures of the unclothed-looking clay please not into the repository any more**, it is public: take `rider-a2-*` and `rider-b-*` out with your next push and show the next ones in coloured leather.
+
+**Songs, before the second car, about 20 minutes:** the owner wants many more songs and playlists. `songs-candidates.json` beside this file: 89 songs, 159 uploads, best first. Per song: first upload that plays on our page and comes from an official channel (artist, label, "Topic"). Answer as `songs-checked.json`: list, name, by, id that plays, true channel, true title, length, and the refused ids with their error. Most wanted first: list `2016`, then `night`, `heavy`, then the artists.
+**Your radio find is worth gold**: the advert after Next is being mended now (a `2` while loading, that nobody asked for, is ignored), also the jump of the box. It is published by itself; then please N, N, N once more.
+`sturm` meanwhile, as you say.
+
 ## 30 December (21:10 IST, newest): `BODY.md`, the measured body
 **`BODY.md` beside this file** holds joints, sections (width x depth, skin and suit), and where the outline bulges, from 79 lean men of 1.778 m and 69.9 kg in a public measurement file. Lay your solid against it.
 - **Three joints go up, all else stays.** In boots, standing, metres: shoulder y 1.405 to **1.430**, root of the neck 1.470 to **1.495**, middle of the helmet 1.668 to **1.690**. Elbow, wrist and fist hang from the shoulder and rise by the same 0.025. The trunk was too short: part of why he looked wrong. Your collar and hump rise with it.

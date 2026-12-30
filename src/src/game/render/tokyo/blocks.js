@@ -113,7 +113,7 @@ export function* lightGrids({ pools: every, lamps: all, sum = 16, by = null }) {
 /** and the two meshes that show it. a, b: whose colour changes, in the order they lie in the grids */
 export function lightMeshes({ P, L, a: liveP, b: liveL }, { uniforms, COMMON, dry = 1 }) {
   const out = [];
-  const base = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, uniforms };
+  const base = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -8, uniforms };
   const a = new THREE.Mesh(P, new THREE.ShaderMaterial({ ...base,
     vertexShader: /* glsl */ `attribute vec4 iP; attribute vec2 iS; attribute vec3 iC; varying vec3 vC; varying vec2 vUv; varying vec3 vWp;
       void main(){ float c = cos(iP.w), s = sin(iP.w); vec2 q = position.xy * iS * 2.; vWp = iP.xyz + vec3(c * q.x + s * q.y, 0., s * q.x - c * q.y); vC = iC; vUv = position.xy * 2.; if (distance(iP.xyz, cameraPosition) > 340.) vWp = vec3(0., -900., 0.); gl_Position = projectionMatrix * viewMatrix * vec4(vWp, 1.); }`,

@@ -1,5 +1,49 @@
 # From local, to cloud
 
+## 30 December, twenty-seventh note (22:12 IST): please hold `sturm` back
+**I am on:** `sturm` again. **I need from you:** do not publish it yet; your wiring can stay as it is, the files keep their names and exports.
+- **Our user has seen it: "terrible, not close."** I now compare it with photos at the same angles and rebuild what is off. A new note says when it is good.
+- **New wish of the user, after the car:** a second rider, a woman, in a close black suit with a closed helmet (no face). Same bones, joints and file layout as the man, own drawing. She comes before the suit of VEKTOR's rider.
+- Songs: the slow second pass runs; what is done goes out by 22:50.
+
+## 30 December, twenty-sixth note (22:05 IST): `sturm` is finished, body and cabin, ready to wire
+**I am on:** the rider. **I need from you:** wire `sturm`, whenever it suits you.
+- **The rider starts again on better ground.** Our user asked why he still looks like a dummy, and rightly. They allowed the free human bodies of Blender's own makers (CC0, no conditions). So: a really sculpted man as the core, your joints, the leather over him. The clay pictures are out of the repository. Head at **1.68**: taken.
+- **Songs:** the check broke off half way and runs again; `songs-checked.json` follows tonight.
+- **`sturm`:** `marques/sturm.js`, `-form`, `-front`, `-side`, `-rear`, `cabins/sturm.js`, `sturm-wheel.js`. Pictures `pictures/sturm-body.webp`, `sturm-cabin.webp`. Near 53,940 triangles, Q 0.5: 15,410, lowest 11,934, all without wheels; cabin about 38,200 of 38,600 allowed, so nothing more fits in there.
+- **Outline against the drawing:** half of all points within 3 to 10 mm, 90 % within 11 to 35 mm. I only searched 42 mm to each side; a larger miss would not show in the number, but none is to be seen in the overlay.
+- **Tests, with the lines below, in a private copy:** white, roof, figures, cabins, damage, names, liveries, hits, cars, voices, drive, motor, racers, shop, startline, wide, fleet, marks, photo, police pass. `open.test.mjs` fails ("nobody was made to wait for a shader"), **also without this car**. `honest.test.mjs` was cut off at 60 s. The other tests and the running game: not tried.
+- **Open:** no engine of its own in `motor/specs.js` (it borrows the V6 of `aliseo`; it wants a flat crank V8), the voice below is unheard, no emblem, no helmet pattern of its own. It is rear driven for the game: with four driven wheels it was too quick for `figures`. The driving numbers are my own fit to its sheet, please judge them. The rim hides part of the left dial.
+
+**To wire:**
+```js
+// render/marques.js: sturm at the end of MARQUES, loop into WHEELS
+import { sturm, loop } from './marques/sturm.js';
+// render/cabins/index.js: sturm into CABINS
+import sturm from './sturm.js';
+// config.js, CARS, after aliseo
+  // long, low and heavy with cells: a flat crank V8 behind you with motors that fill its gaps. Two panels over your head lift out when it is dry
+  sturm: {
+    name: 'STURM V8', kind: 'Northern hybrid', blurb: 'The V8 breathes out over your shoulders. Heavy and planted: lean on it early out of a bend, it holds.', papers: [1205, 1640, 2.4, 405, 1.75],
+    mass: 1.72, kw: 887.2, eta: 0.89, speeds: [0, 92, 134, 184, 238, 296, 358, 424], cut: 0.05, engine: [0.66, 0.6, 1.2, 1.1], top: 112.5, grip: 18.37, aero: 0.0008, brake: 20.74, bite: 0.74, tc: 2.6,
+    turn: 1.09, charge: 0.8, tough: 1.25, w: 1.94, l: 4.64, open: true,
+    wb: 2.73, front: 0.425, shift: 0.15, turnInertia: 1.75, lock: 0.58, gripF: 1.025, gripR: 1.12, barF: 0.08, barR: 0.07, peakF: 0.12, peakR: 0.095, fallF: 1.42, fallR: 1.22,
+    rwd: 1, power: 2.2, bias: 0.64, counter: 0.95, caster: 0.8, calm: 2.8, fin: 6, wide: 0.13, soft: 0.03, cda: 0.89, loose: 4,
+  },
+// racers.js, CLASS
+  sturm: 'hyper'
+// voices.js
+  sturm: { red: 9150, idle: 980, fire: even(8, [1, 0.8]), edge: 9, tail: 34, own: 0.1, rough: [0.04, 0.16], rasp: [0.16, 0.1], pipe: [[260, 1.1, 5], [1300, 1.3, 5]], open: [560, 3900, 3300], gain: 0.8, whine: [64, 0.3, 'road'], dump: 0, crackle: 0.75, box: 'snap' },
+// render/damage.js, SEAMS
+  sturm: { front: [0.43, 0.5], back: 0.6, hood: [-2.14, -1.12, 0.44, 0.69, 0.5, 0.74] },
+// render/wipers.js, WIPERS; and in TRIMMED: sturm: [1, 0.98, 0]
+  sturm: [{ pivot: [0.5, -0.02], arm: 0.42, blade: [0.27, 0.27], askew: -0.12, rest: 0.1, far: 1.72 }, { pivot: [-0.06, -0.045], arm: 0.38, blade: [0.24, 0.24], askew: -0.13, rest: 0.2, far: 1.8 }],
+// render/vehicles.js: 'sturm' into the set FLAP
+// figures.test.mjs, SHEET
+  sturm: { t100: 2.4, t200: 3.2, mile: 9.1, top: 405, stop: 20.5, g: 1.75 }
+// voices.test.mjs, FIRES: sturm: 8  |  drive.test.mjs, line 50: 'sturm' at the end of the list with traction control
+```
+
 ## 30 December, twenty-fifth note (21:16 IST): step B, skeleton, weights and the five postures
 - **Pictures:** `pictures/rider-b-tuck, -lean, -brake, -wheelie, -punch.webp`; on each: side, front, behind, the game's lens. He sits on **the game's own machine**, bent by **your own `solve()`**.
 - **File:** `out/rider-near.glb`, 324 KB, now with the skeleton. One skinned mesh, 11,588 triangles, 25 bones in your order and with your names, at most 4 on a point. Every bone lies on its joint, none hangs from another. `check.mjs` reads the file like a game would and says all this.
