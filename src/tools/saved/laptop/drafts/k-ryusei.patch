@@ -1,0 +1,15 @@
+diff --git a/src/src/game/render/marques/ryusei-kit-rear.js b/src/src/game/render/marques/ryusei-kit-rear.js
+index 0e70b7b..34505eb 100644
+--- a/src/src/game/render/marques/ryusei-kit-rear.js
++++ b/src/src/game/render/marques/ryusei-kit-rear.js
+@@ -32,8 +32,8 @@ export function pieces(c, { at, tailZ }) {
+     // one skin: from the front edge it rolls in and forward, turns in the depth and comes back as the inner wall. The deeper, the darker
+     const end = (y) => tailZ(inner(y), y), way = (y) => { const z = front(y), a = X(y, z), b = xi(y, 1.7), P = [[a, z], [a - 0.018, z - 0.05], [a - 0.075, z - 0.098], [b + 0.05, z - 0.096], [b + 0.006, z - 0.03], [b + 0.004, z + 0.09], [inner(y), end(y)]].map((p, i) => [i, ...p]); return [curve(P.map((p) => [p[0], p[1]])), curve(P.map((p) => [p[0], p[2]]))]; };
+     const deep = curve([[0, 0.1], [0.5, 0.2], [1, 0.26], [2, 0.31], [3, 0.315], [4, 0.29], [5, 0.17], [6, 0.04]]), T = lin(0, 6, far(25, 9)), H = lin(0, 1, far(5, 2)), W = new Map(), at_ = (y) => { let w = W.get(y); if (!w) W.set(y, (w = way(y))); return w; };
+-    const shade = (f, us, vs, dark) => { const o = m.c; m.surf(f, us, vs, PAINT); let k = o; for (const u of us) for (const v of vs) m.s[k++] = PAINT + Math.min(0.315, Math.max(0, dark(u, v))); };
+-    shade((t, h) => { const y = mix(Y0, Y1, h), w = at_(y); return [w[0](t), y, w[1](t)]; }, T, H, (t) => deep(t));
++    const shade = (f, us, vs, dark) => { const o = m.c; m.surf(f, us, vs, PAINT); let k = o; for (const u of us) for (const v of vs) m.s[k++] = Math.round(dark(u, v) > 0.9 ? dark(u, v) + 4 : 3); };
++    shade((t, h) => { const y = mix(Y0, Y1, h), w = at_(y); return [w[0](t), y, w[1](t)]; }, T, H, (t) => 1 + Math.round(t));
+     for (const y of [Y0, Y1]) shade((t, k) => { const w = at_(y), x = w[0](t), z = w[1](t), zo = Math.max(front(y), z); return [mix(x, Math.max(x, X(y, zo)), k), y, mix(z, zo, k)]; }, T, [0, 0.5, 1], (t, k) => (deep(t) + (y === Y1 ? 0.06 : 0)) * (1 - 0.6 * k));
+     // the low lights: red outside, clear inside, in a dark leaf
+     if (mid) { m.surf((u, v) => leaf(u, v, 0.002), lin(0, 1, far(19, 9)), [-1, 0, 1], TRIM); m.surf((u, v) => leaf(u, v, 0.005, 0.84), lin(0.44, 0.985, far(12, 5)), [-1, 0, 1], TAIL + 0.26); m.surf((u, v) => leaf(u, v, 0.005, 0.84), lin(0.015, 0.43, far(11, 4)), [-1, 0, 1], RIM + 0.1); m.surf((u, v) => leaf(u, v, 0.008, 0.42), lin(0.1, 0.36, far(9, 4)), [-1, 0, 1], RIM + 0.335); }

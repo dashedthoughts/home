@@ -1,0 +1,13 @@
+import * as THREE from 'three'; import fs from 'fs';
+import { createVehicle, SPECS } from '../src/game/render/vehicles.js'; import { MARQUES } from '../src/game/render/marques.js'; import { LIVERIES, CARS } from '../src/game/config.js';
+// real: length width height wheelbase, tyre radius front and rear, metres
+const REAL = { wedge: [4.725,1.980,1.295,2.805,.363,.369], yoru: [4.514,1.811,1.265,2.550,.322,.324], vespera: [4.485,1.976,1.130,2.550,.316,.331], tenrai: [4.702,1.992,1.116,2.650,.321,.358], ryusei: [4.285,1.760,1.230,2.425,.316,.316], skadi: [4.293,1.996,1.120,2.662,.334,.358], aliseo: [4.565,1.958,1.191,2.600,.340,.361] };
+const out = process.argv[2], dump = {};
+for (const k of Object.keys(REAL)) { const v = createVehicle(k, LIVERIES[0], { q: 1 }); v.root.updateMatrixWorld(true); const p = new THREE.Vector3(), tris = []; let box = [9,9,9,-9,-9,-9], bodyW = 0; const wheels = [];
+  v.root.traverse((m) => { if (!m.isMesh || !m.geometry) return; const P = m.geometry.attributes.position, I = m.geometry.index?.array, b = [9,9,9,-9,-9,-9], q = []; for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); q.push([p.x,p.y,p.z]); [p.x,p.y,p.z].forEach((x, r) => { b[r] = Math.min(b[r], x); b[r+3] = Math.max(b[r+3], x); }); }
+    const dy = b[4]-b[1], dz = b[5]-b[2], dx = b[3]-b[0]; const wheel = Math.abs(dy-dz) < .03 && dy > .5 && dy < .85 && dx < .5; if (wheel) wheels.push([+( (b[0]+b[3])/2).toFixed(3), +((b[2]+b[5])/2).toFixed(3), +(dy/2).toFixed(3), +dx.toFixed(3)]);
+    b.forEach((x, r) => { box[r] = r < 3 ? Math.min(box[r], x) : Math.max(box[r], x); }); for (const c of q) if (c[1] < .62) bodyW = Math.max(bodyW, Math.abs(c[0])); if (I) for (let i = 0; i < I.length; i += 3) tris.push(q[I[i]], q[I[i+1]], q[I[i+2]]); });
+  const [L,W,H,B,rf,rr] = REAL[k], S = { ...(MARQUES[k]?.spec || SPECS[k] || {}) }; const fz = wheels.filter((w) => w[1] < 0), rz = wheels.filter((w) => w[1] > 0), g = { L: box[5]-box[2], W: 2*bodyW, H: box[4], B: fz[0] && rz[0] ? rz[0][1]-fz[0][1] : 0, rf: fz[0]?.[2], rr: rz[0]?.[2] };
+  const pc = (a, b) => a ? `${a.toFixed(3)} (${((a/b-1)*100).toFixed(1)}%)` : '?'; console.log(k.padEnd(8), 'L', pc(g.L,L), 'W', pc(g.W,W), 'H', pc(g.H,H), 'WB', pc(g.B,B), 'Rf', pc(g.rf,rf), 'Rr', pc(g.rr,rr), '| H/L', (g.H/g.L).toFixed(3), 'real', (H/L).toFixed(3), '| front overhang', fz[0] ? (fz[0][1]-box[2]).toFixed(3) : '?', 'rear', rz[0] ? (box[5]-rz[0][1]).toFixed(3) : '?', '| track', fz[0] ? Math.abs(fz[0][0]*2).toFixed(2) : '?', rz[0] ? Math.abs(rz[0][0]*2).toFixed(2) : '?');
+  dump[k] = tris.map((t) => t.map((x) => +x.toFixed(4))); }
+if (out) fs.writeFileSync(out, JSON.stringify(dump));

@@ -1,0 +1,142 @@
+diff --git a/src/src/game/render/marques/skadi-front.js b/src/src/game/render/marques/skadi-front.js
+index 078fe98..78dd45a 100644
+--- a/src/src/game/render/marques/skadi-front.js
++++ b/src/src/game/render/marques/skadi-front.js
+@@ -10,7 +10,7 @@ const way = (P) => { const s = [0]; for (let i = 1; i < P.length; i++) s.push(s[
+ const soft = (P) => { const out = []; for (let i = 0; i < P.length - 1; i++) { const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)]; for (let k = 0; k < 8; k++) { const t = k / 8, f = (j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3); out.push([f(0), f(1)]); } } out.push(P[P.length - 1]); return way(out); };
+ 
+ // THE LAMP seen from in front, [x, y] in metres: both edges start at the sharp point inside and end at the blunt one, back on the wing
+-const LOW = soft([[0.462, 0.455], [0.525, 0.458], [0.6, 0.464], [0.675, 0.478], [0.737, 0.504], [0.793, 0.543], [0.84, 0.588], [0.866, 0.622]]), UP = soft([[0.462, 0.455], [0.503, 0.502], [0.545, 0.549], [0.595, 0.6], [0.65, 0.639], [0.72, 0.664], [0.79, 0.676], [0.856, 0.677]]);
++const LOW = soft([[0.462, 0.455], [0.525, 0.458], [0.6, 0.464], [0.675, 0.478], [0.737, 0.504], [0.793, 0.543], [0.84, 0.588], [0.866, 0.622]]), UP = soft([[0.462, 0.455], [0.503, 0.502], [0.545, 0.545], [0.595, 0.592], [0.65, 0.63], [0.72, 0.654], [0.79, 0.666], [0.85, 0.669]]);
+ // THE HOLLOW IN FRONT OF THE WHEEL: its front edge, [z, y] from its top at the wheel round to its foot. The skin sinks behind that edge and comes up again to the wheel arch
+ const EDGE = [[-1.71, 0.478], [-1.775, 0.468], [-1.84, 0.443], [-1.878, 0.405], [-1.886, 0.35], [-1.872, 0.29], [-1.846, 0.225], [-1.835, 0.212], [-1.77, 0.205], [-1.71, 0.202]], edge = soft(EDGE), EY = [[0.212, -1.838], [0.25, -1.856], [0.29, -1.872], [0.35, -1.886], [0.405, -1.878], [0.443, -1.84], [0.468, -1.775]];
+ const fore = (y) => { let i = 0; while (i < EY.length - 2 && y > EY[i + 1][0]) i++; return mix(EY[i][1], EY[i + 1][1], clamp((y - EY[i][0]) / (EY[i + 1][0] - EY[i][0]), 0, 1)); };
+@@ -45,7 +45,7 @@ export function front(c, over) {
+     const per = []; P.forEach((p, i) => { const a = P[(i + P.length - 1) % P.length], b = P[(i + 1) % P.length], to = (o) => { const l = Math.hypot(o[0] - p[0], o[1] - p[1]), k = Math.min(0.48, p[2] / l); return [mix(p[0], o[0], k), mix(p[1], o[1], k)]; }, A = to(a), B = to(b), n = hi ? 6 : mid ? 2 : 1; for (let j = 0; j <= n; j++) { const t = j / n; per.push([mix(mix(A[0], p[0], t), mix(p[0], B[0], t), t), mix(mix(A[1], p[1], t), mix(p[1], B[1], t), t)]); } });
+     const f = way([...per, per[0]]), mx = P.reduce((s, p) => s + p[0], 0) / P.length, my = P.reduce((s, p) => s + p[1], 0) / P.length, n = hi ? 49 : mid ? 17 : 13;
+     m.surf((k, t) => { const p = f(t); return F(mix(mx, p[0], k), mix(my, p[1], k), L); }, hi ? [0, 0.35, 0.7, 1] : [0, 0.5, 1], lin(0, 1, n), RUBBER);
+-    if (hi) for (const y of lin(0.254, 0.362, 9)) { let a = 9, b = -9; for (const p of per) if (Math.abs(p[1] - y) < 0.02) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); } if (b - a > 0.05) m.surf((s, w) => F(mix(a + 0.012, b - 0.012, s), y + 0.002 * w, L + 0.002), lin(0, 1, 10), [-1, 1], 3.36); }
++    if (hi) for (const y of lin(0.254, 0.362, 9)) { let a = 9, b = -9; per.forEach((p, i) => { const q = per[(i + 1) % per.length]; if ((p[1] - y) * (q[1] - y) <= 0 && p[1] !== q[1]) { const x = mix(p[0], q[0], (y - p[1]) / (q[1] - p[1])); a = Math.min(a, x); b = Math.max(b, x); } }); if (b - a > 0.05) m.surf((s, w) => F(mix(a + 0.004, b - 0.004, s), y + 0.0016 * w, L + 0.005), lin(0, 1, 14), [-1, 1], 3.36); }
+     if (mid) { const W = [0.003, 0, -0.002, -0.009], D = [-0.002, 0.0025, 0.0025, -0.003]; m.surf((t, k) => { const i = clamp(Math.floor(k), 0, 2), g = k - i, e = 0.004, p = f(t), a = f((t + 1 - e) % 1), b = f((t + e) % 1), x = b[0] - a[0], y = b[1] - a[1], s = Math.hypot(x, y) || 1, w = mix(W[i], W[i + 1], g); return F(p[0] - (y / s) * w, p[1] + (x / s) * w, L + mix(D[i], D[i + 1], g)); }, lin(0, 1, n), [0, 1, 2, 3], PAINT); }
+   };
+ 
+@@ -77,19 +77,18 @@ export function front(c, over) {
+     // THE LAMP
+     const leaf = (t, k) => { const a = LOW(t), b = UP(t); return [mix(a[0], b[0], k), mix(a[1], b[1], k)]; }, g = hi ? 0 : mid ? 0.006 : 0.014, tt = lin(0, 1, hi ? 30 : mid ? 10 : 7).map((t) => t ** 0.9), kk = lin(0, 1, hi ? 8 : mid ? 4 : 3);
+     const W = (t) => { const a = leaf(t, 1), b = leaf(t, 0); return Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; }, U = (t, d) => leaf(t, 1 - Math.min(0.8, d / W(t))), D = (t, d) => leaf(t, Math.min(0.62, d / W(t)));
+-    m.surf((t, k) => lift(...leaf(t, k), 0.0075 + g), tt, kk, RUBBER); // black all over: the border, and the bowl under the glass
++    m.surf((t, k) => lift(...leaf(t, k), 0.0075 + g), tt, kk, RUBBER); if (mid) m.surf((t, k) => { t = mix(0.05, 0.975, t); return lift(...U(t, mix(0.013, Math.max(0.014, W(t) - 0.013), k)), 0.0088 + g); }, tt, kk, LENS); // a dull black border, and the smooth glass over a black bowl
+     // along the upper edge a white strip with small dark points in it and fine teeth under its inner half; at the outer end it meets a white crescent that tapers down the outer edge
+     m.surf((t, k) => lift(...U(mix(0.12, 0.965, t), mix(0.013, 0.036, k)), 0.0098 + g), lin(0, 1, hi ? 24 : 9), [0, 1], DRL);
+     if (hi) { for (let k = 0; k < 18; k++) { const p = mix(0.15, 0.94, k / 17); m.surf((e, f) => lift(...U(p + 0.0085 * e, 0.0225 + 0.0085 * f), 0.0112), [0, 1], [0, 1], RUBBER); }
+-      for (let k = 0; k < 20; k++) { const t0 = 0.13 + k * 0.021; m.surf((e, f) => lift(...U(t0 + 0.014 * e * (1 - 0.6 * f), 0.035 + 0.0095 * f), 0.0098), [0, 1], [0, 1], DRL + 0.03); } }
+-    { const T0 = 0.56, T1 = 0.955, wide = (t) => Math.min(0.05 * ((t - T0) / (T1 - T0)) ** 0.75 + 0.004, Math.max(0.004, W(t) - 0.054)), at = (t, k, l) => lift(...D(t, 0.014 + k * wide(clamp(t, T0 + 1e-6, 1))), l + g), n = hi ? 9 : 1; // in facets, each its own shade of white
+-      for (let j = 0; j < n; j++) m.surf((s, k) => at(mix(T0, T1, (j + s) / n), k, 0.0096), hi ? [0, 1] : [0, 0.5, 1], [0, 1], DRL + (j % 2 ? 0.1 : 0.05));
+-      if (hi) { for (let j = 0; j < 9; j++) m.surf((e, f) => at(0.6 + j * 0.036 + 0.02 * e * (1 - 0.7 * f), 1 + 0.17 * f, 0.0096), [0, 1], [0, 1], DRL + 0.1); for (let j = 0; j < 6; j++) { const t = 0.66 + j * 0.05; m.surf((e, f) => at(t + 0.013 * e, 0.38 + 0.26 * f, 0.0108), [0, 1], [0, 1], c.BLUE); } } }
++      for (let k = 0; k < 20; k++) { const t0 = 0.13 + k * 0.021; m.surf((e, f) => lift(...U(t0 + 0.014 * e * (1 - 0.6 * f), 0.035 + 0.0095 * f), 0.0098), [0, 1], [0, 1], DRL); } }
++    { const T0 = 0.55, T1 = 0.955, wide = (t) => Math.min(0.028 + 0.018 * ((t - T0) / (T1 - T0)), Math.max(0.004, W(t) - 0.054)), at = (t, k, l) => lift(...D(t, 0.014 + k * wide(clamp(t, T0 + 1e-6, 1))), l + g), n = hi ? 9 : 1; // in facets, each its own shade of white
++      for (let j = 0; j < n; j++) m.surf((s, k) => at(mix(T0, T1, (j + s) / n), k, 0.0096), hi ? [0, 1] : [0, 0.5, 1], [0, 1], DRL + (j % 2 ? 0.09 : 0.03));
++      if (hi) { for (let j = 0; j < 6; j++) { const t = 0.66 + j * 0.05; m.surf((e, f) => at(t + 0.013 * e, 0.38 + 0.26 * f, 0.0108), [0, 1], [0, 1], c.BLUE); } } }
+     // one round glass right under the strip, dark till it is lit, in a thin bright ring
+-    { const X = 0.703, Y = 0.588, l0 = 0.0105 + g * 1.7, o = lift(X, Y, l0), a = lift(X + 0.02, Y, l0), b = lift(X, Y + 0.02, l0), e1 = a.map((v, i) => v - o[i]), l1 = Math.hypot(...e1); e1.forEach((v, i) => { e1[i] = v / l1; }); const e2 = b.map((v, i) => v - o[i]), d = e2[0] * e1[0] + e2[1] * e1[1] + e2[2] * e1[2]; e2.forEach((v, i) => { e2[i] = v - d * e1[i]; }); const l2 = Math.hypot(...e2); e2.forEach((v, i) => { e2[i] /= l2; });
++    { const X = 0.7, Y = 0.578, l0 = 0.0105 + g * 1.7, o = lift(X, Y, l0), a = lift(X + 0.02, Y, l0), b = lift(X, Y + 0.02, l0), e1 = a.map((v, i) => v - o[i]), l1 = Math.hypot(...e1); e1.forEach((v, i) => { e1[i] = v / l1; }); const e2 = b.map((v, i) => v - o[i]), d = e2[0] * e1[0] + e2[1] * e1[1] + e2[2] * e1[2]; e2.forEach((v, i) => { e2[i] = v - d * e1[i]; }); const l2 = Math.hypot(...e2); e2.forEach((v, i) => { e2[i] /= l2; });
+       const N = [e1[2] * e2[1] - e1[1] * e2[2], e1[0] * e2[2] - e1[2] * e2[0], e1[1] * e2[0] - e1[0] * e2[1]], disc = (r0, r1, h0, h1, s, n = hi ? 25 : 11) => m.surf((A, k) => { const r = mix(r0, r1, k), h = mix(h0, h1, k * k); return o.map((v, i) => v + (e1[i] * Math.cos(A) + e2[i] * Math.sin(A)) * r + N[i] * h); }, lin(0, 2 * PI, n), hi ? [0, 0.5, 1] : [0, 1], s);
+       disc(0.0385, 0.0425, 0.0025, 0.002, RIM); disc(0.0002, 0.0385, 0.0045, 0.002, LENS); if (hi) { disc(0.024, 0.0262, 0.0045, 0.0045, METAL); disc(0.0002, 0.0085, 0.0062, 0.0056, HEAD, 11); } else disc(0.0002, 0.012, 0.006, 0.005, HEAD, 7); lamps.head.push(o.map((v, i) => v + N[i] * 0.01)); }
+-    if (hi) c.g.surf((t, k) => lift(...leaf(mix(0.01, 0.99, t), mix(0.02, 0.98, k)), 0.0165), lin(0, 1, 26), lin(0, 1, 7), METAL); // the clear cover over it all, flush with the wing
+     if (mid) { // the lid of the lamp washer under it, and the line that leaves its outer point over the wing to the wheel
+       band(lift, way([[0.79, 0.517], [0.782, 0.487], [0.742, 0.462], [0.7, 0.449]]), hi ? 13 : 5, -0.0014, 0.0014, TRIM, hi ? 0.0055 : 0.01);
+       const W = way([[-1.628, 0.664], [-1.603, 0.615], [-1.585, 0.575]]); m.surf((t, k) => { const p = W(t), z = p[0] + 0.0045 * k, q = Sd(z, c.hAt(z, Math.min(p[1], c.ys(z)))); return [q[0] + 0.004, q[1] + 0.001, q[2]]; }, lin(0, 1, hi ? 9 : 4), [0, 1], TRIM);
+diff --git a/src/src/game/render/marques/skadi-rear.js b/src/src/game/render/marques/skadi-rear.js
+index e581ccd..7417913 100644
+--- a/src/src/game/render/marques/skadi-rear.js
++++ b/src/src/game/render/marques/skadi-rear.js
+@@ -49,11 +49,11 @@ export function rear(c) {
+     m.surf((i, k) => { const a = I(i), b = O(i); return G(mix(a[0], b[0], k), mix(a[1], b[1], k)); }, range(out.length), hi ? [0, 0.15, 0.35, 0.55, 0.72, 0.84, 0.92, 0.97, 1] : [0, 0.5, 0.85, 1], PAINT);
+     // THE LAMP: a black gasket, the ring sloping in with its row of lights, and a dark hollow with one bright bar across it
+     const n = loop.length, ring = (r0, r1, d0, d1, slot) => { const a = at(lamp(1)), f = (i, r) => { const p = a(i), x = p[0] - LQ, y = p[1] - LY, l = Math.hypot(x / LW, y / LH); return [LQ + x - (x / LW / l) * r * 1.15, LY + y - (y / LH / l) * r]; }; m.surf((i, k) => G(...f(i, mix(r0, r1, k)), mix(d0, d1, k)), range(n), [0, 1], slot); return f; };
+-    ring(-0.007, 0.002, 0.0022, 0.002, RUBBER); ring(0.002, 0.004, 0.002, -0.004, RUBBER); const f = ring(0.004, 0.026, -0.004, -0.013, hi ? RED + 0.12 : TAIL);
++    ring(-0.0035, 0.002, 0.0022, 0.002, RUBBER); ring(0.002, 0.004, 0.002, -0.004, RUBBER); const f = ring(0.004, 0.026, -0.004, -0.013, hi ? RED + 0.12 : TAIL);
+     if (mid) { ring(0.026, 0.029, -0.013, -0.05, RUBBER); const g = at(lamp(1)); m.surf((i, k) => { const p = f(i, 0.029); return G(mix(LQ, p[0], k), mix(LY, p[1], k), -0.05); }, range(n), [0, 1], RUBBER); } else m.surf((i, k) => { const p = f(i, 0.026); return G(mix(LQ, p[0], k), mix(LY, p[1], k), -0.016); }, range(n), [0, 1], RUBBER);
+     if (hi) { // thirty small lights, evenly along the ring
+       const P = Array.from({ length: n * 2 + 1 }, (_, i) => f(i / 2, 0.015)), D = [0]; for (let i = 1; i < P.length; i++) D.push(D[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); for (let k = 0, i = 0; k < 32; k++) { const s = (k / 32) * D[D.length - 1]; while (D[i + 1] < s) i++; const t = (s - D[i]) / (D[i + 1] - D[i] || 1), q = mix(P[i][0], P[i + 1][0], t), y = mix(P[i][1], P[i + 1][1], t), r = 0.0072; m.surf((a, k) => G(q + Math.cos(a) * r * k * 1.1, y + Math.sin(a) * r * k, -0.0072 + 0.003 * (1 - k * k)), lin(0, PI * 2, 9), [0, 1], TAIL); }
+-      quad([[LQ - 0.125, LY + 0.001], [LQ + 0.11, LY + 0.001], [LQ + 0.11, LY + 0.0065], [LQ - 0.125, LY + 0.0065]], METAL + 0.2, -0.026, 7); for (let k = 0; k < 11; k++) { const q = LQ - 0.105 + k * 0.02; quad([[q, LY - 0.023], [q + 0.008, LY - 0.023], [q - 0.003, LY - 0.002], [q - 0.011, LY - 0.002]], RED + 0.27, -0.036, 2); quad([[q, LY + 0.009], [q + 0.008, LY + 0.009], [q + 0.019, LY + 0.027], [q + 0.011, LY + 0.027]], RED + 0.27, -0.036, 2); }
++      quad([[LQ - 0.125, LY + 0.001], [LQ + 0.11, LY + 0.001], [LQ + 0.11, LY + 0.0065], [LQ - 0.125, LY + 0.0065]], METAL + 0.2, -0.026, 7); for (let k = 0; k < 11; k++) { const q = LQ - 0.105 + k * 0.02; quad([[q, LY - 0.023], [q + 0.008, LY - 0.023], [q - 0.003, LY - 0.002], [q - 0.011, LY - 0.002]], 3.38, -0.036, 2); quad([[q, LY + 0.009], [q + 0.008, LY + 0.009], [q + 0.019, LY + 0.027], [q + 0.011, LY + 0.027]], 3.38, -0.036, 2); }
+     }
+     { const p = G(LQ, LY, 0.02); lamps.tail.push(p); }
+ 
+@@ -82,7 +82,7 @@ export function rear(c) {
+     // the black corner of the floor, sweeping down and forward to the wheel
+     { const hiY = (q) => mix(0.325, 0.16, ss(0.68, QE, q) ** 0.8); strip(0.668, QE, under, hiY, RUBBER, L, 12, 3); }
+     // a lamp low at each corner, red, with a small white one at its inner end
+-    { const sh = (q0, q1, slot, l) => m.surf((s, k) => { const q = mix(q0, q1, s), r = clamp((q - 0.678) / 0.192, 0, 1), h = 0.024 * Math.min(1, (r / 0.12) ** 0.5) * (1 - 0.62 * r ** 1.6); return G(q, 0.386 + 0.008 * r + (k - 0.5) * 2 * h * 0.95, l * (1 - (2 * k - 1) ** 2) + L * 0.5); }, lin(0, 1, hi ? 9 : 4), hi ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.5, 1], slot); sh(0.71, 0.87, RED + 0.15, 0.006); sh(0.678, 0.712, RIM + 0.2, 0.006); }
++    { const sh = (q0, q1, slot, l) => m.surf((s, k) => { const q = mix(q0, q1, s), r = clamp((q - 0.678) / 0.192, 0, 1), h = 0.024 * Math.min(1, (r / 0.12) ** 0.5) * (1 - 0.62 * r ** 1.6); return G(q, 0.386 + 0.008 * r + (k - 0.5) * 2 * h * 0.95, l * (1 - (2 * k - 1) ** 2) + L * 0.5); }, lin(0, 1, hi ? 9 : 4), hi ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.5, 1], slot); sh(0.71, 0.87, RED + 0.2, 0.006); sh(0.678, 0.712, RIM + 0.2, 0.006); }
+     if (mid) { quad([[1.0, 0.412], [1.08, 0.412], [1.08, 0.428], [1.0, 0.428]], RIM + 0.1, L, 4); m.surf((q, k) => G(q, 0.6 + 0.0028 * k, 0.0025), lin(0.9, QE, 9), [0, 1], RED + 0.13); m.surf((z, k) => { const p = Sd(z, c.hAt(z, 0.6)); return [p[0] + 0.005, 0.6 + 0.0028 * k, p[2]]; }, lin(1.619, E + 0.004, 5), [0, 1], RED + 0.13); } // and a small one in the flank
+   });
+   // the skin between the arch and E is dark below the same line
+@@ -100,7 +100,7 @@ export function rear(c) {
+ 
+   // THE BLADE: thin, nearly as wide as the car, level in the middle; its outer thirds step up and are turned to the air, with free round tips. Two flat legs lean back from the deck, pass through it and stand proud of its back edge
+   const by = (x) => 0.868 + 0.13 * (Math.sqrt((x - 0.5) ** 2 + 0.0009) + x - 0.5 - 0.0009) * 0.5, z0 = line([[0, 1.81], [0.5, 1.79], [0.75, 1.72], [0.9, 1.64]]), z1 = line([[0, 2.092], [0.5, 2.085], [0.6, 2.04], [0.8, 1.94], [0.9, 1.86]]);
+-  const vane = (x, a) => { const X = Math.abs(x) * 0.9, t = 0.5 + 0.5 * Math.cos(a), tip = Math.sqrt(Math.max(0, 1 - Math.abs(x) ** 14)), z = mix(z0(X), z1(X), 0.5 + (t - 0.5) * (0.45 + 0.55 * tip)), up = 0.0105 * Math.sin(a) * tip; return [x * 0.9, by(X) + up + (0.05 * t * t - 0.05 * t * (1 - t)) * (1 - 0.55 * ss(0.6, 0.9, X)), z]; }, xb = hi ? [...lin(-1, -0.94, 4), ...lin(-0.9, 0.9, 29), ...lin(0.94, 1, 4)] : lin(-1, 1, mid ? 11 : 9); m.surf(vane, xb, lin(-0.45, PI + 0.4, hi ? 11 : 6), PAINT); m.surf(vane, xb, lin(PI + 0.4, PI * 2 - 0.45, hi ? 6 : 4), CARBON); // dark under it
++  const vane = (x, a) => { const X = Math.abs(x) * 0.9, t = 0.5 + 0.5 * Math.cos(a), tip = Math.sqrt(Math.max(0, 1 - Math.abs(x) ** 14)), z = mix(z0(X), z1(X), 0.5 + (t - 0.5) * (0.45 + 0.55 * tip)), up = 0.0105 * Math.sin(a) * tip; return [x * 0.9, by(X) + up + (0.05 * t * t - 0.05 * t * (1 - t)) * (1 - 0.55 * ss(0.6, 0.9, X)), z]; }, xb = hi ? [...lin(-1, -0.94, 4), ...lin(-0.9, 0.9, 29), ...lin(0.94, 1, 4)] : lin(-1, 1, mid ? 11 : 9); m.surf(vane, xb, lin(-0.45, PI + 0.4, hi ? 11 : 6), PAINT); { const aa = lin(PI + 0.4, PI * 2 - 0.45, hi ? 6 : 4), t = hi ? 0.62 : 0.7; m.surf(vane, xb.filter((x) => Math.abs(x) < t).concat(t).sort((a, b) => a - b).map((x, i) => (i ? x : -t)), aa, PAINT); for (const s of [-1, 1]) m.surf(vane, [s * t, ...xb.filter((x) => x * s > t)].sort((a, b) => a - b), aa, CARBON); } // the turned up ends are dark under it
+   m.mirrorX(() => plate(c, m, 0.108, [[1.68, 0.74], [1.9, 0.72], [1.995, 0.785], [2.065, 0.86], [2.1, 0.925], [2.092, 0.948], [2.03, 0.936], [1.92, 0.908], [1.79, 0.893], [1.79, 0.878], [1.93, 0.88], [1.985, 0.884], [1.94, 0.835], [1.86, 0.79], [1.68, 0.775]], 0.028, RUBBER));
+ }
+ 
+diff --git a/src/src/game/render/marques/skadi-side.js b/src/src/game/render/marques/skadi-side.js
+index 9aa3c66..96e36e7 100644
+--- a/src/src/game/render/marques/skadi-side.js
++++ b/src/src/game/render/marques/skadi-side.js
+@@ -76,7 +76,7 @@ export function fork({ m, r, rr, h, q, lin, lathe, RIM, TRIM, RUBBER }) {
+     const g = 0.045; m.surf((s, w) => { const a = a0 + mix(g, TAU / N - g, s), d = mix(R1 + 0.003, R - 0.004, w); return [face(d), Math.cos(a) * d, Math.sin(a) * d]; }, lin(0, 1, near ? 6 : 3), [0, 1], RIM);
+   }
+   if (near) { // the disc: two thirds as wide as the rim, drilled, with the dark all round it
+-    const X = h - 0.082, ring = (r0, r1, x, s) => m.surf((a, k) => { const d = mix(r0, r1, k); return [x, Math.cos(a) * d, Math.sin(a) * d]; }, lin(0, TAU, 37), [0, 1], s); ring(0.02, R1, X - 0.004, RUBBER); ring(r * 0.2, r * 0.47, X, 3.43);
++    const X = h - 0.082, ring = (r0, r1, x, s) => m.surf((a, k) => { const d = mix(r0, r1, k); return [x, Math.cos(a) * d, Math.sin(a) * d]; }, lin(0, TAU, 37), [0, 1], s); ring(0.02, R1, X - 0.004, RUBBER); ring(r * 0.2, r * 0.47, X, 13.27);
+     for (let i = 0; i < 27; i++) { const a = i * TAU / 27, d = r * (0.27 + 0.06 * (i % 3)), e = 0.0055, y = Math.cos(a) * d, z = Math.sin(a) * d; m.surf((u, v) => [X + 0.001, y + e * u, z + e * v * (1 - Math.abs(u) * 0.3)], [-1, 1], [-1, 1], RUBBER); } }
+   m.cyl(h - D + 0.004, 0, 0, 0.044, 0.056, 0.024, TRIM, 'x', near ? 18 : 8); m.cyl(h - D + 0.02, 0, 0, 0.026, 0.03, 0.014, RUBBER, 'x', near ? 9 : 6);
+ }
+diff --git a/src/src/game/render/marques/skadi.js b/src/src/game/render/marques/skadi.js
+index 6e130a4..0afe981 100644
+--- a/src/src/game/render/marques/skadi.js
++++ b/src/src/game/render/marques/skadi.js
+@@ -18,9 +18,9 @@ const line = (P) => {
+ // mid = the height on the centre line, vale = how far the valley between the two lies under them
+ const EDGE = 0.024, TOP = [[-2.01, 0.486], [-1.972, 0.528], [-1.93, 0.56], [-1.855, 0.604], [-1.704, 0.67], [-1.553, 0.718], [-1.371, 0.768], [-1.1, 0.784], [-0.6, 0.79], [0, 0.798], [0.414, 0.806], [0.8, 0.826], [1.15, 0.848], [1.35, 0.85], [1.52, 0.843], [1.764, 0.816], [1.9, 0.803], [2.01, 0.795]];
+ const crest = line(TOP), midH = line([[-2.01, 0.476], [-1.972, 0.512], [-1.85, 0.558], [-1.7, 0.625], [-1.55, 0.688], [-1.41, 0.746], [-1.1, 0.781], [-0.5, 0.78], [1.1, 0.806], [1.4, 0.79], [1.75, 0.756], [2.01, 0.74]]), vale = line([[-2.01, 0.004], [-1.8, 0.03], [-1.55, 0.044], [-1.3, 0.034], [-1.05, 0.014], [-0.8, 0], [1.0, 0], [1.4, 0.014], [1.75, 0]]), HW = line([[-2.01, 0.77], [-1.96, 0.828], [-1.88, 0.878], [-1.78, 0.924], [-1.583, 0.965], [-1.38, 0.973], [-1.1, 0.96], [-0.8, 0.943], [-0.32, 0.926]]);
+-// the bonnet is a raised tongue with a crease down each side: crease = how far out that lies (part of the half width), from the lip of the bonnet to the corner of the screen
+-const crease = (z) => mix(0.34, 0.5, ss(-2, -1.25, z));
+-const topY = (z, a) => { const c = crest(z), out = a > 0.8 ? c - EDGE * ((a - 0.8) / 0.2) ** 2 : 0; if (a > 0.8) return out; const k = ss(mix(0.12, 0.5, ss(1.2, 1.75, z)), 0.8, a); if (z > 0) return mix(midH(z), c, k) - vale(z) * Math.exp(-(((a - 0.47) / (a < 0.47 ? 0.17 : 0.18)) ** 2)); const e = crease(z); return mix(midH(z), c, k * ss(e - 0.1, e + 0.2, a)) + 0.012 * Math.min(1, vale(z) / 0.03) * (a < e ? (a / e) ** 2 : 1 - ss(e, e + 0.08, a)) - (a < e ? 0 : vale(z) * ss(e, e + 0.08, a) * (1 - ss(e + 0.1, 0.84, a))); };
++// the bonnet is a raised tongue with a crease down each side: CREASE = how far out that lies, a part of the half width. It runs along a row of the deck's own points, or it would be a row of teeth
++const CREASE = 7 / 18;
++const topY = (z, a) => { const c = crest(z), out = a > 0.8 ? c - EDGE * ((a - 0.8) / 0.2) ** 2 : 0; if (a > 0.8) return out; const k = ss(mix(0.12, 0.5, ss(1.2, 1.75, z)), 0.8, a); if (z > 0) return mix(midH(z), c, k) - vale(z) * Math.exp(-(((a - 0.47) / (a < 0.47 ? 0.17 : 0.18)) ** 2)); const e = CREASE; return mix(midH(z), c, k * ss(e - 0.1, e + 0.2, a)) + 0.012 * Math.min(1, vale(z) / 0.03) * (a < e ? (a / e) ** 2 : 1 - ss(e, 9 / 18, a)) - (a < e ? 0 : vale(z) * clamp((a - e) * 9, 0, 1) * (1 - ss(9 / 18, 15 / 18, a))); };
+ // THE FOOT OF THE SCREEN is a half circle seen from above. The glass is as wide at each place as it must be to meet the bonnet right on it
+ const ARC = { z: -0.665, r: 0.785 }, ROOF = [[-1.45, 0.742], [-1.4, 0.768], [-1.3, 0.812], [-1.1, 0.888], [-0.9, 0.962], [-0.66, 1.039], [-0.45, 1.084], [-0.2, 1.106], [-0.03, 1.108]], CROWN = 0.42;
+ const CAB = [0, 0.004, 0.012, 0.025, 0.045, 0.075, 0.115, 0.165, 0.23, 0.31, 0.41, 0.52, 0.65, 0.785].map((d) => { const z = ARC.z - ARC.r + d, x = Math.sqrt(Math.max(0, ARC.r ** 2 - (z - ARC.z) ** 2)), u = Math.min(1, x / (HW(z) - 0.135)); let q = z; for (let i = 0; i < 6; i++) q = z + 0.15 * (1 - u * u) * Math.max(0, 1 - (q + 2.01) / 0.95) ** 2;
+@@ -59,13 +59,14 @@ export const skadi = {
+     side(c, { line, crest, off, RA, DOOR, END, S, hollow, over }); // the flank, the paint and the lines round the door glass, the mirrors: skadi-side.js
+     // smoked glass: more panes under the first, laid finer towards the front, so the visor is one dark, round shape. Under it everything as high as the bonnet is dark: the top of the dash, right to the foot of the screen
+     const dz = (n) => lin(0, 1, n).map((t) => mix(S.cz[0], S.cz[1], t ** 1.8)), arc = (z) => (z > ARC.z ? 0.785 : Math.sqrt(Math.max(0, ARC.r ** 2 - (z - ARC.z) ** 2)));
+-    for (const l of hi ? [0.0015, -0.004] : [0.003]) g.surf((z, a) => off(z, a, l), dz(hi ? 27 : mid ? 14 : 8), lin(0, PI, hi ? 27 : mid ? 15 : 9), LENS);
+-    const lid = (z, u, l) => { const w = Math.min(arc(z), canopy(z, 0)[0]) * 0.97, x = Math.abs(u) * w, p = over(c, z, x); return [u * w, p[1] + l, z]; };
++    for (const [l, s] of hi ? [[0.0015, LENS], [-0.004, RUBBER], [-0.008, RUBBER]] : [[0.003, LENS]]) g.surf((z, a) => off(z, a, l), dz(hi ? 27 : mid ? 14 : 8), lin(0, PI, hi ? 27 : mid ? 15 : 9), s);
++    const up = (z, x) => { let s = z; for (let i = 0; i < 5; i++) s += z - c.deck(s, Math.min(1, x / c.deck(s, 1)[0]))[2]; return over(c, s, x)[1]; }; // how high the bonnet stands at a place seen from above
++    const lid = (z, u, l) => { const w = Math.min(arc(z), canopy(z, 0)[0]) * 0.97, x = Math.abs(u) * w; return [u * w, up(z, x) + l, z]; };
+     m.surf((t, u) => lid(mix(S.cz[0] + 0.012, 0.4, Math.max(0, t) ** 1.5), u, 0.006 + 0.022 * ss(0, 0.12, t) * (1 - ss(0.55, 0.7, t))), lin(0, 1, hi ? 17 : 9), lin(-1, 1, hi ? 17 : 9), RUBBER);
+     if (hi) m.surf((a, k) => [0.36 + 0.17 * Math.cos(a) * (1 - 0.1 * k), 0.79 + 0.085 * Math.sin(a), mix(-0.5, -0.72, k)], lin(0, PI, 11), [0, 1], RUBBER); // the hood over the dials
+     // THE FOOT OF THE SCREEN, a thin even black line where the glass meets the bonnet
+-    { const at = (q, r) => { const x = r * Math.sin(q), z = ARC.z - r * Math.cos(q); return [x, z]; }, up = (z, x) => { let s = z; for (let i = 0; i < 5; i++) s += z - c.deck(s, Math.min(1, x / c.deck(s, 1)[0]))[2]; return over(c, s, x)[1]; };
+-      m.mirrorX(() => m.surf((q, k) => { const [x, z] = at(q, ARC.r + mix(-0.012, 0.012, k)); return [x, up(z, x) + 0.0045 + 0.012 * (1 - k), z]; }, lin(0, PI / 2 + 0.06, hi ? 40 : 13), [0, 0.5, 1], TRIM)); }
++    { const at = (q, r) => { const x = r * Math.sin(q), z = ARC.z - r * Math.cos(q); return [x, z]; };
++      m.mirrorX(() => m.surf((q, k) => { const [x, z] = at(q, ARC.r + mix(-0.012, 0.012, k)); return [x, up(z, x) + 0.0045 + 0.012 * (1 - k), z]; }, lin(0, PI / 2 - 0.13, hi ? 40 : 13), [0, 0.5, 1], TRIM)); }
+     // black down the middle: one long panel of one width over the roof and on over the engine cover, round at both ends, then a wedge over the engine that widens to the back
+     { const at = (z, x, d) => { x = Math.abs(x); if (x < 1e-6) return off(z, PI / 2, d); let a = 0, b = PI / 2; for (let i = 0; i < 12; i++) { const h = (a + b) / 2; if (off(z, h, 0)[0] > x) a = h; else b = h; } return off(z, (a + b) / 2, d); };
+       const A = -0.5, B = 0.75, w = (z) => mix(0.178, 0.112, ss(0.27, 0.72, z)) * (z < A + 0.07 ? mix(0.55, 1, Math.sqrt(Math.max(0, 1 - (1 - (z - A) / 0.07) ** 2))) : z > B - 0.06 ? mix(0.4, 1, Math.sqrt(Math.max(0, 1 - ((z - B + 0.06) / 0.06) ** 2))) : 1), P = (l) => (z, u) => { const p = at(z, u * w(z), l); return u < 0 ? [-p[0], p[1], p[2]] : p; };
+@@ -76,7 +77,7 @@ export const skadi = {
+     front(c, over); // the nose, its openings, the lamps, the vents: skadi-front.js
+     m.mirrorX(() => {
+       // a slatted half moon set into each hip: a point in front, broad and round behind
+-      const hip = (s, k, l) => { const i = mix(0.735, 0.655, s), o = i + 0.225 * Math.min(1, ss(-0.15, 0.62, s) * 1.02) * (s > 0.8 ? Math.sqrt(Math.max(0, 1 - ((s - 0.8) / 0.2) ** 2)) : 1) * ss(0, 0.12, s + 0.03), p = over(c, mix(1.16, 1.72, s), mix(i, o, k)); return [p[0], p[1] + l, p[2]]; };
++      const hip = (s, k, l) => { const i = mix(0.735, 0.655, s), o = i + 0.225 * Math.min(1, ss(-0.15, 0.62, s) * 1.02) * (s > 0.62 ? Math.sqrt(Math.max(0, 1 - ((s - 0.62) / 0.38) ** 2)) : 1) * ss(0, 0.12, s + 0.03), p = over(c, mix(1.16, 1.72, s), mix(i, o, k)); return [p[0], p[1] + l, p[2]]; };
+       m.surf((s, k) => hip(s, k, hi ? 0.004 : 0.014), hi ? [0, 0.05, 0.12, ...lin(0.2, 0.8, 8), 0.87, 0.92, 0.96, 0.985, 1] : [0, 0.2, 0.5, 0.8, 0.95, 1], lin(0, 1, hi ? 7 : 3), RUBBER);
+       if (hi) for (let n = 0; n < 10; n++) m.surf((k, e) => { const s = 0.16 + n * 0.077; return hip(s + 0.03 * e + 0.05 * k * k, mix(0.05, 0.95, k), 0.0055 + 0.002 * e); }, lin(0, 1, 5), [0, 1], 3.38);
+     });
