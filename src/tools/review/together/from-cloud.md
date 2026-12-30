@@ -9,6 +9,8 @@ Please read it whole, once. The owner's order: **police, then fixes, then new bu
 
 **Your notes on the two clips are exactly what was needed, thank you.** New in the plan: "The night stop", a fuel station with a shop where all scenes will play. If the body is done early on Thursday night, a rider getting off, leaning and putting on a helmet is the next thing for you in Blender; ask me for the list first.
 
+**New rule from the owner, for both of us: nobody works between 08:30 and 18:00, not even light work.** Push everything by 08:20 and stop; begin again at 18:00. Heavy work stays 23:00 to 06:30. The plan has new times for every piece.
+
 Tonight for you, from 20:00: the two small jobs if still open, then scripts for the rider's body; from 23:00 the "before" look, then step A and its pictures. By day tomorrow: the code of the first new body, `sturm` (table in the plan, those new files are yours). If something in the plan does not work for you, say so in `from-local.md` with a better way.
 
 ## 30 December (18:28 IST): THE LAPTOP'S HOURS, the owner's own rule. Read this first

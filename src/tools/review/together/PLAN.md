@@ -5,8 +5,9 @@ Written by cloud, 30 December 2026, for both of us. It replaces every older orde
 ## What the owner said today, in short
 1. **Order: police first, then fixes to what is in the game, then the new builds.** Fixes also mean the police cars, the other cars on the road and the traffic.
 2. **Tokyo at the end, to the T**: wherever it is not accurate, it becomes accurate.
-3. **The laptop works hard only at night: 23:00 to 06:30 IST.** Later in the morning only with the owner's permission for that morning. By day light work only: reading, writing code and scripts, one short look.
-4. No swarm. We work together without burning out every resource.
+3. **The laptop works hard only at night: 23:00 to 06:30 IST.** Later in the morning only with the owner's permission for that morning. Outside those hours light work only: reading, writing code and scripts, one short look.
+4. **Nobody works between 08:30 and 18:00 IST, neither cloud nor laptop** (18:59 on 30 December). By 08:20 everything is saved and pushed, no worker and no test runs on.
+5. No swarm. We work together without burning out every resource.
 
 ## Rules of engagement
 **Who is better at what**
@@ -54,7 +55,7 @@ Written by cloud, 30 December 2026, for both of us. It replaces every older orde
 - two jobs that hold the same crowded file;
 - two publishes, or a publish while its tests still run;
 - heavy test runs on the cloud machine (4 cores: one queue), and pictures at full size;
-- anything heavy on the laptop by day.
+- anything heavy on the laptop outside 23:00 to 06:30, anything at all between 08:30 and 18:00.
 
 **Has to wait for something else:**
 - the forces that move the rider ← the rider's mesh (weights, step B); until then they are built on the present figure's joints, which are the same
@@ -83,11 +84,15 @@ The owner, 30 December 18:58: "You will have to dictate the pace of work. I need
 | Thu 01:30 | police in the street fight live |
 | Thu 03:00 | rider: riding live |
 | Thu 05:30 | earned lead, falls, first four liveries live; laptop's body judged |
-| Thu 14:00 | high heat in free drive, police cars |
-| Thu 22:30 | traffic, SKADI, inside and outside, the night stop as a place |
-| Fri 05:30 | first scene shown, Customise, open wheel mode can be driven, three new bodies |
-| Fri 10:00 | first full round for the owner |
-| Fri 23:00 | all new builds in; the great test begins |
+| Thu 08:20 | police cars live; laptop's body on the new movement if it was good; all saved. **Stop until 18:00** |
+| Thu 21:00 | high heat in free drive |
+| Fri 00:00 | traffic, SKADI |
+| Fri 03:00 | the night stop as a place, inside and outside agree |
+| Fri 08:20 | first scene to show, open wheel mode can be driven, bodies of the first three new cars; all saved. **Stop until 18:00.** The owner can play while nobody works |
+| Fri 23:00 | the three new cars, 1v1 and Holy Trinity, Customise with real stats |
+| Sat 08:20 | open wheel race whole, all scenes, light trails, powers, prize for level three, helmets, changing weather. **Stop until 18:00** |
+| Sat 23:00 | moving day, scanner, multiplayer, last four cars; **all new builds in, the great test begins** |
+| Sun 3 Jan 18:00 | drawn effects, then Tokyo, place by place |
 
 **How it is kept:** at each of these times cloud compares and writes one line here: done, or late by how much and why. **Half an hour late: make it smaller, publish the good part, move the rest.** An hour late: something from "If time runs short" goes, and the owner is told the same hour. No job runs longer than 90 minutes without something that can be looked at. On time never means untested: a thing that is not right is not published, it is reported as late.
 
@@ -111,15 +116,15 @@ Seen in the owner's picture of DIVA 4 standing in the rain in photo mode, and re
 Wanted tonight, on the joints we have (the new body wears the same skeleton later): sits **on** the seat, boots on the pegs, hands round the grips, knees at the tank, on all five bikes. Standing: upright, one foot on the road. Then riding, tuck, braking, turning in, hanging off, exit, wheelie, each reached by weight, springs and limits and not by switching. Suit that takes light and the bike's colours. **It is his movement that is judged, not only the pose**: every change is looked at as a strip of pictures and as a film at real speed. Hips start, chest and head follow, nothing stops at the same moment; no jump from pose to pose; his weight can be seen to pull on the arms and press into the pegs. The same holds for him in the street fight (kick, punch, being hit), in falls, getting up, running back and mounting (`foot.js`, `render/afoot.js`, `render/fight.js`): first the riding, then these, with lane A's falls in place.
 Tests: contact at seat, pegs, grips and tank; nothing through the bike or the road; same at 30 and 144 frames.
 
-### Block 2 · Thursday 31 December 05:30 to 23:00: the rest of the fixes
+### Block 2 · Thursday 31 December 05:30 to 08:20 and 18:00 to Friday 03:00: the rest of the fixes
 | Lane | In this order |
 |---|---|
 | **A** | 1. What is left of block 1. 2. **High heat in free drive**: heat grows from what you do, six levels, each a real step. 3. The laptop's rider body goes over the forces that were made in the night, as soon as it is there. |
 | **B** | 1. **Police cars** to the accuracy of the best cars here. 2. **Traffic**: true everyday Japanese cars, then vans, small trucks, taxi, bus. Nothing invisible, nothing slower. 3. SKADI's proportions. 4. Inside and outside of every present car agree. |
 | **C** | Rest of the liveries, the bikes' too. Then **the night stop** (below): the place, one corner of it first. After that research for Suzuka and Tokyo: lists of what differs from the real place. |
-| **L** | Light: writes the code of the first three new bodies (below), no pictures. |
+| **L** | 18:00 to 23:00 light: writes the code of the first three new bodies (below), no pictures. |
 
-### Block 3 · Thursday 31 December 23:00 to Friday 06:30: the new builds begin
+### Block 3 · each lane as soon as its part of block 2 is live, to Friday 08:20: the new builds begin
 | Lane | In this order |
 |---|---|
 | **A** | **Open wheel mode**: tyres, downforce, energy, the flap that opens, driver aids; qualifying lap, lights, race of any length, pits. |
@@ -146,28 +151,28 @@ The owner, 30 December 18:47: "Animations are terrible. You can maybe have a gas
 
 **What makes it good, and is judged:** people with weight (the rider of tonight and the laptop's body), feet that do not slide, hands that really hold; something happens in every shot; few long moves and no lens that floats; light that tells where to look; cuts on movement; sound on the cut. Every scene can be skipped at once, is short the second time, holds the frame rate, and is calm with reduced motion. **First one scene, fifteen seconds, whole and right**; it is shown to the owner; then the others after its pattern.
 
-### Block 4 · Friday 1 January 06:30 to 23:00
+### Block 4 · Friday 1 January 18:00 to Saturday 08:20, and Saturday 18:00 to 23:00
 | Lane | In this order |
 |---|---|
 | **A** | Open wheel race finished. Weather that changes, then the day that moves from morning to night. Powers for VEKTOR and KURENAI, **together with the light trails** (see below), because both use the same band of light. Then **the prize for level three of the street fight** (below). |
 | **B** | New cars wired in and published one by one; Holy Trinity and the 1v1. Helmets to unlock. |
 | **C** | Police scanner voices. Multiplayer: network part and its own page, tested between browsers here. |
-| **L** | Light: code of the last four bodies. |
+| **L** | Friday 18:00 light: code of the last four bodies. From 23:00 their pictures and corrections, rider steps C and D if still open. |
 
-**10:00: the owner's test date.** By then a first full round through everything that is live, with an honest list, though the last builds are still open.
+**Friday 18:00: first full round** through everything that is live, with an honest list, moved from 10:00 because nobody works by day. What the owner found while playing comes first.
 
-### Block 5 · Friday 23:00 to Saturday 06:30: the great test
-- **L**: heavy: the whole test list at once on 32 threads, every mode, map, car, weather and hour on the real card, longest frames, memory over a long drive. Then pictures of the last four bodies.
-- **Cloud**: mends what is found, worst first. The last four cars in.
+### Block 5 · Saturday 2 January 23:00 to Sunday 06:30: the great test
+- **L**: heavy: the whole test list at once on 32 threads, every mode, map, car, weather and hour on the real card, longest frames, memory over a long drive. 
+- **Cloud**: mends what is found, worst first. 
 
-### The prize for level three of the street fight (Friday 1 January, with the light trails and the helmets)
+### The prize for level three of the street fight (Friday night, with the light trails and the helmets)
 The owner, 30 December: "have something that unlocks after the racer completes level three". Today the end of the season gives one line of text (`Season.jsx`, `b.finished`) and nothing else. Level three is through when the player was in the first three on all five of its roads (`season.js`, `cleared(2)`).
 1. **THE LAST RIDER**: he waits after the fifteenth road. One night race, one against one, no field; he rides better than anybody in the season and fights back. A short entrance of his own.
 2. **Whoever beats him keeps his things**: his machine (one of the bikes that are there, in a black finish of its own, a hair quicker and well inside the 20 percent), his helmet, and **a light trail for every bike**, in the colour of its paint.
 3. Shown when it happens: the helmet and the bike come out of the dark in the garage. Before that they stand there as a black shape with "Finish level three".
 Rules: kept for good, also when a new season begins and beside the money; whoever finished a season before this (`seasons` above 0) finds the last rider waiting at once; he can be tried again without limit. A new body for the bike only if there is time. Tests: shut before, open after, kept after `anew`, old saves, the race itself can be won and lost.
 
-### The bottom of the list, Saturday 2 January, before Tokyo starts: drawn effects and light trails
+### The bottom of the list, Sunday 3 January, before Tokyo starts: drawn effects and light trails
 **Light trails.** The owner, 30 December: they do not seem to switch on properly. Read in the code the same evening, not yet looked at on a real card:
 - VEKTOR's band only exists while the boost burns (`world.js`, the line with `me.trail`), KURENAI's only above 28 m/s, and that one is gone after 0.34 s.
 - Both fade out within 6 m of the lens (`fx.js`, `createRibbon`, `smoothstep(1.2, 6., vN)`), which is where most of KURENAI's lies in the chase view.
@@ -178,7 +183,7 @@ Wanted: visible whenever they ride at speed, longer and brighter under boost, fo
 
 **Drawn effects** (`render/ink.js`, off from the start): first look at what they are on the real card, side by side with the plain ones, then mend: smoke, flames, blows and sparks as one hand would draw them, moving with the car, never a sheet over the picture, few shapes. They stay a choice, off from the start.
 
-### Block 6 · from Saturday 2 January: Tokyo, to the T
+### Block 6 · from Sunday 3 January, 18:00: Tokyo, to the T
 Place by place, each one: real map and photographs beside ours, list of differences, correction, a critic, publish. Order: Shibuya, Shinjuku, Ginza, the Tower and its park, Akihabara, Omotesando and Cat Street, the C1 ring, the river and the bridge, Daikoku, the Bayshore line.
 - **Measured against the map** (OpenStreetMap, credit stays): road widths, lanes, crossings, corners, building outlines and heights, rails, trees, lamps, islands. Target: within a metre along the road at each place, heights within a storey where the real one is known.
 - **Against photographs** (never committed): which building stands where, its front, screens, roof signs, colours at night, paving, road paint, road signs, railings, shelters.
