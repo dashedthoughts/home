@@ -195,7 +195,7 @@ function build(q, K) {
 
 export default {
   build, opts: { rim: '#c8ccd2', caliper: '#c97d38' },
-  sits: { tank: 0.15, G: { hip: 0.025, chest: 0.145, drop: 0.012, knee: 0.05 } }, // half the width of the tank between his knees, and how far he goes off (saddle.js)
+  sits: { deep: true, tank: 0.15, G: { hip: 0.025, chest: 0.145, drop: 0.012, knee: 0.05 } }, // half the width of the tank between his knees, and how far he goes off (saddle.js)
   seat: { eye: [0, 1.1, 0.28], tip: 0.2, base: [0.86, -1.04], head: [0.96, -0.42], wb: 0.15, wt: 0.18, style: 'bike', cut: 0.3, roof: 0, bike: true, clear: true },
   measure: { Z0: -1.453, Z1: 1.494, zf: ZF, zr: ZR, af: RF, ar: RR, ry: RF, rr: RR, sill: 0.3, hw: 0.32, ys: 0.68, yc: 0.86, edge: 0.1, low: 0.3, roof: 0.95, cz: [-1.0, -0.1], screen: [-1.04, -0.6], roofPanel: [-0.6, -0.2], rail: 0.75 },
 };

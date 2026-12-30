@@ -13,7 +13,7 @@ const PARTS = {
   hipX: [14, 0.95], hipY: [13, 0.8], hipZ: [7.5, 0.95], hipRoll: [12, 0.95], hipYaw: [11, 0.95],
   chestX: [9.5, 0.88], pitch: [8.5, 0.82], chestRoll: [8, 0.9], chestYaw: [8, 0.9],
   headX: [10, 0.9], nod: [13, 0.9], level: [15, 0.95], look: [11, 0.95],
-  stand: [6.5, 1], ease: [5, 1], kneeL: [9, 0.9], kneeR: [9, 0.9], footL: [7.5, 1], footR: [7.5, 1], elbow: [9, 0.9], crane: [10, 0.95],
+  stand: [6.5, 1], ease: [5, 1], kneeL: [9, 0.9], kneeR: [9, 0.9], footL: [7.5, 1], footR: [7.5, 1], elbow: [9, 0.9], crane: [10, 0.95], curl: [8.5, 0.95],
 };
 export const NAMES = Object.keys(PARTS);
 
@@ -40,11 +40,11 @@ export function wish(i, at = null, o = {}) {
   const cross = ss(0.7, 2.6, Math.abs(rate)) * (1 - ss(0.3, 0.75, Math.abs(lean))) * moving; // from one side to the other he stands on the pegs for a moment
   // each link looks at where the one before it is by now, not at where it is going: so they go one after the other
   const hip = at ? at.hipX : ahead, chest = at ? at.chestX : ahead;
-  o.hipX = ahead * moving; o.hipY = 0.05 * cross + 0.02 * wheel; o.hipZ = 0.07 * tuck + 0.02 * wheel - 0.03 * slow - 0.2 * stand; /* waiting he slides up to the tank */
+  o.hipX = ahead * moving; o.hipY = 0.05 * cross + 0.02 * wheel; o.hipZ = 0.1 * tuck - 0.03 * wheel + 0.09 * slow * (1 - off) - 0.2 * stand; /* lying down and on the brakes he pushes himself back in the seat, waiting he slides up to the tank */
   o.hipRoll = -0.1 * ahead * moving; o.hipYaw = 0.16 * ahead * moving;
-  o.chestX = mix(hip, ahead, 0.35) * moving; o.ease = stand * (i.ease || 0); o.stand = stand; /* 1 = upright on the seat, whatever the machine asks of him when it moves */ o.pitch = 0.34 * slow * (1 - 0.55 * off) + 0.14 * cross + 0.24 * wheel - 0.24 * tuck - 0.05 * off;
+  o.chestX = mix(hip, ahead, 0.35) * moving; o.ease = stand * (i.ease || 0); o.stand = stand; /* 1 = upright on the seat, whatever the machine asks of him when it moves */ o.pitch = 0.25 * slow * (1 - 0.55 * off) + 0.14 * cross - 0.14 * wheel - 0.33 * tuck + 0.19 * off; o.curl = 0.24 * tuck + 0.2 * off + 0.16 * wheel + 0.06 * slow; /* his back is round: the hips lie over less than the chest */
   o.chestRoll = 0.2 * hip * moving; o.chestYaw = 0.2 * hip * moving;
-  o.headX = mix(chest, ahead, 0.4) * moving; o.level = 0.72 * Math.tanh((lean * 0.78) / 0.72); o.look = 0.62 * ahead * moving; o.nod = -0.75 * o.pitch * (1 - wheel) - 0.62 * wheel * (i.up || 0) - 0.05 * off + 0.1 * tuck;
+  o.headX = mix(chest, ahead, 0.4) * moving; o.level = 0.72 * Math.tanh((lean * 0.78) / 0.72); o.look = 0.62 * ahead * moving; o.nod = -0.75 * o.pitch * (1 - wheel) - 0.85 * wheel * (i.up || 0) - 0.05 * off + 0.1 * tuck;
   // the knee on the inside opens, the one outside stays on the tank. Hard on the brakes and about to turn he lets the inside foot go for a moment
   const dangle = slow * ss(0.1, 0.3, off) * (1 - ss(0.45, 0.8, Math.abs(k)));
   o.kneeR = Math.max(0, ahead) * moving; o.kneeL = Math.max(0, -ahead) * moving; o.footR = side > 0 ? stand : 0; o.footL = side < 0 ? stand : 0; if (ahead > 0) o.footR = Math.max(o.footR, 0.3 * dangle); else o.footL = Math.max(o.footL, 0.3 * dangle);
