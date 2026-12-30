@@ -24,6 +24,7 @@ export default function LiveryRow({ cfg, unlocks, onPick, paintAsked = null, onA
     });
     return () => { gone = true; clearTimeout(t); };
   }, [cfg.car, paint]); // eslint-disable-line react-hooks/exhaustive-deps -- the rest of the settings does not change the pictures
+  useEffect(() => () => { import('./render/portrait.js').then((m) => setTimeout(m.forget, 400)); }, []); // off to the race: the little studio is taken down
   const pick = (w) => { onAsk?.(); if (isShut(w, unlocks)) { setTold(w.id); return; } setTold(null); if (w.id !== now.id) onPick(w.id); };
   const key = (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const id = nextWrap(now.id, d, unlocks); setTold(null); onPick(id); row.current.querySelector(`[data-w="${id}"]`)?.focus(); };
   return (

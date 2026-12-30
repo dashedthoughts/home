@@ -34,5 +34,5 @@ export async function portrait(R, v, p, cv) {
   for (let i = 0; i < im.data.length; i += 4) { const a = im.data[i + 3]; if (a && a < 255) for (let k = 0; k < 3; k++) im.data[i + k] = Math.min(255, im.data[i + k] * 255 / a); } // the edge was mixed with nothing: give it back its colour
   const d = cv.getContext('2d'); d.putImageData(im, 0, 0); d.globalCompositeOperation = 'destination-over'; const s = d.createRadialGradient(0, 0, 0, 0, 0, 1); s.addColorStop(0, 'rgba(0,0,0,.6)'); s.addColorStop(0.7, 'rgba(0,0,0,.42)'); s.addColorStop(1, 'rgba(0,0,0,0)'); d.save(); d.translate(w * 0.5, h * 0.73); d.scale(w * 0.47, h * 0.17); d.fillStyle = s; d.fillRect(-1, -1, 2, 2); d.restore(); d.globalCompositeOperation = 'source-over'; return cv;
 }
-/** the renderer is going */
+/** the garage shuts */
 export const forget = () => { if (kit) { kit.paint.dispose(); kit.glass.dispose(); kit.rim.dispose(); kit.rt.dispose(); kit = null; } };
