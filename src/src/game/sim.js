@@ -266,6 +266,7 @@ export function createSim(opts = {}) {
   }
   /** away from the line they are as quick as the papers of the car say, a breath slower than a perfect start of yours */
   const getaway = (c) => { if (!c.go) { let v = 0, t = 0; while (v < 27.8 && t < 12) { v += Math.max(0.4, pullAt(c, v)) * 0.02; t += 0.02; } c.go = c.papers ? clamp(t / (c.papers[2] * 0.92), 1, 1.5) : 1; } return c.go; };
+  const GETOFF = 3; // seconds after the lights in which that counts
   /** one computer driver: follows the racing line at `pace`, passes, defends, makes the odd mistake */
   function stepDriver(R, dt, pace, cap = 999) {
     sample(main, R.d, Q); R.nose = (R.nose || 0) * Math.exp(-dt * 7); if (R.loose > 0 && spun(R, dt)) return;
@@ -322,7 +323,8 @@ export function createSim(opts = {}) {
     wetHere.grip = wetAt(R.d) ? WEATHER.rain.grip : 1;
     // the same tyres you have: what the bend takes, moving across the road takes too, and braking only gets what is left. Ask for more and it runs wide
     const G = (R.G = gripAt(spec, R.V, wetHere) * (R.aim || R.chase ? 1.25 : 1)), road = (R.V * R.V * Q.k) / Math.max(0.5, 1 - R.x * Q.k) - 9.8 * Q.cam;
-    const vm = Math.min(7.5, 0.7 + R.V * 0.13), own = lineAt(R.d), wv = R.own ? clamp(((lineAt(R.d + 5) - lineAt(R.d - 5)) / 10) * R.V + (own - R.x) * 1.6, -vm - 2, vm + 2) : R.aim && Math.abs(R.tx - R.aim.x) < 1 ? clamp(R.aim.v + (R.tx - R.x) * 2.4, -vm - 2, vm + 2) : clamp((R.tx - R.x) * 1.5, -vm, vm);
+    const vm = Math.min(7.5, 0.7 + R.V * 0.13), own = lineAt(R.d), asks = R.own ? clamp(((lineAt(R.d + 5) - lineAt(R.d - 5)) / 10) * R.V + (own - R.x) * 1.6, -vm - 2, vm + 2) : R.aim && Math.abs(R.tx - R.aim.x) < 1 ? clamp(R.aim.v + (R.tx - R.x) * 2.4, -vm - 2, vm + 2) : clamp((R.tx - R.x) * 1.5, -vm, vm);
+    const wv = S.raceT < GETOFF && !S.roam ? clamp(asks, -R.V * 0.25, R.V * 0.25) : asks; // away from the grid it goes where its wheels roll: a car that hardly moves cannot cross the road
     const tyres = clamp(road + clamp((wv - R.vx) * 9, -20, 20), -G, G), left = Math.sqrt(Math.max(0.04, 1 - (tyres / G) ** 2)); if (Math.abs(road) > G) want = Math.min(want, R.V - 2);
     const a = want - R.V;
     R.brake = a < -1.2;
@@ -347,9 +349,10 @@ export function createSim(opts = {}) {
     if (S.hp > 0 && S.hp < 0.5 && !S.brawl && mends() && !S.over && !S.done && S.time - (S.hurtT || 0) > 3) S.hp = Math.min(0.5, S.hp + dt * 0.05); // keep it clean for a while and the car comes back
     if (S.rivals.length && !S.done && !S.over) minds.watch(dt);
     for (const R of S.rivals) {
-      let pace = S.count > 0 ? 1 : S.done || S.over ? R.level || 0.9 : minds.think(R, dt, S.end - R.d);
+      if (S.count > 0) { R.V = R.vx = 0; R.tx = R.x; R.think = 0; R.brake = false; continue; } // before the lights they stand where they were put: the clutch is in, and nothing rolls or turns
+      let pace = S.done || S.over ? R.level || 0.9 : minds.think(R, dt, S.end - R.d);
       if (S.done || S.over) pace *= 0.82;
-      if (S.brawl && S.count <= 0 && R.brawl.down) foot.rival(R, dt); else stepDriver(R, dt, S.brawl && !S.done && !S.over ? fight.pace(R, pace) : pace, S.count > 0 ? 0 : S.brawl ? fight.cap(R) : 999);
+      if (S.brawl && R.brawl.down) foot.rival(R, dt); else stepDriver(R, dt, S.brawl && !S.done && !S.over ? fight.pace(R, pace) : pace, S.brawl ? fight.cap(R) : 999);
       if (S.brawl && !R.brawl.down && S.time - R.brawl.back < AGAIN.walk && !R.brake) R.V += clamp(Math.min(R.brawl.backV, fight.cap(R)) - R.V, 0, AGAIN.push * dt); // back on his bike he gets the push you get
       if (S.brawl && !R.brawl.down && !R.brake) R.V += clamp(fight.cap(R) - R.V, 0, fight.eager(R) * dt);
       if (S.brawl && S.count <= 0 && !S.done && !S.over) { R.stuck = !R.brawl.down && R.V < 3 ? (R.stuck || 0) + dt : 0; if (R.stuck > 1.2) { const go = gap(R.d, R.x, 5), v = 2.4 * dt; const beside = go && S.cars.some((c) => c.V < 4 && c.d - R.d > -1 && c.d - R.d < (along(c) + R.l) / 2 + 0.15 && (c.x - R.x) * go > 0 && Math.abs(c.x - R.x) < Math.abs(go) + 1); /* its flank is in the way: a step back first */ if (beside) { R.d -= 2.2 * dt; R.V = Math.min(R.V, 0); } else R.x += clamp(go, -v, v); R.tx = R.x; } } // he stands behind something that stands: a foot down on either side, and out from behind it he walks
