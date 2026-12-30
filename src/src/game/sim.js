@@ -785,9 +785,9 @@ export function createSim(opts = {}) {
   /** where a careful pair of hands would hold the wheel now: along the lane, and into a slide */
   const HANDSOFF = 0.33; // what is left of the light assist when nobody steers: next to nothing on a mountain road
   function hands() {
-    const B = S.B, V = Math.max(4, B.V), w = P.bl - 2.4, line = S.pi ? 0 : S.scene ? clamp(S.scene.x, -w, w) : S.roam && !head.on() ? lane() : clamp(lineAt(S.d + V * 0.5) * 0.7, -w, w) * (P.bl < 5.5 ? 0.35 : 1); // on a mountain road it stays near the middle
+    const B = S.B, V = Math.max(4, B.V), w = P.bl - (S.scene ? S.car.w / 2 + 0.35 : 2.4) /* while a takedown is shown it is your own line that is held, beside the barrier too */, line = S.pi ? 0 : S.scene ? clamp(S.scene.x, -w, w) : S.roam && !head.on() ? lane() : clamp(lineAt(S.d + V * 0.5) * 0.7, -w, w) * (P.bl < 5.5 ? 0.35 : 1); // on a mountain road it stays near the middle
     let aim = line;
-    if (!S.pi && env.assist === 1) for (const o of S.cars) { const g = o.d - S.d; if (g > -3 && g < 14 + Math.max(0, V - o.V) * 2.4 && Math.abs(o.x - aim) < 2.9 && !S.roam) aim = clamp(o.x + (o.x > 0 ? -3.4 : 3.4), -w, w); } // the chauffeur goes round people
+    if (!S.pi && env.assist === 1) for (const o of S.cars) { const g = o.d - S.d; if (g > -3 && g < 14 + Math.max(0, V - o.V) * 2.4 && Math.abs(o.x - aim) < (S.scene ? (o.w + S.car.w) / 2 + 0.3 : 2.9) && !S.roam) { const by = o.x > 0 ? -1 : 1, on = S.scene ? S.x - o.x : 0; aim = clamp(o.x + (Math.abs(on) > 0.5 ? Math.sign(on) : by) * 3.4, -w, w); } } // the chauffeur goes round people. In a scene only round one who is on that very line, and on the side you are on: never across him
     // it looks as far ahead as the car takes to answer: a tenth of a second on four wheels, a third on two
     const lag = S.car.bike ? 0.36 : 0.2, k = S.pi ? sample(paths[S.pi], S.bs + V * lag, Q).k : sample(main, S.d + V * lag, Q).k;
     const soon = B.phi + (B.lat / V - P.k * V) * lag * 0.8, phi = clamp((aim - S.x) * 0.045, -0.3, 0.3), f = (k * V * V + (phi - soon) * V * (S.car.bike ? 2.8 : 4)) / gripAt(S.car, V, env);
