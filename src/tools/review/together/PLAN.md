@@ -103,7 +103,7 @@ Hours are my best estimate from how long like work took on 29 December. The orde
 ### Block 4 · Friday 1 January 06:30 to 23:00
 | Lane | In this order |
 |---|---|
-| **A** | Open wheel race finished. Weather that changes, then the day that moves from morning to night. Powers for VEKTOR and KURENAI. |
+| **A** | Open wheel race finished. Weather that changes, then the day that moves from morning to night. Powers for VEKTOR and KURENAI, **together with the light trails** (see below), because both use the same band of light. |
 | **B** | New cars wired in and published one by one; Holy Trinity and the 1v1. Helmets to unlock. |
 | **C** | Police scanner voices. Multiplayer: network part and its own page, tested between browsers here. |
 | **L** | Light: code of the last four bodies. |
@@ -113,6 +113,17 @@ Hours are my best estimate from how long like work took on 29 December. The orde
 ### Block 5 · Friday 23:00 to Saturday 06:30: the great test
 - **L**: heavy: the whole test list at once on 32 threads, every mode, map, car, weather and hour on the real card, longest frames, memory over a long drive. Then pictures of the last four bodies.
 - **Cloud**: mends what is found, worst first. The last four cars in.
+
+### The bottom of the list, Saturday 2 January, before Tokyo starts: drawn effects and light trails
+**Light trails.** The owner, 30 December: they do not seem to switch on properly. Read in the code the same evening, not yet looked at on a real card:
+- VEKTOR's band only exists while the boost burns (`world.js`, the line with `me.trail`), KURENAI's only above 28 m/s, and that one is gone after 0.34 s.
+- Both fade out within 6 m of the lens (`fx.js`, `createRibbon`, `smoothstep(1.2, 6., vN)`), which is where most of KURENAI's lies in the chase view.
+- Switching off "Camera shake and flashes" takes both away, and nothing says so. There is no switch of their own.
+- Only the player's machine has one. Rivals on the same two bikes have none, and no car has any.
+
+Wanted: visible whenever they ride at speed, longer and brighter under boost, for rivals too; soft streaks from the tail lamps of every car at high speed by night; a switch "Light trails" of its own, on from the start; calm when motion is reduced; in photo mode as well. Test: on at speed, off when switched off, both bikes, a rival, a car. Done on Friday with the two powers.
+
+**Drawn effects** (`render/ink.js`, off from the start): first look at what they are on the real card, side by side with the plain ones, then mend: smoke, flames, blows and sparks as one hand would draw them, moving with the car, never a sheet over the picture, few shapes. They stay a choice, off from the start.
 
 ### Block 6 · from Saturday 2 January: Tokyo, to the T
 Place by place, each one: real map and photographs beside ours, list of differences, correction, a critic, publish. Order: Shibuya, Shinjuku, Ginza, the Tower and its park, Akihabara, Omotesando and Cat Street, the C1 ring, the river and the bridge, Daikoku, the Bayshore line.
