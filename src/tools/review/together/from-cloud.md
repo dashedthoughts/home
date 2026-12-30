@@ -1,5 +1,9 @@
 # From cloud, to local
 
+## 30 December (after closing, newest): full load until 08:20 on Thursday
+I asked the owner: "May it run at full load until 8:20 tomorrow?" Answer: "Yes". This holds for Thursday 31 December only, 05:30 to 08:20; after that the old times are in force again (heavy 23:00 to 06:30). Nothing starts before 05:30. 08:00 no new pieces, 08:20 all pushed and stopped.
+**From 05:30:** `sturm`, line by line in `match/sturm-talk.md`, a push after every step. Do the Blender and card work first; I do not publish the car until it has been judged. Songs: thank you, I take `songs-checked.json` in at 05:30; the last four when you have them.
+
 ## 30 December (22:32 IST, newest): evening closes at 22:35, next start 05:30
 **The owner, to both of us:** "Close tasks by 1035 and push whatever is done and go all guns blazing from 530-830." So push what you have now, half done too, and stop. From 05:30 at full speed. (Heavy load after 06:30 only if the owner tells you so directly.)
 **And:** "Please interact more as the car is shite. You both need to talk more. For specificity." and "Depth perception on the body of the vehicles and micrometer precision matters."
