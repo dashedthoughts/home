@@ -42,7 +42,7 @@ export function across(k, { w, y, h, slot }) { if (!k.mid) return; const { m, ta
 // ---------------------------------------------------------------- wheels
 /** a low tyre on a rim of its own size: the side wall comes in and covers the shared one's edge */
 const tyre = (F) => (h, r) => [[-h, r * 0.79], [-h - 0.004, r * 0.82], [-h, r - 0.03], [-h + 0.022, r - 0.006], [-h + 0.05, r], [h - 0.05, r], [h - 0.022, r - 0.006], [h + 0.004, r - 0.03], [h + 0.011, r * (F + 1) / 2], [h + 0.0105, r * (F + 0.03)], [h + 0.006, r * (F + 0.004)]];
-function spokes({ F, n, dish = 0.05, w0 = 0.03, w1 = 0.022, twin = 0, slot, back, cap = 0.032, capSlot, lip = 0.016, bow = 1.6 }) {
+export function spokes({ F, n, dish = 0.05, w0 = 0.03, w1 = 0.022, twin = 0, slot, back, cap = 0.032, capSlot, lip = 0.016, bow = 1.6 }) {
   const f = ({ m, r, h, q, lin, lathe, ...s }) => { const R = r * F, near = q > 0.7, S = s[slot] ?? s.RIM, B = s[back] ?? s.TRIM; lathe([[h + 0.0085, R + 0.002], [h + 0.009, R - 0.004], [h + 0.006, R - lip], [h - 0.012, R - lip - 0.004]], s.RIM); lathe([[h - 0.012, R - lip - 0.004], [h - 0.09, R - lip - 0.01], [h - 0.1, 0.05]], B);
     for (let k = 0; k < n; k++) for (const e of twin ? [-1, 1] : [0]) { const a0 = (k / n) * TAU, p = (t0, v) => { const t = max(0, t0), d = 0.026 + (R - 0.008 - 0.026) * t, a = a0 + e * twin * t ** 1.3 / n, u = (v - 0.5) * 2 * mix(w0, w1, t), x = h - dish + (dish + 0.003) * t ** bow - 0.008 * abs(2 * v - 1); return [x, cos(a) * d - sin(a) * u, sin(a) * d + cos(a) * u]; };
       m.surf(p, lin(0, 1, near ? 6 : 3), [0, 0.5, 1], S); if (near) for (const v of [0, 1]) m.surf((t, g) => { const o = p(t, v); return [o[0] - 0.026 * g, o[1], o[2]]; }, lin(0, 1, 4), [0, 1], s.TRIM); }
@@ -50,7 +50,7 @@ function spokes({ F, n, dish = 0.05, w0 = 0.03, w1 = 0.022, twin = 0, slot, back
   f.tyre = tyre(F); f.bed = 2; return f;
 }
 /** pressed steel, painted: a dished face with a ring of oval holes and a bright cap */
-function steel({ F }) {
+export function steel({ F }) {
   const f = ({ m, r, h, q, lin, lathe, RIM, TRIM, METAL, RUBBER }) => { const R = r * F, near = q > 0.7, N = 5; lathe([[h + 0.0085, R + 0.002], [h + 0.009, R - 0.004], [h + 0.002, R - 0.016], [h - 0.03, R - 0.022]], RIM); lathe([[h - 0.055, R - 0.02], [h - 0.09, 0.05]], RUBBER);
     for (let k = 0; k < N; k++) { const a0 = (k / N) * TAU, W = (t) => mix(0.42, 0.3, max(0, sin(PI * min(1, t * 1.15))) ** 1.5) + 0.2 * max(0, t - 0.8) * 5 * 0.45, p = (t, v) => { const d = mix(0.05, R - 0.018, t), a = a0 + (v * 2 - 1) * W(t), x = h - 0.034 + 0.012 * sin(PI * t) - 0.01 * abs(v * 2 - 1) ** 2; return [x, cos(a) * d, sin(a) * d]; }; m.surf(p, lin(0, 1, near ? 8 : 4), lin(0, 1, near ? 5 : 3), RIM); }
     m.cyl(h - 0.028, 0, 0, 0.058, 0.074, 0.03, METAL, 'x', near ? 20 : 12); m.cyl(h - 0.008, 0, 0, 0.03, 0.05, 0.016, METAL, 'x', near ? 18 : 10); void TRIM; };
