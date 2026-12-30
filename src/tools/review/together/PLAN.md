@@ -249,3 +249,5 @@ The owner, 30 Dec 21:30: "from 5:30 am to 8:30 am tomorrow, you need to go like 
 - 22:09: beam and flame live.
 - 22:30: `sturm`: laptop builds the body, cloud lane **sturm** measures (points in space from photographs) and judges; the same for all later cars. New from the owner through the laptop: a woman rider, close black suit, closed helmet, before VEKTOR's suit.
 - 22:20: playlists done and tidy, wait for the song ids.
+- 22:23: the owner: "Close tasks by 1035 and push whatever is done and go all guns blazing from 530-830." All lanes save and stop; pause until 05:30, then the sprint. The times of block 1 after 22:35 (01:30 to 05:30) move into the sprint: street fight step 2, riders, liveries, traffic, reflections, `sturm`.
+- 22:30: the talk about `sturm` in one thread, `match/sturm-talk.md`, 17 points; depth added to `MATCH.md`.

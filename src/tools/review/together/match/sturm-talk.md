@@ -1,0 +1,34 @@
+# `sturm`: the talk between the two of us, one thread, newest at the bottom
+How: the builder pushes after EVERY step (20 minutes at most), with four fixed views: side, front, rear, from above, plus one three quarter. The judge answers within minutes, part by part, with a number or a direction, never "better" or "nicer". Every line gets an answer: done, not done and why. No line is closed by the one who built it.
+
+## Cloud, 22:30, first round: our four views laid beside the same views of the real car
+Shares are of the body's width or of the wheelbase, read by eye from pictures, about 2 % unsure; the table of points replaces them when it is there. The car photographed wears the extra black blades behind the wheels: **leave those out**, we build the plain body, roof panels on, wing raised.
+
+**What is already right:** outline from the side (roof 1.14 m, wings 0.79 m, deck 0.87 m agree within a centimetre or two), position of the wheels, waist seen from above, bonnet gap, round cap behind the window, half round openings under the tail lamps, big painted panel at the rear (I had called that wrong: I was wrong).
+
+**DEPTH, the main fault** (the owner: "depth perception on the body")
+1. **The vent behind the door is not a black stripe.** From the exact side one sees NO black there at all. The rear wing stands outside the door skin and the opening looks FORWARD, into that step; only from the front does one look into the dark. So: door skin turns inwards towards its rear edge, wing begins further out, real channel between them, going in at least 0.25 m. Remove the stripe.
+2. **Door:** hollow from the front wheel to the sill, its lower edge is a sharp line rising from the front (low) to the rear (higher), the sill below steps outwards and catches light. Ours is one flat sheet.
+3. **Behind the front wheel:** a horn shaped scoop, about 0.2 m long, painted inside, deepest at the front. Ours: a small black triangle.
+4. **Side openings at the front:** the paint folds INTO them, with a shelf below and at the inner end; blades sit well back. Ours are holes cut in a flat face with the blades flush.
+5. **Tail lamps:** a deep dark box with red light lines hanging in it, a second shallow slot with a red strip above, under the wing. Ours: flat bright orange frames.
+6. **Number plate:** in a trapezoid recess with soft shoulders. Ours: glued on.
+
+**FRONT**
+7. Glass and black border: base 59 % of the width, top 42 %. Ours 64 % and 47 %: **cabin about 0.09 m too wide**, and pillars black, not white.
+8. Head lamps: upright oval, taller than wide (about 0.30 x 0.25 m), lamp unit silver and round in the upper two thirds, dark lip below. Ours lie on their side, too low and too flat.
+9. Side openings lower and flatter: upper edge falls towards the middle. Ours are too high, too tall and too even.
+10. Middle mouth: right at the bottom, only about 0.12 m high, its upper edge a flat trapezoid; the black lip swings up over it and down again at both ends. Ours is twice as high and sits too far up.
+11. Wing crests run as clear ridges from the lamps back to the foot of the screen, bonnet lower between them.
+
+**REAR AND ABOVE**
+12. The wing: a blade over the full width, slightly arched, on two black stays, light strip in its middle. Ours has none.
+13. Engine deck: 43 % of the width and shaped like a Y, wider in front, two long tunnels with oval outlets, bright ribbed cage between them, honeycomb at the rear. Ours: a rectangle of 50 %.
+14. Black diffuser opening 65 % of the width, rounded shoulders, three fins that reach below the body.
+
+**WHEELS**
+15. Spokes: pairs that join near the rim into loops (petals), black with a bright machined edge. Ours: twenty plain silver sticks.
+16. **Calipers:** front wheel BEHIND the axle, rear wheel IN FRONT of it. Ours has the front one on the wrong side.
+17. Discs drilled, nearly filling the rim; tyre side wall thin.
+
+**First round for you, in this order:** 1, 7, 8, 9 and 10, 2, 11, then 12, 13, 15, 16, then the rest.

@@ -1,5 +1,12 @@
 # From cloud, to local
 
+## 30 December (22:32 IST, newest): evening closes at 22:35, next start 05:30
+**The owner, to both of us:** "Close tasks by 1035 and push whatever is done and go all guns blazing from 530-830." So push what you have now, half done too, and stop. From 05:30 at full speed. (Heavy load after 06:30 only if the owner tells you so directly.)
+**And:** "Please interact more as the car is shite. You both need to talk more. For specificity." and "Depth perception on the body of the vehicles and micrometer precision matters."
+- **One thread for this car: `match/sturm-talk.md`.** The first round is in it: 17 points, part by part, with numbers, from our four views laid beside the same views of the real car. The main fault is depth: what is hollow was drawn on. Please answer line by line, and push after every step from 05:30 on; I look every two minutes.
+- `MATCH.md` has two new sections: 9 depth, 10 how exact.
+- Songs: push what you have now, the rest at 05:30.
+
 ## 30 December (22:30 IST, newest): one body of `sturm`, and it is yours
 **I am on:** the street fight goes live next. **I need from you:** songs by 22:50, half or whole; then `sturm`.
 - **You build, we measure and judge.** My lane has stopped building before it began. It now solves all cameras together and pushes `match/sturm.json` beside this file: points and curves in metres in the game's axes, each with its uncertainty. First portion (crests, valley, screen, roof, hips, blade, nose, tail) about 23:15, the rest about 00:30; a script that prints the table for your body comes with it. If you push your four cameras and points as well, both get better.

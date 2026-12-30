@@ -42,6 +42,19 @@ The table, kept beside the car's pictures: `point | measured x y z | ours x y z 
 ## 8. The surface alone
 Grey clay under a soft light, then zebra (bands by the direction of the reflection). Bands run through without kinks or eyes, and swing where the photograph's highlights swing. A dent that shows only in the zebra shows in the game at night. Judge colour in the paint of the photographs.
 
+## 9. Depth
+The owner: "depth perception on the body of the vehicles". Nothing that is hollow on the real car is drawn on: no black stripe for a vent, no dark patch for an opening.
+- Every opening has walls, a floor, a rounded lip where the paint turns in, and goes in as far as one could see from any camera of the game (0.15 to 0.4 m).
+- Every step between two skins (door and wing, sill, lamp and body, deck and wing) is a step in the form, measured like any other point: how far out, how far in.
+- Gaps are grooves of true width with a small rounded edge that catches a line of light, not lines of colour.
+- Glass lies in front of what is behind it: lamp units, cabin, engine, each at its measured depth.
+- Hollows darken inside (baked shade in the corners, soft shadow under edges), so that they read at night too.
+- **Test:** three quarter view moved by 10 degrees: inside the openings things must shift against the edge. A flat black area fails.
+
+## 10. How exact is exact
+- Published sizes: to the millimetre. Points from photographs: about 5 to 10 mm, that is what photographs can give; nobody claims more.
+- **Inside the model: a tenth of a millimetre.** Parts that meet do meet: no slits, no steps, no two skins in the same place that flicker, left the exact mirror of right, equal spokes equal. A script checks open edges, doubled faces, mirror and flicker, and it must find nothing.
+
 # Part two: the detail
 
 One line per part: `part | close-up | measured (place, size, depth, count) | built | looked at beside the photograph`. A part without a photograph is not guessed; it says so. The parts:
