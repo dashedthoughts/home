@@ -756,7 +756,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const add = (geo, mt, parent = body) => { const o = new THREE.Mesh(geo, mt); parent.add(o); return o; };
   const skin = add(G.body, mat);
   const rider = bike ? new THREE.Group() : null;
-  const rideGeo = bike ? G.rider.clone() : null; let hung = 0, rose = 0, sat = 0, fought = false, still = null;
+  const rideGeo = bike ? G.rider.clone() : null; let hung = 0, rose = 0, sat = 0, fought = false, still = null, sprung = null;
   if (bike) { body.add(rider); add(rideGeo, mat, rider); }
   const gl = add(G.glass, glass); gl.renderOrder = 6;
   const wipers = q > 0.7 && !police && OUTSIDE[kind] ? createWipers(kind, (G.screen ||= screenOf(G.glass, G.body)), OUTSIDE) : null; if (wipers) add(wipers.geometry, mat).name = 'wipers'; // they lie at rest until somebody moves them (wipe)
@@ -844,6 +844,8 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
       const B = bike ? { J, side: 1, at: (p) => v.onRoad(p) } : null;
       return (legs_ = { root: at, mesh: o, mat: m, W: 0.3, L: 0.6, bike: true, wheels: [], body: who, bones: null, reset: () => who.reset(), step(f, dt, side) { at.updateMatrixWorld(); if (B) { B.side = side || 1; B.sat = null; if (!who.pose && f.phase === 'fly') { const K = jointsOf((G.fighter ||= fighter(G.rider.attributes.position.array, G.parts, J)), rideGeo.attributes.position.array), mid = (a, b) => a.map((x, i) => (x + b[i]) / 2); B.sat = { hands: [K['arm-1'][2], K.arm1[2]], shoulders: mid(K['arm-1'][0], K.arm1[0]), hips: mid(K['leg-1'][0], K.leg1[0]) }; } } this.bones = who.step(f, dt, at.matrixWorld, B); dressed(man, this.bones, geo); } });
     },
+    /** he moves on by dt on his own springs (../ride.js): what the machine does goes in, where he is comes out, for ride() below. null = this one has a rider of its own kind */
+    sit(i, dt) { return G.sat ? (sprung ||= createRide()).step(i, dt) : null; },
     /** the rider's weight, lean in radians (right +) */
     ride(lean, up = 0, f = null, brake = 0, s = null) { // s = where he is on his springs (../ride.js). Without it he sits as he would after a while // up = how far the front is off the road because he wants it there · f = what he is doing with his arms and legs besides (fight.js), null = riding
       if (up < 0.24) up = 0; /* the small lift under power is the bike's own affair */ if (!bike || (!f && !fought && !arms?.name && !(s && G.sat) && Math.abs(lean - hung) < 0.002 && Math.abs(up - rose) < 0.004 && (up > 0) === (rose > 0) && Math.abs(brake - sat) < 0.01 && (brake > 0) === (sat > 0))) return;

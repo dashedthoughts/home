@@ -23,7 +23,7 @@ const neckOf = (p, pelvis, chest) => { const w = add(p, spun(turned(pelvis), sub
 
 /** a pose for solve(): s = the state of ride.js, lean = how far the machine lies over just now, floor(x) is not asked here */
 export function poseOf(F, s, lean = 0) {
-  const { J, G } = F, bow = clamp(-F.chest / 1.3, 0, 1) * (0.45 + 0.55 * clamp(s.crane, -0.8, 1)), T = { p: null, q: null, c: null, h: null, a: [], k: [], f: [], w: [], e: [] }, back = J.neck[1] > J.hip[1], free = back ? 0.25 : 1; // who leans against a seat moves little
+  const { J, G } = F, bow = clamp(-F.chest / 1.3, 0, 1) * (0.45 + 0.55 * clamp(s.crane, -0.8, 1)), T = { p: null, q: null, c: null, h: null, a: [], k: [], f: [], w: [], e: [] }, back = J.neck[1] > J.hip[1], free = back ? 0.4 : 1; // who leans against a seat moves little
   const off = Math.abs(s.hipX); T.p = [s.hipX * G.hip, F.hip[1] + s.hipY * free - 0.3 * G.drop * Math.min(1, off), F.hip[2] + s.hipZ * free];
   const low = G.drop * Math.min(1, Math.abs(s.chestX)) * F.fall; let up = s.pitch * free;
   // his chest goes out to the side by turning over at the waist, as far as his hips have not brought it there already
