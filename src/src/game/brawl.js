@@ -181,7 +181,7 @@ export function createBrawl(ctx) {
   function struck(R) {
     const w = R.brawl, f = S.brawl, B = S.B, K = BLOWS[w.kind], T = who(w.mark); if (!T || !touches(K, R, T) || (T.x - R.x) * w.side < 0) return; const hard = w.kind !== 'punch';
     if (!T.you) { if (T.brawl.down) return; w.hit = 1; if (w.kind === w.weapon) spend(w, R.name); take(T, R, w.kind, w.side, K.hurt * 0.7, hard); return; }
-    if (S.down || S.safe > 0) return; w.hit = 1; f.combo = 0; if (hard) f.sent = { by: R, side: w.side, at: S.time }; f.hp = Math.max(0, f.hp - L.hurt * K.bad * (1 - 0.15 * w.grudge)); B.V *= 0.95; S.shake = Math.max(S.shake, 0.3); B.wob = Math.max(B.wob || 0, 0.4 + 0.3 * (1 - f.hp / f.hpMax)); emit({ type: 'blow', by: R.name, on: 'YOU', id: R.id, side: w.side, kind: w.kind, hard }); if (w.kind === w.weapon) spend(w, R.name);
+    if (S.down || S.safe > 0) return; w.hit = 1; f.combo = 0; if (hard) f.sent = { by: R, side: w.side, at: S.time }; f.hp = Math.max(0, f.hp - L.hurt * K.bad * (w.weapon ? R.blow || 1 : 1) /* police: patrol.js, LAW */ * (1 - 0.15 * w.grudge)); B.V *= 0.95; S.shake = Math.max(S.shake, 0.3); B.wob = Math.max(B.wob || 0, 0.4 + 0.3 * (1 - f.hp / f.hpMax)); emit({ type: 'blow', by: R.name, on: 'YOU', id: R.id, side: w.side, kind: w.kind, hard }); if (w.kind === w.weapon) spend(w, R.name);
     if (clear(S.d, S.x, S.x + w.side * 1.3, R)) ctx.push(w.side * (hard ? 2.4 : 1.7)); if (f.hp <= 0) { f.knocked++; grace = 3.5; ctx.fall(w.side); emit({ type: 'floored', who: 'YOU', by: R.name, id: R.id, side: w.side, n: f.knocked, into: null, kind: w.kind }); sour(R, 0.25); tell(R, 'win', 0.5); }
   }
 
@@ -262,7 +262,7 @@ export function createBrawl(ctx) {
     if (racing) { places(dt, left); if (left > RUN) quarrel(dt, quiet); speak(); } foe();
     lonely = by ? 0 : S.down ? 3.1 : S.pi ? Math.min(4.6, lonely + dt) /* a side road is quiet, but they have not forgotten you: they are there when you come out of it */ : grace > 0 && lonely > 3 ? lonely : quiet ? 0 : lonely + dt * 1.35; if (lonely > 3) next = Math.min(next, 0.2); // nobody at your elbow for a while: the next one does not wait his turn
     if (quiet || next > 0 || busy >= L.crowd + (lonely > 4.5 && L.crowd > 1 ? 1 : 0)) return; // the ones on their way stand in each other's way: one more may come
-    let pick = null, best = 1e9; const open = lonely > 3 ? 30 : 0; for (const R of all) { const w = R.brawl, g = R.d - S.d, a = Math.abs(g); if (w.down || w.phase !== 'far' || w.cd > (lonely > 4 ? 12 : 0) || (w.truce > S.time && lonely < 15) || R.loose > 0 || a > (g > 0 ? 26 - 18 * w.grudge : 48) + open) continue; const c = a + 22 * w.grudge + (R === last && lonely < 5 ? 40 : 0) - (R.cop ? (R.after && R.after !== 'YOU' ? -25 : 8) : 0); if (c < best) { best = c; pick = R; } }
+    let pick = null, best = 1e9; const open = lonely > 3 ? 30 : 0; for (const R of all) { const w = R.brawl, g = R.d - S.d, a = Math.abs(g); if (w.down || w.phase !== 'far' || w.cd > (lonely > 4 ? 12 : 0) || (w.truce > S.time && lonely < 15) || R.loose > 0 || a > (g > 0 ? 26 - 18 * w.grudge : 48) + open) continue; const c = a + 22 * w.grudge + (R === last && lonely < 5 ? 40 : 0) - (R.cop ? (R.after && R.after !== 'YOU' ? -25 : 22) : 0); if (c < best) { best = c; pick = R; } }
     if (!pick || !goFor(pick, you)) return; last = pick; next = L.rest;
   }
   /** a police rider goes for one of the others (pair.js) */

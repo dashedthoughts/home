@@ -15,7 +15,7 @@ import { createPair } from './pair.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrapA = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)), Q = {};
 /** hold = seconds beside you until it is an arrest · near = metres · slow = m/s: faster than that he is riding by · warn = as far as the meter goes while you are still quick · grace = seconds you may be later than the quickest, on the three levels of difficulty · least = m/s: slower than that you stand · reach = metres: your time is up and he is this near: the meter waits for him, it does not run back */
-export const ARREST = { hold: 1.1, near: 3.5, slow: 4.5, warn: 0.62, grace: { chill: 1.6, street: 0.9, redline: 0.5 }, least: 2.5, stand: 0.6, reach: 8 };
+export const ARREST = { hold: 1.1, near: 3.5, slow: 4.5, warn: 0.62, grace: { chill: 1.6, street: 0.55, redline: 0.4 }, least: 2.5, stand: 0.6, reach: 8 };
 /** behind = metres: where one joins, out of the reach of your mirror · left = no use any more this close to the end · falls = how often he can be knocked off · room = metres he leaves you while you are quick · turn, back = how far ahead of you he turns round, and from how far behind he comes */
 export const UNIT = { behind: 105, left: 700, falls: 2, room: 2.2, turn: 80, back: 150 };
 
@@ -24,6 +24,9 @@ export const WAVES = { easy: [{ at: [48, 14], n: 1 }], one: [{ at: [26, 10], n: 
 /** lead = seconds from the first far siren until they are there · far = metres behind you at first · most = riders about at once */
 export const SIREN = { lead: 9, far: 520, most: 2 };
 
+/** what they are made of on the three levels: hp = what they can take, blow = how much heavier the baton lands on you than on the others. Mild on EASY; above that you want to parry it, or take it off them */
+export const LAW = { chill: { hp: 1.2, blow: 1 }, street: { hp: 1.5, blow: 1.45 }, redline: { hp: 1.6, blow: 1.35 } };
+
 export function createPatrol(ctx) {
   const { S, emit, rnd } = ctx; let next = 0, n = 0, wave = 0, shape = null, still = 0; const pair = createPair(ctx);
   /** what comes tonight. A single race on EASY gets one of them, late; on EASY there is never a pair, whatever the season says */
@@ -31,11 +34,11 @@ export function createPatrol(ctx) {
   function reset() { S.patrol = []; S.siren = null; n = wave = 0; still = 0; pair.reset(); const w0 = plan()[0]; next = w0 ? w0.at[0] + rnd1() * w0.at[1] : 1e9; const w = S.rivals[0]?.brawl; shape = w ? { ...w } : null; if (S.brawl) S.bust = 0; }
   const rnd1 = () => (S.brawl ? rnd() : 0); // the other modes draw the same numbers as ever
   /** the fight as brawl.js keeps it, with everything it has given the others, and his own things over it */
-  const armed = (falls) => ({ ...shape, t: 0, dur: 0.4, side: 1, kind: 'punch', hp: 1.2, hpMax: 1.2, stun: 0, down: 0, phase: 'far', wait: 0, cd: 2, slot: -11, hit: 0, foul: 0, to: 0, weapon: falls ? null : 'baton', uses: falls ? 0 : WEAPONS.baton.uses, grudge: 0, mark: null, at: null, foot: null });
+  const law = () => LAW[ctx.cfg().difficulty] || LAW.street, armed = (falls) => ({ ...shape, t: 0, dur: 0.4, side: 1, kind: 'punch', hp: law().hp, hpMax: law().hp, stun: 0, down: 0, phase: 'far', wait: 0, cd: 2, slot: -11, hit: 0, foul: 0, to: 0, weapon: falls ? null : 'baton', uses: falls ? 0 : WEAPONS.baton.uses, grudge: 0, mark: null, at: null, foot: null });
   function join(told = false) {
     let d = S.d - UNIT.behind; while (ctx.others().some((o) => !o.me && Math.abs(o.d - d) < 9)) d -= 9; if (d < S.from + 5) return false; const i = ++n, c = CARS.bike;
     const x = clamp(TRACK.lineAt(d), -2.5, 2.5), R = ctx.driver({ id: `unit-${i}`, name: `UNIT ${i}`, car: 'bike', cop: true, manner: 'kurogane', body: '#e9edf2', stripe: '#1b3f8f', pace: 0.96, bold: 0.8, idx: 20 + i, d, x, tx: x, spec: ctx.spec(), w: c.w, l: c.l, mass: c.mass, V: Math.max(24, Math.min(50, S.B.V + 8)) });
-    ctx.minds().greet(R); R.brawl = armed(0); R.aim = null; R.falls = 0; R.fell = false; R.near = null; R.wave = wave; S.patrol.push(R); if (!told) { wave++; const N = plan()[wave]; next = N ? S.raceT + N.at[0] : 1e9; } emit({ type: 'unit', id: R.id, name: R.name, told }); return true;
+    ctx.minds().greet(R); R.brawl = armed(0); R.aim = null; R.blow = law().blow; R.falls = 0; R.fell = false; R.near = null; R.wave = wave; S.patrol.push(R); if (!told) { wave++; const N = plan()[wave]; next = N ? S.raceT + N.at[0] : 1e9; } emit({ type: 'unit', id: R.id, name: R.name, told }); return true;
   }
   /** the next wave: first you hear it, then you see its light, then it is there. Whoever is on the ground, in a side road or nearly home is left out of it; what is on its way waits behind you until you ride again */
   function announce(dt) {

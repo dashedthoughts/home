@@ -1,7 +1,7 @@
 // Police on motorbikes in a street fight (patrol.js): when they join, that a quick man always gets away from them and a slow one does not, and whole races with them.   node test/patrol.test.mjs   (VERBOSE=1 for the numbers)
 import assert from 'node:assert/strict';
 import { createSim, STEP } from '../src/game/sim.js';
-import { ARREST, UNIT } from '../src/game/patrol.js';
+import { ARREST, SIREN, UNIT, WAVES } from '../src/game/patrol.js';
 import { heading } from '../src/game/hits.js';
 import { driver } from './hands.mjs';
 import * as T from '../src/game/track/circuit.js';
@@ -43,11 +43,24 @@ function race(map, config, seed) {
   }
   say(map, JSON.stringify(config), q.end?.reason, S.raceT.toFixed(0), 'units', q.of('unit').map((e) => e.at.toFixed(0)).join(' '), 'near', near.toFixed(0), 'marks', [...marks].join(' '), 'downs', q.of('down').length, 'bowled', q.of('bowled').length, 'boxed', q.of('boxed').length); return { ...q, most, near, marks };
 }
-check('a whole race on NORMAL: one of them joins after a while, goes for more than you, and nobody rides better for being watched', () => { const q = race('kite', {}); assert.ok(['finish', 'busted', 'wreck'].includes(q.end?.reason)); assert.equal(q.of('unit').length, 1); assert.ok(q.of('unit')[0].at > UNIT.first[0]); assert.equal(q.most, 1); assert.ok(q.near > 30); assert.ok(q.marks.size >= 3, [...q.marks].join()); assert.ok(!q.end.standings.some((r) => /UNIT/.test(r.name))); assert.equal(q.end.field, 7); });
-check('two on the last level, one on the first, with a season; none on EASY alone, on the circuit, or switched off', () => {
-  const two = race('kite', { difficulty: 'redline', fight: { road: 'kite', level: 2 } }); assert.equal(two.of('unit').length, 2); assert.equal(two.most, 2); assert.notEqual(two.of('unit')[0].name, two.of('unit')[1].name);
+check('a whole race on NORMAL: a pair of them joins after a while, goes for more than you, and nobody rides better for being watched', () => { const q = race('kite', {}); assert.ok(['finish', 'busted', 'wreck'].includes(q.end?.reason)); assert.equal(q.of('unit').length, 2); /* the owner wants pairs on this level: it was one */ assert.ok(q.of('unit')[0].at > WAVES.two[0].at[0] - 0.1); assert.equal(q.most, 2); assert.ok(q.near > 30); assert.ok(q.marks.size >= 3, [...q.marks].join()); assert.ok(!q.end.standings.some((r) => /UNIT/.test(r.name))); assert.equal(q.end.field, 7); });
+check('pairs on the last level, one at a time on the first, with a season; none on EASY alone, on the circuit, or switched off', () => {
+  const two = race('kite', { difficulty: 'redline', fight: { road: 'kite', level: 2 } }); assert.ok([2, 4].includes(two.of('unit').length)); /* the second pair only comes when there is room for it */ assert.equal(two.most, 2); assert.notEqual(two.of('unit')[0].name, two.of('unit')[1].name);
   const short = (map, config) => { const q = make(map, config), { sim, S } = q, hands = strike(); for (let t = 0; t < 45 && !q.end; t += STEP) { hands(sim, S); sim.step(STEP); assert.equal(S.cops.length, 0); } return q.of('unit').length; };
   assert.equal(short('kite', { difficulty: 'chill', fight: { road: 'kite', level: 0 } }), 1); assert.equal(short('kite', { difficulty: 'chill' }), 0); assert.equal(short('suzuka', { difficulty: 'redline' }), 0); assert.equal(short('kite', { police: false }), 0);
+});
+check('nobody comes unannounced: the siren first, far and growing, then the riders, out of your sight; EASY gets one, late', () => {
+  for (const [config, n, from] of [[{}, 2, WAVES.two[0].at[0]], [{ difficulty: 'redline' }, 2, WAVES.all[0].at[0]], [{ difficulty: 'chill' }, 1, WAVES.easy[0].at[0]]]) for (const map of ['kite', 'tokyo']) {
+    const q = make(map, config), { sim, S } = q, hands = strike(); let far = 1e9, k = 0, heard = 0, seen = 0; for (let t = 0; t < 90 && !q.end && q.of('unit').length < n; t += STEP) { hands(sim, S); sim.step(STEP); if (S.siren) { heard += STEP; assert.equal(S.siren.n, n); assert.ok(S.siren.far <= far + 1e-9 && S.siren.k >= k - 1e-9 && S.siren.far >= UNIT.behind); far = S.siren.far; k = S.siren.k; } for (const R of S.patrol) if (!R.seen_) { R.seen_ = true; seen++; assert.ok(S.d - R.d > 95, `he is suddenly ${(S.d - R.d).toFixed(0)} m behind you`); } }
+    const s = q.of('sirens')[0], u = q.of('unit')[0]; say(map, JSON.stringify(config), 'sirens', s?.at.toFixed(1), 'riders', u?.at.toFixed(1)); assert.equal(seen, n); assert.ok(s.at > from - SIREN.lead - 0.1); assert.ok(u.at - s.at >= SIREN.lead - 0.1); assert.ok(heard > SIREN.lead - 0.1); assert.ok(u.told); assert.ok(!S.siren);
+  }
+});
+check('none of it where they do not come: switched off, on the circuit, in an ordinary race', () => { for (const [map, config] of [['kite', { police: false }], ['suzuka', { difficulty: 'redline' }], ['kite', { mode: 'race' }]]) { const { sim, S, of } = make(map, config), go = driver({ pace: 0.9 }); for (let t = 0; t < 40; t += STEP) { go(sim.input, S, sim); sim.step(STEP); assert.ok(!S.siren); } assert.equal(of('sirens').length, 0); assert.equal(S.patrol.length, 0); } });
+check('a pair works together: one goes before you and takes your speed, never closer than you can see coming, he lets go again, and there is a way round him', () => {
+  for (const map of ['kite', 'tokyo']) { const q = make(map, {}), { sim, S } = q; for (let i = 0; i < 500; i++) sim.step(STEP); S.raceT = 40; S.d = S.from + 700; S.x = 0; Object.assign(S.B, { V: 36, phi: 0, beta: 0 }); sim.patrol.join(); sim.patrol.join(); assert.equal(S.patrol.length, 2); S.patrol.forEach((R, i) => { R.d = S.d - 14 - i * 9; R.V = 38; });
+    let sat = 0, runs = 0, was = false, least = 99, stint = 0, longest = 0, slow = 99, both = 0; const free = {}; for (let t = 0; t < 45; t += STEP) { S.cars = []; S.nextT = 1e9; S.rivals.forEach((R, i) => { R.d = S.d - 400 - i * 9; R.V = 30; }); S.brawl.hp = 1; S.B.V = 36; S.B.phi = S.B.beta = 0; S.x = 0; if (S.down) break; sim.step(STEP);
+      const F = S.patrol.filter((R) => R.front), sits = F.length && sim.patrol.pair.part === 'sit'; both = Math.max(both, F.length); if (sits) { const R = F[0], g = R.d - S.d; sat += STEP; stint += STEP; if (Math.abs(R.x - S.x) < 1.2) { least = Math.min(least, g); slow = Math.min(slow, R.V); } T.sample(T.main, T.wrap(R.d), free); assert.ok(Math.max(free.bl - R.x, free.bl + R.x) > 2.4, 'no way round'); } else stint = 0; longest = Math.max(longest, stint); if (sits && !was) runs++; was = sits; }
+    say(map, 'before you', sat.toFixed(1), 's in', runs, 'goes, longest', longest.toFixed(1), 'nearest', least.toFixed(1), 'his slowest', slow.toFixed(1)); assert.ok(runs >= 2 && sat > 4, `${runs} goes, ${sat.toFixed(1)} s`); assert.ok(longest < 6.6); assert.ok(both <= 1); assert.ok(least > 3, `nearest ${least.toFixed(1)}`); }
 });
 check('no other mode has them: there the cars still come', () => { for (const mode of ['race', 'roam', 'trial']) { const { sim, S } = make('kite', { mode }); for (let i = 0; i < 600; i++) sim.step(STEP); assert.equal(S.patrol.length, 0); assert.equal(S.foot, null); } const { sim, S } = make('kite', { mode: 'race' }); for (let i = 0; i < 600; i++) sim.step(STEP); sim.police.force(1); for (let i = 0; i < 100; i++) sim.step(STEP); assert.ok(S.cops.length > 0); });
 console.log(failed ? `patrol: ${failed} FAILED, ${n} ok` : `patrol: ${n} checks ok`); process.exit(failed ? 1 : 0);
