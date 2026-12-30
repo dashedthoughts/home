@@ -510,7 +510,7 @@ export function coneMaterial() {
 // where a car stands: the dark patch that seats it on the road
 export function shadeMaterial() {
   return base({
-    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -8,
     vertexShader: /* glsl */ `varying vec2 vUv; varying float vA; void main(){ vUv = uv; vA = instanceColor.r; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }`,
     fragmentShader: /* glsl */ `varying vec2 vUv; varying float vA; void main(){ vec2 p = abs(vUv - .5) * 2.; vec2 q = max(p - vec2(.22, .5), 0.) / vec2(.78, .5); float a = 1. - smoothstep(0., 1., length(q)); gl_FragColor = vec4(0., 0., 0., a * vA); }`,
   });
@@ -603,7 +603,7 @@ export function yardMaterial(gravel = null) { // gravel: the raked yard of a shr
 export function poolMaterial({ gain = 1 } = {}) {
   return base({
     uniforms: { uGain: { value: gain } },
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -12,
     vertexShader: /* glsl */ `
       varying vec2 vUv; varying vec3 vCol;
       void main(){ vUv = uv; vCol = vec3(1.);

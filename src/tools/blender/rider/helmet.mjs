@@ -1,0 +1,5 @@
+// The game's own helmet as plain numbers, only to look at the rider with a head on: node tools/blender/rider/helmet.mjs <out.json>
+import fs from 'node:fs'; import { forge } from '../../../src/game/render/helmet.js';
+const g = forge('bike', 1); let r = g.next(); while (!r.done) r = g.next(); const H = r.value, at = [0, 1.690, -0.014], p = Array.from(H.p, (v, i) => +(v + at[i % 3]).toFixed(5));
+let low = 9; for (let i = 1; i < p.length; i += 3) low = Math.min(low, p[i]); fs.writeFileSync(process.argv[2], JSON.stringify({ p, i: Array.from(H.i) }));
+const ys = p.filter((_, i) => i % 3 === 1); console.log('helmet points', p.length / 3, 'y', low.toFixed(3), 'to', Math.max(...ys).toFixed(3)); for (const y of [low + 0.004, low + 0.02, low + 0.04]) { const q = []; for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i + 1] - y) < 0.004) q.push([p[i], p[i + 2]]); if (q.length) console.log('at y', y.toFixed(3), 'half width', Math.max(...q.map((a) => Math.abs(a[0]))).toFixed(3), 'inner', Math.min(...q.map((a) => Math.hypot(a[0], a[1] + 0.0))).toFixed(3), 'z', Math.min(...q.map((a) => a[1])).toFixed(3), Math.max(...q.map((a) => a[1])).toFixed(3)); }

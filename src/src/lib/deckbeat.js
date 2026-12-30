@@ -122,7 +122,7 @@ export function createDeckSound({ open = () => { const AC = window.AudioContext 
 export function createDJ({ songs, sound, ask, tell = () => {}, patience = 6000, line = () => navigator.onLine !== false }) {
   let at = 'none', was = '', t = 0, off = null, ducked = false, vol = 0.7; // none | wait (a song is on its way) | fill (our beat, until it comes) | song | beat | hush
   const go = (s) => { if (s !== at) { if (s === 'hush') was = at; at = s; tell(s); } }; // was: what a pause has stopped, so that it can go on
-  const hear = () => { if (!songs) return; const s = songs.state(); if (at === 'hush' && was === 'song' && s === 'playing') { go('song'); return; } if (!/wait|fill|song/.test(at)) return; if (s === 'playing') { clearTimeout(t); sound.play(false); sound.dust(0); go('song'); } else if (s === 'idle' && !songs.wanted()) { clearTimeout(t); sound.dust(0.12); sound.play(true); go('beat'); } else if (s === 'paused' && at === 'song') go('hush'); };
+  const hear = () => { if (!songs) return; const s = songs.state(); if (at === 'hush' && was === 'song' && s === 'playing') { go('song'); return; } if (!/wait|fill|song/.test(at)) return; if (songs.seen?.() === 'advert') { clearTimeout(t); if (at === 'fill') { sound.play(false); go('wait'); } return; } /* somebody else is speaking: our beat stays out of it */ if (s === 'playing') { clearTimeout(t); sound.play(false); sound.dust(0); go('song'); } else if (s === 'idle' && !songs.wanted()) { clearTimeout(t); sound.dust(0.12); sound.play(true); go('beat'); } else if (s === 'paused' && at === 'song') go('hush'); };
   const duck = (on, to = 0.22) => { if (on === ducked || (on && at !== 'song')) return; ducked = on; songs?.volume(on ? vol * to : vol); };
   return {
     state: () => at,

@@ -27,7 +27,7 @@ const LIN = 'uniform vec2 uNF; float lin(float d){ return uNF.x * uNF.y / (uNF.y
 // how wide a point is drawn, in parts of the picture's height: below nought in front of the sharp part, above it behind
 // uFore: how much of that in front of it. What a wet road mirrors is as far away as the thing itself, so before a car that is sharp its image in the road is nearly sharp too
 const COC = `${LIN}uniform vec4 uF; uniform float uFore; float coc(float z){ float a = z - uF.x, s = max(0., abs(a) - uF.y); return (a < 0. ? -uFore : 1.) * uF.z * min(1., s / (z + uF.w)); }\n`;
-const OVER = `#define WORLD t\n#define STILL\n${SCREEN}`; // corners and rays, over the picture as it was taken (screen.js). Nothing smears: the night stands still
+const SEEN = `#define WORLD t\n#define STILL\n${SCREEN}`, OVER = `#define LATER\n${SEEN}`; /* LATER: the light of the lamps hangs beside the car and not on the wall behind it. Under the lens it went soft with the wall, and close to the lamp it was gone */ // corners and rays, over the picture as it was taken (screen.js). Nothing smears: the night stands still
 const pass = (uniforms, fragmentShader) => new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false });
 
 export function createPhoto(engine, { garage = false, end = false } = {}) { // end: the closing shot of a run. The car stands on the lookout, or where it was wrecked
@@ -58,11 +58,16 @@ export function createPhoto(engine, { garage = false, end = false } = {}) { // e
     ${OVER}
     void main(){ vec4 s = texture2D(b, vUv); float k = smoothstep(uPx * .6, uPx * 1.8, coc(lin(texture2D(d, vUv).x))); k = k + s.a - k * s.a; gl_FragColor = vec4(mix(ok3(screen(vUv, texture2D(t, vUv).rgb)), ok3(s.rgb), k), 1.); }`);
   const last = pass({ ...EYE_U, ...GRADE_U(), uLaid: { value: 1 }, t: { value: null }, g: { value: null }, uExp: { value: 1 }, uVig: { value: 0 }, uBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uA, kGain: { value: V(1, 1, 1) }, kLow: { value: V(0, 0, 0) }, kHigh: { value: V(0, 0, 0) }, uK: { value: new THREE.Vector4(1, 1, 0, 0) }, uGr: { value: 0 } }, `${OK}uniform sampler2D t, g; uniform float uExp, uVig, uA, uGr; uniform vec4 uBox, uK; uniform vec3 kGain, kLow, kHigh; varying vec2 vUv;
-    ${OVER}
+    ${SEEN}
     ${GRADE}
     float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     vec3 aces(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
-    void main(){ vec3 w = texture2D(t, vUv).rgb; if (uLaid > .5) w = screen(vUv, w); vec3 c = min(ok3(w + texture2D(g, vUv).rgb * .55), vec3(12.)); vec2 p = (vUv - uBox.xy) / uBox.zw - .5; float r = length(p * vec2(1.15, 1.));
+    void main(){ vec3 w = texture2D(t, vUv).rgb; 
+      #ifdef BARE
+      #else
+      if (uLaid > .5) w = screen(vUv, w); else w = airBeams(vUv, w);
+      #endif
+      vec3 c = min(ok3(w + texture2D(g, vUv).rgb * .55), vec3(12.)); vec2 p = (vUv - uBox.xy) / uBox.zw - .5; float r = length(p * vec2(1.15, 1.));
       c *= uExp * (1. - uVig * smoothstep(.22, .86, r)); c = aces(c); c = c * c / (c + .0032); c = pow(c, vec3(1. / 2.2));
       #ifndef BARE
       if (uGrade > 0.) c = graded(c); // the colours of the hour, as in the race: the look of the film goes on top
