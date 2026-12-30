@@ -9,7 +9,7 @@ import { COAT } from './coat.js';
 import { ENV, THIN } from './env.js';
 import { MARQUES, WHEELS, tag } from './marques.js';
 import { COPS } from './cops/cops.js';
-import { ATLAS, drawWrap } from './liveries.js';
+import { ATLAS, drawWrap } from './liveries.js'; import { bannerOf, headOf } from './banner.js';
 import { helmet, forge } from './helmet.js';
 import { order } from './shop.js';
 import { BIKES, isBike } from './bikes/index.js';
@@ -339,11 +339,11 @@ export function measure(kind, G) {
 let worn = null; // { key, tex, look, by }, by = the materials that wear it: for a moment that is two, the far form of your car and the near one that takes its place
 const bare = (u) => { u.tWrap.value = BLANK; u.uWrap.value.x = 0; }, shed = () => { worn?.tex.dispose(); worn = null; }, undress = (mat) => { if (worn?.by.delete(mat) && !worn.by.size) shed(); }; // a picture nobody wears goes back at once: it is 30 MB of the graphics card
 function wear(mat, p, kind, G) {
-  const u = mat.uniforms, id = p.wrap, small = !!p.small, pale = !!p.pale, key = `${id}|${kind}|${small}|${pale}`, W = typeof document !== 'undefined' && id; // pale: some liveries put a dark film on a light paint
+  const u = mat.uniforms, id = p.wrap, small = !!p.small, pale = !!p.pale, key = `${id}|${kind}|${small}|${p.body}`, W = typeof document !== 'undefined' && id; // pale: some liveries put a dark film on a light paint
   if (!u.uWrap) return;
   if (!W) { undress(mat); bare(u); return; }
   if (worn?.key !== key) {
-    shed(); const k = small ? 0.5 : 1, c = document.createElement('canvas'); c.width = ATLAS.W * k; c.height = ATLAS.H * k; const look = drawWrap(c.getContext('2d'), id, { ...measure(kind, G), pale }, k); if (!look) { bare(u); return; }
+    shed(); const k = small ? 0.5 : 1, c = document.createElement('canvas'); c.width = ATLAS.W * k; c.height = ATLAS.H * k; const look = drawWrap(c.getContext('2d'), id, { ...measure(kind, G), pale, body: p.body, head: isBike(kind) ? null : (G.head ??= headOf(G.glass)) }, k); if (!look) { bare(u); return; }
     const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = small ? 4 : 8; worn = { key, tex, look, by: new Set() }; // the shader opens the colours itself, after the mixing, so no dark rim grows round a cut edge
   }
   worn.by.add(mat); u.tWrap.value = worn.tex; if (worn.look.over && SPECS[kind]) u.uNose.value = shellOf(G, measure(kind, G)); u.uWrap.value.set(1, worn.look.shine ?? 0.06, worn.look.over ? 1 : 0, SPECS[kind] ? SPECS[kind].zf - SPECS[kind].arch - 0.01 : BIKES[kind]?.measure?.faired ? -10 : -9); // -10: a bike whose sides are all panel, the livery runs over the whole of them
@@ -756,7 +756,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const rider = bike ? new THREE.Group() : null;
   const rideGeo = bike ? G.rider.clone() : null; let hung = 0, rose = 0, sat = 0, fought = false;
   if (bike) { body.add(rider); add(rideGeo, mat, rider); }
-  const gl = add(G.glass, glass); gl.renderOrder = 6;
+  const gl = add(G.glass, glass); gl.renderOrder = 6; let band = null; const banner = (p) => { const on = !!p.wrap && !bike && q > 0.7 && !police && !ghost; if (on && !band) { const g = (G.band ??= bannerOf(G.glass, PAINT) || false); if (g) { band = add(g, mat); band.name = 'band'; } } if (band) band.visible = on; }; banner(paint); // a livery with a name has it on the windscreen too
   const wipers = q > 0.7 && !police && OUTSIDE[kind] ? createWipers(kind, (G.screen ||= screenOf(G.glass, G.body)), OUTSIDE) : null; if (wipers) add(wipers.geometry, mat).name = 'wipers'; // they lie at rest until somebody moves them (wipe)
   const wheels = G.wheels.map(([x, y, z, sg, tw = G.tw, camber = 0], i) => {
     const hub = new THREE.Group(); hub.position.set(x, y, z); hub.rotation.z = sg * camber; frame.add(hub);
@@ -779,7 +779,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const swap = { k: 1, hand: 0, from: [0, 0, 0], at: [0, 0, 0], for: 0.12 }, UPY = new THREE.Vector3(0, 1, 0), DV = new THREE.Vector3(), place = (grip, st) => { const o = arms.all[arms.name]; if (arms.name === 'chain') { linked(o.geometry, wareOf('chain').geo, (arms.rope ||= createRope()).step(grip.at, grip.dir, st.dt || 0, st.pull || 0, st.V || 0, 0.02, st.man || null)); } else { o.position.set(...grip.at); o.quaternion.setFromUnitVectors(UPY, DV.set(...grip.dir)); } };
   v = {
     root, body, mat, joints: J, glass, wheels, rider, kind, spec, bike, view: bike ? { ...VIEW, ...G.view } : null, trail: G.trail, lamps: hurt ? hurt.lamps : G.lamps, broad: G.broad, man: bike ? { geo: rideGeo, rest: G.rider, parts: G.parts, J: G.joints } : null /* its rider, for whoever wants to move him (entrance.js) */, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0,
-    paint(p) { wear(mat, p, kind, G); amber(dress(mat, own(p), { ...O, ...v.opts })); dress(glass, own(p), { ...O, ...v.opts }); },
+    paint(p) { banner(p); wear(mat, p, kind, G); amber(dress(mat, own(p), { ...O, ...v.opts })); dress(glass, own(p), { ...O, ...v.opts }); },
     /** an open car puts its hard roof on for the rain. The roof is the end of the body's own list, so it is one drawing either way */
     roof(on) { if (!G.shut) return; v.closed = !!on; for (const [geo, k] of [[G.body, 'body'], [G.glass, 'glass']]) geo.setDrawRange(0, on ? Infinity : G.shut[k]); hurt?.dress(); },
     opts: {},
