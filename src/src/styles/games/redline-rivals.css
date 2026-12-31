@@ -7,6 +7,7 @@
 .rl .rl-threecard small { white-space: normal; } .rl .rl-threecard.on { background: #1b2236; box-shadow: inset 0 0 0 3px var(--gate); }
 .rl-rivals { grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 14px; }
 .rl-rivals h3 { margin: 0; font: 700 1.25rem / 1 var(--f-display); text-transform: none; color: #f3f1ea; }
+.rl-rivals__one { margin: 0; font: 500 1.2rem / 1.3 var(--f-display); color: #dcdad2; }
 .rl-rivals__many .three { margin-left: 14px; }
 .rl-rivals__in { min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; }
 .rl-rivals canvas { display: block; width: 100%; height: auto; aspect-ratio: 264 / 156; opacity: 0; transition: opacity 200ms; } .rl-rivals canvas.on { opacity: 1; }
@@ -30,7 +31,7 @@
 }
 @media (max-height: 520px) and (min-aspect-ratio: 9/10) {
   .rl .rl-against { min-height: 44px; max-width: 36vw; padding: 5px 12px; } .rl-against small { font-size: .85rem; } .rl-world footer .rl-against b { font-size: 1rem; }
-  .rl-rivals { grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px; } .rl-rivals__many { min-height: 40px; }
+  .rl-rivals { grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px; } .rl-rivals__one { display: grid; align-items: center; min-height: 44px; }
   .rl-rivals__in { grid-template: minmax(0, 1fr) / 210px minmax(0, 1fr); gap: 8px; } .rl-rivals h3 { display: none; }
   .rl-rivals__who { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 72px); align-content: start; gap: 5px; } .rl-rivals__who button { grid-template: 1fr 1fr / 72px minmax(0, 1fr); gap: 2px 10px; padding: 4px 10px; } .rl-rivals__who canvas { grid-area: 1 / 1 / span 2; } .rl-rivals__who button > span { display: none; } .rl-rivals__who small { align-self: start; font-size: .92rem; }
   .rl-rivals__cars { grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 6px; } .rl-rivals__cars button { gap: 2px; padding: 2px 9px 8px; } .rl-rivals__cars b { font-size: 1rem; } .rl-rivals__cars small { font-size: .88rem; }

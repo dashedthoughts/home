@@ -39,7 +39,7 @@ export function Rivals({ cfg, race, eng, onPick, onClose }) {
   return (
     <div className="rl-world rl-rivals" role="dialog" aria-modal="true" aria-label="Rivals" ref={box}>
       <header><h2>{duel ? 'One against one' : 'Rivals'}</h2><button type="button" className="rl-x" aria-label="Back to the races" onClick={onClose}>×</button></header>
-      {!duel && <div className="rl-races__maps rl-rivals__many" role="radiogroup" aria-label="How many rivals" onKeyDown={key}>
+      {duel ? <p className="rl-rivals__one">Pick the car you want beside you.</p> : <div className="rl-races__maps rl-rivals__many" role="radiogroup" aria-label="How many rivals" onKeyDown={key}>
         {[1, 2, 3].map((n) => <button key={n} type="button" role="radio" aria-checked={!three && list.length === n} onClick={() => count(n)}>{n}<span> {n > 1 ? 'rivals' : 'rival'}</span></button>)}
         {set.length === 3 && <button type="button" role="radio" className="three" aria-checked={three} onClick={() => onPick(takeTrio(cfg))}>{TRIO.name}</button>}
       </div>}
