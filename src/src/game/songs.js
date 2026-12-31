@@ -122,12 +122,12 @@ const spread = (...heaps) => heaps.flatMap((l, h) => l.map((s, k) => ({ s, at: k
 const mine = (id) => TABLE.filter((s) => s.a === id), guests = (id) => TABLE.filter((s) => s.a && s.in?.includes(id)), only = (id) => TABLE.filter((s) => !s.a && s.in?.includes(id));
 /** all songs, each of them once */
 export const SONGS = spread(...ARTISTS.map((a) => mine(a.id)), ...PLAYLISTS.map((p) => only(p.id)));
-const of = { ...Object.fromEntries(ARTISTS.map(({ id }) => [id, mine(id)])), ...Object.fromEntries(PLAYLISTS.map(({ id }) => [id, spread(only(id), guests(id))])), all: SONGS };
+const of = { ...Object.fromEntries(ARTISTS.map(({ id }) => [id, mine(id)])), ...Object.fromEntries(PLAYLISTS.map(({ id }) => [id, spread(only(id), guests(id))])), all: SONGS, line: ['m4cgLL8JaVI'].map((v) => TABLE.find((s) => s.v === v)) /* the other world of the lobby (line.js): one artist, only what has been tried in a real browser. No sleeve in the crate */ };
 /** whose turn it is after (or before) this one, round and round */
 const after = (l, id, d) => { const n = l.length, i = l.findIndex((a) => a.id === id); return l[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n].id; };
 export const nextArtist = (id, d = 1) => after(ARTISTS, id, d), nextList = (id, d = 1) => after(LISTS, id, d);
 /** what one calls it: 'Fred again..', '2016' */
-export const nameOf = (id) => LISTS.find((x) => x.id === id)?.name || '';
+export const nameOf = (id) => LISTS.find((x) => x.id === id)?.name || (id === 'line' ? 'VEKTOR' : '');
 /** the songs of one artist or one playlist, or all of them when nobody has asked for one */
 export const songsOf = (id) => (Object.hasOwn(of, id || '') ? of[id] : SONGS);
 
@@ -187,7 +187,7 @@ export function createSongs({ onGone = () => {}, onRefused = () => {}, onRoll = 
   const note = (t) => { said = t; clearTimeout(saidT); saidT = setTimeout(() => { said = ''; tell(); }, 5000); tell(); };
   function gone() {
     if (custom()) { load_(id); bad = 0; note('That one may not play here'); onRefused(); if (wanted && player) put(); return; } // a link that is not allowed on other pages: back to our list
-    if (base !== SONGS && player) { // one song after the other of this list is refused: the others are asked before we give up
+    if (base !== SONGS && id !== 'line' /* that world has no other songs */ && player) { // one song after the other of this list is refused: the others are asked before we give up
       const not = base; note(`${nameOf(id)} may not play here`); load_('all'); i = Math.max(0, list.findIndex((x) => !not.includes(x) && !no.has(x.v))); bad = 0; if (wanted) put(); return;
     }
     wanted = false; clearTimeout(guard); try { player?.stopVideo?.(); } catch { /* it never got that far */ } bad = 0; set('idle'); onGone();
