@@ -18,12 +18,6 @@ const surge = (k) => [['T', 'sawtooth', 110, 220, 0, 30, 420, -20 + k], ['N', 'b
 const low = [['N', 'highpass', 3000, 3000, 0, 1, 18, -16, 1], ['N', 'bandpass', 900, 5200, 0, 6, 120, -14, 2.2], ['T', 'sine', 165, 55, 0, 3, 220, -15]], boom = [['T', 'sine', 55, 41, 0, 6, 700, -7], ['N', 'lowpass', 400, 60, 0, 10, 500, -10, 0.7]];
 const block = (k) => [['N', 'bandpass', 160, 110, 0, 120, 1100, -4 + k, 2.5], ['T', 'sawtooth', 55, 55, 0, 120, 1100, -18 + k]], tick = (f, at = 0) => ['T', 'triangle', f, f, at, 2, 110, -15];
 const SHARDS = Array.from({ length: 14 }, (_, i) => [[1760, 2349, 2637, 3136][(i * 5) % 4], 100 + 500 * (1 - (1 - i / 13) ** 1.7), -20 - (12 * i) / 13]);
-// the lobby turns over: rows of lamps go out one after the other, a line is drawn that climbs, half a second of nothing, and the hit (render/field/switch.js has the times)
-const row = (f, at) => [['T', 'sine', f, 0.75 * f, at, 3, 300, f < 120 ? -7 : -10], ['N', 'lowpass', 1400, 300, at, 2, 60, -14, 0.7]];
-const TURNS = [tick(880), ...[220, 165, 110, 82].flatMap((f, i) => row(f, 125 * i)), ['T', 'sine', 55, 41, 500, 6, 700, -7], ['N', 'lowpass', 400, 60, 500, 10, 500, -10, 0.7], ['T', 'sawtooth', 110, 440, 500, 900, 60, -28], ['N', 'bandpass', 900, 6200, 500, 900, 60, -16, 1.6], ...[440, 587.3, 659.3, 784].map((f, i) => tick(f, 1000 + 125 * i))];
-const HIT = [['T', 'sine', 110, 55, 0, 3, 900, -5], ['T', 'sawtooth', 55, 55, 0, 4, 700, -24], ['N', 'highpass', 5000, 5000, 0, 2, 240, -22, 1], ...[[440, -19], [659.3, -21], [880, -25]].map(([f, d]) => ['T', 'sine', f, f, 0, 4, 1100, d])];
-const BACK = [...[82, 110, 165, 220].flatMap((f, i) => row(f, 500 + 125 * i)), tick(440, 1200)];
-const press = (f, at = 0, k = 0) => [['T', 'triangle', f, f, at, 4, 360, -12 + k], ['T', 'sine', 2 * f, 2 * f, at, 4, 180, -18 + k]];
 /** what is heard when e happens: a list of the above, or null. chain = which right angle in a row */
 export function recipe(e, chain = 0) {
   switch (e.type) {
@@ -31,9 +25,6 @@ export function recipe(e, chain = 0) {
     case 'pass': return wall((NOTE[e.who] || 440) / 2, -3); // somebody and his wall go by, on his side
     case 'nearmiss': return [['N', 'bandpass', 500, 2400, 0, 60, 240, -4, 1.2]];
     case 'home': return [['T', 'sine', 110, 55, 0, 4, 700, e.won ? -8 : -12], ...(e.won ? surge(-8) : [])];
-    case 'lobby': return e.hit ? (e.way > 0 ? HIT : null) : e.way > 0 ? TURNS : BACK;
-    case 'pick': return e.colour ? press(NOTE[e.colour] || 440, 0, -2) : e.place ? [...press(220), ...press(329.6, 90)] : [tick(880), tick(440)];
-    case 'start': return [...press(440), ...press(220, 90), ['T', 'sine', 110, 55, 90, 4, 420, -9], ['N', 'bandpass', 400, 3800, 90, 60, 420, -14, 0.9]];
     case 'city': return [...Array.from({ length: 5 }, (_, i) => [['N', 'highpass', 2200, 2200, 800 * i, 700, 1100, -30 - i, 0.7], ['N', 'bandpass', 900, 900, 800 * i, 700, 1100, -24 - i, 0.7]]).flat(), ['N', 'lowpass', 220, 220, 0, 1200, 1200, -14, 0.7]]; // the real one: rain, and far away the city
     case 'fill': return Array.from({ length: Math.min(3, e.many || 1) }, (_, i, m = Math.min(3, e.many || 1)) => SCALE[Math.max(0, Math.min(9, e.n - m + 1 + i))]).flatMap((f, i) => [['T', 'triangle', f, f, i * 70, 6, 300, -18], ['T', 'sine', 2 * f, 2 * f, i * 70, 4, 160, -27]]);
     case 'burn': return [['T', 'sawtooth', 220, 110, 0, 20, 360, -22], ['T', 'sine', 110, 55, 0, 6, 300, -12], ['N', 'bandpass', 400, 2400, 0, 40, 360, -13, 0.9]];
@@ -57,12 +48,11 @@ export function recipe(e, chain = 0) {
   }
 }
 /** the hits: heard in a hole, too. Everything else goes out with the ride (audio.js) */
-export const HITS = new Set(['leapt', 'shatter', 'rebuild', 'wakes', 'home', 'gate', 'out', 'city', 'count', 'go', 'lit', 'lobby', 'pick', 'start']);
-export function createTones({ now, tone, noise, bus, cut }) {
-  const last = {}; let turn = null; // the change of the lobby, laid down ahead: a press goes straight to its end, and what is left of it is cut
+export const HITS = new Set(['leapt', 'shatter', 'rebuild', 'wakes', 'home', 'gate', 'out', 'city', 'count', 'go', 'lit']);
+export function createTones({ now, tone, noise, bus }) {
+  const last = {};
   return (e, chain = 0) => {
-    const t = now(), key = e.type + (e.type === 'gate' || e.type === 'block' ? e.how : ''); if (e.type === 'lobby') { turn?.(); turn = null; } else if (t - (last[key] ?? -9) < (OFTEN[e.type] ?? AGAIN)) return; const R = recipe(e, chain); if (!R) return; last[key] = t; let at; if (e.type === 'lobby' && !e.hit && cut) { const c = cut(); at = c.at; turn = c.stop; } else at = bus(e.side || 0, e.type === 'cross' ? 0.18 : 0, HITS.has(e.type)); // a wall you go through passes from one ear to the other
-   
+    const t = now(), key = e.type + (e.type === 'gate' || e.type === 'block' ? e.how : ''); if (t - (last[key] ?? -9) < (OFTEN[e.type] ?? AGAIN)) return; const R = e.list || recipe(e, chain); if (!R) return; last[key] = t; const at = bus(e.side || 0, e, !!e.list || HITS.has(e.type));
     for (const [kind, type, f0, f1, ms, a, d, dB, q] of R) { const peak = 10 ** (dB / 20); if (kind === 'T') tone(type, f0, f1, d / 1000, peak, ms / 1000, at, a / 1000); else noise(d / 1000, peak, f0, f1, type, ms / 1000, at, a / 1000, q); }
   };
 }
