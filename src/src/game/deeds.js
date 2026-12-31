@@ -31,7 +31,7 @@ export function createDeeds({ S, emit, fill }) {
   // ---------------------------------------------------------------- the leap
   /** before the machine moves: over the hole nobody steers and nobody brakes. Hands back what blade.js must do, or null */
   function hands(inp, dt, racing) {
-    go = racing; const T = S.light?.leap, B = S.B; if (S.light?.out && !S.light.out.white) { const k = Math.exp(-dt * 4); S.x *= Math.exp(-dt * 0.8); return { phi: B.phi * k, lean: B.lean * k, beta: 0 }; } /* straight at the gate */ if (!T || T.slow) return null; inp.brake = 0; inp.hand = inp.boost = false; const k = Math.exp(-dt * 5); return { phi: B.phi * k, lean: B.lean * k, beta: 0 };
+    go = racing; const T = S.light?.leap, B = S.B; if (S.light?.out) { const k = Math.exp(-dt * (S.light.out.white ? 60 : 4)); /* in the white there is nothing to lean on */ S.x *= Math.exp(-dt * 0.8); return { phi: B.phi * k, lean: B.lean * k, beta: 0 }; } /* straight at the gate */ if (!T || T.slow) return null; inp.brake = 0; inp.hand = inp.boost = false; const k = Math.exp(-dt * 5); return { phi: B.phi * k, lean: B.lean * k, beta: 0 };
   }
   function edge(s) {
     const B = S.B; if (!go || S.down || s < GAP.from || s >= GAP.to || B.V < 1) return; const slow = B.V < LEAP.from; S.light.leap = { u: 0, V: slow ? (100 * B.V) / (100 + LEAP.lost * B.V) : B.V, burn: !slow && !!B.boosting, slow }; emit({ type: 'leap', slow, burn: S.light.leap.burn, V: B.V });

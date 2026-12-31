@@ -64,14 +64,14 @@ export function createSnap({ S, emit }) {
     sample(main, wrap(S.d), at); S.x = clamp(S.x, -(at.wl - 0.6), at.wr - 0.6);
   }
 
-  // ---------------------------------------------------------------- the others. Who takes which corner as a right angle: RED all of them (on EASY he misses the second of the chain), AMBER three, the rest two. All others are ordinary bends to them
+  // ---------------------------------------------------------------- the others. Who takes which corner as a right angle: RED all of them (on EASY he misses the second of the chain), AMBER three, the rest two. The others they take broadside, slower and without the push (SLIDE)
   const takes = (R, c, easy) => (R.manner === 'red' ? !(easy && c.n === 2) : c.n < (R.manner === 'amber' ? 3 : 2));
-  const speeds = new Map();
+  const SLIDE = { V: 78, time: 0.32, over: 0.7 }, speeds = new Map(); // m/s, seconds the nose takes to come round, radians the machine lies across the road
   /** how fast a rider may be at every place: the line's own limit prof, but up to the speed of the snap through those he takes, and before them later on the brakes */
   function limits(R, prof, easy) {
     const all = corners(); if (!all.length) return prof; const key = `${R.manner === 'red' ? (easy ? 'e' : 'r') : R.manner === 'amber' ? 'a' : 'o'}`; let kept = speeds.get(prof); if (!kept) speeds.set(prof, (kept = {})); if (kept[key]) return kept[key];
     const out = Float32Array.from(prof), n = out.length, step = LAP_LENGTH / n, ix = (i) => ((i % n) + n) % n; let run = 0;
-    for (const c of all) { if (!takes(R, c, easy)) { run = 0; continue; } const V = c.chain && run > 0 ? 130 : TURN.white / KMH; if (c.chain) run++; const a = Math.floor((c.s - 34) / step), b = Math.ceil((c.s + 34) / step); for (let i = a; i <= b; i++) out[ix(i)] = V;
+    for (const c of all) { const snaps = takes(R, c, easy), V = !snaps ? SLIDE.V : c.chain && run > 0 ? 130 : TURN.white / KMH; run = !snaps ? 0 : c.chain ? run + 1 : run; const a = Math.floor((c.s - 34) / step), b = Math.ceil((c.s + 34) / step); for (let i = a; i <= b; i++) out[ix(i)] = V;
       let was = prof[ix(a)]; for (let i = a - 1; i > a - 400 / step; i--) { const p = prof[ix(i)]; if (p < was - 0.01) break; was = p; out[ix(i)] = Math.max(p, Math.min(130, Math.sqrt(V * V + 2 * 30 * (a - i) * step))); } }
     return (kept[key] = out);
   }
@@ -79,12 +79,12 @@ export function createSnap({ S, emit }) {
   /** one of them in one of these corners: he rides two straight lines and nothing between them. True while this moves him, sim.js leaves him alone then */
   function rival(R, dt, easy) {
     const all = corners(); if (!all.length || R.V < 20) { R.turn = null; return false; }
-    R.square = all.some((q) => { const g = lapOf(q.s - R.d); return g > -40 && g < (q.chain ? 170 : 105) && takes(R, q, easy); }); // the bend of the road is no bend to him
-    if (!R.turn) { const c = all.find((q) => { const g = lapOf(R.d - q.s + 33); return g >= 0 && g < Math.max(3, R.V * dt * 2) && takes(R, q, easy); }); if (!c || c.n === R.snapped) return false; const e = -c.side * R.x, to = Math.min(e, c.edge); R.turn = { c, d0: R.d, e, in: to, out: clamp(Math.min(to, c.most(to) - 0.2), -c.stay, c.stay), t: -1 }; R.snapped = c.n; }
+    R.square = all.some((q) => { const g = lapOf(q.s - R.d); return g > -40 && g < (q.chain ? 170 : 105); }); // the bend of the road is no bend to him
+    if (!R.turn) { const c = all.find((q) => { const g = lapOf(R.d - q.s + 33); return g >= 0 && g < Math.max(3, R.V * dt * 2); }); if (!c || c.n === R.snapped) return false; const e = -c.side * R.x, to = Math.min(e, c.edge); R.turn = { c, d0: R.d, e, in: to, out: clamp(Math.min(to, c.most(to) - 0.2), -c.stay, c.stay), t: -1, snaps: takes(R, c, easy) }; R.snapped = c.n; }
     const T = R.turn, c = T.c, on = R.d - T.d0, r = sample(main, wrap(R.d), Q), nx = Math.cos(r.h), nz = Math.sin(r.h), px = r.x - c.P[0], pz = r.z - c.P[1], e = T.e + (T.in - T.e) * soft(clamp(on / 18, 0, 1));
     const outB = [-c.fa[0] * -1, -c.fa[1] * -1], a = -c.side * (e - px * c.out[0] - pz * c.out[1]) / Math.max(0.2, Math.abs(nx * c.out[0] + nz * c.out[1])) * 1, b = -c.side * (T.out - px * outB[0] - pz * outB[1]) / Math.max(0.2, Math.abs(nx * outB[0] + nz * outB[1])); // where the road's own cross line meets the first line, and the second
-    const second = -c.side * b < -c.side * a; if (second && T.t < 0) { T.t = 0; emit({ type: 'snapped', idx: S.rivals.indexOf(R), n: c.n, V: R.V }); } if (T.t >= 0) { T.t += dt; if (T.t < TURN.push) R.V += 18 * dt; }
-    const face = gap((second ? c.hb : c.ha) - r.h), seen_ = gap(c.ha + (c.hb - c.ha) * soft(clamp(T.t / TURN.time, 0, 1)) - r.h); R.x = clamp(second ? b : a, -(r.wl - 0.6), r.wr - 0.6); R.vx = R.V * Math.tan(clamp(seen_, -1, 1)); R.d += (R.V * Math.cos(face) * dt) / Math.max(0.4, 1 - R.x * r.k); R.yaw = R.yawR = R.beta = R.nose = 0; R.tx = R.x; R.brake = false;
+    const second = -c.side * b < -c.side * a; if (second && T.t < 0) { T.t = 0; if (T.snaps) emit({ type: 'snapped', idx: S.rivals.indexOf(R), n: c.n, V: R.V }); } if (T.t >= 0) { T.t += dt; if (T.snaps && T.t < TURN.push) R.V += 18 * dt; } const slow = T.snaps ? TURN.time : SLIDE.time;
+    const face = gap((second ? c.hb : c.ha) - r.h), seen_ = gap(c.ha + (c.hb - c.ha) * soft(clamp(T.t / slow, 0, 1)) - r.h); R.x = clamp(second ? b : a, -(r.wl - 0.6), r.wr - 0.6); R.vx = R.V * Math.tan(clamp(seen_, -1, 1)); R.d += (R.V * Math.cos(face) * dt) / Math.max(0.4, 1 - R.x * r.k); R.yaw = R.yawR = R.nose = 0; R.beta = T.snaps || T.t < 0 ? 0 : c.side * SLIDE.over * Math.sin(Math.PI * clamp(T.t / 0.7, 0, 1)); R.tx = R.x; R.brake = false;
     if (on > 67) { R.turn = null; R.vx = 0; } return true;
   }
   return { start, step, moved, limits, rival };

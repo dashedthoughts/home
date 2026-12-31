@@ -37,7 +37,7 @@ export function createHum(sr, seed0 = 1) {
     turn += dt * f * h.growl[1]; if (turn > 1) turn -= Math.floor(turn); rough += (rnd() * 2 - 1 - rough) * glide(0.02); const gr = 1 + h.growl[0] * (0.35 + 0.65 * tone) * (0.8 * Math.sin(PI2 * turn) + 0.9 * rough);
     const loud = (0.5 + 0.5 * tone + 0.12 * push) * (0.68 + 0.32 * Math.min(1, u * 2.2));
     for (let k = 0; k < h.off.length; k++) { const l = (h.off[k] + (h.on[k] - h.off[k]) * tone) * loud * gr, hz = f * (k + 1); sing(hz, l, hz * h.other + beat * (1 + 0.37 * k), l * h.beat[2], HUM); }
-    if ((also += ((w.second || 0) - also) * glide(0.6)) > 1e-4) { const l = 0.355 * also * (h.off[0] + (h.on[0] - h.off[0]) * tone) * loud; sing(f * 2, l, f * 2 * h.other + beat, l * h.beat[2], HUM); } // a second voice, an octave up and 9 dB under the first: the second lap of the race of light
+    if ((also += ((w.second || 0) - also) * glide(0.6)) > 1e-4) { const l = 0.6 * also * (h.off[0] + (h.on[0] - h.off[0]) * tone) * loud; sing(f * 2, l, f * 2 * h.other + beat, l * h.beat[2], HUM); } // a second voice, an octave up and 4 dB under the first: the second lap of the race of light
     // the voices
     for (let k = 0; k < h.choir.length; k++) { const l0 = h.choir[k][1], hz = f * h.choir[k][0], l = l0 * vowel(h, hz) * open * (0.45 + 0.55 * u), i = n; for (let q = i; q < i + 2; q++) { to[q] += (rnd() * 2 - 1 - to[q]) * glide(0.3); drift[q] += (to[q] - drift[q]) * glide(0.25); } sing(hz * (1 - h.wide + 0.045 * drift[i]), l * (1 + 3 * drift[i]), hz * (1 + h.wide + 0.045 * drift[i + 1]), l * (1 + 3 * drift[i + 1]), VOICE); }
     // the turbine: it has weight, so it comes late and leaves late

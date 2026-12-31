@@ -39,10 +39,12 @@ import { arrive as heardOf } from './arrive.js';
 import { gearsOf } from './physics.js';
 import { stick, steady } from './hands.js';
 import { lightOf, settingsFor, LIGHTS, RIDERS } from './light.js';
+import { COLOURS } from './line.js';
 import { HIT } from './render/field/switch.js';
-import { HUM, humOf, secondOf, createLightCues } from './light-audio.js';
+import { HUM, humOf, secondOf, rideOf, cityOf, createLightCues } from './light-audio.js';
 import { until } from './render/field/ends.js';
 import { OUT } from './light.js';
+import { ROW, comesOn } from './render/field/row.js';
 import { createWayOut } from './way-out.js';
 
 /** #/play?light=tokyo (and &rider=red, one of the six): the page goes straight into that race of light. For trying it out: nothing on the page leads there, and nothing of it is kept */
@@ -272,7 +274,7 @@ export function createRedline(canvas, opts = {}) {
 
   // ---- what happens on the road: sound and sparks first, then the page hears about it
   function handle(e, now = false) { // now = it has waited for the end of the step (falls)
-    const S = sim?.S; if (S?.brawl && !now && comesOff(e)) return; audio?.clean(!!S?.light); if (S?.light) { audio?.light(e.type === 'cross' ? { ...e, who: S.light.others[e.idx]?.id } : e); if (e.type === 'snap') rumble(e.how === 'caught' ? 0.8 : 0.45, e.how === 'caught' ? 220 : 80); }
+    const S = sim?.S; if (S?.brawl && !now && comesOff(e)) return; audio?.clean(!!S?.light); if (S?.light || e.type === 'lobby') { audio?.light(e.type === 'cross' ? { ...e, who: S.light.others[e.idx]?.id } : e); if (e.type === 'snap') rumble(e.how === 'caught' ? 0.8 : 0.45, e.how === 'caught' ? 220 : 80); }
     switch (e.type) {
       case 'heading': radio?.cue('heat'); break;
       case 'casefile': world.burst('file', 0, { S }); audio?.sfx('file'); rumble(0.3, 120); break;
@@ -435,14 +437,14 @@ export function createRedline(canvas, opts = {}) {
   let lit = false, fired = 9, burning = false;
   let again = 0, dark = null; // dark: the photo mode, while it is open (render/photo.js). It draws then, and nobody else
   const at = {}; const whereIs = (u, p) => { sample(paths[u.pi], u.pi ? u.bs : u.d, at); p.x = at.x + Math.cos(at.h) * u.x; p.z = at.z + Math.sin(at.h) * u.x; };
-  const hearing = createHearing(), passing = createPassing(), goesBy = (what, side, k, v) => audio.by(what, side, k, v), cues = createCues(), cuesOfLight = createLightCues(); let odd = false;
+  const hearing = createHearing(), passing = createPassing(), goesBy = (what, side, k, v) => audio.by(what, side, k, v), cues = createCues(), cuesOfLight = createLightCues(); let odd = false, came1 = null;
   function sound(dt = 1 / 60) {
     if (!audio || sim.mode !== 'play') return;
     const S = sim.S, B = S.B; if (world.outro() || fx.view === 'showroom') return;
     const L = listen(S, world.camera, whereIs); radio.update(S.over ? [] : L.units, L.heli, 1 / 60, S.tunnel);
-    if (S.brawl) for (const [name, k, what] of cues.step(S, dt)) audio.sfx(name, k, what); if (S.light) for (const e of cuesOfLight(S)) audio.light(e);
+    if (S.brawl) for (const [name, k, what] of cues.step(S, dt)) audio.sfx(name, k, what); if (S.light) for (const e of cuesOfLight(S)) audio.light(e); { const c = wayOut?.city ?? null; if (c >= 0 && c !== null && !(came1 >= 0 && came1 !== null)) audio.light({ type: 'city' }); came1 = c; }
     if (B.boosting !== burning) { burning = B.boosting; if (burning) audio.sfx('stage'); else if (S.boost < 0.02 && !S.over) audio.sfx('spent'); }
-    const by = passing(S, paths, SCENE, goesBy); audio.drive({ loud: by.loud, tone: by.tone, hush: by.hush, side: by.side, roof: S.tunnel, wet: S.wet ? 1 : 0, deep: Math.max(S.deep || 0, Math.min(1, 1.2 * (1 - takes.rate()))), rpm: S.count > 0 ? S.revs : B.rpm, load: S.over || S.done ? 0.1 : S.count > 0 ? S.revs : B.throttle, V: Math.abs(B.V), slide: Math.min(1, (B.drift ? 0.5 + B.slip * 0.6 : 0) + B.under * 0.15 + (B.sing || 0) ** 1.5 * 0.28 + (B.spin || 0) * 0.5 + (B.brake > 0.9 && B.V > 20 ? 0.25 : 0)), boost: B.boosting, shift: B.shift > 0, rub: S.rubs && !(S.light && S.down) && S.time - S.rubs.t < 0.05 && S.rubs.v > 2 ? Math.min(1, S.rubs.v / 32) : 0, mat: S.rubs?.mat, siren: 0, foot: S.over || S.done ? 0.1 : S.count > 0 ? (S.pressT > 0 ? 0.75 : 0) : S.held && S.raceT < 0.3 ? Math.max(0.75, B.throttle) : B.throttle, limit: S.count > 0 ? S.revs > 0.985 : B.limT > 0 && B.gear < gearsOf(S.car) && !B.boosting /* with nothing above it, or pushed past it, the car still pulls: no stutter */, gear: B.gear, spool: S.car.lag ? B.spool || 0 : -1, brake: B.brake, seat: world.seated(), bike: !!S.car.bike, voice: S.light ? 'light' : cfg.car, open: S.car.open && cfg.weather !== 'rain' ? (world.seated() ? 1 : 0.45) : 0, hum: humOf(S), second: secondOf(S), air: S.light ? HUM : 1 });
+    const by = passing(S, paths, SCENE, goesBy); audio.drive({ loud: by.loud, tone: by.tone, hush: by.hush, side: by.side, roof: S.tunnel, wet: S.wet ? 1 : 0, deep: Math.max(S.deep || 0, Math.min(1, 1.2 * (1 - takes.rate()))), rpm: S.count > 0 ? S.revs : B.rpm, load: S.over || S.done ? 0.1 : S.count > 0 ? S.revs : B.throttle, V: Math.abs(B.V), slide: Math.min(1, (B.drift ? 0.5 + B.slip * 0.6 : 0) + B.under * 0.15 + (B.sing || 0) ** 1.5 * 0.28 + (B.spin || 0) * 0.5 + (B.brake > 0.9 && B.V > 20 ? 0.25 : 0)), boost: B.boosting, shift: B.shift > 0, rub: S.rubs && !(S.light && S.down) && S.time - S.rubs.t < 0.05 && S.rubs.v > 2 ? Math.min(1, S.rubs.v / 32) : 0, mat: S.rubs?.mat, siren: 0, foot: S.over || S.done ? 0.1 : S.count > 0 ? (S.pressT > 0 ? 0.75 : 0) : S.held && S.raceT < 0.3 ? Math.max(0.75, B.throttle) : B.throttle, limit: S.count > 0 ? S.revs > 0.985 : B.limT > 0 && B.gear < gearsOf(S.car) && !B.boosting /* with nothing above it, or pushed past it, the car still pulls: no stutter */, gear: B.gear, spool: S.car.lag ? B.spool || 0 : -1, brake: B.brake, seat: world.seated(), bike: !!S.car.bike, voice: S.light ? 'light' : cfg.car, open: S.car.open && cfg.weather !== 'rain' ? (world.seated() ? 1 : 0.45) : 0, hum: humOf(S), second: secondOf(S), ride: S.light ? rideOf(S) : wayOut?.city == null ? 1 : cityOf(wayOut.city), air: S.light ? HUM : 1 });
     if ((odd = !odd) || dt > 0.03 || S.over) audio.others(hearing(S, world.camera, whereIs)); /* every second picture is enough for them */ audio.tunnel(S.tunnel); audio.feel(Math.min(1, Math.abs(B.V) / 105), !!B.boosting && !S.over, false); dash();
   }
   // the radio's name and its bars for the screen in the car
@@ -459,7 +461,7 @@ export function createRedline(canvas, opts = {}) {
   const rate = (S) => (fx.pace = Math.min(performance.now() < heldTill && cfg.effects !== 'reduced' ? 0.03 : 1, 1 - 0.7 * Math.min(1, Math.max(0, S.slow || 0) / 0.09), 1 - (1 - CONFIG.SLOW.rate) * (S.deep || 0), LINE(flag), takes.rate(), S.light?.out && cfg.effects !== 'reduced' ? S.light.out.rate : 1, S.brawl && cfg.effects !== 'reduced' ? sag((performance.now() - downAt) / 1000) : 1, S.brawl && cfg.effects !== 'reduced' ? Math.min(1, 0.38 + 0.62 * Math.max(0, performance.now() - fellAt) / 380) : 1)); // a truly bad one: time holds its breath, and lets go again. deep: the slow key
   // ---- the opening of a race (opening.js): the clock waits while the lens goes over the grid
   let opening = null; const shut3 = () => { if (!opening && fx.view !== 'showroom' && world.leave()) { hush(); onEvent({ type: 'intro', i: -1 }); return true; } if (!opening) return false; opening = fx.sweep = null; world.recut(); onEvent({ type: 'intro', i: -1 }); return true; };
-  function sweep(dt) { const n = sim.S.rivals.length, late = performance.now() - (opening.at ??= performance.now()) > lasts(n) * 1400, i = late ? -1 : who(opening.t, n); /* a slow machine cuts it short: it is never longer than it was meant to be by much */ if (i < 0) { shut3(); return; } if (i > n && opening.i <= n && world.enter('drive', sim.S)) { opening = fx.sweep = null; shown = true; onEvent({ type: 'intro', i, n, id: '', name: '', car: '' }); return; } /* one of the two that come in a way of their own: that takes the place of the last part */ if (i !== opening.i) { opening.i = i; const r = i > 0 && i <= n ? opening.foes[i - 1] : null; onEvent({ type: 'intro', i, n, id: r?.id || '', name: r?.name || '', car: r?.car || '' }); } opening.t += dt; }
+  function sweep(dt) { if (opening.light) { const O = opening, was = O.t; O.t += dt; for (const i of comesOn(was, O.t, O.foes.length)) audio?.light({ type: 'lit', who: i < 0 ? sim.S.light?.me.id : O.foes[i].id, first: i <= 0, side: i > 0 ? -Math.sign(O.foes[i].x) * 0.5 : 0 }); if (O.t >= ROW.all || performance.now() - (O.at ??= performance.now()) > ROW.all * 1600) shut3(); return; } const n = sim.S.rivals.length, late = performance.now() - (opening.at ??= performance.now()) > lasts(n) * 1400, i = late ? -1 : who(opening.t, n); /* a slow machine cuts it short: it is never longer than it was meant to be by much */ if (i < 0) { shut3(); return; } if (i > n && opening.i <= n && world.enter('drive', sim.S)) { opening = fx.sweep = null; shown = true; onEvent({ type: 'intro', i, n, id: '', name: '', car: '' }); return; } /* one of the two that come in a way of their own: that takes the place of the last part */ if (i !== opening.i) { opening.i = i; const r = i > 0 && i <= n ? opening.foes[i - 1] : null; onEvent({ type: 'intro', i, n, id: r?.id || '', name: r?.name || '', car: r?.car || '' }); } opening.t += dt; }
   // ---- the entrances of VEKTOR and KURENAI (entry.js, render/entrance.js): in the garage when one of them is picked, and before a drive. Any key and any tap ends them, and goes on to do what it does
   const rest = { idle: false }, hush = () => { mute?.(); mute = null; }; let heard1 = false, unheard = false, shown = false, mute = null; // mute: shuts its sound. shown: it is on, and the page has been told
   function entrances() {
@@ -548,7 +550,7 @@ export function createRedline(canvas, opts = {}) {
   // reduced motion on the home page and in the garage: no loop, one settled frame
   // ---- home first in the other world: on into the real Tokyo, in one ride (way-out.js)
   let through = 0, came = null; const unlay = () => { laying?.place.free(); laying = null; };
-  const wayOut = lite ? null : createWayOut({ scene: world.scene, player: () => world.player(),
+  const wayOut = lite ? null : createWayOut({ scene: world.scene, get camera() { return world.camera; }, player: () => world.player(),
     lay(next) { if (laying || through || outro?.done) return; laying = { id: mapOf(next.map), next, place: createPlace(mapOf(next.map), lite, lean ? 'low' : cfg.quality), waits: true }; lay(laying); }, ready: () => !!laying?.there && !outro?.done, drop() { if (laying?.waits) unlay(); },
     cross(next) { came = { ...cfg }; laying.waits = false; through = 1; api.configure(next); const B = sim.S.B; B.V = B.wf = B.wr = OUT.to.V; onEvent({ type: 'through', word: false }); }, there: () => !held && world.place.made && warm.have(), hold() { held = performance.now() + 3000; },
     lens(f) { if (fx.photo === f) return; fx.photo = f; world.recut(); }, said: () => onEvent({ type: 'through', word: true }) });
@@ -636,7 +638,7 @@ export function createRedline(canvas, opts = {}) {
     },
     park() { sim.park(); },
     /** the grid, looked over before the lights. False when there is nobody to show, or nothing may move */
-    openGrid() { const S = sim.S; if (S.light || cfg.effects === 'reduced' || S.roam || !S.rivals.length || !(S.count > 0)) return false; opening = fx.sweep = { t: 0, i: -1, foes: [...S.rivals].sort((a, b) => b.d - a.d) }; return true; },
+    openGrid() { const S = sim.S; if (cfg.effects === 'reduced' || S.roam || !S.rivals.length || !(S.count > 0)) return false; opening = fx.sweep = { t: 0, i: -1, light: !!S.light, foes: [...S.rivals].sort((a, b) => b.d - a.d) }; return true; },
     skipGrid: () => shut3(),
     /** the bike comes in, if it is one of the two that do. False when nothing will move */
     enter: () => arrive(),
@@ -652,7 +654,7 @@ export function createRedline(canvas, opts = {}) {
     /** the radio, and a way to work its buttons from a click (browsers only allow sound after one) */
     get radio() { return audio?.radio; }, skipScene, endScene,
     tune(cmd) { if (!audio) return; audio.unlock(); cfg = { ...cfg, music: true, radio: 'synth' }; audio.configure({ sound: cfg.sound, music: true, volume: cfg.volume }); if (cmd === 'next') audio.radio.next(); if (cmd === 'prev') audio.radio.prev(); audio.musicStart(); },
-    uiSound(n) { audio?.unlock(); audio?.sfx(n); },
+    uiSound(n, p) { audio?.unlock(); if (p && lightOf(cfg)) audio?.light(n === 'start' ? { type: 'start' } : { type: 'pick', colour: p.colour === undefined ? '' : COLOURS[p.colour]?.[0], place: p.place }); else audio?.sfx(n); },
     /** test hook: something happens on the road, by hand */
     cue: (e) => handle(e), takes,
     state: () => sim.S, get sound() { return audio; }, get sim() { return sim; }, get scene() { return world.scene; }, get camera() { return world.camera; }, get world() { return world; }, fx,
