@@ -1,5 +1,6 @@
 // Things that move for a moment: glows, light pools, tyre smoke, sparks, skid marks (rain has its own file). All pooled, nothing allocated per frame.
 import * as THREE from 'three';
+import { THIN } from './field/thin.js';
 import { U, glowMaterial, poolMaterial, shadeMaterial } from './lib.js';
 import { woven } from './woven.js';
 
@@ -88,7 +89,7 @@ export function createWall(n = 144) {
   const F = new Float32Array(n * 12), D = new Float32Array(n * 12), A = new Float32Array(n * 12), K = new Float32Array(n * 4), I = [], at = { F: new THREE.BufferAttribute(F, 3), D: new THREE.BufferAttribute(D, 3), A: new THREE.BufferAttribute(A, 3) }, geo = new THREE.BufferGeometry();
   geo.setAttribute('position', at.F); geo.setAttribute('aUp', at.D); geo.setAttribute('aAge', at.A); geo.setAttribute('aAcross', new THREE.BufferAttribute(K, 1)); for (const a of Object.values(at)) a.setUsage(THREE.DynamicDrawUsage); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
   for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { K[i * 4 + k] = k; if (i < n - 1 && k < 3) { const a = i * 4 + k; I.push(a, a + 4, a + 5, a, a + 5, a + 1); } } geo.setIndex(I);
-  const uniforms = { uLine: { value: new THREE.Color() }, uStreak: { value: 0 }, uHigh: { value: 1.15 }, uLife: { value: 5 }, uRing: { value: new THREE.Vector4(0, 0, 0, 9) }, uAll: { value: 1 } };
+  const uniforms = { uLine: { value: new THREE.Color() }, uStreak: { value: 0 }, uHigh: { value: 1.15 }, uLife: { value: 5 }, uRing: { value: new THREE.Vector4(0, 0, 0, 9) }, uAll: { value: 1 }, uNear: { value: 1 } /* what is left of it beside the lens: field/thin.js */ };
   // image: the same sheet once more, upside down in the road. Its points are laid on the road where the lens sees them, so whatever stands on the road stands before it, and it needs no mirror
   const paint = (image) => new THREE.ShaderMaterial({ uniforms, defines: image ? { IMAGE: 1 } : {}, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, premultipliedAlpha: true, polygonOffset: image, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     vertexShader: `attribute vec3 aUp; attribute vec3 aAge; attribute float aAcross; uniform float uHigh, uLife; varying vec3 vA; varying float vK, vN; varying vec3 vWp;
@@ -98,11 +99,11 @@ export function createWall(n = 144) {
         #endif
         vec4 q = viewMatrix * vec4(P, 1.); vN = length(q.xyz); gl_Position = projectionMatrix * q; gl_Position /= on; // the image: the same spot in the picture, but its shades run as deep as it seems, as they do in the sheet above
       }`,
-    fragmentShader: `uniform float uAll; uniform vec3 uLine; uniform vec4 uRing; varying vec3 vA; varying float vK, vN; varying vec3 vWp; float bell(float a){ return exp(-a * a); }
+    fragmentShader: `uniform float uAll, uNear; uniform vec3 uLine; uniform vec4 uRing; varying vec3 vA; varying float vK, vN; varying vec3 vWp; float bell(float a){ return exp(-a * a); }
       void main(){ float u = 1. - clamp(min(vK, 3. - vK), 0., 1.), top = step(1., vK) * step(vK, 2.), wide = fwidth(u); // u: 0 its upper edge, 1 the road
         vec3 n = cross(dFdx(vWp), dFdy(vWp)); float flat_ = abs(dot(n, normalize(cameraPosition - vWp))) / max(length(n), 1e-9), face = mix(.4, 1., smoothstep(.015, .12, flat_)); // face: along it, it is thin; across it, it is a surface
         float edge = max(${WALL.edge} * bell((u - .012) / max(.016, wide)), top * ${WALL.edge} * bell((vK - 1.5) / max(.32, fwidth(vK)))), foot = (1. - top) * ${WALL.foot} * bell((u - 1.) / max(.018, wide)), sheet = (1. - top) * mix(${WALL.sheet[0]}, ${WALL.sheet[1]}, u * u) * face; // two skins, one behind the other: each has half of it
-        float left = (1. - smoothstep(.55, 1., vA.x)) * vA.y * uAll * mix(${WALL.near[2].toFixed(2)}, 1., smoothstep(${WALL.near[0].toFixed(1)}, ${WALL.near[1].toFixed(1)}, vN)), r = (distance(vWp, uRing.xyz) - uRing.w * ${WALL.ring.toFixed(1)}) / ${(WALL.wave / 2).toFixed(2)}; left *= 1. + .6 * bell(r) * max(0., 1. - uRing.w / ${WALL.gone.toFixed(1)});
+        float left = (1. - smoothstep(.55, 1., vA.x)) * vA.y * uAll * mix(uNear, 1., smoothstep(${THIN.from.toFixed(1)}, ${THIN.to.toFixed(1)}, vN)) * mix(${WALL.near[2].toFixed(2)}, 1., smoothstep(${WALL.near[0].toFixed(1)}, ${WALL.near[1].toFixed(1)}, vN)), r = (distance(vWp, uRing.xyz) - uRing.w * ${WALL.ring.toFixed(1)}) / ${(WALL.wave / 2).toFixed(2)}; left *= 1. + .6 * bell(r) * max(0., 1. - uRing.w / ${WALL.gone.toFixed(1)});
         #ifdef IMAGE
         edge *= .35; foot = 0.; left *= vA.z * ${WALL.image} * mix(.45, 1., u * u);
         #endif

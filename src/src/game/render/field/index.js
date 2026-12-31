@@ -43,7 +43,7 @@ export function* buildField({ S, add, lite, phone, quality }) {
       const L = S.light, over = S.done && L && !L.won; for (const id in places) if (!calm || (id !== 'old' && id !== 'axis' && id !== 'ring')) places[id].update(dt, S); // these three only tremble or run
       const up = L && !calm && S.count > 0 ? Math.max(0, Math.min(1, 1 - (S.count - 0.2) / TOWER.wake)) : 1; if (up !== woke) { woke = up; for (const id of ['axis', 'ring']) places[id]?.wake?.(up); }
       T.lead(L ? first(S) : TOWER.plain); const g = L && !over && S.end && S.end - S.d < TOWER.near ? 1 : 0, b = L && S.d > map.LAP_LENGTH ? 1 : 0, to = (v, w, s) => (calm ? w : v + Math.max(-dt / s, Math.min(dt / s, w - v)));
-      if (g !== gate) { T.gate((gate = to(gate, g, TOWER.gate))); for (const id of ['axis', 'ring']) places[id]?.sink?.(gate); } if (b !== shaft) T.beam((shaft = to(shaft, b, TOWER.shaft))); T.update(dt);
+      if (g !== gate) { T.gate((gate = to(gate, g, TOWER.gate))); for (const id of ['axis', 'ring', 'old']) places[id]?.sink?.(gate); } if (b !== shaft) T.beam((shaft = to(shaft, b, TOWER.shaft))); T.update(dt);
     },
     forget() { T.dispose(); for (const id in places) places[id].dispose(); },
   };

@@ -20,6 +20,8 @@ import { createGone } from './field/gone.js';
 import { createEnds } from './field/ends.js';
 import { createSlabs } from './field/slab.js';
 import { createDeck } from './field/leap.js';
+import { thin } from './field/thin.js';
+import { createAnswers } from './field/answers.js';
 import { lifted, follows } from '../deeds.js';
 import { TURN } from '../snap.js';
 
@@ -35,7 +37,7 @@ export function createLightView(ctx) {
     if (!S.down) { if (blow) blow.now = false; return; } if (blow?.now) return;
     const again = blow && blow.S === S && blow.lap === S.lap && S.raceT >= blow.t; blow = { S, lap: S.lap, t: S.raceT, now: true, seen: full && !again, side: S.x > 0 ? -1 : 1, yaw: -me.root.rotation.y, at: { x: me.root.position.x, y: y0, z: me.root.position.z } };
   }
-  const made = () => (parts ||= [createDress(ctx), createGone(ctx), createEnds(ctx), createSlabs(ctx), createDeck(ctx), { out: [0, 0], step(S) { const K = S.light.block; if (!K) return; for (const i of [0, 1]) { const k = i === K.which ? K.k * K.k * (3 - 2 * K.k) : 0; if (k !== this.out[i]) { this.out[i] = k; ctx.place().city.call?.('red', 'slide', k, i); } } }, on(e) { const far = ctx.place().city; if (e.type === 'ring') far.call?.('floor', 'take'); if (e.type === 'leapt' && !e.slow) far.call?.('bridge', 'land', e.s); if (e.type === 'thread') far.call?.('hall', 'cut', e.i); if (e.type === 'lap' || e.type === 'go') far.call?.('hall', 'cut', -1); } }]);
+  const made = () => (parts ||= [createDress(ctx), createGone(ctx), createEnds(ctx), createSlabs(ctx), createDeck(ctx), createAnswers(ctx)]);
   return {
     /** the colour of the wall behind rider i (-1: yours), into c. How bright it is lies in the colour */
     /** how high over the road he flies: rival r, or you */
@@ -43,7 +45,7 @@ export function createLightView(ctx) {
     /** how far the others lie over, before the weight of a rider comes in (LIGHT_WEIGHT): k = the bend of the road */
     lean: (k, V, vx) => leanFor((k * V * V) / LIGHT.grip + clamp(vx * 0.05, -0.25, 0.25)),
     /** how long and how high the light stands behind a machine. mk = how much this machine can draw: 0 on LOW */
-    wall: WALLS, life: (mk) => (mk ? WALLS.life : WALLS.short),
+    wall: WALLS, thin: (walls, dt) => thin(walls, ctx.camera, dt), life: (mk) => (mk ? WALLS.life : WALLS.short),
     /** how much of all six walls is left: they go out when you have won, the lens is on its way down to where it would stand inside your own */
     left: (S) => (S.done && S.light.won ? clamp(1 - S.doneT / 0.8, 0, 1) : 1),
     /** once a picture, before anything of it is drawn */
