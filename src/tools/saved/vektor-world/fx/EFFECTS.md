@@ -87,3 +87,4 @@ Wall, leaning tiles, cubes, sheets, cloud over the beam. Tone mapping decides al
 - The rider is a stand-in; the new one comes from `../riders/new/`.
 - `4-beam`: the sky may be red only where the cloud is lit; the sides stay blue black.
 - Lens to the side at a hit: yes, the street fight does the same, at most once a lap.
+- **15:50, the owner: the light sheets are left to us ("Choose whatever you feel is best"): they stay.** "The breaking into the pixels currently does not look the best … Everything else looks fine." Section 2 is being drawn anew: `hit2/`, `HIT.md` wins over section 2 when it is there. All else in this sheet is settled.
