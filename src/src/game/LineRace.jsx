@@ -47,7 +47,7 @@ export const WorldHud = forwardRef(function WorldHud({ metric, state, touch, pad
   } }), [metric, state]); // eslint-disable-line react-hooks/exhaustive-deps
   function hint(S, t, dt) {
     const w = was.current, e = el.current, show = (told.current ||= createHints(known, onKnown)).step(S, t, dt);
-    const id = show?.id || ''; if (w.hint === id) return; w.hint = id; e.hint.classList.toggle('on', !!show); if (show) { e.key.textContent = pad ? show.pad : touch ? '' : show.keys; e.word.textContent = (touch && !pad && show.touch) || show.word; }
+    const id = show?.id || ''; if (w.hint === id) return; w.hint = id; e.hint.classList.toggle('on', !!show); if (show) { e.key.textContent = pad ? show.pad : touch ? '' : show.keys; e.word.textContent = show.word; }
   }
   return <div className="rlv-hud" ref={r('box')} aria-hidden="true">
     <div className="rlv-hud__l"><p><Fig ref={pos} fresh /><span>of 6</span><em ref={r('left')} /></p><div className="rlv-order">{COLOURS.map((c, i) => <i key={c.id} ref={(n) => { six.current[i] = n; }} />)}</div></div>

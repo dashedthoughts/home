@@ -10,8 +10,10 @@ import { SHUT } from './render/field/gate.js';
  *  round = in the white the road under him goes round, nobody sees it: from so far past the flag, so many metres back (after that it bends) · patience = seconds the white waits for the street at most · clear = metres without traffic
  *  close = seconds in which the cut behind him shuts after that, word = seconds after that cut before anything is written · wide, high = the cut, metres */
 export const RIDE_OUT = { lay: 0.5, place: 3, front: 1.2, from: 12, to: 7, low: 0.45, fov: 40, close: 0.9, word: 2, wide: 3.4, high: 7.5, round: [578, 28], patience: 5, clear: 190 };
-/** not first: two cuts. A lens that stands still, at metres past the flag, on the door as it closes, from before = seconds ahead of its first move; then, as it is shut, one low beside him: back, side, look = metres. left = he stands in the right half, the words are on the left (thin: a phone upright has them below) */
-export const TOO_LATE = { at: 260, low: 0.45, up: 17, fov: 8, before: 0.1, back: 4.6, side: 1.5, over: 2.3, left: 3.1, thin: 0.3, near: 40 };
+/** not first: two cuts. A lens that stands still, at metres past the flag, on the door as it closes, from before = seconds ahead of its first move; then, as it is shut, one low beside him: back, side, look = metres. left = he stands in the right half, the words are on the left */
+export const TOO_LATE = { at: 260, low: 0.45, up: 17, fov: 8, before: 0.1, back: 4.6, side: 1.5, over: 2.3, left: 3.1, near: 40 };
+/** the same on a phone that is held upright: more round the door, and he stands in the middle, above the words */
+const UPRIGHT = { ...TOO_LATE, up: 12, fov: 17, back: 6.2, over: 1.35, left: 1, near: 50 }, late1 = (c) => (c.aspect > 1 ? TOO_LATE : UPRIGHT);
 /** which of the two it is, u = seconds until he stands: 0 his own, 1 the door, 2 beside him */
 export const lateLens = (u) => (u > SHUT[0] + TOO_LATE.before ? 0 : u > SHUT[3] - 0.05 ? 1 : 2);
 export const ARRIVES = { mode: 'roam', map: OUT.to.map, route: null, time: 'tokyo', weather: 'rain', car: 'vektor', bike: 'vektor', police: false, start: { map: OUT.to.map, s: OUT.to.s } };
@@ -19,10 +21,12 @@ export const ARRIVES = { mode: 'roam', map: OUT.to.map, route: null, time: 'toky
 export const begins = (S, small) => !!S.light && !S.over && (S.done ? S.light.won : !small && S.lap === S.laps && S.end - S.d < S.len * RIDE_OUT.lay && S.pos <= RIDE_OUT.place);
 
 const WHITE = /* glsl */ `uniform float uK; void main(){ gl_FragColor = vec4(.93, .98, 1., uK); }`, SEEN = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
+/** the floor of the white: height(q) = the road q metres ahead of him. A straight floor through both ends of the room, lifted until no part of the road looks out of it (a hand's width at most, or his wheels are gone) */
+export const floorOf = (height, far) => { const y = height(0), slope = (height(far) - height(-far)) / (2 * far); let lift = 0; for (let i = -4; i <= 4; i++) { const q = (far * i) / 4; lift = Math.max(lift, height(q) - y - slope * q); } return { slope, lift: Math.min(0.14, lift + 0.03) }; };
 /** h: scene, camera, player() = his machine, lay(cfg), ready(), drop(), cross(cfg), there() = the street can be drawn, hold() = the old picture stands until the new one is there, lens(f or null), said() = the page may write now */
 export function createWayOut(h) {
-  let room = null, cut = null, t = -1, waits = -1, late = 0; const at = {}, here = (S) => { room.position.copy(h.player().root.position); room.position.y += 0.04; sample(main, wrap(S.d + 22), at); const y = at.y; sample(main, wrap(S.d), at); room.rotation.set(Math.atan((y - at.y) / 22), h.player().root.rotation.y, 0, 'YXZ'); /* its floor climbs with the road, or the road looks out of it */
-    room.scale.z = Math.max(44, 2 * h.camera.position.distanceTo(room.position) + 12); /* the lens is always inside, however far he is ahead of it */ };
+  let room = null, cut = null, t = -1, waits = -1, late = 0; const at = {}, here = (S) => { room.position.copy(h.player().root.position); const far = Math.max(22, h.camera.position.distanceTo(room.position) + 6), f = floorOf((q) => { sample(main, wrap(S.d + q), at); return at.y; }, far); sample(main, wrap(S.d), at);
+    room.position.y += f.lift; room.rotation.set(Math.atan(f.slope), h.player().root.rotation.y, 0, 'YXZ'); room.scale.z = 2 * far; /* the lens is always inside, however far he is ahead of it */ };
   const upright = (B, dt) => { const k = Math.exp(-14 * dt); B.lean *= k; B.leanR *= k; B.phi *= k; B.r *= k; }; // nothing to lean on in the white, and none of the road's bends may be seen in him
   const make = () => {
     const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, 0.5, 0); room = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, uniforms: { uK: { value: 0 } }, vertexShader: SEEN, fragmentShader: WHITE })); room.scale.set(11, 11, 44); room.frustumCulled = false; room.name = 'white'; room.renderOrder = -5; // drawn before everything else that can be seen through, so his wall still shows
@@ -31,8 +35,8 @@ export function createWayOut(h) {
   };
   const stop = () => { t = waits = -1; late = 0; if (room) room.visible = cut.visible = false; h.lens(null); };
   const lens = (c) => { const p = h.player().root.position, k = Math.min(1, Math.max(0, t) / RIDE_OUT.front), d = RIDE_OUT.from + (RIDE_OUT.to - RIDE_OUT.from) * k * k * (3 - 2 * k), n = Math.sin(at.h), q = Math.cos(at.h); c.position.set(p.x + n * d + q * 0.9, p.y + RIDE_OUT.low, p.z - q * d + n * 0.9); c.up.set(0, 1, 0); c.lookAt(p.x, p.y + 1.15, p.z); c.fov = RIDE_OUT.fov; c.updateProjectionMatrix(); };
-  const still = (c) => { sample(main, wrap(c0), at); const n = Math.sin(at.h), q = Math.cos(at.h); c.position.set(at.x, at.y + TOO_LATE.low, at.z); c.up.set(0, 1, 0); c.lookAt(at.x + n * 330, at.y + TOO_LATE.up, at.z - q * 330); c.fov = TOO_LATE.fov; c.updateProjectionMatrix(); }; let c0 = 0;
-  const beside = (c) => { const p = h.player().root.position, n = Math.sin(at.h), q = Math.cos(at.h), L = TOO_LATE, by = c.aspect > 1 ? L.left : L.thin; c.position.set(p.x - n * L.back + q * L.side, p.y + L.low, p.z + q * L.back + n * L.side); c.up.set(0, 1, 0); c.lookAt(p.x + n * 5 - q * by, p.y + L.over, p.z - q * 5 - n * by); c.fov = L.near; c.updateProjectionMatrix(); };
+  const still = (c) => { const L = late1(c); sample(main, wrap(c0), at); const n = Math.sin(at.h), q = Math.cos(at.h); c.position.set(at.x, at.y + L.low, at.z); c.up.set(0, 1, 0); c.lookAt(at.x + n * 330, at.y + L.up, at.z - q * 330); c.fov = L.fov; c.updateProjectionMatrix(); }; let c0 = 0;
+  const beside = (c) => { const p = h.player().root.position, n = Math.sin(at.h), q = Math.cos(at.h), L = late1(c); c.position.set(p.x - n * L.back + q * L.side, p.y + L.low, p.z + q * L.back + n * L.side); c.up.set(0, 1, 0); c.lookAt(p.x + n * 5 - q * L.left, p.y + L.over, p.z - q * 5 - n * L.left); c.fov = L.near; c.updateProjectionMatrix(); };
   return {
     stop, get t() { return t; },
     /** once a picture */
