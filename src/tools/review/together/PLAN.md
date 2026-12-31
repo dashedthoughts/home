@@ -273,3 +273,4 @@ The owner, 30 Dec 21:30: "from 5:30 am to 8:30 am tomorrow, you need to go like 
 - 06:02: brake calipers of all cars where the real ones have them, live.
 - 06:10 (due 06:15): riders of the four road bikes live; Windows check 119 programs, 0 refused. Known: `figures-fall` is red on the live version, before and after (two kicks miss by 3 to 7 cm), mended with the street fight. Garage pose still stiff, in work.
 - 06:16: `sturm` named by the blind judge at once, 97 %; front accepted, rear not yet. Lane sturm wires it, the laptop does one round on the rear. `colosse` measured (06:01).
+- 06:28 (due 06:50): races with chosen rivals, one against one, a race of three, live. 918 and P1 types join the race of three when they exist.
