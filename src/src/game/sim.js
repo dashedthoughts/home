@@ -5,6 +5,7 @@ import { CARS, DIFFICULTY, WEATHER, MODES, RIVALS, BRAWLERS, rideIn, LAUNCH, NIT
 import { stepBody, freshBody, gripAt, stopAt, pullAt, wheelFor, gearTop, gearsOf, setTravel, nudge, DT, WHEELIE } from './physics.js';
 import { box, boxOf, boxBack, bodyBox, bodyBack, strike, overlap, wall, shaken, scrape, skid, jar, settle as land, edgeSlope, stepped, way, across, along, behind, heading, FACE, GRAB, jam } from './hits.js';
 import { createPolice, UNITS } from './police.js';
+import { garageOf, carOf, isReal, unitFor } from './real.js';
 import { createRoam } from './roam.js';
 import { createDuel } from './duel.js';
 import { createRacers, rideOf } from './racers.js';
@@ -83,10 +84,12 @@ export function createSim(opts = {}) {
     return { d: 0, x: 0, V: 0, vx: 0, yaw: 0, yawR: 0, roll: 0, tx: 0, think: 0, boost: 0, boostCd: 6 + rnd() * 6, wide: 0, press: 0, defend: 0, side: 0, brake: false, hit: 0, w: 1.95, l: 4.5, mass: 1.25, kind: 'rival', beta: 0, tow: 0, ...o };
   }
 
+  /** what a rival's machine can do: your class on Balanced, its own true figures on Real. A street fight stays in one class on both, or nobody would ever be beside you */
+  const rivalSpec = (car) => (isReal(cfg) ? { ...garageOf(cfg)[car], cd: 0 } : inClass(CARS[car], CARS[cfg.car] || CARS.wedge));
   function reset(seed) {
     rnd = seed != null ? mulberry(seed) : Math.random;
     TOTAL_FILES = FILE_SPOTS.length;
-    const R = rules(), car = tuned(worked(CARS[cfg.car] || CARS.wedge, R.brawl ? cfg.fight?.kit?.tune : 0), cfg.tune), play = mode === 'play', roam = play && !!R.roam;
+    const R = rules(), car = tuned(worked(carOf(cfg), R.brawl ? cfg.fight?.kit?.tune : 0), cfg.tune), play = mode === 'play', roam = play && !!R.roam;
     const race = play && !roam ? raced(cfg.mode, mapId, cfg.route) : null, way = race && !race.full ? race : null, plan = way && planOf(way), T0 = plan && !way.loop ? plan.from : 0, solo = way?.field === 1;
     openLinks(roam); useMap(mapId, roam ? !!cfg.start?.flip : !!way?.back, way);
     const rivals = play && R.rivals && !solo, duel = way?.kind === 'duel' && rivals, len = plan ? (way.loop ? L : plan.len) : L, laps = way ? (R.laps ? (way.loop && !R.rolling ? way.laps : 1) : 0) : R.laps, grid = duel ? -12 : R.brawl ? -40 : GRID[3]; // one against one starts side by side
@@ -106,14 +109,14 @@ export function createSim(opts = {}) {
       record: ghost ? ghost.length / 40 : 0, // seconds of the lap to beat, 0 = none yet
     });
     if (rivals) {
-      const side = duel ? 2 : 2.6; S.rivals = (duel ? [RIVALS[FOES[(cfg.foe || 0) % 3]]] : RIVALS).map((q) => ({ ...q, car: rideOf(q.id, cfg.car) })).map((r, i) => driver({ ...r, idx: RIVALS.findIndex((q) => q.id === r.id), d: T0 + (duel ? -12 : GRID[i]), x: i % 2 ? side : -side, tx: i % 2 ? side : -side, spec: inClass(CARS[r.car], CARS[cfg.car] || CARS.wedge), w: CARS[r.car].w, l: CARS[r.car].l, mass: CARS[r.car].mass }));
+      const side = duel ? 2 : 2.6; S.rivals = (duel ? [RIVALS[FOES[(cfg.foe || 0) % 3]]] : RIVALS).map((q) => ({ ...q, car: rideOf(q.id, cfg.car) })).map((r, i) => driver({ ...r, idx: RIVALS.findIndex((q) => q.id === r.id), d: T0 + (duel ? -12 : GRID[i]), x: i % 2 ? side : -side, tx: i % 2 ? side : -side, spec: rivalSpec(r.car), w: CARS[r.car].w, l: CARS[r.car].l, mass: CARS[r.car].mass }));
       S.field = 1 + S.rivals.length; S.pos = duel ? 1 : S.field;
     }
     if (solo && R.rivals) { S.goal = { kind: way.kind, value: 0, marks: RIVALS.map((r, i) => ({ name: r.name, v: way.kind === 'speed' ? Math.round(way.marks[i] * (0.5 + 0.5 * MARKS[cfg.difficulty])) : Math.round((way.marks[i] * MARKS[cfg.difficulty] ** 2) / 100) * 100 })) }; S.field = 4; S.pos = 4; }
     if (!play) { S.auto = driver({ d: S.d, V: home ? HOME.V : Math.min(34, lineSpeed(profile(car), S.d) * 0.94), spec: car, w: car.w, l: car.l }); S.B.V = S.auto.V; }
     if (S.roll) { S.B.V = 50; S.B.gear = 1; while (gearTop(car, S.B.gear) < 52) S.B.gear++; S.B.rpm = 50 / gearTop(car, S.B.gear); }
     if (roam) { S.d = cfg.start?.s ?? HOME.s; sample(main, S.d, P); S.x = -P.bl * 0.5; }
-    if (R.brawl && rivals) { S.rivals = BRAWLERS.map((r, i) => { const c = CARS[r.car], x = i % 2 ? 2.6 : -2.6; return driver({ ...r, idx: i, d: T0 - 12 - 4.5 * i, x, tx: x, spec: inClass(c, CARS[cfg.car]), w: c.w, l: c.l, mass: c.mass }); }); S.field = S.pos = 1 + S.rivals.length; }
+    if (R.brawl && rivals) { S.rivals = BRAWLERS.map((r, i) => { const c = CARS[r.car], x = i % 2 ? 2.6 : -2.6; return driver({ ...r, idx: i, d: T0 - 12 - 4.5 * i, x, tx: x, spec: inClass(c, carOf(cfg)), w: c.w, l: c.l, mass: c.mass }); }); S.field = S.pos = 1 + S.rivals.length; }
     S.nextT = S.d + (roam ? 60 : play ? 260 : 120);
     police.reset(); wander.reset(); if (duel) head.menu(way); minds.reset(duel); den.reset(); fight.reset(!!R.brawl && rivals); patrol.reset();
     settle();
@@ -364,7 +367,7 @@ export function createSim(opts = {}) {
 
   // ------------------------------------------------------------------ police: all of it lives in police.js
   const patrolled = () => mode === 'play' && !!rules().police && cfg.police !== false && !rules().brawl && S.route?.police !== false && mapId !== 'suzuka'; // a race circuit is no business of the police. To a street fight they come on motorbikes (patrol.js), and the cars stay away
-  const police = createPolice({
+  const police = createPolice({ unit: (role) => unitFor(UNITS[role], cfg),
     S, input, emit, rnd: () => rnd(), rules, cfg: () => cfg, profile, lineSpeed, fill, jolt, contact, struck, end, released, weather: () => WEATHER[cfg.weather] || WEATHER.clear,
     taken: (d) => !head.free(d), // a head to head has that stretch to itself (duel.js): nobody parks there
     awake: patrolled, on: () => patrolled() && !S.done && !S.over && S.count <= 0 && !head.on(), // they leave a race between two people alone
@@ -372,10 +375,10 @@ export function createSim(opts = {}) {
 
   const loosed = (R, dt) => { sample(main, R.d, Q); return spun(R, dt); };
   // one against one, from the menu or on the road: duel.js
-  const head = createDuel({ S, emit, rnd: () => rnd(), input, stepDriver, driver, spun: loosed, minds: () => minds, ride: (id) => { const car = rideOf(id, cfg.car); return { car, spec: inClass(CARS[car], CARS[cfg.car] || CARS.wedge) }; }, laneSpeed: (d) => lineSpeed(profile(CARS.wedge), d), fill, hidden: (d) => wander.round(d), place(d, x, V) { still(V); S.d = d; S.x = x; const B = S.B; while (B.gear < gearsOf(S.car) && gearTop(S.car, B.gear) < V + 2) B.gear++; B.rpm = V / gearTop(S.car, B.gear); S.wrong = S.stuck = 0; S.safe = 1; lose(); settle(); } });
+  const head = createDuel({ S, emit, rnd: () => rnd(), input, stepDriver, driver, spun: loosed, minds: () => minds, ride: (id) => { const car = rideOf(id, cfg.car); return { car, spec: rivalSpec(car) }; }, laneSpeed: (d) => lineSpeed(profile(CARS.wedge), d), fill, hidden: (d) => wander.round(d), place(d, x, V) { still(V); S.d = d; S.x = x; const B = S.B; while (B.gear < gearsOf(S.car) && gearTop(S.car, B.gear) < V + 2) B.gear++; B.rpm = V / gearTop(S.car, B.gear); S.wrong = S.stuck = 0; S.safe = 1; lose(); settle(); } });
   // street fight only: off the bike and back to it (foot.js), and the police on two wheels (patrol.js)
   const foot = createFoot({ S, emit, rnd: () => rnd(), gap: (d, x) => gap(d, x), fighters: () => (crew.length = 0, crew.push(...S.rivals, ...S.patrol), crew) });
-  const patrol = createPatrol({ S, emit, rnd: () => rnd(), foot, fight: () => fight, minds: () => minds, stepDriver, driver, others: () => others, cfg: () => cfg, end, spec: () => inClass(CARS.bike, CARS[cfg.car]),
+  const patrol = createPatrol({ S, emit, rnd: () => rnd(), foot, fight: () => fight, minds: () => minds, stepDriver, driver, others: () => others, cfg: () => cfg, end, spec: () => inClass(CARS.bike, carOf(cfg)),
     on: () => mode === 'play' && !!S.brawl && !!rules().police && cfg.police !== false && S.route?.police !== false && mapId !== 'suzuka' });
   // what there is to do in free drive, and who else is about: roam.js
   const wander = createRoam({ S, emit, sizes: SIZES, rnd: () => rnd(), input, cfg: () => cfg, addCar, raise: (v) => police.raise(v), duel: head, spun: loosed, laneSpeed: (d) => lineSpeed(profile(CARS.wedge), d), fill, take(i) { S.found.push(i); S.files++; } });
@@ -1096,7 +1099,7 @@ export function createSim(opts = {}) {
   return {
     S, input, step, reset, fix, ghostPose, profile, standings, police, den, cross, roam: wander, duel: head, minds,
     /** what every car on the road can do on this lap, worked out before anybody asks */
-    learn: (ms) => { const all = [S.car, CARS[cfg.car] || CARS.wedge /* the racers drive in its class */, CARS.wedge, ...S.rivals.map((r) => r.spec).filter(Boolean), ...Object.values(UNITS)], cars = (WEATHER[cfg.weather] || WEATHER.clear).rain ? [...all, ...all.slice(0, -Object.values(UNITS).length).map(damp)] : all;
+    learn: (ms) => { const all = [S.car, carOf(cfg) /* the racers drive in its class */, CARS.wedge, ...S.rivals.map((r) => r.spec).filter(Boolean), ...Object.values(UNITS).map((u) => unitFor(u, cfg))], cars = (WEATHER[cfg.weather] || WEATHER.clear).rain ? [...all, ...all.slice(0, -Object.values(UNITS).length).map(damp)] : all;
       if (!learn(cars, ms)) return false; if (!rules().roam) return true;
       // and the other way round the same roads, which free drive changes to in the very picture in which you turn: the map counted from its far end, and what every car can do there, were worked out in that picture and it stood still
       const back = flipped; useMap(mapId, !back); try { return learn(cars, ms); } finally { useMap(mapId, back); } },
@@ -1109,9 +1112,9 @@ export function createSim(opts = {}) {
     get mode() { return mode; },
     setMode(m) { mode = m; },
     configure(c) {
-      const carChanged = (c.car && c.car !== cfg.car) || (c.tune && c.tune !== cfg.tune);
+      const carChanged = (c.car && c.car !== cfg.car) || (c.tune && c.tune !== cfg.tune) || (c.stats && c.stats !== cfg.stats);
       cfg = { ...cfg, ...c }; saddle();
-      if (carChanged) { S.car = tuned(CARS[cfg.car] || CARS.wedge, cfg.tune); S.B.car = S.car; if (S.auto) { S.auto.spec = S.car; S.auto.w = S.car.w; S.auto.l = S.car.l; } }
+      if (carChanged) { S.car = tuned(carOf(cfg), cfg.tune); S.B.car = S.car; if (S.auto) { S.auto.spec = S.car; S.auto.w = S.car.w; S.auto.l = S.car.l; } }
     },
     get config() { return cfg; },
   };

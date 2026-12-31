@@ -308,7 +308,7 @@ export const resolveQuality = (q) => (q === 'auto' || !QUALITY[q] ? (isPhone() ?
 // best laps and ghosts belong to a car on a map. Kite Bay came first, so its old saves keep their old names
 // c.route = a race that is not the full lap (Shell.jsx decides): it keeps records of its own
 // @2 = driven on real figures. Anything without it was set by the old, much quicker cars and is left where it lies: the two are never compared
-export const keyOf = (kind, c) => (c.route ? `rl:${kind}@2:r:${c.route}` : c.map === 'kite' ? `rl:${kind}@2` : `rl:${kind}@2:${c.map || DEFAULT_CONFIG.map}`) + (kind === 'race' ? '' : `:${c.car}`);
+export const keyOf = (kind, c) => (c.route ? `rl:${kind}@2:r:${c.route}` : c.map === 'kite' ? `rl:${kind}@2` : `rl:${kind}@2:${c.map || DEFAULT_CONFIG.map}`) + (kind === 'race' ? '' : `:${c.car}`) + (c.stats === 'real' ? ':real' : ''); // the two figures (real.js) are never compared either
 
 export const DEFAULT_CONFIG = {
   map: 'tokyo',      // see track/circuit.js
@@ -327,6 +327,7 @@ export const DEFAULT_CONFIG = {
   police: true,
   tilt: false,       // touch devices only: the phone itself is the wheel (Tilt.jsx)
   gears: 'auto',     // 'auto' | 'manual': change with Q and E, or the pad's bumpers
+  stats: 'balanced', // 'balanced' | 'real': whose figures everybody drives on (real.js)
   tune: { balance: 0, gearing: 0, brakes: 0, nitrous: 0 }, // the bench, see TUNING
   auto: null,        // automatic throttle: null = on for touch, off for keys
   effects: 'full',   // 'full' | 'reduced' (no shake, no flashes, no blur)
