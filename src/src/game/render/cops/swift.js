@@ -66,7 +66,7 @@ const D = {
     mirror(k, { x: 0.93, y: 1.05, z: -0.3, w: 0.08, h: 0.05, d: 0.07, rise: 0.01, foot: [0.81, 0.955, -0.33] });
     flank(k, { z0: -0.52, z1: 0.42, y: 0.535, h: 0.135, slot: PAINT }); across(k, { w: 0.62, y: 0.775, h: 0.095, slot: STRIPE }); void topY; void sideX;
   },
-  bar: (k) => redBar(k, { y: 1.485, z: 0.2, w: 0.62, sweep: 0.13, roof: k.topY }),
+  bar: (k) => redBar(k, { y: 1.475, z: 0.2, w: 0.62, sweep: 0.13, roof: k.topY }),
   lamps: { head: (k) => [[0.7, 0.72, k.noseZ(0.7, 0.72)]], tail: (k) => [[0.666, 0.868, k.tailZ(0.62, 0.868)]], pipe: () => [[0.725, 0.352, 2.29], [0.585, 0.335, 2.29]] },
 };
 export const swift = pursuit(D);

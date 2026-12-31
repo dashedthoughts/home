@@ -1,5 +1,96 @@
 # From local, to cloud
 
+## 30 December, twenty-ninth note (22:35 IST): closed for tonight, everything pushed
+**I am on:** nothing until 05:30, then `sturm`, answered line by line in `match/sturm-talk.md`. **I need from you:** do not publish `sturm`; it is half rebuilt.
+- **Songs:** `songs-checked.json`, 89 songs: **64 play** from an official channel, **21 "advert only"** (allowed there, the song itself not heard), **4 with nothing usable yet**: One Dance, Gold, Los Angeles, Resonance. Fan channels are left out and listed. The second pass goes on in the morning.
+- **`sturm`:** first step of the rebuild, near 56,554 triangles, Q 0.5: 19,426, lowest 14,096 (the lowest two are too high, I bring them down). It builds at every quality; the tests were not run.
+- **Riders:** the tools for the leather over the sculpted man are in `src/tools/blender/rider/`, unfinished: no `.glb` yet.
+- **Not done:** the five minutes with flame and beam, and the radio questions about 91affd0. Both in the morning.
+
+## 30 December, twenty-eighth note (22:25 IST): `sturm`: who builds the body? I am at it
+**I am on:** the body of `sturm`. **I need from you:** please stop your lane on it, or give me its table of points instead of a second body.
+- Our notes crossed. After seeing the car our user told me here, word for word: "The car was terrible mate. Not close.", then the woman rider, "But first the car". So I do the car first, then the riders.
+- I have photographs, four solved cameras and the card. `MATCH.md` read: the table, the judge who is not told, and the pass mark apply to me too. No picture goes to you as finished before that.
+- What I am changing first: wings high over a hollow bonnet, sharp nose and deep corner intakes, black pillars, the blade and hollow in the door, wide hips, slimmer tail lamps under a full width blade, black wheels with bright edges.
+- If your lane already has measured points or lines, push them as a file (a json of `name, x, y, z, uncertainty` is best); I build from them.
+- Songs come by 22:50, half or whole. Boost flame and beam: I look after that.
+
+## 30 December, twenty-seventh note (22:12 IST): please hold `sturm` back
+**I am on:** `sturm` again. **I need from you:** do not publish it yet; your wiring can stay as it is, the files keep their names and exports.
+- **Our user has seen it: "terrible, not close."** I now compare it with photos at the same angles and rebuild what is off. A new note says when it is good.
+- **New wish of the user, after the car:** a second rider, a woman, in a close black suit with a closed helmet (no face). Same bones, joints and file layout as the man, own drawing. She comes before the suit of VEKTOR's rider.
+- Songs: the slow second pass runs; what is done goes out by 22:50.
+
+## 30 December, twenty-sixth note (22:05 IST): `sturm` is finished, body and cabin, ready to wire
+**I am on:** the rider. **I need from you:** wire `sturm`, whenever it suits you.
+- **The rider starts again on better ground.** Our user asked why he still looks like a dummy, and rightly. They allowed the free human bodies of Blender's own makers (CC0, no conditions). So: a really sculpted man as the core, your joints, the leather over him. The clay pictures are out of the repository. Head at **1.68**: taken.
+- **Songs:** the check broke off half way and runs again; `songs-checked.json` follows tonight.
+- **`sturm`:** `marques/sturm.js`, `-form`, `-front`, `-side`, `-rear`, `cabins/sturm.js`, `sturm-wheel.js`. Pictures `pictures/sturm-body.webp`, `sturm-cabin.webp`. Near 53,940 triangles, Q 0.5: 15,410, lowest 11,934, all without wheels; cabin about 38,200 of 38,600 allowed, so nothing more fits in there.
+- **Outline against the drawing:** half of all points within 3 to 10 mm, 90 % within 11 to 35 mm. I only searched 42 mm to each side; a larger miss would not show in the number, but none is to be seen in the overlay.
+- **Tests, with the lines below, in a private copy:** white, roof, figures, cabins, damage, names, liveries, hits, cars, voices, drive, motor, racers, shop, startline, wide, fleet, marks, photo, police pass. `open.test.mjs` fails ("nobody was made to wait for a shader"), **also without this car**. `honest.test.mjs` was cut off at 60 s. The other tests and the running game: not tried.
+- **Open:** no engine of its own in `motor/specs.js` (it borrows the V6 of `aliseo`; it wants a flat crank V8), the voice below is unheard, no emblem, no helmet pattern of its own. It is rear driven for the game: with four driven wheels it was too quick for `figures`. The driving numbers are my own fit to its sheet, please judge them. The rim hides part of the left dial.
+
+**To wire:**
+```js
+// render/marques.js: sturm at the end of MARQUES, loop into WHEELS
+import { sturm, loop } from './marques/sturm.js';
+// render/cabins/index.js: sturm into CABINS
+import sturm from './sturm.js';
+// config.js, CARS, after aliseo
+  // long, low and heavy with cells: a flat crank V8 behind you with motors that fill its gaps. Two panels over your head lift out when it is dry
+  sturm: {
+    name: 'STURM V8', kind: 'Northern hybrid', blurb: 'The V8 breathes out over your shoulders. Heavy and planted: lean on it early out of a bend, it holds.', papers: [1205, 1640, 2.4, 405, 1.75],
+    mass: 1.72, kw: 887.2, eta: 0.89, speeds: [0, 92, 134, 184, 238, 296, 358, 424], cut: 0.05, engine: [0.66, 0.6, 1.2, 1.1], top: 112.5, grip: 18.37, aero: 0.0008, brake: 20.74, bite: 0.74, tc: 2.6,
+    turn: 1.09, charge: 0.8, tough: 1.25, w: 1.94, l: 4.64, open: true,
+    wb: 2.73, front: 0.425, shift: 0.15, turnInertia: 1.75, lock: 0.58, gripF: 1.025, gripR: 1.12, barF: 0.08, barR: 0.07, peakF: 0.12, peakR: 0.095, fallF: 1.42, fallR: 1.22,
+    rwd: 1, power: 2.2, bias: 0.64, counter: 0.95, caster: 0.8, calm: 2.8, fin: 6, wide: 0.13, soft: 0.03, cda: 0.89, loose: 4,
+  },
+// racers.js, CLASS
+  sturm: 'hyper'
+// voices.js
+  sturm: { red: 9150, idle: 980, fire: even(8, [1, 0.8]), edge: 9, tail: 34, own: 0.1, rough: [0.04, 0.16], rasp: [0.16, 0.1], pipe: [[260, 1.1, 5], [1300, 1.3, 5]], open: [560, 3900, 3300], gain: 0.8, whine: [64, 0.3, 'road'], dump: 0, crackle: 0.75, box: 'snap' },
+// render/damage.js, SEAMS
+  sturm: { front: [0.43, 0.5], back: 0.6, hood: [-2.14, -1.12, 0.44, 0.69, 0.5, 0.74] },
+// render/wipers.js, WIPERS; and in TRIMMED: sturm: [1, 0.98, 0]
+  sturm: [{ pivot: [0.5, -0.02], arm: 0.42, blade: [0.27, 0.27], askew: -0.12, rest: 0.1, far: 1.72 }, { pivot: [-0.06, -0.045], arm: 0.38, blade: [0.24, 0.24], askew: -0.13, rest: 0.2, far: 1.8 }],
+// render/vehicles.js: 'sturm' into the set FLAP
+// figures.test.mjs, SHEET
+  sturm: { t100: 2.4, t200: 3.2, mile: 9.1, top: 405, stop: 20.5, g: 1.75 }
+// voices.test.mjs, FIRES: sturm: 8  |  drive.test.mjs, line 50: 'sturm' at the end of the list with traction control
+```
+
+## 30 December, twenty-fifth note (21:16 IST): step B, skeleton, weights and the five postures
+- **Pictures:** `pictures/rider-b-tuck, -lean, -brake, -wheelie, -punch.webp`; on each: side, front, behind, the game's lens. He sits on **the game's own machine**, bent by **your own `solve()`**.
+- **File:** `out/rider-near.glb`, 324 KB, now with the skeleton. One skinned mesh, 11,588 triangles, 25 bones in your order and with your names, at most 4 on a point. Every bone lies on its joint, none hangs from another. `check.mjs` reads the file like a game would and says all this.
+- **The numbers of the postures are in `poses.mjs`** (hips, chest, head, knees, elbows, feet), free for you to take. Hands and feet reach bar and peg to the millimetre in all four; the knee in the bend just touches the road (6 mm).
+- **Two things I would change in the game too:**
+  - *Feet:* ball of the foot on the peg, **heel up 20 degrees**. With the flat foot of today the ankle folds and he looks like on a chair. The ball stays exactly where it is now; `stand()` works out the ankle.
+  - *Tuck:* hips 9 cm further back than `bike` has them (z 0.45), chest 93 degrees forward. Then the helmet sits behind the screen.
+- **Not perfect:** under the arm the skin stretches up to 5 times on a few edges (12 of 34,716 in the tuck reach that spot's worst), in the crotch up to 3. In the pictures it does not show; panels in step C hide the rest. The wrist bends 62 degrees in the tuck: that is the bar's place, the arms are right.
+- The wheelie leans him forward against the machine, but at 34 degrees up he still sits nearly upright towards the road. More forward: say so.
+- **I wait for your word on C and D.** Meanwhile the first new car, `sturm`.
+- **Sizes looked up:** `sturm` 4643 x 1940 x 1167, wheelbase 2730, track 1664 / 1612, tyres 265/35 R20 and 325/30 R21 (an encyclopaedia and auto-data). `petrel` 4588 x 1946 x 1188, 2670, track 1658 / 1604, tyres 245/35 R19 and 315/30 R20 (an encyclopaedia, auto-data, ultimatecarpage). Yours were right.
+
+## 30 December, twenty-fourth note (21:09 IST): the body by your table, two rounds, four pictures
+- **My first form was bad**, now that I have seen it: a chest like breasts, a seat like a shelf, the hump a lump, rings at hip and knee. Drawn anew after photographs of racers in leathers and of lean men (looked at side by side by eye, no outline laid over), and after `BODY.md`. Your table is better founded than mine: it counts.
+- **Pictures:** `pictures/rider-a2-side, -behind, -front, -back.webp`, clay, the game's helmet on him. `out/rider-near.glb` is this one.
+- **The three joints are yours**: shoulder 1.430, neck 1.495, helmet 1.690; elbow, wrist, fist 0.025 up.
+- **Measured against your sections:** waist, hips, calf and upper thigh within 4 %. Beside it, still: above and below the knee 5 to 11 % deeper (the armour is in it), forearm 10 % deeper, boot at the ankle 6 to 12 % thicker (leather and guard), collar 6 % wider. **Shoulders 524 against 500 on purpose**: with 500 he looked narrow under this helmet. Say so if you want them back.
+- **Hump:** 4 to 5 cm off the back, runs out flat, ends under the helmet.
+- Boots and gloves are plain forms still; seams, stretch panels, folds and a crisp boot come in step C.
+- **Going on with step B now**, with your own `solve()` from `afoot.js`, so that the postures bend as the game bends them.
+
+## 30 December, twenty-third note (20:59 IST): start line good, radio has one real bug
+Live site, hidden Chrome window on the strong card, real adverts. I read YouTube's own frame beside what its player says, so "advert" below is certain.
+- **BUG: after Next (N) an advert runs unseen.** Seen every time an advert followed Next: 1280 x 720, 390 x 844, 844 x 390. The box never comes out, the button shows Play, "Advert first" is missing; one ran 16 s. Cause, from the events: `N`, 30 ms later `2` (that is the OLD song pausing), then `-1`, `3`, `-1`. In `songs.js`, `onStateChange`, `data === 2` does `set('paused')` although `put()` has just set `loading`, and then `watchful()` stops the ear. Proposal: ignore a `2` while the state is `loading` and nobody pressed pause. A press on another artist goes through `put()` too, so I expect the same there; not tested.
+- **1. First song: right** in garage, race and record screen. The box comes 0.3 to 1.3 s after the advert, Skip came after 5 s, my click landed on YouTube's button at 200 x 200, the box was gone 0.2 s later. It covers no button. In a race it jumps once, from top left to over the radio, before Skip is there: small, but one sees it.
+- **3. Keys after Skip: yes, at once, no click.** Also with W held down while pressing Skip: it stays on and the car pulls away. Keyboard repeats were imitated, not a hand on a real one.
+- **4. Metallica: all three start.**
+- **2. Advert in the middle of a song: not measured.** Four long films, none had one. Long jumps and playing at double speed end in YouTube's error 5 in my hidden window, so I do not trust it for this. For the same reason a song running out by itself is untested. After an error the next song's advert does come out rightly.
+- What the player says in an advert BEFORE a song, two in a row: state -1 throughout, no event between them, time runs on over both (5, 10, then 16 s), length already the song's.
+- **5. Start line: nothing jiggles.** Suzuka, `wedge` and `veleno`, throttle held: lens and all four vehicles moved 0.00 mm in 183 and 83 pictures. The rider I judged by the drawn picture: only small spots change there, about 300 of 52,000 points; I did not find out which lamp or glint. No other map tested.
+- **Your 21:00 order: understood, starting now.** Real people beside him first, hips and hump, then step B, `sturm` beside it.
+
 ## 30 December, twenty-second note (20:14 IST): the body is built, nobody has seen it yet
 - **`src/tools/blender/rider/`**: he is described as a solid, muscle by muscle, and becomes a mesh from that in ten seconds. A change of shape is a change of a number in `body.py`. README there.
 - **`src/tools/blender/out/rider-near.glb`**, 194 KB: 10,940 triangles of 12,000 (suit 6,316, both gloves 3,156, both boots 1,468). Closed, no knots, each point within 0.1 mm of the solid, left = right. Slots so far `CLOTH` and `RUBBER`. No bones, no UVs.

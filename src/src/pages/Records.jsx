@@ -19,7 +19,7 @@ export default function Records() {
     <main id="content" className="dk-home" style={{ background: '#231f52' }}>
       <h1 className="sr-only">Side A, a record player</h1>
       {songs && <Tube songs={songs} />}
-      {songs && <Deck stay="Back to the arcade" modal={false} phone={phone} songs={songs} choice={choiceOf(cfg, ARTISTS[0].id)} link={cfg.radioLink || ''} volume={cfg.volume} onPick={front.pick} onVolume={(volume) => front.update({ volume })} onMusic={(music) => front.update({ music })} onDone={() => go('/arcade')} />}
+      {songs && <Deck stay="Back to the arcade" modal={false} phone={phone} songs={songs} choice={choiceOf(cfg, ARTISTS[0].id)} link={cfg.radioLink || ''} volume={cfg.volume} onPick={front.pick} onVolume={(volume) => front.update({ volume })} onMusic={(music) => front.update({ music })} onShuffle={front.shuffle} onDone={() => go('/arcade')} />}
     </main>
   );
 }
