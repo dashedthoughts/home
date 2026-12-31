@@ -77,7 +77,7 @@ export function createEntrance(K) { // K: what world.js lends: { add, renderer, 
   }
   /** his points as they were made */
   function straighten() { if (!rig) return; const g = rig.me.man.geo.attributes; g.position.array.set(rig.pos); g.normal.array.set(rig.nor); g.position.needsUpdate = g.normal.needsUpdate = true; rig = null; }
-  function open(me) { cut = { me, parts: [] }; const paint = cutOpen(me.mat, uCut), glass = cutOpen(me.glass, uCut), man = E.kind === 'vektor' ? cutOpen(me.mat, uMan) : paint; for (const [o, m] of [[me.body.children[0], paint], ...me.wheels.map((w) => [w.spin.children[0], paint]), [me.body.children[2], glass], [me.rider.children[0], man]]) { cut.parts.push([o, o.material]); o.material = m; } cut.mats = [paint, glass, man]; }
+  function open(me) { cut = { me, parts: [] }; const paint = cutOpen(me.mat, uCut), glass = cutOpen(me.glass, uCut), man = E.kind === 'vektor' ? cutOpen(me.mat, uMan) : paint; for (const [o, m] of [[me.body.children[0], paint], ...me.wheels.map((w) => [w.spin.children[0], paint]), [me.body.children[2], glass], [me.rider.children[0], man]]) { cut.parts.push([o, o.userData.real || o.material]); /* its own, not what stands in for it */ o.material = m; } cut.mats = [paint, glass, man]; }
   function close() { if (!cut) return; for (const [o, m] of cut.parts) { o.material = m; o.visible = true; o.userData.bare = false; o.userData.real = undefined; } for (const m of cut.mats) m.dispose(); cut = null; }
 
   /** the lines of VEKTOR: when the light gets to a point depends on how far it is from the rod, so they grow out of it both ways */

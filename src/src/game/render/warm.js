@@ -31,6 +31,7 @@ export function createWarm(renderer, scene, camera) {
   const plain = plainFor((m, o) => { const k = kindOf(o, m); if (!k.state) send([k]); return k.state === 2; }); // the plain ones are shaders too, small ones
   /** may it be drawn, and with what? */
   function gate(o, r = recs.get(o)) {
+    if (o.material !== r.m && o.material !== r.p) return o.layers.mask; // it wears something else by now, and the next walk meets it: a late shader does not put back on what was taken off
     const ok = r.k.every((k) => k.state === 2), here = r.on || o.userData.now, p = !ok && here && stand ? plain(o, r.m) : null;
     if (r.p !== p) { r.p = p; o.userData.real = p ? r.m : undefined; o.material = p || r.m; } o.layers.mask = here && (ok || p) ? (o.userData.tile && !p ? 2 : 1) : 0; /* a tile of a bundle is not drawn by itself: 2 = the bundle may (bundle.js) */ return o.layers.mask;
   }
