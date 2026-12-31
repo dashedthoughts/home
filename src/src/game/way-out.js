@@ -10,8 +10,8 @@ import { SHUT } from './render/field/gate.js';
  *  round = in the white the road under him goes round, nobody sees it: from so far past the flag, so many metres back (after that it bends) · patience = seconds the white waits for the street at most · clear = metres without traffic
  *  close = seconds in which the cut behind him shuts after that, word = seconds after that cut before anything is written · wide, high = the cut, metres */
 export const RIDE_OUT = { lay: 0.5, place: 3, front: 1.2, from: 12, to: 7, low: 0.45, fov: 40, close: 0.9, word: 2, wide: 3.4, high: 7.5, round: [578, 28], patience: 5, clear: 190 };
-/** not first: two cuts. A lens that stands still, at metres past the flag, on the door as it closes, from before = seconds ahead of its first move; then, as it is shut, one low beside him: back, side, look = metres */
-export const TOO_LATE = { at: 260, low: 0.45, up: 17, fov: 8, before: 0.1, back: 4.6, side: 1.5, over: 2.3, left: 0.9, near: 40 };
+/** not first: two cuts. A lens that stands still, at metres past the flag, on the door as it closes, from before = seconds ahead of its first move; then, as it is shut, one low beside him: back, side, look = metres. left = he stands in the right half, the words are on the left (thin: a phone upright has them below) */
+export const TOO_LATE = { at: 260, low: 0.45, up: 17, fov: 8, before: 0.1, back: 4.6, side: 1.5, over: 2.3, left: 3.1, thin: 0.3, near: 40 };
 /** which of the two it is, u = seconds until he stands: 0 his own, 1 the door, 2 beside him */
 export const lateLens = (u) => (u > SHUT[0] + TOO_LATE.before ? 0 : u > SHUT[3] - 0.05 ? 1 : 2);
 export const ARRIVES = { mode: 'roam', map: OUT.to.map, route: null, time: 'tokyo', weather: 'rain', car: 'vektor', bike: 'vektor', police: false, start: { map: OUT.to.map, s: OUT.to.s } };
@@ -30,7 +30,7 @@ export function createWayOut(h) {
   const stop = () => { t = waits = -1; late = 0; if (room) room.visible = cut.visible = false; h.lens(null); };
   const lens = (c) => { const p = h.player().root.position, k = Math.min(1, Math.max(0, t) / RIDE_OUT.front), d = RIDE_OUT.from + (RIDE_OUT.to - RIDE_OUT.from) * k * k * (3 - 2 * k), n = Math.sin(at.h), q = Math.cos(at.h); c.position.set(p.x + n * d + q * 0.9, p.y + RIDE_OUT.low, p.z - q * d + n * 0.9); c.up.set(0, 1, 0); c.lookAt(p.x, p.y + 1.15, p.z); c.fov = RIDE_OUT.fov; c.updateProjectionMatrix(); };
   const still = (c) => { sample(main, wrap(c0), at); const n = Math.sin(at.h), q = Math.cos(at.h); c.position.set(at.x, at.y + TOO_LATE.low, at.z); c.up.set(0, 1, 0); c.lookAt(at.x + n * 330, at.y + TOO_LATE.up, at.z - q * 330); c.fov = TOO_LATE.fov; c.updateProjectionMatrix(); }; let c0 = 0;
-  const beside = (c) => { const p = h.player().root.position, n = Math.sin(at.h), q = Math.cos(at.h), L = TOO_LATE; c.position.set(p.x - n * L.back + q * L.side, p.y + L.low, p.z + q * L.back + n * L.side); c.up.set(0, 1, 0); c.lookAt(p.x + n * 5 - q * L.left, p.y + L.over, p.z - q * 5 - n * L.left); c.fov = L.near; c.updateProjectionMatrix(); };
+  const beside = (c) => { const p = h.player().root.position, n = Math.sin(at.h), q = Math.cos(at.h), L = TOO_LATE, by = c.aspect > 1 ? L.left : L.thin; c.position.set(p.x - n * L.back + q * L.side, p.y + L.low, p.z + q * L.back + n * L.side); c.up.set(0, 1, 0); c.lookAt(p.x + n * 5 - q * by, p.y + L.over, p.z - q * 5 - n * by); c.fov = L.near; c.updateProjectionMatrix(); };
   return {
     stop, get t() { return t; },
     /** once a picture */
