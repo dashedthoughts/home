@@ -26,7 +26,7 @@ export const ROAD_LOOKS = {
   kei: { paint: ['#e3e4e0', '#d9dcdc', '#a7adb3', '#cbbf9f', '#e3e4e0', '#3c4a3f'], own: { ...OWN, ...DEEP, ...SMALL } },
   tray: { paint: ['#e3e4e0', '#d9dcdc', '#e3e4e0', '#a7adb3', '#e3e4e0', '#2f4f7a'], own: { ...OWN, ...DEEP, ...SMALL } },
   lorry: { paint: ['#e3e4e0', '#2f5fa0', '#e3e4e0', '#d9dcdc', '#e3e4e0', '#2c6a4a'], own: { ...OWN, ...DEEP, STRIPE: ['#d3d6d8', 0], METAL: ['#a9aeb2', 0.25] } },
-  bus: { paint: ['#c9c6b8', '#b9c3c6', '#c9b892', '#a9bda6', '#c9c6b8', '#b9c3c6'], own: { ...OWN, DRL: ['#e6e8e4', 0.36], LINE: ['#ffa21c', 1.9], STRIPE: ['#0f5a3a', 0] } }, // its windows are lit
+  bus: { paint: ['#c9c6b8', '#b9c3c6', '#c9b892', '#a9bda6', '#c9c6b8', '#b9c3c6'], own: { ...OWN, DRL: ['#e6e8e4', 0.3], BLUE: ['#35332b', 2.6], LINE: ['#ffa21c', 1.9], STRIPE: ['#0f5a3a', 0] } }, // its windows are lit
   roadster: { paint: ['#8e0f1c', '#4a4d52', '#e2e4e3', '#8e0f1c', '#0c0d11', '#2b4a63'], own: { ...OWN, ...DEEP, CLOTH: ['#0b0b0d', 0] } },
   saloon: { paint: ['#e2e4e3', '#0c0d11', '#8f959b', '#0c0d11', '#3b3f45', '#16243d'], own: OWN },
 };

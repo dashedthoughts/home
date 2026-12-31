@@ -89,10 +89,10 @@ function proud(geo, level, all = 0) { const g = geo.clone(), P = g.attributes.po
 const WH = { gt: 'gt', box: 'box', long: 'box', coupe: 'gt', hatch: 'gt' };
 /** a taxi or a van that stands is the one that drives, in the paint slots this row has: for each kind, what its own ones become. A free taxi says so in its screen */
 const PLAIN = { [LINE]: CLOTH, [SLOT.BLUE]: RUBBER, [CALIPER]: SLOT.RED, [SLOT.RED]: TAIL, [DRL]: METAL, [RIM]: METAL };
-const ON = { cab: ['cab', { [STRIPE]: DRL, [LINE]: SLOT.BLUE, [SLOT.BLUE]: DRL, [CALIPER]: SLOT.RED, [SLOT.RED]: TAIL, [DRL]: METAL }], van: ['box', PLAIN], kei: ['kei', PLAIN], truck: ['lorry', { ...PLAIN, [STRIPE]: METAL }], bus: ['bus', { [CALIPER]: SLOT.RED, [SLOT.RED]: TAIL, [RIM]: METAL }] };
+const ON = { cab: ['cab', { [STRIPE]: DRL, [LINE]: SLOT.BLUE, [SLOT.BLUE]: DRL, [CALIPER]: SLOT.RED, [SLOT.RED]: TAIL, [DRL]: METAL }], van: ['box', PLAIN], kei: ['kei', PLAIN], truck: ['lorry', { ...PLAIN, [STRIPE]: METAL }], bus: ['bus', { [SLOT.BLUE]: (f) => (f > 0.32 ? DRL : f > 0.22 ? RUBBER : DRL + (f > 0.12 ? 0.27 : 0.24)), /* its saloon: the same shades of light, of the lamp this row has */ [CALIPER]: SLOT.RED, [SLOT.RED]: TAIL, [RIM]: METAL }] };
 function* standing(kind, level) {
   const [id, to] = ON[kind], c = yield* roadKept(id, level ? 'near' : 'far'), b = new Slots();
-  const list = [[c.body, null, (s) => to[Math.floor(s)] ?? s]]; if (kind === 'cab' && level === 2) { letters(b, '空車', -0.36, 1.19, -1.045, 0.15, LINE, -0.86); list.push([b.out()]); }
+  const list = [[c.body, null, (s) => { const t = to[Math.floor(s)]; return typeof t === 'function' ? t(s % 1) : t ?? s; }]]; if (kind === 'cab' && level === 2) { letters(b, '空車', -0.36, 1.19, -1.045, 0.15, LINE, -0.86); list.push([b.out()]); }
   yield; return { geo: yield* weld(list), L: c.L, W: c.W, lamps: c.lamps };
 }
 export function* carGeometry(kind, level, open) { // level 2 near, 1 middle, 0 far
