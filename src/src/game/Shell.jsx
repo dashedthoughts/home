@@ -523,7 +523,7 @@ export default function Shell({ front }) {
       {Object.entries(CARS).filter(([, c]) => cfg.mode !== 'brawl' || c.bike /* two wheels only */).map(([k, c]) => <button key={k} type="button" role="radio" aria-checked={cfg.car === k} title={c.kind} onClick={() => { if (c.bike) setBestBy('rl:bike', k); update({ car: k, ...(cfg.mode === 'brawl' && !c.bike ? { mode: 'race' } : {}) }); eng()?.uiSound('ui'); }}><b>{c.name}</b></button>)}
     </div>
   );
-  const wrapsRow = <LiveryRow cfg={cfg} unlocks={unlocks} paintAsked={LIVERIES[hint]} onAsk={() => setHint(-1)} onPick={(wrap) => { update({ wrap }); eng()?.uiSound('ui'); }} />;
+  const wrapsRow = <LiveryRow eng={eng} cfg={cfg} unlocks={unlocks} paintAsked={LIVERIES[hint]} onAsk={() => setHint(-1)} onPick={(wrap) => { update({ wrap }); eng()?.uiSound('ui'); }} />;
   const second = (i) => (CARS[cfg.car].paint === i && CARS[cfg.car].second) || coatOf(cfg, i).stripe; // the other half of the swatch: some vehicles have a colour of their own there
   const paintsRow = (
     <div className="rl-paints" role="radiogroup" aria-label="Paint">
