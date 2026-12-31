@@ -12,7 +12,7 @@ import { THREADS } from '../../light.js';
 const N = 24, STEP = 12, GREEN = '#63ffb0', WHITE = '#f4faff', add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), sub = (a, b) => a.map((v, i) => v - b[i]);
 
 /** a pillar: r = its half thickness, high = metres of it that are solid · seg = its pieces are about so long */
-export const ROD = { r: 0.09, high: 9, seg: 0.4, chips: 60 };
+export const ROD = { r: 0.09, high: 9, seg: 0.4, chips: 20 };
 /** all of them in one draw, and once more upside down in the road (as the walls do it: fx.js, createWall). Each is built of pieces that fit without a seam, cut slantwise like broken glass; a few dozen chips wait for whichever breaks */
 function rods(at, low, own) {
   const g = new THREE.InstancedBufferGeometry(), P = [], I = [], m = low ? 6 : 12, A = [], B = []; for (const y of [0, 1]) for (let k = 0; k < m; k++) { const a = (k / m) * 2 * Math.PI; P.push(Math.cos(a), y, Math.sin(a)); } for (let k = 0; k < m; k++) { const q = (k + 1) % m; I.push(k, k + m, q, q, k + m, q + m); if (k > 1) I.push(0, k - 1, k, m, m + k, m + k - 1); }
@@ -25,12 +25,13 @@ function rods(at, low, own) {
       void main(){
         float chip = step(aA.w, -.5); int i = int((chip > .5 ? max(uLast.w, 0.) : aA.w) + .5); float t = uCut[i], seed = aB.x * 7.31 + aB.y * 53.1 + aA.w * 3.7 + 9.; vec3 foot = chip > .5 ? uLast.xyz : aA.xyz; foot.xz += uGo[i] * uWide;
         vec3 mid = foot + vec3(0., aB.x + aB.y * .5, 0.); float D = distance(mid.xz, cameraPosition.xz), px = 2. * D / projectionMatrix[1][1] * uDot, r = max(${ROD.r}, px * .75), thin = ${ROD.r} / r, h1 = hh(seed, 1.), h2 = hh(seed, 2.), h3 = hh(seed, 3.), h4 = hh(seed, 4.);
-        r *= t < 0. ? smoothstep(.4, 1.6, D) : 1.; if (chip > .5) r *= .10 + .28 * h4; // only the lens itself goes through it, long after the machine has
+        r *= t < 0. ? smoothstep(.4, 1.6, D) : 1. - .7 * smoothstep(0., .05, t); if (chip > .5) r *= .10 + .28 * h4; // only the lens itself goes through it, long after the machine has
         vec3 q = position, l = vec3(q.x * r, (q.y - .5) * aB.y + slant(q.y > .5 ? aB.w : aB.z, q.xz), q.z * r); float stub = step(aB.x, .01) * (1. - chip), late = abs(aB.x + aB.y * .5 - .7) / 14., a = max(0., t - late) * (1. - stub), gone = 0.;
-        if (t >= 0. && a > 0.) { // what he rode into goes on with him, the rest comes down where it hung
+        if (t >= 0. && a > 0.) { // what he rode into goes on with him, the rest comes down where it hung. No longer a round rod but a flat shard: half as long, sharp along two sides, and none of them before the lens itself
+          l *= mix(vec3(1.), vec3(1., .5, .35), smoothstep(0., .05, a)) * smoothstep(1., 3.5, D);
           float low_ = max(chip, smoothstep(2.1, .9, aB.x)), side = uFly.w * (h1 > .25 ? 1. : -1.); vec3 on = uFly.xyz, across = normalize(vec3(-on.z, 0., on.x)); vec3 v = on * (.25 + .5 * h2) * low_ + across * side * (.4 + 3.4 * h3) * mix(.3, 1., low_); float vy = low_ * (.5 + 3.6 * h4 * h4), r0 = max(r, .012), H = max(r0, aB.x + aB.y * .5), tl = (vy + sqrt(vy * vy + 19.62 * max(0., H - r0))) / 9.81, a1 = min(a, tl), up = H + vy * a1 - 4.905 * a1 * a1, w = (h1 - .5) * (low_ * 26. + 5.) * a1; vec3 go = v * a1;
           if (a > tl) { float vb = .3 * (9.81 * tl - vy), tb = vb / 4.905, a2 = a - tl, ab = min(a2, tb), sp = length(v) * .6 + 1e-4, a3 = clamp(a2 - tb, 0., sp / 9.); go += v * .6 * ab + v * .6 / sp * (sp * a3 - 4.5 * a3 * a3); up = r0 + vb * ab - 4.905 * ab * ab; w += (h1 - .5) * 9. * ab; }
-          vec3 ax = normalize(vec3(h2 - .5, .15, h3 - .5)); float lie = clamp(a / max(tl, .05), 0., 1.); w = mix(w, sign(h1 - .5) * 1.5708 + floor(w / 3.1416 + .5) * 3.1416, lie * lie * lie); ax = normalize(mix(ax, vec3(ax.x, 0., ax.z), lie)); l = l * cos(w) + cross(ax, l) * sin(w) + ax * dot(ax, l) * (1. - cos(w)); mid += go; mid.y = foot.y + max(up, r0); gone = smoothstep(.0, 1.1, a); l *= 1. - smoothstep(1.3, 2.4, a); }
+          vec3 ax = normalize(vec3(h2 - .5, .15, h3 - .5)); float lie = clamp(a / max(tl, .05), 0., 1.); w = mix(w, sign(h1 - .5) * 1.5708 + floor(w / 3.1416 + .5) * 3.1416, lie * lie * lie); ax = normalize(mix(ax, vec3(ax.x, 0., ax.z), lie)); l = l * cos(w) + cross(ax, l) * sin(w) + ax * dot(ax, l) * (1. - cos(w)); mid += go; mid.y = foot.y + max(up, r0); gone = smoothstep(.0, .35, a); l *= 1. - smoothstep(.3, .8, a); }
         else if (chip > .5) l = vec3(0.);
         vec3 W = mid + l; vP = W; float up_ = W.y - foot.y, pulse = uPulse[i]; vR = vec4(up_, t >= 0. ? .3 + .7 * gone : 0., thin, pulse < 0. ? 0. : exp(-abs(aB.x - pulse * 14.) * 1.1) * smoothstep(1.2, .5, pulse)); vQ = vec4(q.xz, q.y, stub); vec3 p = W; float k = 1.;
         #ifdef IMAGE
@@ -41,7 +42,7 @@ function rods(at, low, own) {
       void main(){ vec3 n = cross(dFdx(vP), dFdy(vP)), V = cameraPosition - vP; float D = length(V), l = length(n); n = l > 1e-12 ? n / l : vec3(0., 1., 0.); float f = abs(dot(n, V / max(D, .01)));
         float across = abs(vQ.x * V.z - vQ.y * V.x) / max(length(V.xz), .01), core = smoothstep(.80, .42, across), y = max(0., vR.x), hang = mix(1., .16, smoothstep(2.4, ${ROD.high.toFixed(1)}, y)); // across it: 0 in the middle, 1 at its edge
         vec3 whole = mix(vec3(.30, .92, .62) * .62, vec3(1.55), max(core, 1. - smoothstep(.5, .9, vR.z))) * hang + vec3(1.2) * exp(-y / .10) + vec3(1.5) * vR.w;
-        vec3 bits = mix(vec3(.05, .16, .12) + vec3(.7, 1., .86) * f * f * .35, vec3(1.15), (1. - smoothstep(.3, .8, vR.y)) * (.35 + .65 * core)); float e = smoothstep(.86, 1., length(vQ.xy)) * max(smoothstep(.06, .0, vQ.z), smoothstep(.94, 1., vQ.z)); bits += vec3(.9, 1., .95) * e * .8;
+        vec3 bits = mix(vec3(.02, .06, .045) + vec3(.35, .8, .58) * f * f * .22, vec3(.40, .55, .48), (1. - smoothstep(.3, .8, vR.y)) * (.35 + .65 * core)); float e = smoothstep(.86, 1., length(vQ.xy)) * max(smoothstep(.06, .0, vQ.z), smoothstep(.94, 1., vQ.z)); e = max(e, smoothstep(.90, 1., abs(vQ.x)) * .8); bits += vec3(.16, .85, .48) * e * .6 * (1. - .7 * vR.y);
         vec3 c = vR.y > 0. && vQ.w < .5 ? bits : whole; c *= mix(1., vR.z, .8) * mix(.4, 1., smoothstep(300., 130., D)) * smoothstep(640., 420., D);
         #ifdef IMAGE
         if (vR.y <= 0. && fwidth(vQ.z) < 1e-6) discard; // no faces between piece and piece, they would lie there as dots
