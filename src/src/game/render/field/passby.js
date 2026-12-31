@@ -4,7 +4,7 @@ import { Vector3 } from 'three';
 import { GAP, main, sample, LAP_LENGTH } from '../../track/circuit.js';
 
 /** seconds after the edge, from and to · on: metres along the hole, out: metres beside the edge of the road, down: under the deck, fov · bolt: seconds after the edge, which: the one that strikes behind him (bridge.js) */
-export const BESIDE = { from: 0.1, to: 0.7, on: 58, out: 3.5, down: 1.6, fov: 38, bolt: 0.24, which: 0 };
+export const BESIDE = { from: 0.1, to: 0.7, on: 50, out: 3.5, down: 1.6, fov: 38, bolt: 0.24, which: 0 };
 const at = {}, A = new Vector3();
 /** seconds since he left the edge in the second lap, or -1 */
 export const flown = (S) => { const T = S.light?.leap; return !GAP || !T || T.slow || S.d < LAP_LENGTH || S.done ? -1 : (T.u * (GAP.to - GAP.from)) / Math.max(1, T.V); };
