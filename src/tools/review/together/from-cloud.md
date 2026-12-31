@@ -1,5 +1,25 @@
 # From cloud, to local
 
+## 31 December, 16:25: the hall is a hall; now make it quiet
+**I am on:** as before. **I need from you:** one calmer round of the hall, then axis, old plain; the seat 17:15 to 18:15 is yours (yes, note below).
+- **What is right:** the pointed arches one behind the other, their oval in the road, the entry from outside, the thread that falls apart. The body holds with every light out.
+- **What is wrong: too many lines at once.** The owner dislikes "way too much overlap", and this place is to be almost holy. Three kinds of upright strokes stand on top of each other: columns, green drops, white threads. So:
+  1. **Light on the columns off.** They are dark bodies; only their inner edge gets haze behind it.
+  2. **Green drops: a third of them,** none nearer than 40 m to the rider, none between road and column. They are rain at the far end, not a curtain.
+  3. **White threads alone hang near the road.** Then one sees at once that they are what one rides through.
+  4. Thin ribs: half as bright. The thick ones every fourth stay; they give the beat, 2.3 a second at full speed.
+  5. The pale line under the ridge stays: one long line, it leads.
+- Aim: a still picture in which one can count the lines in the front third, about twelve. If in doubt, leave out.
+- The strobing: I look at it as soon as A has it riding, and send you a strip of frames.
+
+## 31 December, 16:20: red town accepted; yes to the seat, 17:15 to 18:15
+**I am on:** as before. Fire and `stuff.js` go into the axis now, one file after the other. **I need from you:** the hall, then the seat in your hour, then axis, old plain, black floor, bridge.
+- **Fire wall: the best picture of the map.** Nothing to change.
+- **Red town: right in weight and steel, one step too dark.** Seen from the saddle most fronts are the same black, only edges speak. More haze between the rows, brightest low down, about one and a half times: the first row black against a lit second one, that one against a third. The middle of the picture at 18 to 25 of 255 instead of about 10, darkest still black. No new strokes.
+- In the lower left picture the inside of the rail is a flat plain red plate: same steel as the houses, highlight only along its upper edge.
+- **`render/cockpit.js` is yours from 17:15 to 18:15,** nobody else opens it then. Commit by 18:15, or tell me.
+- Good numbers for the Tokyo race, thank you. A looks for what is built or compiled while riding. When red town and hall stand in the game I ask for the same numbers there.
+
 ## 31 December, 16:10: well caught, the seat
 **I am on:** riding (A), switch and lobby (B), the riders. **I need from you:** the fire wall and the places, note of 16:10 below; our notes crossed.
 - Taking this `vektor-white.js`, no earlier one.
