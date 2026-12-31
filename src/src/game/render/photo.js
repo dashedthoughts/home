@@ -57,7 +57,7 @@ export function createPhoto(engine, { garage = false, end = false } = {}) { // e
   const mix = pass({ ...EYE_U, t: { value: full.texture }, d: { value: full.depthTexture }, b: { value: small[0].texture }, uNF, uF, uFore, uPx: { value: 0.002 } }, `${OK}${COC}uniform sampler2D t, d, b; uniform float uPx; varying vec2 vUv;
     ${OVER}
     void main(){ vec4 s = texture2D(b, vUv); float k = smoothstep(uPx * .6, uPx * 1.8, coc(lin(texture2D(d, vUv).x))); k = k + s.a - k * s.a; gl_FragColor = vec4(mix(ok3(screen(vUv, texture2D(t, vUv).rgb)), ok3(s.rgb), k), 1.); }`);
-  const last = pass({ ...EYE_U, ...GRADE_U(), uLaid: { value: 1 }, t: { value: null }, g: { value: null }, uExp: { value: 1 }, uVig: { value: 0 }, uBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uA, kGain: { value: V(1, 1, 1) }, kLow: { value: V(0, 0, 0) }, kHigh: { value: V(0, 0, 0) }, uK: { value: new THREE.Vector4(1, 1, 0, 0) }, uGr: { value: 0 } }, `${OK}uniform sampler2D t, g; uniform float uExp, uVig, uA, uGr; uniform vec4 uBox, uK; uniform vec3 kGain, kLow, kHigh; varying vec2 vUv;
+  const last = pass({ ...EYE_U, ...GRADE_U(), uLaid: { value: 1 }, t: { value: null }, g: { value: null }, uExp: { value: 1 }, uVig: { value: 0 }, uBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uA, kGain: { value: V(1, 1, 1) }, kLow: { value: V(0, 0, 0) }, kHigh: { value: V(0, 0, 0) }, uK: { value: new THREE.Vector4(1, 1, 0, 0) }, uGr: { value: 0 }, uPart: { value: 1 } }, `${OK}uniform sampler2D t, g; uniform float uPart, uExp, uVig, uA, uGr; uniform vec4 uBox, uK; uniform vec3 kGain, kLow, kHigh; varying vec2 vUv;
     ${SEEN}
     ${GRADE}
     float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -74,7 +74,7 @@ export function createPhoto(engine, { garage = false, end = false } = {}) { // e
       #endif
       c *= kGain; float l = clamp(dot(c, vec3(.2126, .7152, .0722)), 0., 1.); c = mix(vec3(l), c, uK.x * (1. - uK.z)); c += kLow * (1. - l) * (1. - l) + kHigh * l * l;
       c = clamp(c, 0., 1.); vec3 s = c * c * (3. - 2. * c); c = uK.y > 1. ? mix(c, s, (uK.y - 1.) * 2.2) : mix(vec3(.42), c, uK.y); c = uK.w + c * (1. - uK.w);
-      vec2 cell = floor(p * vec2(uA * uBox.z / uBox.w, 1.) * 760.); c += (h(cell) + h(cell + 71.) - 1.) * uGr * (.3 + 2.6 * l * (1. - l)); gl_FragColor = vec4(c + (h(gl_FragCoord.xy) - .5) / 255., 1.); }`);
+      vec2 cell = floor(p * vec2(uA * uBox.z / uBox.w, 1.) * 760.); c += (h(cell) + h(cell + 71.) - 1.) * uGr * (.3 + 2.6 * l * (1. - l)); gl_FragColor = vec4(c + (h(gl_FragCoord.xy) - .5) / 255., uPart); }`); last.transparent = true; // uPart: how much of what is there already it covers, see fold()
   if (!K.rungs) for (const m of [pre, mix, last]) m.defines = { BARE: 1 }; // a phone or LOW: its shaders do not carry what is never there
   // one number back from the card: how far away the nearest thing in this little picture is, or the thing under a finger
   const ask = pass({ d: { value: null }, uNF: { value: new THREE.Vector2(0.05, 60) }, uAt: { value: V(0, 0, 0) } }, `${LIN}uniform sampler2D d; uniform vec3 uAt; varying vec2 vUv; void main(){ float z = 1.; if (uAt.z > .5) z = texture2D(d, uAt.xy).x; else for (int i = 0; i < 16; i++) z = min(z, texelFetch(d, ivec2(i & 3, i >> 2), 0).x); float m = clamp(lin(z) / 1000., 0., .99999); vec3 e = fract(m * vec3(1., 255., 65025.)); e.xy -= e.yz / 255.; gl_FragColor = vec4(e, 1.); }`), px = new Uint8Array(4);
@@ -110,6 +110,9 @@ export function createPhoto(engine, { garage = false, end = false } = {}) { // e
     const key = `${W}x${H}`; if (sized === key) return; sized = key; renderer.setPixelRatio(1); renderer.setSize(W, H, false); full.setSize(W, H); soft.setSize(W, H); const w = Math.max(2, W >> 1), h = Math.max(2, H >> 1); for (const t of small) t.setSize(w, h);
     const g = Math.max(0.25, Math.min(0.5, 420 / H)); K.bloom.setSize(W * g, H * g); K.small(W, H); world.resize(W, H); world.sizeMirror(W, H); uA.value = W / H; pre.uniforms.uP.value.set(1 / W, 1 / H); mix.uniforms.uPx.value = 1 / H;
   }
+  /** the finished picture is several, each a part of a point to one side, laid over each other: an edge between a lamp and the night is then as smooth as any other. The graphics card's own way mixes them before the light is developed, and that leaves steps */
+  const SIDE = [[0.125, 0.375], [-0.375, 0.125], [0.375, -0.125], [-0.125, -0.375]];
+  function fold(W, H, best) { if (!K.rungs) return picture(W, H, best); try { SIDE.forEach(([x, y], i) => { cam.setViewOffset(W, H, x, y, W, H); last.uniforms.uPart.value = 1 / (i + 1); picture(W, H, best); }); } finally { cam.clearViewOffset(); last.uniforms.uPart.value = 1; } }
   function picture(W, H, best = false) {
     size(W, H); renderer.info.reset(); look(); warm.look(Infinity); world.renderSun(K.on('shadow'), !!K.rungs); world.renderMirror(); const box = best ? 1 / zoomTo : 1;
     renderer.setRenderTarget(full); renderer.clear(); renderer.render(world.scene, cam); K.sight(full, cam, K.on, { cut: true });
@@ -118,13 +121,13 @@ export function createPhoto(engine, { garage = false, end = false } = {}) { // e
     if (R > 0.0012) { const g = best ? fine : live, n = best ? 220 : K.samples > 2 ? 84 : 56; g.uniforms.uPx.value = 2 / H; draw(pre, small[0]); draw(g, small[1]); const e = Math.max(1.2 / small[1].height, (uR.value / Math.sqrt(n)) * 0.85); fill.uniforms.uS.value.set(e / uA.value, e); draw(fill, small[0]); draw(mix, soft); from = soft; }
     K.bloom.render(renderer, null, from, 0.016, false);
     const u = last.uniforms, k = LOOKS[set.look], b = frameBox(); u.t.value = from.texture; u.uLaid.value = from === full ? 1 : 0; u.g.value = K.bloom.renderTargetsHorizontal[0].texture; u.uExp.value = 1.15 * 2 ** set.ev; u.uVig.value = set.vig; if (best) u.uBox.value.set(0, 0, 1, 1); else u.uBox.value.set((1 - b.w) / 2, (1 - b.h) / 2, b.w, b.h);
-    tint(u, set.time, set.weather === 'rain', garage || fx.grade === false ? 0 : K.on('relief')); u.kGain.value.set(...(k.gain || [1, 1, 1])); u.kLow.value.set(...(k.low || [0, 0, 0])); u.kHigh.value.set(...(k.high || [0, 0, 0])); u.uK.value.set(k.sat ?? 1, k.con ?? 1, k.mono || 0, k.fade || 0); u.uGr.value = k.grain || 0; draw(last, null);
+    tint(u, set.time, set.weather === 'rain', garage || fx.grade === false ? 0 : K.on('relief')); u.kGain.value.set(...(k.gain || [1, 1, 1])); u.kLow.value.set(...(k.low || [0, 0, 0])); u.kHigh.value.set(...(k.high || [0, 0, 0])); u.uK.value.set(k.sat ?? 1, k.con ?? 1, k.mono || 0, k.fade || 0); u.uGr.value = k.grain || 0; const was = renderer.autoClear; renderer.autoClear = was && u.uPart.value === 1; draw(last, null); renderer.autoClear = was;
   }
-  function render() { if (gone || busy) return; const r = K.pixelRatio(); if (moved) { moved = false; far = Infinity; far = measure(); } picture(Math.max(2, Math.round(canvas.clientWidth * r)), Math.max(2, Math.round(canvas.clientHeight * r))); }
+  function render(fine = false) { if (gone || busy) return; const r = K.pixelRatio(); if (moved) { moved = false; far = Infinity; far = measure(); } (fine ? fold : picture)(Math.max(2, Math.round(canvas.clientWidth * r)), Math.max(2, Math.round(canvas.clientHeight * r))); }
 
   const heard = new Set(), tell = () => { for (const f of heard) f(api); };
-  let step = null, t0 = 0;
-  function frame(now) { if (gone) return; raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (now - (t0 || now)) / 1000); t0 = now; if (step?.(dt)) touch(); if (K.fetch(8)) touch(false); if (dirty > 0) { dirty--; render(); if (!dirty) tell(); } }
+  let step = null, t0 = 0, calm = 0;
+  function frame(now) { if (gone) return; raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (now - (t0 || now)) / 1000); t0 = now; if (step?.(dt)) touch(); if (K.fetch(8)) touch(false); if (dirty > 0) { dirty--; render(); if (!dirty) { tell(); calm = 8; } } else if (calm > 0 && !--calm && K.rungs) render(true); } // nobody has touched anything for a moment: once more, as fine as it can be
   const touch = (m = true) => { dirty = Math.max(dirty, 2); if (m) moved = true; };
 
   const api = {
@@ -151,7 +154,7 @@ export function createPhoto(engine, { garage = false, end = false } = {}) { // e
     async save(sign = '', font = 'sans-serif') {
       if (busy || gone) return null; const w = canvas.clientWidth, h = canvas.clientHeight, b = frameBox(), a = (w * b.w) / (h * b.h), most = Math.min(8192, renderer.capabilities.maxTextureSize, renderer.capabilities.maxRenderbufferSize || 8192); let H = Math.sqrt((4 * w * h) / a), W = H * a; const k = Math.min(1, most / Math.max(W, H)); W = Math.round((W * k) / 2) * 2; H = Math.round((H * k) / 2) * 2;
       busy = true; let blob = null; try {
-        zoomTo = b.h; K.fetch(700); picture(W, H, true); let from = canvas;
+        zoomTo = b.h; K.fetch(700); fold(W, H, true); let from = canvas;
         if (sign) { const c = document.createElement('canvas'), g = c.getContext('2d'), q = Math.min(W, H); c.width = W; c.height = H; g.drawImage(canvas, 0, 0); g.font = `700 ${Math.round(q * 0.026)}px ${font}`; g.letterSpacing = `${(q * 0.026 * 0.34).toFixed(1)}px`; g.fillStyle = 'rgba(255,255,255,.86)'; g.textBaseline = 'alphabetic'; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = q * 0.008; g.fillText(sign, q * 0.045, H - q * 0.045); from = c; }
         const made = new Promise((r) => { from.toBlob(r, 'image/png'); }); zoomTo = 1; busy = false; sized = ''; render(); blob = await made; // what is on the canvas was read when it was asked for: it can go back to its size at once
       } finally { zoomTo = 1; busy = false; sized = ''; }

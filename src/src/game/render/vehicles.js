@@ -179,6 +179,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
       uniform vec3 uRp, uRc; uniform vec2 uRd; uniform vec4 uRs, uEnv, uSg[4]; uniform vec3 uSgC[4]; uniform float uLamp, uSt, uFuzz, uBend; float gBend = 0., gSeen = 1.; // gSeen: does the sun reach this point
       varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL, vT; varying float vK;${glass || instanced ? '' : FILM}${instanced ? '' : DAMAGE_DECL + DAMAGE_FRAG}
       float soft(float a, float w, float b){ return smoothstep(w + b, max(0., w - b), abs(a)); }
+      float hill(float q){ q = max(0., 1. - q * .27); q *= q; return q * q; } // a soft round light, q = how far from its middle, squared
       // what a polished panel sees: the lamps overhead, the lit walls going by, the sky, the road
       vec3 city(vec3 r, vec3 p, float rough){
         vec3 d = p - uRp; float al = dot(d.xz, uRd), ac = dot(d.xz, vec2(-uRd.y, uRd.x));
@@ -203,19 +204,42 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
           if (r.y < 0.) c = mix(c, vec3(.02, .021, .026), smoothstep(0., -.12, r.y));
           return c;
         }
-        // walls of lit windows, moving with the road
-        float sd = v.x < 0. ? -1. : 1., tw = max(0., (sd * uEnv.y - q.x) / (abs(v.x) < .001 ? sd * .001 : v.x)); // a car parked beyond the wall looks at the wall, not through infinity
-        vec2 w = vec2(q.z + v.z * tw, q.y + v.y * tw); float far = exp(-tw * .012);
-        if (uEnv.z < .5) {
-          float bh = 9. + 26. * h11(floor(w.x / 13.) + sd * 31.);
-          float on = step(w.y, bh) * step(-.5, w.y);
-          vec2 cell = w / vec2(3.4, 3.1); vec2 ci = floor(cell), cf = fract(cell);
-          float lit = step(.62, h21(ci + sd * 7.)) * soft(cf.x - .5, .32, .1 + rough) * soft(cf.y - .5, .26, .1 + rough);
-          vec3 wc = mix(vec3(1., .74, .46), vec3(.8, .9, 1.), step(.6, h21(ci * 1.9)));
-          float fz = max(min(uFuzz, 1.) * smoothstep(.022, .04, rough), smoothstep(.015, .09, gBend)); lit = mix(lit, .34 * smoothstep(.25, .8, vn(w * vec2(.13, .19) + sd * 7.)), fz); wc = mix(wc, vec3(.95, .82, .66), fz); // on flat bodywork the windows go by as a soft shine: a sharp grid of them looks stuck on. Glass keeps them
-          float street = exp(-max(w.y, 0.) * .5) * .5;                 // shopfront glow at the bottom
-          c = mix(c, uFog * .5 + (wc * lit * .75 + uRc * street) * uEnv.x, on * far);
-        } else c = mix(vec3(.02), uRc * .34 * smoothstep(-.4, 3., w.y), far);
+        // the street beside the car, as a polished curve sees it: no picture of it but its light, long and soft. The shop fronts low down in one band along the pavement, the signs over them in the colours
+        // that really hang there (airAt at the foot of that wall), floors with a light on here and there, a roof line. Dark at the foot of the wall: that is the line of the horizon in the paint
+        float sd = v.x < 0. ? -1. : 1., tw = min(160., max(0., (sd * uEnv.y - q.x) / (abs(v.x) < .001 ? sd * .001 : v.x))); // a car parked beyond the wall looks at the wall, not through infinity
+        vec2 w = vec2(q.z + v.z * tw, q.y + v.y * tw); float far = exp(-tw * .012), h = abs(w.y), b = .1 + tw * (.007 + max(0., rough - .03) * .6); // h: a ray that goes down meets the wet road and comes up again to the same wall. b: how wide this panel gathers there, metres. All of it is as soft as that, so nothing has corners and nothing sparkles
+        vec3 air = airAt(p + r * min(tw, 30.));
+        if (uEnv.z < .5 && rough > .85) { // what the flake under the lacquer gathers has no lines left in it: only how light it is there, and which colour
+          c = mix(c, uFog * .5 + (mix(vec3(1., .8, .56), uRc, .35) * .2 * uEnv.x + air * .35) * smoothstep(-1., 2.5, h) * smoothstep(16., 3., h), smoothstep(34., 12., h) * far);
+        } else if (uEnv.z < .5) {
+          float n = w.x * .085 + sd * 7.3, i = floor(n), a = n - i; a = mix(h11(i), h11(i + 1.), a * a * (3. - 2. * a)); 
+          #if defined(LEAN) || defined(EARLY)
+            float f = 1. - a;
+          #else
+            float f = vn(vec2(w.x * .06 + sd * 31., h * .3));
+          #endif
+          float bh = 13. + 18. * a, up = 1. - smoothstep(bh - 3. - 2. * b, bh + 3. + 2. * b, h);
+          float e = .25 + 2. * b, shop = smoothstep(.8 - e, .8 + e, h) * (1. - smoothstep(3. - e, 3.4 + e, h)) * (.1 + smoothstep(.3, .8, a));
+          float th = 1. / (.14 + b), tube = (hill(sq((h - 3.9) * th)) * smoothstep(.36, .56, a) ${glass ? '' : '+ .6 * hill(sq((h - 7.4) * th)) * smoothstep(.5, .7, f)'}) / (1. + 5. * b); // the lit boards over the shops: thin and far brighter than a wall. In a curve they are the long bright lines
+          float hot = max(air.r, max(air.g, air.b)); vec3 own = air / max(hot, .02), hue = .5 + .5 * cos(6.283 * (a * 1.6 + f * .5 + vec3(0., .67, .33))); // each its own colour, leaning to what the signs of this very place have. Where there are no signs they are lamps, warm white
+          hue = mix(hue * hue, own * own, .4) * 1.25; vec3 board = mix(vec3(1., .86, .68), hue, .85 * uSt) * tube * 7.;
+          ${glass ? '' : `
+          #if defined(LEAN) || defined(EARLY)
+          #else
+            float g = fract(w.x / 6.5 + sd * .23) - .5, bx = b / max(.12, abs(v.x)); board += hue * uSt * 4.4 * hill(sq(g * 6.5 / (.42 + bx))) * sq(1. - 4. * g * g) * smoothstep(4.4 - b, 5. + b, h) * (1. - smoothstep(9. - b, 10.5 + b, h)) / (1. + 1.6 * bx); // and the tall ones on the corner of a house, one every six metres
+          #endif`}
+          vec3 wall = uFog * .5 + (mix(vec3(1., .8, .56), uRc, .35) * shop * .5 + board${glass ? '' : ' + vec3(.95, .82, .66) * .22 * smoothstep(.52, .86, f) * smoothstep(5., 9., h)'}) * uEnv.x + air * smoothstep(3., 6., h) * (1. - smoothstep(8., 15. + b, h)) * f * .5;
+          ${glass ? `vec2 cell = w / vec2(3.4, 3.1), ci = floor(cell), cf = fract(cell); wall += vec3(1., .8, .56) * step(.62, h21(ci + sd * 7.)) * soft(cf.x - .5, .32, .1 + rough) * soft(cf.y - .5, .26, .1 + rough) * .5 * step(4., w.y) * uEnv.x * (1. - min(uFuzz, 1.));` : ''} // flat glass shows the windows themselves
+          c = mix(c, wall, up * far);
+        } else c = mix(vec3(.02), uRc * .34 * smoothstep(-.4, 3., h), far);
+        if (v.y < 0.) { // the road: dark, a little of the lamp over it, its white edge lines. What stands beside it comes back out of it, more the wetter it is and the flatter one looks
+          vec3 ground = vec3(.013, .014, .018) + uRc * uLamp * .06 + (uFog * .3 + uSunC * .05) * uDay; float dry = 1. + v.y;
+          ${glass ? '' : `
+          #if defined(LEAN) || defined(EARLY)
+          #else
+            { float t = max(d.y, .05) / max(-v.y, .02), wide = .1 + t * (.02 + rough * .6); ground += vec3(1., .96, .88) * uLamp * .16 * hill(sq((abs(q.x + v.x * t) - uRs.z) / wide)) * min(1., .16 / wide) * exp(-t * .05); }
+          #endif`}
+          c = mix(c, ground + c * (.08 + .62 * uWet * uWet) * (.35 + .65 * dry * dry), smoothstep(.0, -.05 - rough * .4, v.y)); }
         // lamps
         float lh = uEnv.z > .5 ? ${TUBE_H.toFixed(1)} : ${LAMP_H.toFixed(1)};
         if (v.y > .03) {
@@ -223,16 +247,16 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
           if (uEnv.z > .5) c += uRc * (soft(h.x - 2.7, .22, .2 + bl * .4) + soft(h.x + 2.7, .22, .2 + bl * .4)) * soft(mod(h.y + 4.5, 9.) - 4.5, 2.4, .4) * fade * 3.2;
           else { float G = uRs.w, wd = min(gBend * t * 2.2 / max(v.y, .2), 12.); fade *= .7 / (.7 + wd) * .5 / (.5 + wd); bl += wd; // a skin that turns fast sees many lamps in one pixel: it gets their light spread out, not a scribble
             float a = mod(h.y + G * .5, G) - G * .5, b = mod(h.y, G) - G * .5;
-            c += uRc * (soft(h.x + uRs.z - 1.5, .7, bl) * soft(a, .5, bl) + soft(h.x - uRs.z + 1.5, .7, bl) * soft(b, .5, bl)) * fade * 5.5; }
+            vec2 k = 1. / vec2(.55 + bl, 1.1 + bl * 1.6); c += uRc * (hill(sq((h.x + uRs.z - 1.5) * k.x) + sq(a * k.y)) + hill(sq((h.x - uRs.z + 1.5) * k.x) + sq(b * k.y))) * fade * 5.; } // each a long drop of light along the road, never a tile
         }
-        if (v.y < 0.) c = mix(c, vec3(.018, .019, .024) + uRc * uLamp * .035, smoothstep(0., -.1, v.y));
-        return c + vec3(1., .6, .4) * uDay * smoothstep(-.2, .5, r.y) * .4 + airAt(p + r * 14.) * mix(.2, .55, smoothstep(.06, .5, rough)) * smoothstep(-.3, .1, r.y) + uSunC * gSeen * (spow(max(0., dot(r, uSunD)), 60.) * 2.4 + spow(max(0., dot(r, uSunD)), 6.) * .16); // the signs and the low sun, in the paint. The light in the air has no shape: a sharp mirror takes little of it, or glass and lacquer turn to milk
+        return c + vec3(1., .6, .4) * uDay * smoothstep(-.2, .5, r.y) * .4 + air * mix(.14, .5, smoothstep(.06, .5, rough)) * smoothstep(-.3, .1, r.y) + uSunC * gSeen * (spow(max(0., dot(r, uSunD)), 60.) * 2.4 + spow(max(0., dot(r, uSunD)), 6.) * .16); // the signs and the low sun, in the paint. The light in the air has no shape: a sharp mirror takes little of it, or glass and lacquer turn to milk
       }
       // the signs going by: what falls on the paint, and what is seen in it. Colour of the sign, softer on a dull panel
-      void signs(vec3 p, vec3 n, vec3 r, float rough, out vec3 fall, out vec3 seen){ fall = vec3(0.); seen = vec3(0.);
+      void signs(vec3 p, vec3 n, vec3 r, float rough, out vec3 fall, out vec3 seen){ fall = vec3(0.); seen = vec3(0.); vec3 m = vec3(r.x, abs(r.y), r.z);
         for (int i = 0; i < 4; i++) { vec4 g = uSg[i]; if (g.w <= 0.) break; vec3 v = g.xyz - p; float d2 = dot(v, v), d = sqrt(d2), al = dot(v.xz, uRd), q = .5 * sq(min(g.w / d, 1.)) + .004; v /= d;
           vec3 sc = uSgC[i]; sc = max(vec3(0.), mix(vec3(dot(sc, vec3(.33))), sc, .88)); fall += sc * (.04 + .96 * max(0., dot(n, v))) * (2. - 1.72 * sq(n.y)) * min(1., (.25 + .2 * g.w) * 230. / (60. + d2 - al * al)) * exp(-al * al / 72.); // each one passes: it swells as you come level with it and is gone ten metres on
-          seen += uSgC[i] * smoothstep(q * 1.5 + rough * .35, q * .3, 1. - dot(r, v)) / (1. + rough * 5.); } }
+          vec3 o = m - v; float hi = q + rough * .3 + .012, run = dot(o.xz, uRd); seen += uSgC[i] * hill((o.y * o.y * 1.6 + sq(dot(o.xz, vec2(-uRd.y, uRd.x))) + run * run * .28) / (hi * 1.3)) * .85 / (1. + rough * 5.); } // a smear, three times as long down the road as it is high
+        seen *= r.y < 0. ? mix(1., .12 + .4 * uWet * uWet, smoothstep(0., -.1, r.y)) : 1.; } // and again, darker, out of the wet road
       ${COAT}
       ${instanced ? 'varying float vSee;' : 'uniform float uSee;'}
       vec4 gOut; void shade(){ // the haze is laid over it at one place, in main(): Windows writes it out again for every way that leads there
@@ -284,7 +308,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         base += alb * sunFall(vP, n, gSeen) * (.2 + .32 * max(0., dot(n, uSunD))); /* paint keeps its form: what faces the sun gets the most */                         // SUN
         vec3 spec = refl * F * max(.12, 1. - mt.y * 1.1) * mix(vec3(1.), alb * 1.6 + .15, step(.4, mt.x)) * (1. + 1.4 * seat);
         float under = smoothstep(.02, .42, vP.y - uRp.y + .0);
-        vec3 c = base * mix(.35, 1., under) + spec * mix(.4, 1., under) + alb * vec3(1., .95, .85) * headlight(vP, n) * 1.6 + (alb + .02) * beacons(vP, n) * 2.4;
+        vec3 c = base * mix(.35, 1., under) + spec * mix(.75, 1., under) + alb * vec3(1., .95, .85) * headlight(vP, n) * 1.6 + (alb + .02) * beacons(vP, n) * 2.4;
         // on the mountain no lamp and no lit wall draws the car: there the night sky does, a cold edge along everything that turns away and a little moon on what you see of it (uHigh is 1 up there and nowhere else)
         float open = uHigh * (1. - uDay) * (1. - min(1., uSunC.r)) * step(uEnv.z, .5) * step(uEnv.w, .5) * (1. - min(1., seat));
         c += open * (alb * .75 + .012) * vec3(.62, .74, 1.) * mix(.35, 1., under) * (.045 + .16 * max(0., dot(n, uSunD)) + .07 * up * up + .42 * (.2 + .8 * up) * spow(1. - nv, 3.5));
@@ -478,7 +502,7 @@ export function* carSteps(spec, q, { driver = true, police = false, taxi = false
   if (mid) {
     m.box(0, ys(-0.4 + sz) - 0.02, -0.5 + sz, S.visor || bare ? 0.94 : 1.2, 0.1, 0.4, CLOTH, { rx: 0.1 }); // under a visor the dash is as narrow as the glass over it
     const st = 0.36, su = S.seatUp || 0, at = (p) => p.map(([x, y, z, a, b]) => [x + st - 0.36, y + su, z + sz, a, b]);
-    for (const x of [-st, st]) { m.tube([[x, 0.42 + su, 0.02 + sz, 0.23, 0.07], [x, 0.44 + su, 0.36 + sz, 0.24, 0.09], [x, 0.62 + su, 0.52 + sz, 0.23, 0.09], [x, 0.88 + su, 0.62 + sz, 0.19, 0.075], [x, 1.0 + su, 0.66 + sz, 0.11, 0.06], [x, 1.03 + su, 0.67 + sz, 0.02, 0.02]], x > 0 ? CLOTH : STRIPE, 10, 8, 0.7); }
+    for (const x of [-st, st]) { m.tube([[x, 0.42 + su, 0.02 + sz, 0.23, 0.07], [x, 0.44 + su, 0.36 + sz, 0.24, 0.09], [x, 0.62 + su, 0.52 + sz, 0.23, 0.09], [x, 0.88 + su, 0.62 + sz, 0.19, 0.075], [x, 1.0 + su, 0.66 + sz, 0.11, 0.06], [x, 1.03 + su, 0.67 + sz, 0.02, 0.02]], x > 0 ? CLOTH : STRIPE + 0.31, 10, 8, 0.7); } // the driver's in the colour of the car's stripe, as dark as cloth under a roof is
     m.geo(new THREE.TorusGeometry(0.17, 0.018, 6, 18).rotateX(-0.45).translate(st, ys(sz) + 0.05 + (S.helm || 0), -0.26 + sz), RUBBER);
     if (driver) { const y = Math.min(roof(0.4 + sz) - 0.24, 0.98 + su); const t = y - su; /* a neck, two shoulders and the belts over them, so the helmet sits on somebody */ m.tube(at([[0.36, 0.5, 0.38, 0.2, 0.12], [0.36, t - 0.23, 0.42, 0.225, 0.125], [0.36, t - 0.175, 0.42, 0.17, 0.1], [0.36, t - 0.135, 0.41, 0.075, 0.075]]), CLOTH + 0.36, 7, 8); if (hi) for (const e of [-1, 1]) m.tube(at([[0.36 + e * 0.085, t - 0.155, 0.4, 0.026, 0.012], [0.36 + e * 0.088, t - 0.2, 0.302, 0.026, 0.01], [0.36 + e * 0.06, 0.56, 0.262, 0.026, 0.01]]), CALIPER, 5, 5); const who = Object.keys(SPECS).find((k) => SPECS[k] === S), fine = hi ? 0.5 : 0.2; yield* forge(who, fine); helmet(m, { x: st, y: y - 0.004, z: 0.36 + sz, size: 0.94 }, who, fine); const w = ys(sz) + 0.08 + (S.helm || 0) - su; m.tube(at([[0.18, 0.72, 0.4, 0.05, 0.05], [0.16, 0.62, 0.12, 0.045, 0.045], [0.25, w, -0.2, 0.035, 0.035]]), CLOTH, 5, 6); m.tube(at([[0.54, 0.72, 0.4, 0.05, 0.05], [0.57, 0.62, 0.12, 0.045, 0.045], [0.48, w, -0.2, 0.035, 0.035]]), CLOTH, 5, 6); }
   }
