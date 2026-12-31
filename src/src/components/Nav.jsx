@@ -59,10 +59,7 @@ export default function Nav() {
       <a className="skip-link" href="#content" onClick={skip}>Skip to content</a>
       <Link to="/" className="nav__brand" onClick={toTop} aria-label="Anuraag Dash, home">
         <Logo size={38} />
-        <span className="nav__word">
-          <b>ANURAAG DASH</b>
-          <i>BRAND AT UNILEVER</i>
-        </span>
+        <span className="nav__word"><b>ANURAAG DASH</b></span>
       </Link>
       <div className="nav__links" ref={row}>
         {home ? (
