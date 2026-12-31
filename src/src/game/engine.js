@@ -548,7 +548,7 @@ export function createRedline(canvas, opts = {}) {
   // reduced motion on the home page and in the garage: no loop, one settled frame
   // ---- home first in the other world: on into the real Tokyo, in one ride (way-out.js)
   let through = 0, came = null; const unlay = () => { laying?.place.free(); laying = null; };
-  const wayOut = lite ? null : createWayOut({ scene: world.scene, player: () => world.player(),
+  const wayOut = lite ? null : createWayOut({ scene: world.scene, get camera() { return world.camera; }, player: () => world.player(),
     lay(next) { if (laying || through || outro?.done) return; laying = { id: mapOf(next.map), next, place: createPlace(mapOf(next.map), lite, lean ? 'low' : cfg.quality), waits: true }; lay(laying); }, ready: () => !!laying?.there && !outro?.done, drop() { if (laying?.waits) unlay(); },
     cross(next) { came = { ...cfg }; laying.waits = false; through = 1; api.configure(next); const B = sim.S.B; B.V = B.wf = B.wr = OUT.to.V; onEvent({ type: 'through', word: false }); }, there: () => !held && world.place.made && warm.have(), hold() { held = performance.now() + 3000; },
     lens(f) { if (fx.photo === f) return; fx.photo = f; world.recut(); }, said: () => onEvent({ type: 'through', word: true }) });
