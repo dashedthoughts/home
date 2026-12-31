@@ -331,7 +331,7 @@ export function dress(mat, paint, { head = '#eaf2ff', tail = '#ff1420', caliper 
   return mat;
 }
 const SPLIT = { vespera: 'aft', tenrai: 'fore' }; // strakes as long as the door, or one hollowed out from end to end: the number stands on the back wing, or right behind the front wheel
-const FLAP = new Set(['aliseo', 'tenrai', 'skadi']); // a blade lies close over the tail: words there would be read twice
+const FLAP = new Set(['aliseo', 'tenrai', 'skadi', 'sturm']); // a blade lies close over the tail: words there would be read twice
 const BOOT = { yoru: [0.27, 0.15], ryusei: [0.3, 0.17], wedge: [0.3, 0.17] }; // and room for one between the back window and the edge of the tail: how far in, how big. The others have an engine there
 const LID = { tenrai: [0.23, 0.135], yoru: [0.3, 0.19] }; // a duct opens in the middle of the bonnet: how far back from the nose there is room for a number, and how big it may be
 /** a car that brings its own body has no curves to read, so its painted panels are felt with a hand: how wide, how high the shoulder and the nose are, where the screen
@@ -642,8 +642,9 @@ export function buildWheel(r, w, q = 1, style = 'gt', tread = false) {
   m.cyl(h - dish + 0.012, 0, 0, 0.034, 0.046, 0.03, TRIM, 'x', 14);
   return m.build();
 }
-/** a brake caliper. way = which end of the wheel's own z it sits at (caliperWay): 1 behind the axle, -1 in front of it, as built for the car's right side */
-export function buildCaliper(r, w, way = 1) { const m = new Mesh(), R = r * 0.77 * 0.72, A = lin(0.9, 1.75, 7), turn = (v) => (way < 0 ? v.reverse() : v); m.surf((a, x) => [w / 2 - 0.15 + x * 0.075, Math.cos(a) * R, way * Math.sin(a) * R], A, turn([0, 1]), CALIPER); m.surf((a, t) => [w / 2 - 0.075, Math.cos(a) * (R + 0.045 * (t - 0.8)), way * Math.sin(a) * (R + 0.045 * (t - 0.8))], A, turn([-1, 1]), CALIPER); return m.build(); }
+/** a brake caliper. way = which end of the wheel's own z it sits at (caliperWay): 1 behind the axle, -1 in front of it, as built for the car's right side.
+ *  bow: a car with a long caliper gives its own [half its angle, inner, outer radius as a share of the tyre's] */
+export function buildCaliper(r, w, way = 1, bow = null) { const m = new Mesh(), R = r * (bow ? bow[2] : 0.77 * 0.72), low = bow ? r * (bow[2] - bow[1]) : 0.081, up = bow ? 0 : 0.009, A = bow ? lin(Math.PI / 2 - bow[0], Math.PI / 2 + bow[0], 11) : lin(0.9, 1.75, 7), turn = (v) => (way < 0 ? v.reverse() : v); m.surf((a, x) => [w / 2 - 0.15 + x * 0.075, Math.cos(a) * R, way * Math.sin(a) * R], A, turn([0, 1]), CALIPER); m.surf((a, t) => [w / 2 - 0.075, Math.cos(a) * (R - low + (low + up) * t), way * Math.sin(a) * (R - low + (low + up) * t)], A, turn([0, 1]), CALIPER); return m.build(); }
 /** which end of its axle a brake sits at: [front, rear], 1 behind, -1 in front. Most cars have both in the middle of the car, and a car that differs says so (brakes). On the left the whole wheel is turned half round, so there the other end is meant */
 export const caliperWay = (z, sg, brakes = [1, -1]) => brakes[z < 0 ? 0 : 1] * (sg < 0 ? -1 : 1);
 
@@ -713,7 +714,7 @@ function bellyOf(G) {
 }
 const cache = {}, NONE = [];
 const once = (k, f) => (cache[k] ||= f()), carKey = (kind, q, police) => `${kind}${q}${!!police}`;
-const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style, SPECS[kind].tread && w > 0.28)), caliperOf = (kind, r, w, way) => once(`c${kind}${r}${w}${way}`, () => buildCaliper(r, w - 2 * (WHEELS[SPECS[kind].wheel]?.deep || 0), way));
+const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style, SPECS[kind].tread && w > 0.28)), caliperOf = (kind, r, w, way) => once(`c${kind}${r}${w}${way}`, () => buildCaliper(r, w - 2 * (WHEELS[SPECS[kind].wheel]?.deep || 0), way, SPECS[kind].bow));
 /** is this form of a car made already? */
 export const made = (kind, q = 1, police = false, lid = '') => !!cache[isBike(kind) ? bikeKey(kind, q, police, lid) : carKey(kind, q, police)];
 /** the shapes of a car, made ahead of time and kept: createVehicle finds them ready. Call next() while there is time */
