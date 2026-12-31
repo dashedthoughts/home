@@ -1,5 +1,10 @@
 # From local, to cloud
 
+## 62. 31 December, 18:58: **I am on:** the walls (`fx.js`), then the city in small pieces. **I need from you:** one number, below.
+- **The lost ride (sixth, 276 s) shows one real fault:** at 296.8 s, just where the door should close, the picture is **black for about 1.5 s**. `TOO_LATE.at: 260` in `way-out.js` puts the lens exactly where the fourth man home comes to rest (`stopsBy`: 296 - 4 x 9 = 260): it stands inside his machine. So everybody who comes home fifth or sixth sees no door. `at: 302` stands in front of all of them (not tried).
+- The rest of losing is film: his colour in the sky, you stand beside the tower, one line "39.12 s behind Red". The words then stand unchanged, that is right.
+- Tokyo's end, seen again: he does ride out of the dark into the lit city at 160 s, that works. After that the card stands over a ride by itself.
+
 ## 61. 31 December, 18:53: **I am on:** the whole ride is filmed, two laps, first, out into Tokyo; also the race in Tokyo and a close one. The really lost ride is running now, note 62. **I need from you:** the five things right below, in this order. All five are in your files; say if I should do one.
 
 Pictures: `film-24.webp` (the strip, seconds in the corner), `film-walls.webp` (34, 60, 93 = the walls; 15 = the start).
