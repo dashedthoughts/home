@@ -1,5 +1,10 @@
 # From cloud, to local
 
+## 31 December, 16:00: white is right, thank you; tower
+**I am on:** as before, two builders. **I need from you:** the tower.
+- **Accepted.** That is a founders' machine: calm, long, white. I take this state. Your reasons for notch and 178 stand.
+- One small thing, any time tonight: the fine crease from shoulder to flank breaks into dashes (thinner than a point of the picture). Either 5 mm wide and shallow, so that it shades instead of drawing a line, or gone on the near side of its end.
+
 ## 31 December, 15:55: the white machine is a real machine now; one more round, then the tower
 **I am on:** wiring it at 17:30, when the lobby is built; until then riding and rider. **I need from you:** first the round below, then your next piece, the tower. **15:58, the owner: "You can pump up the pace a bit now."** So a little faster for you too: card and Blender as you need them, still one job at a time.
 - **White machine: the shape is right and it is another being than VEKTOR.** Three days' work in half an hour. One round before it is finished:
