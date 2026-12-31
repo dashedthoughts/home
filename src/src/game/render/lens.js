@@ -63,3 +63,8 @@ export const LOW = { h: 1.35, back: 5, up: 3.4, from: 55, to: 70, best: 118, // 
 export function lowLens(V, past = 0, calm = false, to = {}) {
   const q = calm ? 0.35 : soft(over(V, 0, LOW.best)), w = soft(over(Math.max(0, past), 0, LOW.home.by)); to.fov = LOW.from + (LOW.to - LOW.from) * q; to.h = LOW.h + (LOW.home.h - LOW.h) * w; to.back = LOW.back + (LOW.home.back - LOW.back) * w; to.up = LOW.up; return to;
 }
+/** the race of light, the first time a lap that he breaks: the lens is thrown to his side, on the side away from the barrier, and is behind him again before he is whole. out, on, h: metres aside, ahead and up;
+ *  at: what it looks at, metres ahead and up; times in seconds since the blow */
+export const STRUCK = { out: 2.3, on: 0.6, h: 1.05, fov: 48, at: [0.9, 0.62], in: 0.08, until: 0.75, back: 0.3 };
+/** how much of that there is, 0..1 */
+export const struck = (t) => (t > 0 ? soft(Math.min(1, t / STRUCK.in)) * (1 - soft(over(t, STRUCK.until, STRUCK.until + STRUCK.back))) : 0);

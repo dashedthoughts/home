@@ -2,6 +2,7 @@
 // An engine is a row of pressure pulses, one for each cylinder that fires. A loop holds LAPS full cycles (two turns of the crank each, STEPS samples),
 // no two of them quite alike, and is simply played faster as the revs rise: the note is right by construction, and so is what lies between the notes.
 // What stays put while the revs climb, pipes and intake, is done with fixed filters in audio.js.
+import { hide } from './white.js';
 export const STEPS = 960, LAPS = 64;
 
 const even = (n, w = [1], late = [0]) => Array.from({ length: n }, (_, i) => [i / n + late[i % late.length] / 720, w[i % w.length]]);
@@ -45,6 +46,7 @@ export const VOICES = {
   // a deep growl like a turbine running up, and the whine of its gear wheels
   kurenai: { red: 6400, idle: 420, fire: even(5, [1, 0.82, 0.94]), edge: 34, tail: 40, own: 0.03, rough: [0.06, 0.05], rasp: [0.34, 0.26], pipe: [[88, 0.9, 9], [610, 1.3, 4]], open: [300, 1500, 1500], gain: 0.86, whine: [41, 0.8, 'road'], turbo: [900, 3100, 0.5], dump: 0, crackle: 0, box: 'snap' },
 };
+hide(VOICES, VOICES.vektor);
 
 /** cycles a second for a needle at rpm 0..1. It is a straight line, so a change of gear is a true interval, except near rest, where it settles to the idle */
 export function cycleHz(v, rpm) {

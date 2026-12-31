@@ -35,7 +35,7 @@ export function clearing(main) {
 }
 
 export function fieldPlan(M) {
-  const { main, at, LAP_LENGTH: L, GAP, SNAPS } = M, parts = Object.fromEntries(PLACES.map((id) => [id, { id, solids: [], quads: [], lines: [], lamps: [], floors: [] }])), room = clearing(main), wrap = (s) => ((s % L) + L) % L;
+  const { main, at, LAP_LENGTH: L, GAP } = M, parts = Object.fromEntries(PLACES.map((id) => [id, { id, solids: [], quads: [], lines: [], lamps: [], floors: [] }])), room = clearing(main), wrap = (s) => ((s % L) + L) % L;
   const road = (s) => sample(main, wrap(s), {}), spot = (o, x, y = 0, f = 0) => [o.x + Math.cos(o.h) * x + Math.sin(o.h) * f, o.y - Math.sin(o.cam) * x + y, o.z + Math.sin(o.h) * x - Math.cos(o.h) * f], placeAt = (s) => main.D[Math.min(main.n, Math.round(wrap(s) / main.ds))];
   const solid = (p, poly, y0, y1, c, o = {}) => { const q = { poly, y0, y1, c, kind: 'block', ...o }; parts[p].solids.push(q); return q; }, quad = (p, a, b, c, d, col, o = {}) => parts[p].quads.push({ p: [a, b, c, d], c: col, far: col, glow: 0, kind: 'road', ...o }), line = (p, a, b, w, c, k = 1) => parts[p].lines.push([a, b, w, c, k]);
   const run = (p, P, w, c, k, shut = false) => { for (let i = 1; i < P.length; i++) line(p, P[i - 1], P[i], w, c, k); if (shut) line(p, P[P.length - 1], P[0], w, c, k); };
@@ -175,7 +175,7 @@ export function fieldPlan(M) {
     let n = 0; for (const [id, u] of [['old', 0.35], ['old', 0.9], ['oa', 0.3], ['oa', 0.72], ['ob', 0.25], ['ob', 0.74], ['oc', 0.14], ['oc', 0.34], ['oc', 0.54], ['oc', 0.66]]) for (const k of n % 2 ? [1, -1] : [-1, 1]) { const o = road(mix(at[id].s0, at[id].s1, u)), q = spot(o, k * (o.wr + 12 + B / 2)), A = cut(q[0], q[2], B, B, 0); if (room(A)[0] < 11.5 || !open([q[0], q[2]]) || q[2] < OLD.z0 + 21 || q[2] > OLD.z1 - 21 || Math.abs(q[0]) > W - 20) continue; put(q[0], q[2], [16, 8, 24, 8, 16][n % 5]); n++; break; }
     const cells = []; for (let i = 0; i < 21; i++) for (let j = 0; j < 13; j++) cells.push([-W + B / 2 + i * B, OLD.z0 + B / 2 + j * B, r()]); for (const [x, z] of cells.sort((a, b) => a[2] - b[2])) { if (set.length >= 34) break; if (room(cut(x, z, B, B, 0))[0] < 30 || !open([x, z])) continue; put(x, z, [8, 16, 24, 40][(r() * 4) | 0]); }
     for (let s = at.old.s0 + 10; s < at.axis0.s0; s += 20) { const o = road(s); if (Math.abs(o.k) > 0.004 || (s > at.o1.s0 - 8 && s < at.o1.s1 + 8) || o.z < OLD.z0 + 3) continue; for (const k of [-1, 1]) { const q = spot(o, k * (o.wr + 5)), A = cut(q[0], q[2], 2, 2, 0); if (room(A)[0] < 3.5) continue; solid('old', A, Math.min(ground(q[0], q[2]), q[1]) - 0.1, q[1] + 1.6, BLUE, { kind: 'rush' }); run('old', A.map(([u, v]) => [u, q[1] + 1.65, v]), 0.09, c, 0.8, true); } }
-    for (const q of SNAPS) { const o = road(q.s), g = spot(o, -q.side * (o.wr + 6)), h = o.h, A = cut(g[0], g[2], 2, 34, 0, h), top = o.y + 9; solid('old', A, y - 0.3, top, BLUE, { kind: 'rush' }); const T = A.map(([u, v]) => [u, top + 0.05, v]); run('old', T, 0.4, WHITE, 1.3, true); for (const v of A) line('old', [v[0], y, v[1]], [v[0], top, v[1]], 0.4, WHITE, 1.3); } // the slab outside each right angle: you see it from the start of the straight
+    // the slab outside each right angle is slab.js: it moves
   }
   return { parts, sliders, beads, drops, wall: { s: wall, ...W0 }, ground };
 
