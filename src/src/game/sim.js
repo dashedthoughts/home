@@ -18,7 +18,8 @@ import {
   main, paths, ways, corners, sample, wrap, mainS, inTunnel, districtAt, lineAt, LAP_LENGTH as L, speedProfile, profileSteps,
   FILE_SPOTS, BLOCKS, SECTORS, WALL, curvature, rise, DISTRICTS, ATTRACT, HOME, mapId, flipped, lapOf, useMap, openLinks, isOpen, MAPS,
 } from './track/circuit.js';
-import { raced, planOf, MARKS, FOES } from './track/routes.js';
+import { raced, planOf, MARKS } from './track/routes.js';
+import { fieldOf } from './field.js';
 import { lookOf, sizeOf } from './road.js';
 
 export const STEP = DT;
@@ -89,13 +90,13 @@ export function createSim(opts = {}) {
     const R = rules(), car = tuned(worked(CARS[cfg.car] || CARS.wedge, R.brawl ? cfg.fight?.kit?.tune : 0), cfg.tune), play = mode === 'play', roam = play && !!R.roam;
     const race = play && !roam ? raced(cfg.mode, mapId, cfg.route) : null, way = race && !race.full ? race : null, plan = way && planOf(way), T0 = plan && !way.loop ? plan.from : 0, solo = way?.field === 1;
     openLinks(roam); useMap(mapId, roam ? !!cfg.start?.flip : !!way?.back, way);
-    const rivals = play && R.rivals && !solo, duel = way?.kind === 'duel' && rivals, len = plan ? (way.loop ? L : plan.len) : L, laps = way ? (R.laps ? (way.loop && !R.rolling ? way.laps : 1) : 0) : R.laps, grid = duel ? -12 : R.brawl ? -40 : GRID[3]; // one against one starts side by side
+    const rivals = play && R.rivals && !solo, duel = way?.kind === 'duel' && rivals, len = plan ? (way.loop ? L : plan.len) : L, laps = way ? (R.laps ? (way.loop && !R.rolling ? way.laps : 1) : 0) : R.laps, foes = rivals && !R.brawl ? fieldOf(cfg, race) : [], grid = duel ? -12 : R.brawl ? -40 : GRID[foes.length]; // foes: who, and in what (field.js). one against one starts side by side
     Object.assign(S, {
       time: 0, heldT: -9, raceT: 0, count: play && !R.rolling && !roam ? 3.4 : 0, lastCount: 9, revs: 0.16, launch: '', roll: play && !!R.rolling, held: false, // roll = already moving, the clock starts at the line
       mode: cfg.mode, laps, lap: 1, lapT: 0, bestLap: 0, lapTimes: [], splits: [], allSplits: [], sector: 0,
       // the race you are in: where its line is (from), how long one lap of it is, and where it ends (0 = nowhere). route = null on a full lap and in free drive
       route: way, from: T0, len, end: laps ? T0 + laps * len : 0, sectors: plan ? plan.sectors.map((q) => ({ ...q, s: (q.s / plan.len) * len })) : SECTORS, goal: null, duel: null, shutBehind: way && !way.loop && !R.rolling ? 78 : 0,
-      pi: 0, bs: 0, d: play ? T0 + (rivals ? grid : R.rolling ? -100 : -12) : home ? HOME.s : (seed != null ? 40 : ATTRACT[Math.floor(rnd() * ATTRACT.length)]), x: rivals ? (duel ? 2 : 2.6) : 0,
+      pi: 0, bs: 0, d: play ? T0 + (rivals ? grid : R.rolling ? -100 : -12) : home ? HOME.s : (seed != null ? 40 : ATTRACT[Math.floor(rnd() * ATTRACT.length)]), x: rivals ? (duel ? 2 : foes.length % 2 || R.brawl ? 2.6 : -2.6) : 0,
       B: freshBody(car), car, boost: play ? NITROUS.start : 0, draft: 0, hp: 1, best: 0, over: false, overT: 0, reason: '', done: false, doneT: 0,
       found: [], files: 0, nearMisses: 0, wheelBest: 0, tipping: false, looped: 0, driftBest: 0, driftTotal: 0, idle: 0, score: 0, chainBest: 0, chain: { live: false, pts: 0, mult: 1, t: 0, gap: 0, swaps: 0, links: 0, word: '' }, perfects: 0, calm: play ? SLOW.start : 0, calmOn: false, calmLet: true, deep: 0, slowed: false, slowLaps: [], towT: 0, airT: 0, top: 0, dist: 0, hits: 0,
       cars: [], through: [], run: null, rivals: [], patrol: [], foot: null, posts: [], snapped: [], chaseCd: play ? 18 : 0,
@@ -106,7 +107,7 @@ export function createSim(opts = {}) {
       record: ghost ? ghost.length / 40 : 0, // seconds of the lap to beat, 0 = none yet
     });
     if (rivals) {
-      const side = duel ? 2 : 2.6; S.rivals = (duel ? [RIVALS[FOES[(cfg.foe || 0) % 3]]] : RIVALS).map((q) => ({ ...q, car: rideOf(q.id, cfg.car) })).map((r, i) => driver({ ...r, idx: RIVALS.findIndex((q) => q.id === r.id), d: T0 + (duel ? -12 : GRID[i]), x: i % 2 ? side : -side, tx: i % 2 ? side : -side, spec: inClass(CARS[r.car], CARS[cfg.car] || CARS.wedge), w: CARS[r.car].w, l: CARS[r.car].l, mass: CARS[r.car].mass }));
+      const side = duel ? 2 : 2.6; S.rivals = foes.map((q) => ({ ...RIVALS[q.i], car: q.car, idx: q.i })).map((r, i) => driver({ ...r, d: T0 + (duel ? -12 : GRID[i]), x: i % 2 ? side : -side, tx: i % 2 ? side : -side, spec: inClass(CARS[r.car], CARS[cfg.car] || CARS.wedge), w: CARS[r.car].w, l: CARS[r.car].l, mass: CARS[r.car].mass }));
       S.field = 1 + S.rivals.length; S.pos = duel ? 1 : S.field;
     }
     if (solo && R.rivals) { S.goal = { kind: way.kind, value: 0, marks: RIVALS.map((r, i) => ({ name: r.name, v: way.kind === 'speed' ? Math.round(way.marks[i] * (0.5 + 0.5 * MARKS[cfg.difficulty])) : Math.round((way.marks[i] * MARKS[cfg.difficulty] ** 2) / 100) * 100 })) }; S.field = 4; S.pos = 4; }
