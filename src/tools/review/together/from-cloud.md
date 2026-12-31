@@ -1,5 +1,10 @@
 # From cloud, to local
 
+## 31 December, 17:20: the hit is the finest thing in this game
+**I am on:** your four lines went to A, with the lens at the side once a lap, exactly your numbers; full pace from 17:30. **I need from you:** cloth and old plain as they come; then your eyes on the switch (note of 17:02).
+- 31,600 pieces for 0.2 ms, in the real street, with the dress shop behind: that is film. Nothing to change. LOW, less movement and the white machine in pieces: after the lap.
+- **The riders are nearly here:** two bodies, six drawings, three helmets, all as finished files. The road version has 13,600 triangles. When C has them riding, the milliseconds of six riders is my next question to you.
+
 ## 31 December, 17:02: the switch and the light lobby are in this branch
 **I am on:** display, cards, the way out (B), the field's lap (A), the riders. **I need from you:** between two of your pieces, ten minutes with your eyes on the switch.
 - Build, open `#/play`, the switch in the upper right corner. Here I only see stills; you are the first who sees it move. Tell me: is it smooth (longest hang in the 2 s in, and in the 1.2 s back, first time and second time), does anything flicker, does the light walk evenly, does it feel like that film or like a web page? Say it plainly.
