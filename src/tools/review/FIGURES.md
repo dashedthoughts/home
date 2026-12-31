@@ -15,6 +15,7 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 | RYUSEI TT | 2.7 s | 3.5 s | 9.6 s | 375 km/h | 21 m | 1.77 |
 | SKADI V8 | 2.45 s | 3.1 s | 9.1 s | 425 km/h | 20.5 m | 1.66 |
 | ALISEO V6 | 2.4 s | 3.35 s | 9.2 s | 395 km/h | 19.5 m | 1.8 |
+| STURM V8 | 2.4 s | 3.2 s | 9.1 s | 405 km/h | 20.5 m | 1.75 |
 | FALCE V4 | 2.35 s | 3.25 s | 9.1 s | 356 km/h | 21.5 m | 1.85 |
 | VELENO V4 | 2.3 s | 3.15 s | 9 s | 362 km/h | 22.5 m | 1.9 |
 | DIVA 4 | 2.5 s | 3.45 s | 9.35 s | 368 km/h | 22 m | 1.78 |
@@ -107,6 +108,13 @@ Both began as a wish for two famous film bikes. Those designs belong to their fi
 ## ALISEO V6: an open Italian V6 hybrid of 2022
 - Published: 830 PS at 8,000, 740 Nm, 1,540 kg dry, 8 speeds, 0-100 in 2.9 s, 0-200 in 7.6 s, 330 km/h, 200-0 in 107 m, 360 kg of downforce at 250 km/h with the track pack: https://openers.jp/en/car/car_news/m6Jdf and https://www.autotijd.be
 - Worked out: speeds in gears, 100-200 as 4.7 s, quarter mile 10.3 s, 100-0 in 31 m, 1.15 g.
+
+## STURM V8: an open German V8 hybrid of 2013
+- Published: 887 PS and 1,280 Nm from a V8 of 608 PS at 8,700 and two motors of 156 PS (rear) and 129 PS (front), 1,634 to 1,720 kg on the road, 0-100 in 2.6 s (measured 2.5), 0-200 in 7.2 s (7.0), 0-300 in 19.9 s (19.1), 345 km/h (measured 352), quarter mile 9.8 s, 60 mph to standstill in 29 m, 7 speeds: https://en.wikipedia.org/wiki/Porsche_918_Spyder
+- Published, read in a search result: 1,674 kg on the road: https://www.auto-data.net/en/porsche-918-spyder-4.6-v8-887hp-hybrid-pdk-21380. The 2.6 s, 7.2 s and 19.9 s belong to the light package; the plain car is given 2.8 s, 7.9 s and 23 s: https://www.topspeed.com/cars/porsche/2014-porsche-918-spyder-ar100648/pictures.html and https://www.cars.com/articles/porsche-reveals-an-itsy-bit-of-news-on-918-spyder-plus-photos-1420663068188
+- For the Real figures: 887 PS, 1,674 kg, 2.6 s, 345 km/h, 7.2 s to 200, 9.8 s, 100-0 worked out as 31 m from the 29 m at 97 km/h.
+- Not found: a measured sideways g (worked out: 1.3 to 1.4 from its tyres), the gear ratios.
+- Ours is driven by its back wheels alone; the real one has a motor in front as well. Four driven wheels made it quicker than the class allows.
 
 ## The four police cars: shape and size
 Real names stand only here. The bodies are drawn by our own code from numbers read off the sheets below; no drawing or photograph is in the repository, and nothing on the cars names a maker or a real force. Each was laid over its drawing (grid of 100 mm) and corrected until outline, glass, arches and lamps lay within about 25 mm, judged by eye on the overlay. How they drive is ours: a game's police, not the makers' figures. `node test/cops.test.mjs` holds length, width and wheelbase.
