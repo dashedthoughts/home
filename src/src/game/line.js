@@ -8,7 +8,7 @@ export const COLOURS = [['ice', 'Ice', '#8ff2ff'], ['red', 'Red', '#ff1c22'], ['
 export const WHITE = { id: 'white', name: 'White', hex: '#f2f6fa' };
 /** one of the seven by its id */
 export const colourOf = (id) => (id === WHITE.id ? WHITE : COLOURS.find((c) => c.id === id));
-export const PLACES = [{ id: 'field', route: 'light-field', name: 'VEKTOR FIELD', about: 'Two laps, 3:00' }, { id: 'tokyo', route: 'light-tokyo', name: 'Tokyo', about: 'One lap, 2:20' }];
+export const PLACES = [{ id: 'field', route: 'light-field', name: 'VEKTOR FIELD', about: 'Two laps, 3:10' }, { id: 'tokyo', route: 'light-tokyo', name: 'Tokyo', about: 'One lap, 2:30' }];
 /** their own world is open. false: only Tokyo */
 export const FIELD = true;
 export const places = (field = FIELD) => PLACES.filter((p) => p.id !== 'field' || field);
