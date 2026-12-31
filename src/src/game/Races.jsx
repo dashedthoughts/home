@@ -6,7 +6,8 @@ import { routesOf, raced, KINDS, FOES } from './track/routes.js';
 import { RIVALS, keyOf } from './config.js';
 import { art, routeArt } from './map.js';
 import { getBestBy, setBestBy } from '../lib/store.js';
-import { Against, Rivals } from './Rivals.jsx';
+import { Against, Rivals, ThreeCard } from './Rivals.jsx';
+import { inTrio, takeTrio, open } from './field.js';
 
 const clock = (t) => { const m = Math.floor(t / 60); return `${m}:${(t - m * 60).toFixed(2).padStart(5, '0')}`; };
 export const figure = (kind, v, metric) => (kind === 'speed' ? `${Math.round(v * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}` : Math.round(v).toLocaleString('en-GB'));
@@ -64,6 +65,7 @@ export function RaceMenu({ cfg, metric, eng, onRivals, onGo, onClose }) {
           <button key={r.id} type="button" role="radio" aria-checked={r === route} tabIndex={r === route ? 0 : -1} onClick={() => setRoute(r)} onDoubleClick={() => onGo(r)}>
             <RouteMap route={r} /><span><b>{r.name}</b><i>{KINDS[r.kind]}</i><small>{distance(r)}</small><small>{routeArt(r).lift}</small><em className={best ? 'set' : ''}>{best || 'Not raced yet'}</em></span>
           </button>); })}
+        {!trial && <ThreeCard cfg={cfg} on={open(route) && inTrio(cfg)} eng={eng} onOpen={() => { if (!open(route)) setRoute(list.find(open)); onRivals(takeTrio(cfg)); setFoes(true); }} />}
       </div>
       <footer><p role="status"><b>{route.name}</b><span>{route.line}</span></p>{!trial && <Against cfg={dressed({ ...cfg, map: route.map, route: route.id })} race={route} onOpen={() => setFoes(true)} />}<button ref={btn} type="button" className="rl-btn rl-btn--go" onClick={() => onGo(route)}>{trial ? 'Drive' : 'Race'}</button></footer>
     </div>

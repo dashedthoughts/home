@@ -22,7 +22,7 @@ import PoliceHud, { PoliceMap, policeNews, chaseFigure } from './PoliceHud.jsx';
 import { goals, earned, paintOf } from './goals.js';
 import { LATE } from './duel.js';
 import LiveryRow, { nextWrap } from './Livery.jsx';
-import { TRIO, inTrio } from './field.js';
+import { TRIO, inTrio, open } from './field.js';
 import Dials, { why } from './Dials.jsx';
 import Wait from './Wait.jsx';
 import { MORE } from './lights.js';
@@ -271,7 +271,7 @@ export default function Shell({ front }) {
     const seen = new Set(getBestBy('rl:files') || []); e.found.forEach((i) => seen.add(i)); if (e.found.length) setBestBy('rl:files', [...seen]);
     const nu = { ...u }; if (e.reason === 'finish' && e.mode === 'race' && e.pos === 1 && !u.win) { nu.win = 1; news.push(prize('win')); } for (const k of earned(diary.get(), [...seen], u)) { nu[k] = 1; news.push(prize(k)); }
     if (news.length) { setBestBy('rl:unlocks', nu); setUnlocks(nu); }
-    const k = e.reason === 'wreck' ? 'wreck' : e.reason === 'busted' ? 'busted' : e.reason === 'files' ? 'files' : e.reason === 'park' ? 'park' : e.mode === 'zen' ? 'zen' : e.mode === 'trial' ? (isBest && prev ? 'trialBest' : 'trial') : e.pos === 1 ? 'win' : e.pos === e.field ? 'last' : 'podium';
+    const k = e.reason === 'wreck' ? 'wreck' : e.reason === 'busted' ? 'busted' : e.reason === 'files' ? 'files' : e.reason === 'park' ? 'park' : e.mode === 'zen' ? 'zen' : e.mode === 'trial' ? (isBest && prev ? 'trialBest' : 'trial') : e.pos === 1 ? 'win' : e.pos === e.field && e.field > 2 ? 'last' : 'podium';
     const other = e.standings.find((s) => s.home && !s.you), apart = other && e.time ? Math.max(0.1, Math.abs(e.time - other.home)) : 0, E = ENDS[k]; // the winner, or whoever came second to you
     const line = k === 'win' ? (apart && apart < 60 ? E.line : E.alone) : k === 'podium' && !(apart && apart < 3) ? E.far : E.files && e.found.length ? `${E.line} ${E.files}` : E.line;
     const m = c.units !== 'mph', his = e.duel && e.standings.find((q) => !q.you)?.home, G = way && e.reason === 'finish' && e.mode === 'race' && (way.kind === 'duel' ? e.duel : ENDS[way.kind]), next = G && G.win && e.standings[Math.max(0, e.pos - 2)], X = ENDS.duel; // a duel, a top speed and a drift are told in their own words
@@ -555,7 +555,7 @@ export default function Shell({ front }) {
       {yt && <SongPanel songs={songs} on={cfg.music} mode={paused ? 'pause' : phase} touch={touch} link={cfg.radio === 'link' ? cfg.radioLink : ''} hush={(phase === 'end' && !shown) || more || bench || !!panel} onPlay={() => update({ music: true })} onPause={() => { songs.pause(); update({ music: false }); }} onLink={front.tune} onArtist={() => artist()} muteKey={cfg.mode !== 'roam'} />}
       {ready && !yt && <Radio eng={eng} on={cfg.music} mode={paused ? 'pause' : phase} touch={touch} onSet={setRadio} muteKey={cfg.mode !== 'roam'} hush={(phase === 'end' && !shown) || more || bench || !!panel} />}
       {phase === 'race' && count !== 0 && <div className={`rl-count ${count < 0 ? 'go' : ''}`} role="status"><i className="on" /><i className={count < 3 ? 'on' : ''} /><i className={count < 2 ? 'on' : ''} /><b>{count < 0 ? 'Go' : duel ? `Beside ${cap(duel.who)}, to the line` : `Rev with ${pads ? PAD.rev : touch ? 'Nitro' : '↑'}, be in the green at Go`}</b>{count > 0 && !duel && <u ref={gauge} style={{ '--a': LAUNCH.perfect[0], '--b': LAUNCH.perfect[1] }} />}</div>}
-      {phase === 'race' && intro && !paused && <Intro key={intro.i} e={intro} race={race && race.kind !== 'duel' && race.field !== 1 && inTrio(cfg) ? { ...race, name: TRIO.name } : race} way={way} car={car} />}
+      {phase === 'race' && intro && !paused && <Intro key={intro.i} e={intro} race={open(race) && inTrio(cfg) ? { ...race, name: TRIO.name } : race} way={way} car={car} />}
       {phase === 'race' && intro && !paused && <small className="rl-skip">{pads ? PAD.skip : touch ? 'Tap to skip' : 'Any key skips'}</small>}
       {anew && phase === 'race' && <div className="rl-again" role="status"><kbd>R</kbd><b>Keep holding to restart</b><i style={{ animationDuration: `${AGAIN}ms` }} /></div>}
       {toast && !anew && phase === 'race' && <div className={`rl-toast ${toast.tone} ${how >= 0 ? 'low' : ''}`} key={toast.k} role="status"><b>{toast.text}</b>{toast.sub && <span>{toast.sub}</span>}</div>}

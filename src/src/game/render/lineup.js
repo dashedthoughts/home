@@ -6,6 +6,7 @@ import { portrait, forget } from './portrait.js';
 import { paintFor } from '../config.js';
 
 export const W = 264, H = 156, shelf = new Map(); // car -> its picture. Kept for as long as the page is open: 160 KB each
+let lists = 0; // how many lists are open: the little studio stays up between two of them
 /** booth() = { renderer } or null (engine.js), ids = the cars, the most wanted first, put(id, picture). Hands back what stops it */
 export function takeAll(booth, ids, put) {
   let gone = false, t = 0; const todo = []; for (const id of ids) if (shelf.has(id)) put(id, shelf.get(id)); else todo.push(id); const later = (ms) => { t = setTimeout(next, ms); };
@@ -17,5 +18,5 @@ export function takeAll(booth, ids, put) {
     try { await portrait(booth().renderer, v, paintFor({ car: id, livery: 0, painted: false, wrap: '' }), pic); shelf.set(id, pic); if (!gone) put(id, pic); } catch { /* the name is there without it */ } finally { v.dispose(); }
     later(30);
   }
-  if (todo.length) later(60); return () => { gone = true; clearTimeout(t); setTimeout(forget, 400); };
+  lists++; if (todo.length) later(60); return () => { if (gone) return; gone = true; lists--; clearTimeout(t); setTimeout(() => { if (!lists) forget(); }, 600); };
 }
