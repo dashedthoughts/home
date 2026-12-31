@@ -36,7 +36,7 @@ const BLADE = {
       float ray = vn(vec2(vU * 1.5 + vB.z * 90., y * .026 - uTide * .105 - vB.z * 7.)), slow = vn(vec2(vB.z * 40., uTide * .138 + y * .012));  // it climbs at four metres a second in long streaks: it burns, it does not flicker
       float k = (.27 + .74 * ray * ray) * (.55 + .75 * slow) * sq(max(0., 1. - y / (tall * 1.5))) + 1.15 * exp(-y / 1.3) + .5 * exp(-y / 6.);
       k *= mix(1., .55, a * a) * vB.w * mix(.32, 1., smoothstep(85., 38., vX)) * smoothstep(64., 22., y); // it burns at the gate. Further out only embers, and high up the night is dark
-      k = mix(k, .84 + .32 * ray + .14 * slow + .42 * exp(-y / 1.1) - .12 * a * a, gate); // the half that is shut: dense, from the road to the slab, no gap and nothing to be seen through it
+      k = mix(k, .74 + .30 * ray + .12 * slow + .42 * exp(-y / 1.1) - .12 * a * a, gate); // the half that is shut: dense, from the road to the slab, no gap and nothing to be seen through it
       float rim = gate * step(.05, vUp);
       vec3 c = heat(k * 1.05); c += rim * vec3(1., .93, .84) * 2.4 * (smoothstep(.40, .0, y) + .22 * exp(-y / .9));                           // the lower edge of the blade is white while it moves
       float near = smoothstep(1.5, 26., D); c *= mix(edge, mix(.62, 1., edge), gate) * mix(mix(.10, .42, gate), 1., near); float f = 1. - exp(-sq(uFogD * D) - uFogD * D * .35);

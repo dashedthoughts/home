@@ -221,7 +221,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   function light(v, path, s, x, S, studio = 0) {
     if (path.twin) { s = path.L - s; x = -x; path = path.twin; } // the lamps stand where they stand, whichever way you go
     const m = v.mat ? v.mat.uniforms : v.uniforms; sample(path, s, o2);
-    m.uRp.value.set(o2.x, o2.y, o2.z); m.uRd.value.set(Math.sin(o2.h), -Math.cos(o2.h)); m.uRs.value.set(s, 0, o2.bl, lampGap(path)); m.uRc.value.copy(lampK.c); m.uEnv.value.copy(lampK.env); m.uEnv.value.w = studio;
+    m.uRp.value.set(o2.x, o2.y, o2.z); m.uRd.value.set(Math.sin(o2.h), -Math.cos(o2.h)); m.uRs.value.set(s, 0, o2.bl, lampGap(path)); m.uRc.value.copy(lampK.c); m.uEnv.value.copy(lampK.env); m.uEnv.value.w = studio || (mapId === 'field' ? 0.8 : 0); // on black glass under a dark sky nothing would lie in the paint: there long soft lights hang over whoever rides, as in the garage. 0.8 and not 1: vehicles.js, OUTLINE
     m.uLamp.value = lampK.env.z > 0.5 ? 0.85 : 0.16 + 1.25 * lampAt(path, s, x, 0.8, o2.wl, o2.wr); if (v.root && S) signsBy(S, m, v.root.position, -v.root.rotation.y, v === me ? NEL : null, v === me ? NER : null);
   }
   const BLACK = col('#ffffff'), shadow = (r, w, l, a = 0.86) => shades.add(r.position.x, r.position.y + 0.012, r.position.z, w, BLACK, a, l, -r.rotation.y, r.rotation.x, r.userData.roll || 0);
@@ -666,7 +666,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     camera.near = 0.12; if (shift.x || shift.y) camera.setViewOffset(1000 * aspect, 1000, -shift.x * 1000 * aspect, shift.y * 1000, 1000 * aspect, 1000); else if (camera.view) camera.clearViewOffset(); shift.x = shift.y = 0; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); sky.position.copy(camera.position); sky.scale.setScalar(1);
     glows.end(); flames.end(); pools.end(); shades.end(); if (path) night.end(me.root.position, -me.root.rotation.y); { const d = dt * slowed; smoke.update(d); sparks.update(d); ink?.draw(d, camera); }
     rain.end(); if (path) { sample(path, s, o); mp.set(o.x, o.y, o.z); const c = Math.cos(o.h), n = Math.sin(o.h); mn.set(n * -o.g + c * Math.sin(o.cam), 1, c * o.g + n * Math.sin(o.cam)).normalize(); }
-    if (rush) { const V = Math.abs(now?.B?.V || 0), G = GRIT[mapId] || GRIT.tokyo, seen = path && RUSH.on && !kept && !now.house ? drift(V) * (1 - 0.5 * U.uRain.value) * (now.wetNow ? 0.6 : 1) : 0;
+    if (rush) { const V = Math.abs(now?.B?.V || 0), G = GRIT[mapId] || GRIT.tokyo, seen = path && RUSH.on && !kept && !now.house && !SCENE?.field /* no grit lies on black glass: there the joints run through the long images */ ? drift(V) * (1 - 0.5 * U.uRain.value) * (now.wetNow ? 0.6 : 1) : 0;
       if (seen > 0.01) { v1.set(Math.sin(o.h), o.g, -Math.cos(o.h)); rush.update(seen, mp, mn, v1, WV, o.wl, o.wr, RUSH.blur ? 0.0075 * shutter(V) : 0.0022, lampK.c, now.tunnel ? 0.4 : SCENE?.pass ? 0.12 : 0.22 * (1 - U.uDay.value * 0.6), rain.h || 900, camera.fov, now.tunnel || now.wetNow ? 0 : G.share, G.leaf); } else rush.mesh.visible = false; }
     cull(camera.position, park || !path ? 2600 : SCENE?.field ? Math.max(reach, 3600) : reach); /* thin haze: what goes too soon is seen to go */
     airLies({ map: mapId, time: cfg.time, y: path ? mp.y : me.root.position.y, tunnel: !!path && !!now?.tunnel, rain: cfg.weather === 'rain', park: park || !path, dt, cut: cuts });

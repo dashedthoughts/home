@@ -3,10 +3,11 @@
 import { mineOf } from '../../light.js';
 import { offer } from '../../line.js';
 import { WEARS, look, nameOf } from './read.js';
+import { LIDS } from './lid.js';
 
 /** the names of the row in the lobby (line.js, LOOKS) */
 export const SUITS = { full: 'ice', blade: 'red', line: 'amber', shadow: 'blue' };
-offer('suit', Object.keys(SUITS)); offer('helmet', ['drop', 'visor', 'blade']); offer('rider', ['man', 'woman']); // all of them are here, so the lobby may show them
+offer('suit', Object.keys(SUITS)); offer('helmet', LIDS); offer('rider', ['man', 'woman']); // only what is here is shown in the lobby
 /** what you wear with these settings */
 export const mineWears = (c) => { const l = c.look, W = WEARS[mineOf(c).id] || WEARS.ice; return nameOf({ draw: SUITS[l?.suit] || W[1], body: l?.rider || W[0], lid: l?.helmet || W[2] }); };
 /** and one of the five others. manner = whose place he has (light.js, othersOf): whoever stands in for you in RED's place is still RED in his ways */
