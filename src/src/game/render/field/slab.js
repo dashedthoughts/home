@@ -15,7 +15,7 @@ export function createSlabs({ scene, place }) {
   return {
     enter() { if (of !== main) build(); for (const q of all) { if (q.m) q.m.visible = true; q.on.value = 0; q.was = -1; } },
     step(S, dt) { const K = S.light.slab, T = S.light.turn; for (const q of all) { const { c, on: u } = q; const to = (K?.n === c.n && K.white) || (T?.n === c.n && T.how !== 'caught') ? 1 : 0; u.value += Math.max(-dt / SLAB.on, Math.min(dt / SLAB.on, to - u.value)); if (!q.m && u.value !== q.was) place().city.call('old', 'slab', q.far, (q.was = u.value)); } },
-    leave() { clear(); },
+    leave() { for (const q of all) if (q.m) q.m.visible = false; }, // kept: thrown away, their shader would be made anew at every START
     dispose: clear,
   };
 }

@@ -38,7 +38,9 @@ export function clearing(main) {
     return [m, y, s]; };
 }
 
-export function fieldPlan(M) {
+export const fieldPlan = (M) => { const g = planning(M); let r; do r = g.next(); while (!r.done); return r.value; };
+/** the same in small pieces: while somebody looks at the lobby, no piece may be longer than a picture */
+export function* planning(M) {
   const { main, at, LAP_LENGTH: L, GAP } = M, parts = Object.fromEntries(PLACES.map((id) => [id, { id, solids: [], quads: [], lines: [], lamps: [], floors: [] }])), room = clearing(main), wrap = (s) => ((s % L) + L) % L;
   const road = (s) => sample(main, wrap(s), {}), spot = (o, x, y = 0, f = 0) => [o.x + Math.cos(o.h) * x + Math.sin(o.h) * f, o.y - Math.sin(o.cam) * x + y, o.z + Math.sin(o.h) * x - Math.cos(o.h) * f], placeAt = (s) => main.D[Math.min(main.n, Math.round(wrap(s) / main.ds))];
   const solid = (p, poly, y0, y1, c, o = {}) => { const q = { poly, y0, y1, c, kind: 'block', ...o }; parts[p].solids.push(q); return q; }, quad = (p, a, b, c, d, col, o = {}) => parts[p].quads.push({ p: [a, b, c, d], c: col, far: col, glow: 0, kind: 'road', ...o }), line = (p, a, b, w, c, k = 1) => parts[p].lines.push([a, b, w, c, k]);
@@ -46,11 +48,12 @@ export function fieldPlan(M) {
   /** the light on a block: along the edges of its roof from corner a to corner b, and down at the end of it, to where it stops */
   const crown = (p, poly, y, a, b, down, w, c, k, out = 0.12) => { const n = poly.length, mx = poly.reduce((q, v) => q + v[0], 0) / n, mz = poly.reduce((q, v) => q + v[1], 0) / n, P = []; for (let i = a; i <= b; i++) { const v = poly[((i % n) + n) % n], l = Math.hypot(v[0] - mx, v[1] - mz); P.push([v[0] + ((v[0] - mx) / l) * out, y + 0.05, v[1] + ((v[1] - mz) / l) * out]); } run(p, P, w, c, k); if (down) { const e = P[P.length - 1]; line(p, e, [e[0], y - down, e[2]], w, c, k); } };
 
+  yield;
   // ---------------------------------------------------------------- along the whole lap: stations close enough together for every bend
   const S = []; for (let s = 0; s < L;) { S.push(s); const o = road(s), k = Math.max(Math.abs(o.k), Math.abs(road(s + 6).k)); let d = Math.min(12, Math.max(2.5, 0.07 / Math.max(k, 1e-4))); for (const e of [GAP.from, GAP.to, at.ramp.s0, 24, L]) if (s < e - 0.01 && s + d > e - 1.2) d = e - s; s += d; }
   const gone = (s) => s > GAP.from - 0.01 && s < GAP.to - 0.01, H = (id) => (id === 'floor' ? 0.25 : 0.62), red = LIGHT.red;
   for (let i = 0; i < S.length; i++) {
-    const s = S[i], e = i + 1 < S.length ? S[i + 1] : L; if (gone(s)) continue; const id = placeAt((s + e) / 2), a = road(s), b = road(e - 1e-6), h = H(id), dark = id === 'red' ? RED : id === 'old' ? BLUE : GLASS, c = LIGHT[id];
+    if (i % 60 === 59) yield; const s = S[i], e = i + 1 < S.length ? S[i + 1] : L; if (gone(s)) continue; const id = placeAt((s + e) / 2), a = road(s), b = road(e - 1e-6), h = H(id), dark = id === 'red' ? RED : id === 'old' ? BLUE : GLASS, c = LIGHT[id];
     for (const k of [-1, 1]) { // the rail: a hand of black glass with the light lying on it
       const wa = k < 0 ? a.wl : a.wr, wb = k < 0 ? b.wl : b.wr, F = (o, w, x, y) => spot(o, k * (w + x), y), I = [F(a, wa, 0.39, -0.3), F(b, wb, 0.39, -0.3), F(b, wb, 0.39, h), F(a, wa, 0.39, h)], O = [F(b, wb, 0.55, -0.9), F(a, wa, 0.55, -0.9), F(a, wa, 0.55, h), F(b, wb, 0.55, h)], turn = (q) => (k < 0 ? [q[1], q[0], q[3], q[2]] : q);
       for (const q of [I, O, [I[3], I[2], O[3], O[2]]]) quad(id, ...turn(q), dark);
@@ -67,6 +70,7 @@ export function fieldPlan(M) {
     for (const k of [-1, 1]) { const q = [T(a, k, -deep), T(b, k, -deep), T(b, k, -0.05), T(a, k, -0.05)], t = [T(a, k, -0.05), T(b, k, -0.05), spot(b, k * b.wr, -0.05), spot(a, k * a.wr, -0.05)]; quad(p, ...(k > 0 ? q : [q[1], q[0], q[3], q[2]]), c); quad(p, ...(k > 0 ? t : [t[1], t[0], t[3], t[2]]), c); }
     quad(p, T(a, -1, -deep), T(b, -1, -deep), T(b, 1, -deep), T(a, 1, -deep), c); } };
 
+  yield;
   // ---------------------------------------------------------------- 1. the axis. Whatever stands on the right stands on the left, to the metre
   const steps = Array.from({ length: 5 }, (_, k) => { const z1 = 345 - 69 * k, z0 = z1 - 69; return { z0, z1, y: road(at.oc.s0 + (737 - z1)).y - 0.5 }; });
   const ground = (x, z) => { if (z > 345) return OLD.y; if (z > 0) return steps[Math.min(4, Math.floor((345 - z) / 69))].y; return PLATE; };
@@ -90,6 +94,7 @@ export function fieldPlan(M) {
     { const o = road(0); for (const k of [-1, 1]) { solid('axis', cut(k * 13.2, 0, 0.7, 0.7, 0), PLATE - 0.2, o.y + 9.2, GLASS, { kind: 'rush' }); line('axis', [k * 12.8, o.y, 0.4], [k * 12.8, o.y + 9, 0.4], 0.16, WHITE, 1.5); } solid('axis', cut(0, 0, 27.1, 0.7, 0), o.y + 9.2, o.y + 9.9, GLASS, { kind: 'over' }); line('axis', [-12.8, o.y + 9.15, 0.4], [12.8, o.y + 9.15, 0.4], 0.16, WHITE, 1.5); }
   }
 
+  yield;
   // ---------------------------------------------------------------- 2. the spire, and the rings of blocks round it
   {
     const r = dice(83), { x: X, z: Z, r: R, top } = SPIRE, c = LIGHT.ring, hexa = (q) => ngon(6, X, Z, q, Math.PI / 6);
@@ -111,6 +116,7 @@ export function fieldPlan(M) {
     for (let s = 624; s < 1580; s += 12) { const o = road(s); if (o.x < -298) break; for (const k of [-1, 1]) { const p = spot(o, k * (o.wr + 3.2)), foot = PLATE - 0.2; solid('ring', cut(p[0], p[2], 0.5, 1.1, 0, o.h), foot, p[1] + 2.4, GLASS, { kind: 'rush' }); const q = spot(o, k * (o.wr + 2.93), 0, -0.57); line('ring', [q[0], q[1] + 0.1, q[2]], [q[0], q[1] + 2.4, q[2]], 0.07, c, 0.55); } }
   }
 
+  yield;
   // ---------------------------------------------------------------- 3. the bridge: a black deck over nothing, and a hundred metres of it that are not there
   {
     const c = LIGHT.bridge; deck('bridge', 1590, at.land.s1, GLASS);
@@ -120,6 +126,7 @@ export function fieldPlan(M) {
     for (let i = 1; i < 5; i++) { const o = road(GAP.from - 30 + i * 6), n = 1.2 + i * 1.5; for (const k of [-1, 1]) line('bridge', spot(o, k * 7.4, 0.03), spot(o, k * (7.4 - n), 0.03), 0.12, WHITE, 0.4 + 0.2 * i); } // the ramp draws together towards its edge
   }
 
+  yield;
   // ---------------------------------------------------------------- 4. the wall of fire, square across the road: one plain sheet for now, and a gate of black pillars
   const wall = at.gate.s0 + 4, W0 = road(wall), beyond = (x, z) => (x - W0.x) * Math.sin(W0.h) - (z - W0.z) * Math.cos(W0.h); // metres past the curtain
   {
@@ -129,6 +136,7 @@ export function fieldPlan(M) {
     for (let s = at.fall.s0; s < at.gate.s1; s += 12) { const o = road(s); for (const k of [-1, 1]) line('gate', spot(o, k * (o.wr + 0.38), 0.1), spot(o, k * (o.wr + 0.38), 0.54), 0.12, LIGHT.gate, 0.45); }
   }
 
+  yield;
   // ---------------------------------------------------------------- 5. the red town: no two blocks alike
   const sliders = [];
   {
@@ -148,6 +156,7 @@ export function fieldPlan(M) {
     for (const k of [-1, 1]) for (let s = at.r1.s0 - 40, g = 0; s < at.re.s1; s += g) { g = 6 + 13 * r() ** 1.35; const o = road(s), x = o.wr + 2.5 + 3.5 * r(), h = 0.8 + 2.7 * r(), q = spot(o, k * x), A = cut(q[0], q[2], 0.45, 1.4 + r(), 0, o.h); if (taken.some(([B]) => off(B, q[0], q[2]) < 1.5)) continue; solid('red', A, Math.min(y, q[1]), q[1] + h, r() < 0.2 ? EMBER : RED, { kind: 'rush' }); if (r() < 0.3) { const e = spot(o, k * (x - 0.26), 0, -0.8); line('red', [e[0], e[1] + h * 0.35, e[2]], [e[0], e[1] + h, e[2]], 0.09, c, 0.7); } }
   }
 
+  yield;
   // ---------------------------------------------------------------- 6. the black floor: a lake of glass with a lit rim, round lamps along it all the same distance apart, and nothing on it
   {
     const P = shore(), c = LIGHT.floor, near = (x, z) => { const A = [[x - 0.5, z - 0.5], [x + 0.5, z - 0.5], [x + 0.5, z + 0.5], [x - 0.5, z + 0.5]]; return room(A)[0]; }; parts.floor.floors.push({ poly: P, y: LAKE.y, place: 5 }); sides('floor', at.f1.s0 + 60, at.f1.s1, () => LAKE.y, GLASS);
@@ -156,6 +165,7 @@ export function fieldPlan(M) {
       for (let i = 0; i <= n; i++) { const q = p(i, 0), ok = near(q[0], q[2]) > 2.2; if (ok && from < 0) from = i; if (!ok) close(i - 1); } close(n); const m = Math.round(l / 24); for (let i = 0; i < m; i++) { const j = ((i + 0.5) / m) * n, q = p(j, LAKE.y + 2.6, 0.3); if (near(q[0], q[2]) > 3) parts.floor.lamps.push([q[0], q[1], q[2], 5, WHITE]); } }
   }
 
+  yield;
   // ---------------------------------------------------------------- 7. the hall: pointed ribs one behind the other, and light that falls between them
   const drops = [];
   {
@@ -171,6 +181,7 @@ export function fieldPlan(M) {
   }
   const beads = []; for (let i = 0; i < 24; i++) { const s = mix(4716, 5280, i / 23), x = 4.6 * Math.sin((i / 23) * Math.PI * 3.2); beads.push({ s, x }); const o = road(s); line('hall', spot(o, x, 0.5), spot(o, x, 1.7), 0.16, WHITE, 1.6); } // one soft curve of larger drops over the road, to be taken
 
+  yield;
   // ---------------------------------------------------------------- 8. the old plain: squares, right angles, nothing else
   {
     const r = dice(1982), c = LIGHT.old, B = OLD.cell, y = OLD.y, W = OLD.x, midZ = (OLD.z0 + OLD.z1) / 2, set = [], open = (A) => set.every((q) => Math.abs(q[0] - A[0]) > 41 || Math.abs(q[1] - A[1]) > 41), put = (x, z, h) => { const A = cut(x, z, B, B, 0), top = y + h; set.push([x, z]); solid('old', A, y - 0.3, top, BLUE); run('old', A.map(([u, v]) => [u, top + 0.05, v]), 0.4, c, 1.2, true); for (const v of A) line('old', [v[0], y, v[1]], [v[0], top, v[1]], 0.4, c, 1.2); };

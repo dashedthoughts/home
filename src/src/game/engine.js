@@ -46,7 +46,7 @@ import { createTurn, TAPS, HIT_ALONE } from './turn-audio.js';
 import { until } from './render/field/ends.js';
 import { OUT } from './light.js';
 import { ROW, comesOn } from './render/field/row.js';
-import { createWayOut } from './way-out.js';
+import { createWayOut, ARRIVES } from './way-out.js';
 
 /** #/play?light=tokyo (and &rider=red, one of the six): the page goes straight into that race of light. For trying it out: nothing on the page leads there, and nothing of it is kept */
 export function askedFor(address = globalThis.location?.hash || '') { const q = new URLSearchParams(address.split('?')[1] || ''), id = q.get('light'), r = LIGHTS.find((l) => l.map === id); return r ? { id: r.id, map: r.map, rider: RIDERS.some((c) => c.id === q.get('rider')) ? q.get('rider') : null } : null; }
@@ -362,9 +362,11 @@ export function createRedline(canvas, opts = {}) {
     if (sim.S.light) outro.cut = kind === 'win' ? RODE : until(sim.S) + STOOD; // the light comes back into the city while you ride on, or the door shuts and you stand before it
   }
   function stepOutro(dt) {
+    { const G = world.races?.group; if (G && G.visible === !!through) G.visible = !through; } // home through the gate: no frames of other races over the street
     if (!outro) { post.lens.uFade.value = Math.max(0, post.lens.uFade.value - dt * 4); return; }
     outro.t += dt; const { t } = outro, way = sim.S.light?.out, cut = way ? OUT.most /* Tokyo is not there after all: then it is written in the white */ : outro.cut; if (flag >= 0) flag += dt;
     post.lens.uFade.value = sim.S.light ? 0 : t < cut ? Math.max(0, 1 - (cut - t) / 0.28) : Math.max(0, 1 - (t - cut) / 0.45);
+    if (!outro.done && t >= cut && sim.S.light?.won && !way && !lite) { stays(); return; }
     if (!outro.done && t >= cut) { outro.done = true; if (fx.scene) noTake(); if (!sim.S.light) world.setOutro(outro.kind); /* the race of light has no other place to go to: the card comes up over the ride itself */ audio?.quiet(); radio?.quiet(); onEvent({ type: 'outro', kind: outro.kind, free: outro.free }); }
     if (outro.done && outro.kind === 'busted') { // the arrest: cut on sound (busted.js says when), and black between the pictures if nothing may move
       const s = world.outroTime(); post.lens.uFade.value = Math.max(post.lens.uFade.value, world.outroBlack());
@@ -550,6 +552,11 @@ export function createRedline(canvas, opts = {}) {
   function start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
   // reduced motion on the home page and in the garage: no loop, one settled frame
   // ---- home first in the other world: on into the real Tokyo, in one ride (way-out.js)
+  /** the race in Tokyo: he is out in the lit city already. No card and no end: the same street, the same speed, and the hands are his */
+  function stays() {
+    const S = sim.S, B = S.B, was = { s: wrap(S.d), x: S.x, V: B.V, rpm: B.rpm, gear: B.gear, lean: B.lean, phi: B.phi }; came = { ...cfg }; through = 1;
+    api.configure({ ...ARRIVES, light: S.light.me.id, start: { map: mapOf(cfg.map), s: was.s } }); outro = null; pace.clear(); sim.reset(); const N = sim.S; N.x = was.x; Object.assign(N.B, { V: was.V, wf: was.V, wr: was.V, rpm: was.rpm, gear: was.gear, lean: was.lean, phi: was.phi }); N.cars = []; N.nextT = N.d + 190; onEvent({ type: 'through', word: true });
+  }
   let through = 0, came = null; const unlay = () => { laying?.place.free(); laying = null; };
   const wayOut = lite ? null : createWayOut({ scene: world.scene, get camera() { return world.camera; }, player: () => world.player(),
     lay(next) { if (laying || through || outro?.done) return; laying = { id: mapOf(next.map), next, place: createPlace(mapOf(next.map), lite, lean ? 'low' : cfg.quality), waits: true }; lay(laying); }, ready: () => !!laying?.there && !outro?.done, drop() { if (laying?.waits) unlay(); },

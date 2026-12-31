@@ -7,6 +7,7 @@ import { DOOR, SHUT, shutting, soon, doorAt } from '../src/game/render/field/end
 import { REST, OUT as WHITE, stopsBy } from '../src/game/light.js';
 import { begins, ARRIVES, RIDE_OUT, lateLens, floorOf, TOO_LATE } from '../src/game/way-out.js';
 import { createHints } from '../src/game/hints.js';
+import { createTurn, TURN } from '../src/game/turn-audio.js';
 import { sew, cover } from '../src/game/render/field/cover.js';
 import { dulled } from '../src/game/render/dress.js';
 import { GLYPHS, line, frame } from '../src/game/letters.js';
@@ -77,6 +78,11 @@ await ok('home first in the other world: Tokyo is laid in the last half lap what
 });
 await ok('not first: his own lens, then the door from the moment it moves until it is shut, then the one beside him', () => assert.deepEqual([3, 2.3, 2.1, 1, 0.3, 0.2, 0].map(lateLens), [0, 0, 1, 1, 1, 2, 2]));
 await ok('not first: the still lens stands at least 4 m from every place where one of the six comes to rest', () => { const rest = (place) => { let lo = 0, hi = 400; for (let i = 0; i < 50; i++) { const d = (lo + hi) / 2; if (stopsBy(d, place) > 0) lo = d; else hi = d; } return lo; }; for (let place = 0; place < 6; place++) assert.ok(Math.abs(rest(place) - TOO_LATE.at) >= 4 + 1.3 /* half a machine */, `place ${place + 1} rests at ${rest(place)}`); assert.ok(Math.abs(REST.at - TOO_LATE.at) >= 5.3); });
+await ok('the change is heard: every sound at its moment, silence before the hit, and what comes too late is left out', () => {
+  const heard = []; const c = createTurn(1); for (let t = 0; t <= 2100; t += 16) for (const e of c.step(t, true)) heard.push([t, e]); assert.equal(heard.length, TURN.in.length); heard.forEach(([t], i) => assert.ok(t - TURN.in[i][0] < 17)); assert.ok(!TURN.in.some(([ms]) => ms > 1400 && ms < 2000));
+  const late = createTurn(1), then = []; for (let t = 0; t <= 2100; t += 16) for (const e of late.step(t, t > 600)) then.push(t); assert.ok(then.length < TURN.in.length && then.every((t) => t > 600)); assert.equal(then.filter((t) => t < 700).length, 2); // the page may make sound only from 600 on: the boom and the line are just in time, the thuds are not made up for
+  const quick = createTurn(1); quick.step(0, true); assert.ok(quick.step(2000, true).every((e) => e.list.length && !e.type.endsWith('turn1'))); assert.ok(createTurn(-1).step(1200, true).length === 1);
+});
 await ok('in the white no road looks out of the floor: level behind him and climbing ahead, or the other way round', () => { for (const road of [(q) => Math.max(0, q) ** 2 * 1.2e-4, (q) => -(Math.max(0, q) ** 2) * 1e-4, (q) => q * 0.05]) for (const far of [22, 31]) { const f = floorOf(road, far); for (let q = -far; q <= far; q++) assert.ok(f.lift + f.slope * q > road(q) - road(0), `${far} ${q}`); assert.ok(f.lift <= 0.14); } });
 await ok('the word at a right angle: at the first two of them, a second and a half each, and never again', () => {
   const known = []; const h = createHints({ burn: 1 }, (id) => known.push(id)); let seen = {}; const ride = (n, on = true) => { for (let far = 400; far > 0; far -= 8) { const S = { B: { V: 80 }, light: { slab: on ? { n, far } : null, turn: null } }; if (h.step(S, {}, 0.1)) seen[n] = (seen[n] || 0) + 0.1; } h.step({ B: { V: 80 }, light: {} }, {}, 0.1); };
