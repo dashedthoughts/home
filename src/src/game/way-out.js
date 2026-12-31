@@ -61,14 +61,14 @@ export function createWayOut(h) {
     over(time = 1.8) { keep(); const p = new THREE.Vector3(), q = new THREE.Quaternion(); let u = 0; return (c, dt) => { u += Math.min(dt, 0.05); const k = Math.min(1, u / time), e = k * k * (3 - 2 * k); if (k >= 1) return true; p.copy(rel.p).applyQuaternion(face(1)).add(h.player().root.position); q.copy(turn).multiply(rel.q); c.position.lerp(p, 1 - e); c.quaternion.slerp(q, 1 - e); c.fov += (rel.fov - c.fov) * (1 - e); return false; }; },
     get t() { return t; }, /** seconds since he came out into the city, -1 = still in the white over there, null = neither */ get city() { return waits >= 0 ? -1 : t >= 0 ? t : null; },
     /** once a picture */
-    step(S, dt, small, calm) {
+    step(S, dt, small, calm, wall = 0) { // wall: seconds since the last picture, whatever the game made of them
       if (seen.on) seen.t += Math.min(dt, 0.05); lit = room?.visible && room.material.uniforms.uK.value >= 1 ? lit + dt : 0;
       if (t >= 0) { // through
         const was = t; t += dt; if (t < RIDE_OUT.front) upright(S.B, dt, true); const shut = Math.min(1, Math.max(0, t - RIDE_OUT.front) / RIDE_OUT.close); if (was < RIDE_OUT.front && t >= RIDE_OUT.front) h.lens(null);
         cut.visible = shut < 1; cut.scale.x = RIDE_OUT.wide * (1 - shut * shut); if (was < RIDE_OUT.front + RIDE_OUT.word && t >= RIDE_OUT.front + RIDE_OUT.word) h.said(); return;
       }
       if (waits >= 0) { // over there already, and still in the white, until the street stands
-        waits += dt; S.d = OUT.to.s; S.B.V = OUT.to.V; S.cars = []; S.nextT = S.d + RIDE_OUT.clear; room.visible = true; room.scale.x = 4.4; /* the kerb is near */ here(S); upright(S.B, dt, true); if (waits < 0.15 || (!h.there() && waits < RIDE_OUT.patience)) return;
+        waits += Math.max(dt, wall); S.d = OUT.to.s; S.B.V = OUT.to.V; S.cars = []; S.nextT = S.d + RIDE_OUT.clear; room.visible = true; room.scale.x = 4.4; /* the kerb is near */ here(S); upright(S.B, dt, true); if (waits < 0.15 || (!h.there() && waits < RIDE_OUT.patience)) return;
         waits = -1; t = 0; room.visible = false; lit = 0; sample(main, wrap(OUT.to.s), at); cut.position.set(at.x + Math.cos(at.h) * S.x, at.y, at.z + Math.sin(at.h) * S.x); cut.rotation.y = -at.h; cut.scale.set(RIDE_OUT.wide, RIDE_OUT.high, 1); cut.visible = true; h.lens(lens); h.hold(); return;
       }
       if (!S.light || !SCENE?.field) { if (room?.visible) room.visible = false; return; }
