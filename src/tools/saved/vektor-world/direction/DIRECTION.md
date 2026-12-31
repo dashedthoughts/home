@@ -112,3 +112,5 @@ C owns `render/bikes/vektor.js`, `render/helmet.js` (VEKTOR's part), `render/sad
 - Tokyo is one lap, about 2:20. Two would be 4:45.
 - `screens/` holds drawings, not the game. The race pictures come from a quick 3D sketch.
 - Nobody has heard the sounds yet. They need your ear at 20:00.
+
+**For later, save it tonight:** a win in the Tokyo race and a win in the field are each kept for good (`light.wins`). Both together unlock the white machine on Friday (PLAN.md, "The white one").

@@ -185,15 +185,15 @@ The owner, 30 December: "have something that unlocks after the racer completes l
 3. Shown when it happens: the helmet and the bike come out of the dark in the garage. Before that they stand there as a black shape with "Finish level three".
 Rules: kept for good, also when a new season begins and beside the money; whoever finished a season before this (`seasons` above 0) finds the last rider waiting at once; he can be tried again without limit. A new body for the bike only if there is time. Tests: shut before, open after, kept after `anew`, old saves, the race itself can be won and lost.
 
-### The white one: the last thing in the game (the owner, Thursday 14:40)
+### The white one: for whoever wins both races of the light world (the owner, Thursday 14:40)
 "One white bike as well that you unlock at the end of everything, which is like the founders' or the owners' bike, right? That would be really cool."
 - **What it is:** the first machine, the one all others were made after. VEKTOR's bones, calmer and older: whole white, satin like ceramic, long unbroken surfaces, fewer seams, the rings thinner. Its light is pure white, the only one without a colour. Behind it a white wall. Its rider in white: the same tight suit, light drawn dark on it. Own design, no emblem, not a copy of any film machine.
 - **It belongs to the owner of the place:** plate DASH, like the white VESPERA on the home page (not in the separate multiplayer build, which carries nothing of the owner).
-- **"The end of everything":** first in both races of the light world, the last rider of the street fight beaten, one win on every road, one escape at the highest heat. Counted from what a player has already done. Modes that come later never take it away again and are not added to the list.
-- **You know it is there:** in the light lobby a covered shape stands far back on the glass, a thin white line under the cover; beside it the list of what is missing, ticked one by one.
-- **The moment:** after the last tick everything goes dark, all six colours run together over the floor into one white line, the cover falls, the light draws the machine. Ten seconds, can be skipped.
+- **How it unlocks (the owner, 14:44: "These many things are too much. Just winning both the VEKTOR races should unlock it"):** first in the Tokyo race and first in VEKTOR FIELD, in any order, any colour. Nothing else.
+- **You know it is there:** in the light lobby a covered shape stands far back on the glass, a thin white line under the cover; beside it two short lines, one per race; each lights white when that race is won.
+- **The moment:** back in the lobby after the second win everything goes dark, all six colours run together over the floor into one white line, the cover falls, the light draws the machine. Ten seconds, can be skipped.
 - **Riding:** a touch better than VEKTOR everywhere, inside the 20 percent of Balanced. In the light world the tower turns white when it leads.
-- **Order:** drawn on Friday evening after the owner's list, live with the prize for level three. Not before the light world stands. Tests: shut before, open after the last tick, old saves counted, kept for good.
+- **Order:** drawn on Friday evening after the owner's list, live as soon as it is right. Tonight only the two wins are saved, so that whoever wins before Friday has it at once. Tests: shut before and after one win, open after both in either order, kept for good.
 
 ### The bottom of the list, Sunday 3 January, before Tokyo starts: drawn effects and light trails
 **Light trails.** The owner, 30 December: they do not seem to switch on properly. Read in the code the same evening, not yet looked at on a real card:
