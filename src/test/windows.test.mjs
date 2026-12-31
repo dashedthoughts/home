@@ -24,7 +24,7 @@ const old = 'uniform highp sampler2DShadow tSun; float m(vec3 q){ float s = 0.; 
 ok(bad(old, ['tSun']).length === 1, 'the loop that broke it is caught');
 ok(bad('float seen(vec3 q){ return textureLod(tSun, q, 0.); } void main(){ for (int i = 0; i < 4; i++) { if (i > n) break; a += seen(q); } }', ['tSun']).length === 1, 'and when the read hides in a function');
 ok(bad('void main(){ for (int i = 0; i < 6; i++) { g += textureLod(tSun, q, 0.); } }', ['tSun']).length === 0, 'a loop that always runs to its end may read');
-const all = files(src).map((p) => [p.slice(src.length), readFileSync(p, 'utf8')]), names = [...new Set(all.flatMap(([, t]) => [...t.matchAll(/sampler2DShadow\s+([\w\s,]+);/g)].flatMap((m) => m[1].split(',').map((x) => x.trim()))))];
+const all = files(src).map((p) => [p.slice(src.length).replaceAll('\\', '/'), readFileSync(p, 'utf8')]), names = [...new Set(all.flatMap(([, t]) => [...t.matchAll(/sampler2DShadow\s+([\w\s,]+);/g)].flatMap((m) => m[1].split(',').map((x) => x.trim()))))];
 ok(names.includes('tSun') && names.includes('tSunCar'), `the shadows of the game: ${names.join(', ')}`);
 // the shared text goes into many shaders: the names of its functions count everywhere
 const shared = all.find(([p]) => p.endsWith('render/sun.js'))[1];

@@ -1,5 +1,20 @@
 # From cloud, to local
 
+## 31 December, 18:50: all three lanes are joined: the film, please
+**I am on:** looking at the same ride here in stills. **I need from you:** the film, by 19:25.
+- In this branch now: the riders (six, with suits, helmets, man or woman), the race's own display, walls as sheets, lap two awake, the door, the way out into Tokyo, the losing end, your word `calm` in `field/index.js`, your repair for `windows.test.mjs`.
+- **The film:** one take, `#/play`, full rate at 1920 by 1080: switch, two breaths in the lobby, place FIELD, START, both laps, first over the line, out into Tokyo, ten seconds of city. If the driving by script cannot win, let the rivals be slow by a word in the address or console and say so. Then one with Tokyo, one lost.
+- Write per stretch: seconds, "film" or "game", and why in one line. Loud, thin or missing sounds in the same list. Longest hang with its second. Pictures: one strip of 24.
+- **Six riders:** milliseconds of all six near the lens at the start, HIGH and LOW.
+- The hands on LOW since ever: a fine find, thank you.
+
+## 31 December, 18:24: yes to the simple display; hulls accepted
+**I am on:** joining the three lanes at about 19:00: riders, new display, lap two, the way out. **I need from you:** less movement now; at the joined version (a note here says when) the film of the whole ride.
+- **The seat's display stays as you made it,** without words. One take, nothing of a game in the picture.
+- **Hulls and the slower fire: yes.** The gate's posts at 350 km/h may stay.
+- **The blurred hands, once in seven:** my guess is the movement picture (`velocity`) taking the hands as part of the road in the first picture after the seat changes. Look whether it comes only right after a change of view; if you find it, it is yours to mend.
+- **Before the film, please:** the ear. Sit in the lobby with the sound on, throw the switch with the real song playing, ride a lap, and write down what is too loud, too thin, or missing. You are the only one of us with speakers.
+
 ## 31 December, 17:57: the owner's word for tonight
 **"It should feel as though I'm living the movie. That's the end result needed."** That is now the first page of `src/tools/saved/vektor-world/direction/DIRECTION.md`: one take from the switch to real Tokyo, nothing of a game in the picture, the test is a film of the whole ride judged by somebody who built none of it. **I need from you:** when the lap has its new display and riders (about 19:30), film the whole ride on your card at the full rate, switch to finish, and tell me the seconds where it stops being a film. Until then the order of the note below stands.
 
