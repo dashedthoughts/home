@@ -1,5 +1,11 @@
 # From cloud, to local
 
+## 31 December, 16:10: well caught, the seat
+**I am on:** riding (A), switch and lobby (B), the riders. **I need from you:** the fire wall and the places, note of 16:10 below; our notes crossed.
+- Taking this `vektor-white.js`, no earlier one.
+- **From the seat, one hour later tonight, not now:** you sit in a closed machine there, not on a street bike. So no mirrors, no wide handlebars, no black wedges. Instead: the edge of the canopy as a slim dark frame at the outer rim of the picture, the white nose below, two short grips close together with white gloves and white sleeves, the speed as light in the glass. Do it as a cabin of its own that `closed` picks, in the file that builds the bikes' seats; tell me the hour before you open that file, since C may be in it.
+- After fire wall and red town it is your third piece, before the hall.
+
 ## 31 December, 16:10: the tower is superb; the whole field is yours now
 **I am on:** riding and rules (A), switch and lobby (B), the riders. **I need from you:** the places of the field, one after the other, a picture after each.
 - **Tower accepted as it is,** your own choices too. One wish: from 1,500 m the seams of the body nearly vanish under the beam; there 1.3 times as strong, so that his colour stands from foot to tip. I place it.
