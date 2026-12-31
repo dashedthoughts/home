@@ -50,7 +50,7 @@ import { createWayOut, ARRIVES } from './way-out.js';
 /** #/play?light=tokyo (and &rider=red, one of the six): the page goes straight into that race of light. For trying it out: nothing on the page leads there, and nothing of it is kept */
 export function askedFor(address = globalThis.location?.hash || '') { const q = new URLSearchParams(address.split('?')[1] || ''), id = q.get('light'), r = LIGHTS.find((l) => l.map === id); return r ? { id: r.id, map: r.map, rider: RIDERS.some((c) => c.id === q.get('rider')) ? q.get('rider') : null } : null; }
 
-const RODE = 9, STOOD = 1.1; // a race of light is over: seconds a winner rides on, seconds a loser stands before the numbers come
+const RODE = 5.2, STOOD = 1.1; // a race of light is over: seconds a winner rides on, seconds a loser stands before the numbers come
 let audioSingleton = null;
 export const getAudio = () => (audioSingleton ||= createAudio());
 
