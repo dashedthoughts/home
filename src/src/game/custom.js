@@ -20,7 +20,7 @@ export const LAMPS = [
 export const PLATES = [
   { id: '', name: 'As built' }, { id: 'white', name: 'White', color: '#eceae2', ink: '#14151a' }, { id: 'yellow', name: 'Yellow', color: '#f4c414', ink: '#14151a' }, { id: 'black', name: 'Black', color: '#101115', ink: '#eceae2' }, { id: 'green', name: 'Green', color: '#0e5a3c', ink: '#eceae2', ...FILES },
 ];
-export const PLATED = ['wedge', 'yoru', 'vespera', 'tenrai', 'ryusei', 'skadi', 'aliseo', 'sturm'];
+export const PLATED = ['wedge', 'yoru', 'vespera', 'tenrai', 'ryusei', 'skadi', 'aliseo', 'sturm', 'colosse'];
 export const SEATS = [
   { id: '', name: 'As built' }, { id: 'black', name: 'Black', color: '#24262c' }, { id: 'tan', name: 'Tan', color: '#a8713f' }, { id: 'red', name: 'Red', color: '#8d1519' }, { id: 'cream', name: 'Cream', color: '#cdbf9f' }, { id: 'blue', name: 'Blue', color: '#264a86' },
 ];

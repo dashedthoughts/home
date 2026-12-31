@@ -331,7 +331,7 @@ export function dress(mat, paint, { head = '#eaf2ff', tail = '#ff1420', caliper 
   return mat;
 }
 const SPLIT = { vespera: 'aft', tenrai: 'fore' }; // strakes as long as the door, or one hollowed out from end to end: the number stands on the back wing, or right behind the front wheel
-const FLAP = new Set(['aliseo', 'tenrai', 'skadi', 'sturm']); // a blade lies close over the tail: words there would be read twice
+const FLAP = new Set(['aliseo', 'tenrai', 'skadi', 'sturm', 'colosse']); // a blade lies close over the tail: words there would be read twice
 const BOOT = { yoru: [0.27, 0.15], ryusei: [0.3, 0.17], wedge: [0.3, 0.17] }; // and room for one between the back window and the edge of the tail: how far in, how big. The others have an engine there
 const LID = { tenrai: [0.23, 0.135], yoru: [0.3, 0.19] }; // a duct opens in the middle of the bonnet: how far back from the nose there is room for a number, and how big it may be
 /** a car that brings its own body has no curves to read, so its painted panels are felt with a hand: how wide, how high the shoulder and the nose are, where the screen

@@ -16,6 +16,7 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 | SKADI V8 | 2.45 s | 3.1 s | 9.1 s | 425 km/h | 20.5 m | 1.66 |
 | ALISEO V6 | 2.4 s | 3.35 s | 9.2 s | 395 km/h | 19.5 m | 1.8 |
 | STURM V8 | 2.4 s | 3.2 s | 9.1 s | 405 km/h | 20.5 m | 1.75 |
+| COLOSSE W16 | 2.45 s | 3.05 s | 9.05 s | 415 km/h | 22 m | 1.62 |
 | FALCE V4 | 2.35 s | 3.25 s | 9.1 s | 356 km/h | 21.5 m | 1.85 |
 | VELENO V4 | 2.3 s | 3.15 s | 9 s | 362 km/h | 22.5 m | 1.9 |
 | DIVA 4 | 2.5 s | 3.45 s | 9.35 s | 368 km/h | 22 m | 1.78 |
@@ -35,6 +36,7 @@ The owner, 30 December: a switch for real stats. Balanced (the table above) stay
 | SKADI V8 | 1,140 | 1,435 | 2.8 s | 440 km/h | 30.5 m | 1.3 | power, weight, 0-100, braking | top is the claimed 439 to 442 read in search results, g at 100 is under the published 1.6, which is with the air pressing down. 100-200 comes out at 3.7 s, the maker says 5.0 |
 | ALISEO V6 | 830 | 1,630 | 2.9 s | 330 km/h | 30 m | 1.2 | power, 0-100, 0-200, top | g, and 100-0 from the published 200-0 in 107 m |
 | STURM V8 | 887 | 1,674 | 2.6 s | 345 km/h | 31 m | 1.2 | power, weight, 0-100, 100-200 in 4.6 s, top; the stop from the published 60 mph to 0 in 29 m | g |
+| COLOSSE W16 | 1,500 | 1,995 | 2.4 s | 420 km/h | 31.3 m | 1.2 | power, 0-100, 100-200 in 3.7 s, top, braking | g; the weight is the one most often given, see below |
 | FALCE V4 | 220 | 202 | 3.3 s | 305 km/h | 38 m | 1.3 | power, weight, top | the rest: worked out |
 | VELENO V4 | 221 | 203 | 3.0 s | 300 km/h | 38 m | 1.32 | power, weight without fuel | the rest: worked out |
 | DIVA 4 | 204 | 206 | 3.3 s | 298 km/h | 39 m | 1.25 | top, weight dry | the rest: worked out. One magazine measured 3.8 s |
@@ -137,6 +139,12 @@ Both began as a wish for two famous film bikes. Those designs belong to their fi
 - For the Real figures: 887 PS, 1,674 kg, 2.6 s, 345 km/h, 7.2 s to 200, 9.8 s, 100-0 worked out as 31 m from the 29 m at 97 km/h.
 - Not found: a measured sideways g (worked out: 1.3 to 1.4 from its tyres), the gear ratios.
 - Ours is driven by its back wheels alone; the real one has a motor in front as well. Four driven wheels made it quicker than the class allows.
+
+## COLOSSE W16: a French sixteen cylinder of 2016
+- Published, read in search results: 1,500 PS from 8.0 litres and four turbos, 7 speeds, four driven wheels, 0-100 in 2.4 s, 0-200 in 6.1 s, 0-300 in 13.1 s, 420 km/h, 100-0 in 31.3 to 31.4 m: https://www.auto-data.net/en/bugatti-chiron-8.0-w16-1500hp-awd-dsg-23587 and https://autotijd.be/en/specs/bugatti/chiron/w16-1500-hp-awd-3586
+- Other pages give 2.5 s, 6.5 s and 13.6 s: https://en.wikipedia.org/wiki/Bugatti_Chiron
+- Not sure: the weight. We use 1,995 kg; the pages above also say 2,043 and 2,070 kg. Not found: a measured sideways g (1.2 is worked out from its tyres), the red line (6,700 is ours), the firing order (an even one is ours), the gear ratios.
+- Ours is driven by its back wheels alone; the real one drives all four.
 
 ## The four police cars: shape and size
 Real names stand only here. The bodies are drawn by our own code from numbers read off the sheets below; no drawing or photograph is in the repository, and nothing on the cars names a maker or a real force. Each was laid over its drawing (grid of 100 mm) and corrected until outline, glass, arches and lamps lay within about 25 mm, judged by eye on the overlay. How they drive is ours: a game's police, not the makers' figures. `node test/cops.test.mjs` holds length, width and wheelbase.

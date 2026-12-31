@@ -17,12 +17,13 @@ export const WIPERS = {
   vespera: [{ pivot: [0.669, -0.025], arm: 0.53, blade: [0.254, 0.254], askew: -0.119, rest: 0.096, far: 1.55, bow: true }, { pivot: [-0.18, -0.036], arm: 0.321, blade: [0.23, 0.23], askew: -0.147, rest: 0.228, far: 1.85, bow: true }],
   aliseo: [{ pivot: [0.4, 0.052], arm: 0.377, blade: [0.271, 0.271], askew: -0.058, rest: 0.032, far: 1.857 }, { pivot: [-0.29, 0.007], arm: 0.254, blade: [0.2, 0.2], askew: -0.122, rest: 0.672, far: 2.198 }],
   sturm: [{ pivot: [0.529, 0.063], arm: 0.369, blade: [0.259, 0.179], askew: -0.127, rest: 0.058, far: 1.629 }, { pivot: [0.109, -0.031], arm: 0.332, blade: [0.256, 0.292], askew: -0.152, rest: 0.325, far: 1.909 }],
+  colosse: [{ pivot: [0.52, 0.03], arm: 0.369, blade: [0.25, 0.2], askew: -0.127, rest: 0.058, far: 1.629 }, { pivot: [0.06, -0.031], arm: 0.332, blade: [0.25, 0.27], askew: -0.152, rest: 0.25, far: 1.88 }],
   tenrai: [{ pivot: [0.001, -0.027], arm: 0.44, blade: [0.295, 0.295], askew: -0.098, rest: 0.3, far: 2.607, big: true }],
   skadi: [{ pivot: [0.2, -0.036], arm: 0.5, blade: [0.35, 0.35], askew: -0.02, rest: 0.38, far: 2.03, big: true }],
 };
 
 /** the same sets as they stand outside: the screen of a body is a little narrower than the pane of its cabin, so each is laid on that glass by itself. The others are the set of the seat, trimmed: [size, how much of the sweep, metres up the glass] */
-const TRIMMED = { wedge: [1, 0.96, 0.02], sturm: [1, 0.98, 0], skadi: [0.76, 1, 0] };
+const TRIMMED = { wedge: [1, 0.96, 0.02], sturm: [1, 0.98, 0], colosse: [0.98, 0.98, 0], skadi: [0.76, 1, 0] };
 export const OUTSIDE = {
   yoru: [{ pivot: [0.52, 0.005], arm: 0.382, blade: [0.261, 0.261], askew: -0.17, rest: 0.173, far: 1.559, bow: true }, { pivot: [-0.06, -0.037], arm: 0.334, blade: [0.251, 0.251], askew: -0.122, rest: 0.378, far: 1.855, bow: true }],
   ryusei: [{ pivot: [0.599, -0.025], arm: 0.453, blade: [0.235, 0.235], askew: -0.136, rest: 0.3, far: 1.263, bow: true }, { pivot: [0.042, -0.036], arm: 0.414, blade: [0.234, 0.234], askew: -0.118, rest: 0.371, far: 1.692, bow: true }],

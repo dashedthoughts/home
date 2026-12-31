@@ -31,6 +31,8 @@ export const VOICES = {
   aliseo: { red: 8500, idle: 1000, fire: even(6, [1, 0.76]), edge: 9, tail: 30, own: 0.07, rough: [0.03, 0.12], rasp: [0.1, 0.07], pipe: [[215, 1.2, 5], [1500, 1.1, 5]], open: [450, 3700, 3000], gain: 0.8, turbo: [3400, 4200, 0.3], whine: [71, 0.35, 'road'], dump: 1, crackle: 0.6, box: 'snap' },
   // a V8 on a flat crank: eight even strokes, left and right by turns, out of short pipes behind your head. Hard and high, and motors that sing with the road
   sturm: { red: 9150, idle: 950, fire: even(8, [1, 0.8]), edge: 9, tail: 34, own: 0.1, rough: [0.04, 0.16], rasp: [0.16, 0.1], pipe: [[260, 1.1, 5], [1300, 1.3, 5]], open: [560, 3900, 3300], gain: 0.8, whine: [64, 0.3, 'road'], dump: 0, crackle: 0.75, box: 'snap' },
+  // sixteen small strokes in two turns, four banks a shade unlike each other, and four turbos over it: a low, thick hum that turns into a roar
+  colosse: { red: 6700, idle: 800, fire: even(16, [1, 0.84, 0.94, 0.8]), edge: 8, tail: 26, own: 0.1, rough: [0.05, 0.16], rasp: [0.14, 0.1], pipe: [[150, 1.1, 6], [620, 1.2, 5]], open: [380, 2000, 1800], gain: 0.85, turbo: [1700, 4600, 1.1], dump: 1, crackle: 0.5, box: 'snap' },
   // a V4 of sixty five degrees: one bank at 0 and 180, the other at 425 and 605 degrees. The note of a four with a growl on either side of it
   bike: { red: 13600, idle: 1400, fire: [[0, 1], [180 / 720, 0.94], [425 / 720, 0.97], [605 / 720, 0.9]], edge: 15, tail: 56, own: 0.09, rough: [0.05, 0.16], rasp: [0.2, 0.12], pipe: [[205, 1.1, 7], [900, 1.2, 5]], open: [650, 3900, 3200], gain: 0.92, whine: [5.4, 0.18, 'revs'], dump: 0, crackle: 0.95, box: 'quick' },
   // ---- the four other bikes. Two of them have no pulses at all: their row is only there to make a hum, and nothing changes gear
