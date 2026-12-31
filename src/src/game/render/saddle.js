@@ -40,17 +40,17 @@ const neckOf = (p, pelvis, chest) => { return add(add(p, spun(turned(pelvis), WA
 
 const MOOD = {}, HOLD = [0.5, 0.5, 0.5], T = { p: [0.5, 0.5, 0.5], q: new THREE.Quaternion(), c: new THREE.Quaternion(), h: new THREE.Quaternion(), a: [null, null], k: [null, null], f: [null, null], w: [null, null], e: [null, null] };
 /** a pose: s = the state of ride.js, lean = how far the machine lies over just now, m and q = how much of his body and of his knees he may put out to the side. Lent: it lasts till the next one */
-function poseOf(F, s, lean, m, q) {
+function poseOf(F, s, lean, m, q, lift = 0) {
   if (F.lies) s = F.lies.mood(s, MOOD); const hold = F.lies ? HOLD : F.J.hand; if (F.lies) for (let n = 0; n < 3; n++) HOLD[n] = mix(F.J.hand[n], F.lies.rest[n], s.stand);
-  const { J, G } = F, bow = clamp(-F.chest / 1.3, 0, 1) * (0.45 + 0.55 * clamp(s.crane, -0.8, 1)), back = J.neck[1] > J.hip[1], free = back ? 0 : 1, m_ = back ? 0.3 : 1; // who leans against a seat stays in it: only his shoulders come forward a little, and his head turns
+  const { J, G } = F, cl = Math.cos(lean), sl = Math.sin(lean), bow = clamp(-F.chest / 1.3, 0, 1) * (0.45 + 0.55 * clamp(s.crane, -0.8, 1)), back = J.neck[1] > J.hip[1], free = back ? 0 : 1, m_ = back ? 0.3 : 1; // who leans against a seat stays in it: only his shoulders come forward a little, and his head turns
   fresh(); const hipX = s.hipX * m, chestX = s.chestX * m, elbow = s.elbow * m; T.p[0] = hipX * G.hip; T.p[1] = F.hip[1] + s.hipY * free + (F.top ? 0.02 : -0.3 * G.drop) * Math.min(1, Math.abs(hipX)); T.p[2] = F.hip[2] + (s.hipZ > 0 ? F.back * (1 - Math.exp(-s.hipZ / F.back)) : Math.max(s.hipZ, F.front)) * free + (F.top ? 0.033 : 0) * Math.min(1, Math.abs(hipX)); const sit = T.p[1];
   // waiting he leans over to the foot he has on the road. At ease the hand on that side lies on his thigh and the other one on the tank, so he can sit up
-  const by = s.footL > s.footR ? 0 : 1, ease = back ? 0 : s.ease, tilt = back ? 0 : s.stand * (by * 2 - 1); T.p[0] += (F.top ? 0.115 : F.lies ? 0.035 : 0.05) * tilt;
+  const by = s.footL > s.footR ? 0 : 1, ease = back ? 0 : s.ease, tilt = back ? 0 : s.stand * (by * 2 - 1); T.p[0] += (F.top ? 0.115 : F.lies ? 0.035 : 0.05) * tilt + (s.sway || 0) * 0.03 * ease;
   const low = G.drop * Math.min(1, Math.abs(chestX)) * F.fall; let up = back ? (0.05 - Math.sqrt(s.pitch * s.pitch + 0.0025)) * 0.65 * (1 - s.stand) : mix(s.pitch, F.upright, s.stand);
   // his chest goes out to the side by turning over at the waist, as far as his hips have not brought it there already
   const side = clamp((chestX * G.chest - hipX * G.hip) / len(NECK), -0.6, 0.6), iv0 = iv, iq0 = iq; let w = null;
   for (let n = 0; n < 40; n++) {
-    iv = iv0; iq = iq0; T.q.copy(turned(F.pelvis + (back ? 0 : up * mix(F.give, 0.8, s.stand)) + s.curl * free, -s.hipYaw * free * (F.top ? 0.22 : 1), -s.hipRoll * 0.6 * free - 0.13 * tilt)); T.c.copy(chestTo(F.chest + up - low * 0.6, chestX * G.chest + 0.02 * tilt, -s.chestRoll * m * m_, side, 0.3 * ease * (1 - by * 2))); if (F.top) { let h = Math.max(-0.03, F.top(T.p[2] - 0.01) + 0.121 - 0.02 * s.stand - sit) /* his thighs */; for (let i = 0; i < 4; i++) { const p = spun(T.q, SEAT[i]); h = Math.max(h, F.top(T.p[2] + p[2]) - 0.02 - sit - p[1]); } T.p[1] = sit + h - 0.004 * s.stand; } /* he sits on the seat and not in it */ w = add(T.p, spun(T.q, WAIST)); let far = -9, deep = -9;
+    iv = iv0; iq = iq0; T.q.copy(turned(F.pelvis + (back ? 0 : up * mix(F.give, 0.8, s.stand)) + s.curl * free + 0.3 * ease, -s.hipYaw * free * (F.top ? 0.22 : 1), -s.hipRoll * 0.6 * free - (0.13 + 0.09 * ease) * tilt)); T.c.copy(chestTo(F.chest + up - low * 0.6, chestX * G.chest + 0.02 * tilt, -s.chestRoll * m * m_ + 0.05 * ease * tilt, side, 0.3 * ease * (1 - by * 2))); if (F.top) { let h = Math.max(-0.03, F.top(T.p[2] - 0.01) + 0.121 - 0.02 * s.stand - sit) /* his thighs */; for (let i = 0; i < 4; i++) { const p = spun(T.q, SEAT[i]); h = Math.max(h, F.top(T.p[2] + p[2]) - 0.02 - sit - p[1]); } T.p[1] = sit + h - 0.004 * s.stand; } /* he sits on the seat and not in it */ w = add(T.p, spun(T.q, WAIST)); let far = -9, deep = -9;
     for (let i = 0; i < 2; i++) far = Math.max(far, gap(on(hold, i * 2 - 1), add(w, spun(T.c, SHOULDER[i]))) - ARM - FIST * 0.8 - 0.012 * s.stand - (i === by || F.top ? ease : 0));
     if (F.top) for (let i = 0; i < 4; i++) { const p = add(w, spun(T.c, LOW[i])); if (Math.abs(p[0]) < F.tank) deep = Math.max(deep, F.top(p[2]) + 0.013 - p[1]); }
     if (far > 0 && !(deep > 0.002)) { const w0 = up; up += reachBy(w, far, hold); if (Math.abs(up - w0) > 1e-4) continue; } // his arms are straight: he comes up no further
@@ -60,12 +60,14 @@ function poseOf(F, s, lean, m, q) {
   for (let i = 0; i < 2; i++) {
     const e = i * 2 - 1, open = (i ? s.kneeR : s.kneeL) * q, foot = clamp(i ? s.footR : s.footL, 0, 1), P = on(J.ankle, e), u = ss(0, 1, foot), wide = Math.sin(Math.PI * u) * 0.09;
     // from the peg to the road he swings the foot out and round the machine, never through it. Far over he draws the inside boot in and up, on the ball of the foot
-    const low_ = F.deep ? 0 : 1 - u, in_ = ss(0.79, 0.97, e * lean) * low_, high = ss(F.peg ? 0.92 : 0.95, F.peg ? 1.12 : 1.1, e * lean) * low_, out = -e * (0.1 + (back ? 0 : F.peg ? 0.16 : 0.4) * Math.min(1, open) * (1 - u)), B1 = spun(F.peg ? turned(F.heel + (F.peg ? 0.15 : 0.2) * in_, out, e * ((F.peg ? 0.25 : 0.5) * in_ + 0.2 * high)) : turned(F.heel, out), BALLS[i]), B0 = F.peg ? on(F.peg, e) : add(P, spun(turned(F.foot, -e * 0.1), BALLS[i])); for (let n = 0; n < 3; n++) P[n] = B0[n] - B1[n]; T.a[i] = vec(mix(P[0], F.road[0] * e, u) + e * (wide + (F.peg ? 0.01 : -0.045) * in_ - (F.peg ? 0.05 : 0) * high), mix(P[1], REST.ankle[1], u) + (F.peg ? 0 : 0.052) * in_ + (F.peg ? 0.085 : 0.075) * high, mix(P[2], F.road[1], u) + (F.peg ? 0 : 0.02) * in_ + 0.02 * high); T.f[i] = turned(mix(F.heel, 0, u) + (F.peg ? 0.15 : 0.2) * in_, out, e * ((F.peg ? 0.25 : 0.5) * in_ + 0.2 * high));
+    const low_ = F.deep ? 0 : 1 - u, in_ = ss(0.79, 0.97, e * lean) * low_, high = ss(F.peg ? 0.92 : 0.95, F.peg ? 1.12 : 1.1, e * lean) * low_, out = -e * (0.1 + (back ? 0 : F.peg ? 0.16 : 0.4) * Math.min(1, open) * (1 - u)), B1 = spun(F.peg ? turned(F.heel + (F.peg ? 0.15 : 0.2) * in_, out, e * ((F.peg ? 0.25 : 0.5) * in_ + 0.2 * high)) : turned(F.heel, out), BALLS[i]), B0 = F.peg ? on(F.peg, e) : add(P, spun(turned(F.foot, -e * 0.1), BALLS[i])); for (let n = 0; n < 3; n++) P[n] = B0[n] - B1[n]; const wx = F.road[0] * e, wy = REST.ankle[1] - lift; /* the road, seen from a machine that leans */ T.a[i] = vec(mix(P[0], wx * cl - wy * sl, u) + e * (wide + (F.peg ? 0.01 : -0.045) * in_ - (F.peg ? 0.05 : 0) * high), mix(P[1], wx * sl + wy * cl, u) + (F.peg ? 0 : 0.052) * in_ + (F.peg ? 0.085 : 0.075) * high, mix(P[2], F.road[1], u) + (F.peg ? 0 : 0.02) * in_ + 0.02 * high); T.f[i] = turned(mix(F.heel, 0, u) + (F.peg ? 0.15 : 0.2) * in_, out, lean * u + e * ((F.peg ? 0.25 : 0.5) * in_ + 0.2 * high));
     const H = add(T.p, spun(T.q, HIP[i])), aim = mix(F.tank + KNEE + (F.top ? 0.02 + 0.077 * s.stand : 0), Math.abs(J.knee[0]) + (back ? 0.13 : F.top ? 0.1 : 0.05), u) + open * G.knee + (F.top ? 0.025 * Math.max(0, -e * hipX) : 0); T.k[i] = kneePole(H, T.a[i], e, aim, back);
     const grip = on(hold, e), S = add(w, spun(T.c, SHOULDER[i])); T.e[i] = unit(vec(e * (0.75 + 0.45 * elbow), -0.75 + 0.5 * Math.max(0, elbow), 0.35));
     let W = vec(grip[0], grip[1] + 0.02, grip[2] + FIST * 0.9); for (let n = 0; n < 4; n++) W = past(grip, unit(sub(grip, elbowOf(S, W, T.e[i]))), -FIST); T.w[i] = W;
-    if (i === by && ease > 0) { const k = bent(H, T.a[i], BONES.thigh, BONES.shin, T.k[i]), v = ss(0, 1, ease); T.w[i] = vec(mix(W[0], mix(H[0], k[0], 0.5) + e * 0.03, v), mix(W[1], mix(H[1], k[1], 0.5) + 0.135, v) + 0.06 * Math.sin(Math.PI * v), mix(W[2], mix(H[2], k[2], 0.5) + 0.01, v)); }
-    else if (ease > 0 && F.top) { const v = ss(0, 1, ease); T.w[i] = vec(mix(W[0], e * 0.05, v), mix(W[1], F.top(0) + 0.075, v) + 0.05 * Math.sin(Math.PI * v), mix(W[2], 0.03, v)); } // and the other one on the tank
+    if (i === by && ease > 0) { // at ease that hand lies on his thigh, the elbow out to the side
+      const k = bent(H, T.a[i], BONES.thigh, BONES.shin, T.k[i]), v = ss(0, 1, ease), u_ = unit(sub(k, H)), fro = unit(past(T.k[i], u_, -dot(T.k[i], u_))), C = past(past(H, sub(k, H), 0.3), fro, 0.115); C[0] += e * 0.02;
+      T.e[i] = unit(vec(mix(T.e[i][0], e * 0.95, v), mix(T.e[i][1], -0.15, v), mix(T.e[i][2], 0.75, v))); let L = past(C, vec(e * 0.4, 0.8, 0.4), FIST); for (let n = 0; n < 4; n++) L = past(C, unit(sub(C, elbowOf(S, L, T.e[i]))), -FIST);
+      T.w[i] = vec(mix(W[0], L[0], v), mix(W[1], L[1], v) + 0.06 * Math.sin(Math.PI * v), mix(W[2], L[2], v)); }
   }
   return w;
 }
@@ -94,8 +96,8 @@ const HOME = [-1, 1].map((s) => { const g = (a, b) => bone(side_(REST[a], s), si
 const TRUNK = ['root', 'waist', 'waist', 'neck', 'head'], LIMB = ['hip', 'knee', 'knee', 'ankle', 'ankle', 'ball', 'shoulder', 'elbow', 'elbow'], K_ = { root: T.p, waist: null, neck: null, head: null, leg: [0, 1].map(() => ({ hip: null, knee: null, ankle: null, foot: null, way: null, u: null })), arm: [0, 1].map(() => ({ shoulder: null, elbow: null, wrist: null, fist: null, u: null })), bones: Array.from({ length: 23 }, (_, i) => ({ q: null, at: null, from: side_(REST[i < 5 ? TRUNK[i] : LIMB[(i - 5) % 9]], i >= 5 && i < 14 ? -1 : 1) })) };
 const put = (i, q, at) => { const b = K_.bones[i]; b.q = q; b.at = at; };
 /** the joints of a pose, all that the road asks about. The turns of the bones come after (turns) */
-function solve(F, s, lean, m, q) {
-  const w = poseOf(F, s, lean, m, q), K = K_; K.waist = w; K.neck = add(w, spun(T.c, NECK)); K.head = add(K.neck, spun(half(T.c, T.h, 0.45), HEAD));
+function solve(F, s, lean, m, q, lift) {
+  const w = poseOf(F, s, lean, m, q, lift), K = K_; K.waist = w; K.neck = add(w, spun(T.c, NECK)); K.head = add(K.neck, spun(half(T.c, T.h, 0.45), HEAD));
   for (let i = 0; i < 2; i++) { const L = K.leg[i], A = K.arm[i]; L.hip = add(T.p, spun(T.q, HIP[i])); L.way = kneeOf(i, L.hip, T.a[i]); L.knee = bent(L.hip, T.a[i], BONES.thigh, BONES.shin, L.way); L.ankle = END.at; L.u = END.u; L.foot = T.f[i]; A.shoulder = add(w, spun(T.c, SHOULDER[i])); A.elbow = bent(A.shoulder, T.w[i], BONES.upper, BONES.fore, T.e[i]); A.wrist = END.at; A.u = END.u; }
   return K;
 }
@@ -116,7 +118,7 @@ function share(f, limit, f1) { let a = 0, fa = f(0) - limit, b = 1, fb = f1 - li
  * The less room there is the less he goes off, without a step: the share is found anew from where he is, and it only depends on that
  */
 function sits(F, s, lean, up) {
-  let K = solve(F, s, lean, 1, 1); if (Math.abs(lean) < 0.25) return turns(); const c = Math.cos(lean), n = Math.sin(lean), b = bodyOver(K, c, n, up); let m = 1;
+  let K = solve(F, s, lean, 1, 1, up); if (Math.abs(lean) < 0.25) return turns(); const c = Math.cos(lean), n = Math.sin(lean), b = bodyOver(K, c, n, up); let m = 1;
   if (b < 0.1) { m = share((x) => bodyOver(solve(F, s, lean, x, 1), c, n, up), 0.1, b); K = solve(F, s, lean, m, 1); }
   const k = kneeOver(K, c, n, up); if (k < 0.004) solve(F, s, lean, m, share((x) => kneeOver(solve(F, s, lean, m, x), c, n, up), 0.004, k)); return turns();
 }
@@ -151,7 +153,7 @@ const TILT = 0.16, BACK = 0.22, HAND = [new THREE.Quaternion(), new THREE.Quater
 export function limbs(F, s, lean, up, out = new Float32Array(LIMBS * 16)) {
   const K = sits(F, s, lean, up), by = s.footL > s.footR ? 0 : 1, put_ = (n, q, from, at) => { V.set(-from[0], -from[1], -from[2]).applyQuaternion(q); MM.makeRotationFromQuaternion(q).setPosition(at[0] + V.x, at[1] + V.y, at[2] + V.z).toArray(out, n * 16); }; for (let n = 0; n < 5; n++) put_(n, K.bones[n].q, K.bones[n].from, K.bones[n].at);
   for (let i = 0; i < 2; i++) {
-    const e = i * 2 - 1, b = 5 + i * 9, A = K.arm[i], G = on(F.lies ? HOLD : F.J.hand, e), Z = F.J.axis ? unit(on(F.J.axis, e)) : unit(vec(e, -TILT, BACK)), free = F.J.neck[1] <= F.J.hip[1] && (i === by || F.top) ? ss(0, 1, s.ease) : 0, H = HAND[i], home = vec(REST.wrist[0] * e, REST.wrist[1], REST.wrist[2]), back = vec(-FISTS[i][0], -FISTS[i][1], -FISTS[i][2]); let E = A.elbow, W = A.wrist;
+    const e = i * 2 - 1, b = 5 + i * 9, A = K.arm[i], G = on(F.lies ? HOLD : F.J.hand, e), Z = F.J.axis ? unit(on(F.J.axis, e)) : unit(vec(e, -TILT, BACK)), free = F.J.neck[1] <= F.J.hip[1] && i === by ? ss(0, 1, s.ease) : 0, H = HAND[i], home = vec(REST.wrist[0] * e, REST.wrist[1], REST.wrist[2]), back = vec(-FISTS[i][0], -FISTS[i][1], -FISTS[i][2]); let E = A.elbow, W = A.wrist;
     for (let n = 0; n < 4; n++) { const d = sub(E, G), y = unit(past(d, Z, -dot(d, Z))), x = cross(y, Z); MM.set(x[0], y[0], Z[0], 0, x[1], y[1], Z[1], 0, x[2], y[2], Z[2], 0, 0, 0, 0, 1); H.setFromRotationMatrix(MM); if (free) H.slerp(K.bones[b + 8].q, free); if (free < 1) { const w = add(G, spun(H, back)); W = past(past(ZERO, A.wrist, free), w, 1 - free); E = elbowOf(A.shoulder, W, T.e[i]); W = END.at; } }
     const y = unit(cross(T.e[i], unit(sub(W, A.shoulder)))), [Q1, Q2, Q3] = ARM_; Q1.copy(bone(A.shoulder, E, y, HOME[i].upper)); Q3.copy(bone(E, W, y, HOME[i].fore)); Q2.slerpQuaternions(Q1, Q3, 0.5);
     for (let n = 0; n < 6; n++) put_(b + n, K.bones[b + n].q, K.bones[b + n].from, K.bones[b + n].at); put_(b + 6, Q1, K.bones[b + 6].from, A.shoulder); put_(b + 7, Q2, K.bones[b + 7].from, E); put_(b + 8, Q3, K.bones[b + 8].from, E); put_(23 + i, H, home, W);

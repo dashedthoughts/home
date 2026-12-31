@@ -3,7 +3,7 @@
 import { passing } from './safehouse.js';
 const C = 343, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // how each kind of car sings: how low, how high, sweeps a second, and whether it slides or steps
-const SONG = { patrol: [620, 1180, 0.32, 'slide'], swift: [700, 1420, 2.6, 'slide'], heavy: [340, 470, 0.9, 'step'], elite: [880, 1175, 1.5, 'step'] };
+const SONG = { patrol: [620, 1180, 0.32, 'slide'], swift: [700, 1420, 2.6, 'slide'], heavy: [340, 470, 0.9, 'step'], elite: [880, 1175, 1.5, 'step'], rider: [690, 1360, 0.42, 'slide'] };
 
 export function createPoliceAudio(bus) {
   let N = null;
@@ -23,7 +23,7 @@ export function createPoliceAudio(bus) {
     n.horns.forEach((h, i) => {
       const u = units[i]; if (!u) { set(h.g.gain, 0, 0.15); return; } const [lo, hi, rate, how] = SONG[u.role] || SONG.patrol; if (h.id !== u.id) { h.id = u.id; h.ph = (u.id * 0.37) % 1; }
       h.ph = (h.ph + dt * rate) % 1; const w = how === 'step' ? (h.ph < 0.5 ? 0 : 1) : h.ph < 0.62 ? h.ph / 0.62 : 1 - (h.ph - 0.62) / 0.38, f = lo + (hi - lo) * w, bend = C / (C - clamp(u.rate, -90, 90)); // Doppler: a car coming at you sings sharp, and drops as it goes by
-      set(h.o.frequency, f * bend, 0.02); set(h.o2.frequency, f * bend * 1.006, 0.02); set(h.g.gain, 0.16 * (i ? 0.7 : 1) / (1 + (u.dist / 34) ** 1.4) * (tunnel ? 1.35 : 1), 0.06); set(h.lp.frequency, clamp(5200 - u.dist * 26, 650, 5200)); h.p.set(clamp(u.side, -0.85, 0.85));
+      set(h.o.frequency, f * bend, 0.02); set(h.o2.frequency, f * bend * 1.006, 0.02); set(h.g.gain, 0.16 * (u.loud ?? 1) * (i ? 0.7 : 1) / (1 + (u.dist / 34) ** 1.4) * (tunnel ? 1.35 : 1), 0.06); set(h.lp.frequency, clamp(5200 - u.dist * 26, 650, 5200)); h.p.set(clamp(u.side, -0.85, 0.85));
     });
     if (heli) { set(n.heli.g.gain, 0.34 / (1 + (heli.dist / 60) ** 2) * (tunnel ? 0.25 : 1), 0.2); n.heli.p.set(clamp(heli.side, -0.7, 0.7)); } else set(n.heli.g.gain, 0, 0.4);
   }
@@ -57,11 +57,16 @@ export function createPoliceAudio(bus) {
   return { update, radio, cue, quiet };
 }
 /** who you can hear, from the sim and the camera: distance, how fast it is closing, and which ear */
-const near = [], P = { x: 0, z: 0 };
+const near = [], P = { x: 0, z: 0 }, NONE = { phi: 0, beta: 0, V: 0 };
 export function listen(S, camera, place) {
   near.length = 0; const m = camera.matrixWorld.elements, ear = (x, z, d) => ((x - camera.position.x) * m[0] + (z - camera.position.z) * m[2]) / Math.max(6, d);
   for (const u of S.cops) { if (!u.lights || u.out) { u.wasD = null; continue; } place(u, P); const d = Math.hypot(P.x - camera.position.x, P.z - camera.position.z); if (d > 420) continue; const rate = u.wasD == null || S.time - u.wasT > 0.3 ? 0 : (u.wasD - d) / Math.max(0.001, S.time - u.wasT); if (u.wasD == null || S.time > u.wasT) { u.rate = (u.rate || 0) + (rate - (u.rate || 0)) * 0.2; u.wasD = d; u.wasT = S.time; } near.push({ id: u.id, role: u.role, dist: d, rate: u.rate || 0, side: ear(P.x, P.z, d) }); }
   const K = S.house, by = K && K.phase === 'held' && K.chase ? passing(K.t) : null; if (by !== null) near.push({ id: 0, role: 'patrol', dist: 16 + Math.hypot(by, 9), rate: -Math.sign(by) * 20, side: Math.max(-1, Math.min(1, by / 14)) }); // going by outside the shutter
+  // the riders of a street fight (patrol.js). Those on their way are heard from far behind, and grow. Once one has been beside you for a while his siren steps back: you know that he is there
+  if (S.brawl) {
+    const q = S.siren; if (q) for (let i = 0; i < q.n; i++) near.push({ id: 90 + i, role: 'rider', dist: 58 + 190 * Math.max(0, (q.far - 105) / 415) + i * 14, rate: 26, side: i ? 0.5 : -0.35, loud: 1.25 });
+    (S.patrol || []).forEach((R, i) => { if (R.brawl.down || R.near) { R.wasD = null; return; } place({ pi: 0, d: R.d, x: R.x, B: NONE }, P); const d = Math.hypot(P.x - camera.position.x, P.z - camera.position.z); if (d > 420) { R.wasD = null; return; } const gone = S.time - (R.wasT ?? S.time), rate = R.wasD == null || gone > 0.3 ? 0 : (R.wasD - d) / Math.max(0.001, gone); if (R.wasD == null || gone > 0) { R.rate = (R.rate || 0) + (rate - (R.rate || 0)) * 0.2; R.wasD = d; R.wasT = S.time; if (d < 26) R.known = Math.min(1, (R.known || 0) + gone / 6); else if (d > 60) R.known = Math.max(0, (R.known || 0) - gone / 6); } near.push({ id: 90 + i, role: 'rider', dist: d, rate: R.rate || 0, side: ear(P.x, P.z, d), loud: 1.25 - 0.8 * (R.known || 0) }); });
+  }
   near.sort((a, b) => a.dist - b.dist); const h = S.heli, hd = h ? Math.hypot(h.x - camera.position.x, h.y - camera.position.y, h.z - camera.position.z) : 0;
   return { units: near.slice(0, 3), heli: h ? { dist: hd, side: ear(h.x, h.z, hd) } : null };
 }

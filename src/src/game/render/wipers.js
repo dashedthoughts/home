@@ -16,12 +16,13 @@ export const WIPERS = {
   ryusei: [{ pivot: [0.56, -0.024], arm: 0.41, blade: [0.25, 0.26], askew: -0.14, rest: 0.12, far: 1.68, bow: true }, { pivot: [-0.02, -0.048], arm: 0.38, blade: [0.24, 0.245], askew: -0.15, rest: 0.22, far: 1.78, bow: true }],
   vespera: [{ pivot: [0.58, -0.026], arm: 0.42, blade: [0.25, 0.258], askew: -0.14, rest: 0.12, far: 1.7, bow: true }, { pivot: [-0.03, -0.048], arm: 0.41, blade: [0.25, 0.258], askew: -0.14, rest: 0.21, far: 1.79, bow: true }],
   aliseo: [{ pivot: [0.46, 0.062], arm: 0.4, blade: [0.25, 0.26], askew: -0.06, rest: 0, far: 1.82 }, { pivot: [-0.16, -0.04], arm: 0.32, blade: [0.2, 0.2], askew: -0.1, rest: 0.59, far: 2.2 }],
+  sturm: [{ pivot: [0.529, 0.063], arm: 0.369, blade: [0.259, 0.179], askew: -0.127, rest: 0.058, far: 1.629 }, { pivot: [0.109, -0.031], arm: 0.332, blade: [0.256, 0.292], askew: -0.152, rest: 0.325, far: 1.909 }],
   tenrai: [{ pivot: [0.15, -0.048], arm: 0.5, blade: [0.35, 0.355], askew: -0.12, rest: 0.17, far: 2.19, big: true }],
   skadi: [{ pivot: [0.2, -0.036], arm: 0.5, blade: [0.35, 0.35], askew: -0.02, rest: 0.38, far: 2.03, big: true }],
 };
 
 /** the same sets as they stand outside: the screen of a body is a little narrower than the pane of its cabin. [size, how much of the sweep, metres up the glass, where it rests if not as from the seat] */
-const TRIMMED = { wedge: [1, 0.96, 0.02], yoru: [0.9, 1, 0.02], ryusei: [0.84, 0.96, 0], vespera: [0.92, 0.98, 0], aliseo: [1, 0.98, 0], tenrai: [0.88, 1, 0.02, 0.53 /* the foot of its glass runs up to the sides */], skadi: [0.76, 1, 0] };
+const TRIMMED = { wedge: [1, 0.96, 0.02], yoru: [0.9, 1, 0.02], ryusei: [0.84, 0.96, 0], vespera: [0.92, 0.98, 0], aliseo: [1, 0.98, 0], sturm: [1, 0.98, 0], tenrai: [0.88, 1, 0.02, 0.53 /* the foot of its glass runs up to the sides */], skadi: [0.76, 1, 0] };
 export const OUTSIDE = Object.fromEntries(Object.entries(TRIMMED).map(([k, [s, f, up, rest]]) => [k, WIPERS[k].map((w) => ({ ...w, pivot: [w.pivot[0] * s, w.pivot[1] + up], arm: w.arm * s, blade: w.blade.map((x) => x * s), rest: rest ?? w.rest, far: mix(w.rest, w.far, f) }))]));
 
 // ---------------------------------------------------------------- the glass, rolled out

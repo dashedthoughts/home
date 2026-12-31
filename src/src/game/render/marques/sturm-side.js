@@ -39,10 +39,10 @@ export function sideIn(F) {
   }
 }
 
-/** the mirror: a big black shell, flat at the back, that stands out on a slab of an arm from the front corner of the window */
-export function mirror(m, { lin, far, TRIM, LENS, RUBBER }) {
+/** the mirror: a big painted shell with a black frame, flat at the back, that stands out on a slab of an arm from the front corner of the window */
+export function mirror(m, { lin, far, PAINT, TRIM, LENS }) {
   const X = 0.925, Y = 0.818, rx = 0.104, ry = 0.061, Z = -0.425, o = (a) => { const c = cos(a), s = sin(a), p = (v, e) => Math.sign(v) * abs(v) ** e; return [X + rx * p(c, 0.72), Y + ry * p(s, 0.74) * (1 - 0.14 * c) + 0.006 * c]; };
-  m.surf((a, t) => { const [x, y] = o(a), c = Math.max(0, cos(t)); return [mix(X - 0.02, x, c ** 0.85), mix(Y - 0.004, y, c ** 0.8), Z - 0.125 * sin(t) - 0.03 * ((x - X) / rx) * c]; }, lin(0, 2 * PI, far(25, 9)), lin(0, PI / 2 - 0.001, far(8, 3)), TRIM);
+  m.surf((a, t) => { const [x, y] = o(a), c = Math.max(0, cos(t)); return [mix(X - 0.02, x, c ** 0.85), mix(Y - 0.004, y, c ** 0.8), Z - 0.125 * sin(t) - 0.03 * ((x - X) / rx) * c]; }, lin(0, 2 * PI, far(25, 9)), lin(0, PI / 2 - 0.001, far(8, 3)), PAINT);
   m.surf((a, k) => { const [x, y] = o(a), s = 1 - 0.07 * k; return [mix(X, x, s), mix(Y, y, s), Z - 0.03 * ((x - X) / rx) + 0.004 * sin(PI * k)]; }, lin(0, 2 * PI, far(25, 9)), [1, 0.5, 0], TRIM); m.surf((a, k) => { const [x, y] = o(a), s = 0.93 * k; return [mix(X, x, s), mix(Y, y, s), Z - 0.03 * ((x - X) / rx) * s - 0.004]; }, lin(0, 2 * PI, far(25, 9)), [0.01, 1], LENS);
-  m.tube([[0.782, 0.742, -0.7, 0.004, 0.006], [0.8, 0.746, -0.655, 0.0095, 0.024], [0.84, 0.763, -0.6, 0.0105, 0.031], [0.88, 0.78, -0.565, 0.0105, 0.031], [0.92, 0.797, -0.515, 0.015, 0.032]], TRIM, far(8, 3), far(11, 5)); void RUBBER;
+  m.tube([[0.782, 0.742, -0.7, 0.004, 0.006], [0.8, 0.746, -0.655, 0.0095, 0.024], [0.84, 0.763, -0.6, 0.0105, 0.031], [0.88, 0.78, -0.565, 0.0105, 0.031], [0.92, 0.797, -0.515, 0.015, 0.032]], PAINT, far(8, 3), far(11, 5));
 }

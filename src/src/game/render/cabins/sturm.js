@@ -7,9 +7,11 @@ import { wheel, column, instruments, face, TOUCH } from './sturm-wheel.js';
 
 const { SOFT, SUEDE, GLOSS, METAL, CARBON, STITCH, LED, LINING, RUBBER, HOT, SKIN, SEAT, CARPET, DARK, ACCENT } = S, SATIN = S.A, PALE = S.B;
 const X = 0.335, abs = Math.abs;
-/** the windscreen, bent as the car's own: u across -1..1, v up 0..1 */
+/** the windscreen: the very sheet of the body outside (marques/sturm.js), read off it to 4 mm. u across -1..1, v up 0..1. HIGH = how high it lies: a row for each even power of u, along it the powers of v */
 const foot = (x) => -1.0 + 0.275 * Math.min(1.1, abs(x) / 0.655) ** 2.6;
-const SCREEN = (u, v) => { const x0 = u * 0.655, x1 = u * 0.512; return [mix(x0, x1, v) * (1 + 0.012 * Math.sin(Math.PI * v)), mix(0.812, 1.098 - 0.03 * u * u, v) + 0.014 * Math.sin(Math.PI * v), mix(foot(x0), -0.408, v)]; };
+const HIGH = [[0.8515, 0.08, 0.2901, 0.0037, -0.1194], [-0.0816, -0.0868, 0.9797, -1.6788, 0.8454], [-0.0104, 1.1501, -2.7978, 2.5665, -0.9201], [0.0275, -0.7903, 1.5218, -1.0834, 0.294]];
+const high = (u, v) => HIGH.reduceRight((a, r) => a * u * u + r.reduceRight((b, k) => b * v + k, 0), 0), WIDE = 0.676;
+const SCREEN = (u, v) => { const x0 = u * WIDE; return [mix(x0, u * 0.582, v), high(u, v) - 0.004, mix(foot(x0), -0.406, v)]; }, sill = (x) => high(clamp(x / WIDE, -1.02, 1.02), 0) - 0.014; // and how high the dash begins under its foot
 
 function* build(D) {
   const m = new Parts(D.eye), w = new Parts([0, 0.34, 0.5]), scr = panels(), mir = panels(), belt = D.base[0] + 0.022;
@@ -17,7 +19,7 @@ function* build(D) {
   // ---- the dash. c, wd = the middle and half the width of the arch; open(x) = how far it stands open there, 0..1
   const c = 0.335, wd = 0.285, arch = (x) => Math.sqrt(clamp(1 - ((x - c) / wd) ** 2, 0, 1)), wrap = (x) => 0.05 * ss(0.5, 0.8, abs(x)) ** 1.4, xs = [-0.82, -0.74, -0.66, -0.55, -0.42, -0.28, -0.14, -0.03, ...lin(Math.PI, 0, 17).map((a) => c + Math.cos(a) * wd), 0.68, 0.74, 0.82];
   const lip = (x) => 0.668 + 0.128 * arch(x) ** 0.85, hump = (x) => 0.024 * Math.exp(-(((x - c) / 0.24) ** 4));
-  const top = (x) => { const b = foot(x) + 0.012, z = wrap(x), e = lip(x); return fillet([[0.796, b, 0], [0.801, b + 0.12, 0.02], [0.802 + hump(x) * 0.4, mix(b, -0.52, 0.6), 0.05], [0.792 + hump(x), -0.52 + z, 0.05], [Math.max(e + 0.03, 0.735), -0.468 + z, 0.03], [e + 0.004, -0.462 + z, 0.006], [e, -0.47 + z, 0]], 0.01, 4, false).map(([y, q]) => [x, y, q]); };
+  const top = (x) => { const b = foot(x) + 0.012, z = wrap(x), e = lip(x); return fillet([[sill(x), b, 0], [mix(sill(x), 0.802, 0.4), b + 0.12, 0.02], [0.8 + hump(x) * 0.4, mix(b, -0.52, 0.6), 0.05], [0.792 + hump(x), -0.52 + z, 0.05], [Math.max(e + 0.03, 0.735), -0.468 + z, 0.03], [e + 0.004, -0.462 + z, 0.006], [e, -0.47 + z, 0]], 0.01, 4, false).map(([y, q]) => [x, y, q]); };
   const T = xs.map(top), pad = skin(T, xs), nT = T[0].length; m.loft(T, (i) => (i < 4 ? CARBON : SOFT), { hard: 60, uv: (j, i) => [xs[Math.min(j, xs.length - 1)], T[j % xs.length][i][2]] });
   // the pocket under the arch, the carbon under that, a pale lip of leather, and the dark below
   const floor_ = (x) => mix(0.664, 0.572, arch(x) ** 0.6), low = (x) => mix(0.612, 0.548, arch(x)), back = (x) => -0.47 + wrap(x) - 0.15 * arch(x) ** 0.7;
