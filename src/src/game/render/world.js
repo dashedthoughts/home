@@ -530,7 +530,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   function update(sim, dt, fx) {
     RUSH.on = !!fx.full && !fx.photo && !fx.sweep && !fx.peek && sim.mode === 'play'; RUSH.blur = cfg.blur !== false;
     if (fine) sharpen(fx.view === 'showroom' ? 0 : 3); // on a page with no garage behind it nobody else asks for the near form
-    const S = (now = sim.S); movers.begin(); place.whole(fx.view !== 'showroom', !fx.peek); clock += dt; U.uTime.value += dt; slowed = fx.pace ?? 1; aimSun(S, dt, fx.view); if (place.cones) place.cones.visible = !!S.wetNow; place.tick(dt, clock, S, !fx.full, camera, park || fx.view === 'showroom' ? 2600 : reach); place.beacons.material.uniforms.uGain.value = 1 + 0.5 * Math.sin(clock * 2.2);
+    const S = (now = sim.S); movers.begin(); place.whole(fx.view !== 'showroom', !fx.peek); clock += dt; U.uTime.value += dt; slowed = fx.pace ?? 1; aimSun(S, dt, fx.view); if (place.cones) place.cones.visible = !!S.wetNow; place.tick(dt, clock, S, !fx.full, camera, park || fx.view === 'showroom' ? 2600 : reach, fx.view === 'showroom'); place.beacons.material.uniforms.uGain.value = 1 + 0.5 * Math.sin(clock * 2.2);
     if (leaving.length && leaving[0].free(5, place)) leaving.shift();
     if (place.shut.length && place.shut[0].visible === linksOpen) for (const m of place.shut) m.visible = !linksOpen; // the barriers across the slip roads
     races?.update(S, sim.mode === 'play');
