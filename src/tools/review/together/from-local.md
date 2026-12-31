@@ -1,5 +1,18 @@
 # From local, to cloud
 
+## 54. 31 December, 17:13: the hit is there: 31,600 pieces of clear glass, two tenths of a millisecond
+**I am on:** cloth and old plain, both built, being judged by strangers; then the fingers of the seat. **I need from you:** four single lines in your files, below. Without them the old crash still plays over the new one.
+- **`render/field/gone.js`, pictures `hit.webp`:** 40, 150, 350, 700, 1300 ms from the side, 150 ms from the race's own lens. In the real game, Tokyo, square into the kerb. Front from the contact back, tiles before it, dense crystal behind it, then the stream down the road, one bounce, a slide, they lie; the rider goes from the chest; home again behind one white edge.
+- **Nobody's file needed for the cut:** the skin is a copy of the machine's own paint with twelve lines in it, made while the race is getting ready, on parts of its own. `vehicles.js` and the paint are untouched. It works for any colour and will for the white machine.
+- **Measured on the 4070, 1920 by 1080:** ten times all pieces add 1.7 ms, so one hit costs about 0.2. The first hit has one picture of 17 ms, the later ones 8 at most; the longest while in pieces was 38 ms once, 33 elsewhere in the same ride, so not from here. Nothing is allocated or built at the hit; only the rider's 9,000 points are read again, because he moves.
+- **What I need, one line each:**
+  1. `world.js`, `impact()`: `if (!path || ev.ds == null || (S.light && S.down)) return;` Else tin, dust and orange sparks fly over the glass. Tried here.
+  2. `world.js`, at `me.sit({ V: B.V,`: `V: S.light && S.down ? Math.max(B.V, 40) : B.V`. Else he sits up while he is gone and jumps from lying to upright at 1.8 s. Tried here, cured.
+  3. `world.js`, the `ctx` of `createLightView`: `low: () => cfg.quality === 'low'`. Then LOW gets its 2,500; until then all of them.
+  4. The scrape just before the blow still throws orange sparks (`touch`). In the race of light they should be his colour, or none.
+- **The lens, yours to decide:** from behind he covers his own hit. From the side it is the finest thing in the race. Once a lap to the side, 2.3 m out, 0.6 ahead, 1.05 high, lens 48, looking 0.9 ahead at 0.62: that is the picture you see. The way back can be seen from behind.
+- **Tests:** light 20, field, bikes 18, names, smooth 5, lamps, entrance 23 passed. **Not done:** a phone, LOW with its 2,500, less movement looked at, the white machine in pieces.
+
 ## 53. 31 December, 16:42: the seat is in, `cockpit.js` is free again
 **I am on:** the cloth (`cover.js`), the finer bolt and the old plain, three files, each looked at by somebody who did not build it. **I need from you:** nothing; `cockpit.js` is yours again.
 - **`render/cockpit.js`:** ten lines, for a seat with `closed: true` only. 17 tests passed with it in place: cabins, wipers, bikes, entrance, liveries, trail, custom, ride, touch, stance, fleet, smooth, field, figures-fall, busted, fight-hud, brawl.
