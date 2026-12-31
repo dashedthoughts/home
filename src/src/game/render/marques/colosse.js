@@ -3,7 +3,7 @@
 // (colosse-form.js), one skin through all of them (cage.js), and every opening sawn into it. Every vent, rib and lamp is our own drawing. Metres, forward is -z.
 import { ss, mix, clamp } from './tools.js';
 import { Skin, round, oval, wall, push, sheet, lay } from './cage.js';
-import { cage } from './colosse-form.js';
+import { cage, RIDGE } from './colosse-form.js';
 import { frontCut, frontIn } from './colosse-front.js';
 import { ARC, sideCut, sideIn, mirror } from './colosse-side.js';
 import { rearCut, rearIn } from './colosse-rear.js';
@@ -43,8 +43,10 @@ export const colosse = {
     frontCut(F); yield; sideCut(F); yield; rearCut(F); yield;
     { const up = (x, y, z) => y > 0.77 && z < -0.3, { out, rim } = sk.cut(R(GLASS), XZ, up); half.push(...wall(rim, sink(0.02), RUBBER)); (some ? pane : half).push(...move(out, sink(0.002), LENS)); if (hi) half.push(...move(out.filter((t) => (t[0][2] + t[1][2] + t[2][2]) / 3 < -1.25), sink(0.03), RUBBER)); }
     const saw = { body: [], glass: [] }; frontIn(F); yield; sideIn(F, saw); yield; yield* rearIn(F); yield;
-    // the two halves meet exactly on the middle: what lies within 6 mm of it goes onto it and looks straight ahead. Not along the spine, which is a ridge
-    const seen = new Set(), meet = (T) => { for (const t of T) for (let i = 0; i < 3; i++) { const p = t[i]; if (seen.has(p)) continue; seen.add(p); if (abs(p[0]) < 0.006 && !(p[2] > -0.46 && p[2] < 1.9 && p[1] > 0.85)) { p[0] = 0; if (p.length > 5) { const l = hypot(p[4], p[5]) || 1; p[3] = 0; p[4] /= l; p[5] /= l; } } } return T.filter((t) => t[0][0] || t[1][0] || t[2][0]); };
+    // the ridge down the middle, on the bonnet and from the top of the windscreen to the tail
+    if (some) for (const [a, b, slot] of [[-2.1, -1.56, PAINT], [-0.5, 1.93, TRIM]]) S((z, k) => { let i = 0; while (i < RIDGE.length - 2 && z > RIDGE[i + 1][0]) i++; const p = RIDGE[i], q = RIDGE[i + 1], h = mix(p[1], q[1], (z - p[0]) / (q[0] - p[0])), [x, u] = [[0.026, -0.12], [0.017, 0.3], [0.0065, 0.88], [0, 1]][k]; return [x, top(x, z) + h * u - (k ? 0 : 0.001), z]; }, lin(a, b, far(b > 0 ? 41 : 13, b > 0 ? 9 : 4)), [0, 1, 2, 3], slot, [0.3, 1, 0]);
+    // the two halves meet exactly on the middle: what lies within 6 mm of it goes onto it and looks straight ahead.
+    const seen = new Set(), meet = (T) => { for (const t of T) for (let i = 0; i < 3; i++) { const p = t[i]; if (seen.has(p)) continue; seen.add(p); if (p[0] < 0.006) { p[0] = 0; if (p.length > 5) { const l = hypot(p[4], p[5]) || 1; p[3] = 0; p[4] /= l; p[5] /= l; } } } return T.filter((t) => t[0][0] || t[1][0] || t[2][0]); };
     lay(m, meet(sk.t)); lay(m, half.splice(0)); lay(g, meet(pane.splice(0))); yield;
 
     // ---------------------------------------------------------------- UNDER IT: arches closed at the back, the floor
