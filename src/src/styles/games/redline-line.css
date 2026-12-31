@@ -4,7 +4,7 @@
 /* ---- the switch: always in the very corner, the same pixel in both lobbies */
 .rl .rlv-sw { --k: #8ff2ff; position: relative; order: 9; box-sizing: border-box; width: 220px; height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border: 0; border-radius: 0; text-align: left; color: #eaf6ff; background: rgba(7, 14, 18, .9); cursor: pointer; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px)); transition: background-color 160ms; }
 .rl .rlv-sw.on { --k: #ff8839; } .rl .rlv-sw:hover { background: rgba(13, 27, 34, .96); }
-.rlv-tube { flex: none; width: 92px; height: 52px; margin: 0 -14px; overflow: visible; } .rlv-tube .k { stroke: var(--k); transition: stroke 60ms; } .rlv-tube .knob { transform: translateX(0); transition: transform 120ms cubic-bezier(.3, 0, .2, 1); } .rlv-sw.on .knob { transform: translateX(30px); }
+.rlv-tube { flex: none; width: 92px; height: 52px; margin: 0 -14px; overflow: visible; } .rlv-tube .k { stroke: var(--k); } .rlv-tube .knob { transform: translateX(0); } /* knob, colour and word change in one picture */ .rlv-sw.on .knob { transform: translateX(30px); }
 .rlv-sw__txt { display: grid; gap: 6px; } .rlv-sw__txt .rlv-ln { zoom: .84; } .rlv-sw small { font: 500 1rem / 1 'Chakra Petch', var(--f-body); color: #9dbccb; white-space: nowrap; }
 .rlv-sw:focus-visible { outline: none; } .rlv-sw:focus-visible::after { content: ''; position: absolute; inset: 3px; border: 2px solid var(--k); }
 .rlv-tube .glint { stroke: #fff; stroke-dasharray: .12 2; stroke-dashoffset: .12; opacity: 0; } .rlv-sw.fresh .glint { animation: rlv-glint 8s linear infinite 3s; }
@@ -13,7 +13,7 @@
 /* ---- the old panel goes, its lowest rows first, and comes back */
 .rl--sw-out .rl-garage > :is(.rl-panel, .rl-loop) { animation: rlv-out 500ms steps(4, end) both; } .rl--sw-out .rl-top > a, .rl--sw-out :is(.rl-slit, .rl-fm) { opacity: 0; transition: opacity 90ms 250ms; }
 @keyframes rlv-out { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); } }
-.rl--sw-out .rl-garage, .rl--sw-back .rl-garage { background: none; }
+/* the veil behind the menu stays with it: it is there before the city comes up, and goes when the picture is black */
 .rl--sw-back .rl-garage > :is(.rl-panel, .rl-loop) { animation: rlv-in 450ms steps(4, start) both; } @keyframes rlv-in { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 .rl--sw-dark .rl-garage > :not(.rl-top), .rl--sw-dark .rl-top > a, .rl--sw-dark :is(.rl-slit, .rl-fm) { visibility: hidden; }
 /* ---- the lobby of that world */
@@ -88,7 +88,7 @@
   .rlv-row--place > p { display: none; } .rlv-places { margin-top: 0; } .rlv-places button { height: 84px; padding: 10px 12px; grid-template: 1fr / 60px 1fr; align-items: center; gap: 12px; } .rlv-places.one { grid-template-columns: 1fr; } .rlv-start { height: 64px; }
   .rlv-hud { --fig: 40px; --wide: min(150px, 40vw); } .rlv-hud__l, .rlv-hud__r { bottom: auto; top: var(--gt, 14px); } .rlv-hud__l { left: var(--gl, 14px); } .rlv-hud__r { right: var(--gr, 14px); } .rlv-hud p { margin-bottom: 10px; gap: 8px; } .rlv-lamps { top: calc(var(--gt, 14px) + 52px); width: 240px; margin-left: -120px; }
   .rlv-card .rlv-col { top: calc(var(--gt, 14px) + 66px); }
-  .rlv-hud__l p { flex-wrap: wrap; } .rlv-hud__l em { order: 3; width: 100%; margin: 2px 0 0; } .rlv-lamps { top: calc(var(--gt, 14px) + 104px); } .rlv-card .rlv-start { height: 60px; } .rlv-card .rlv-start--two { height: 52px; } .rlv-lost { background: linear-gradient(0deg, rgba(2, 5, 7, .86) 340px, transparent 480px); } .rlv-won .rlv-col { width: auto; }
+  .rlv-hud p { flex-wrap: wrap; } .rlv-hud__l em, .rlv-hud__r span { order: 3; width: 100%; margin: 2px 0 0; text-align: left; } .rlv-hud__r span { text-align: right; } .rlv-lamps { top: calc(var(--gt, 14px) + 104px); } .rlv-card .rlv-start { height: 60px; } .rlv-card .rlv-start--two { height: 52px; } .rlv-lost { background: linear-gradient(0deg, rgba(2, 5, 7, .86) 340px, transparent 480px); } .rlv-won .rlv-col { width: auto; }
   .rlv-slit { left: var(--gl, 14px); right: var(--gr, 14px); top: var(--gt, 14px); bottom: auto; width: auto; height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .rlv-tube .knob, .rlv-sw { transition: none; } .rlv-sw.fresh .glint, .rlv-slit.live .rlv-eq i, .rlv-start[aria-busy='true'] :is(.edge, .core, .glow) { animation: none; } .rlv-fig.new path, .rlv-lamps.go, .rlv-card *, .rlv-card > .rlv-col, .rlv-tank.full i { animation-duration: 1ms !important; animation-delay: 0s !important; } .rlv-won :is(.rlv-name, .rlv-time) { animation: none !important; } .rlv-slit.live .rlv-eq i { transform: scaleY(1); } }

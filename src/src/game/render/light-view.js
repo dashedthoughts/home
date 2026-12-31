@@ -53,7 +53,7 @@ export function createLightView(ctx) {
     /** the change in the garage: t = milliseconds since the tap, null = nothing of it (any more). way = 1 into the race of light, -1 out of it */
     change(t, way, full) { if (t === null && !change) return; (change ||= createSwitch(ctx)).step(t, way, full); },
     /** the garage of this world (field/room.js): true when it is to be drawn in the place of the other one. lit = the settings are those of a race of light */
-    inside(lit) { return (change ||= createSwitch(ctx)).inside(lit); }, street(me) { change?.street(me); }, room(me, K, clock) { change.show(me, K, clock); }, get bright() { return change ? change.light : 1; }, get stage() { return change?.room || null; },
+    inside(lit) { return (change ||= createSwitch(ctx)).inside(lit); }, street(me) { change?.street(me); }, lay(ms, both) { return (change ||= createSwitch(ctx)).lay(ms, both); }, room(me, K, clock) { change.show(me, K, clock); }, get bright() { return change ? change.light : 1; }, get stage() { return change?.room || null; },
     /** where the lens stands. cam = the lens as world.js remembers it: yaw, pitch and look are eased there, nothing here is thrown or swung. o = the road where you are, side = which way there is more room, 1 = left */
     lens(S, me, cam, o, mode, dt, full, fovFor) {
       const camera = ctx.camera, B = S.B, won = S.light.won ? Math.max(0, S.d - S.end) : 0, L = lowLens(Math.abs(B.V), won, !full, LENS), first = cam.first, go = (k, to, r) => { cam[k] = first || !Number.isFinite(cam[k]) ? to : cam[k] + (to - cam[k]) * (1 - Math.exp(-dt * r)); return cam[k]; }, W = LOW.wheel, low = mode === 'far';

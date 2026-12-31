@@ -4,7 +4,11 @@ import * as THREE from 'three';
 import { roadUniforms } from '../lib.js';
 import { createStrokes } from '../entrance.js';
 import { wire } from '../bikes/vektor.js';
+import { cover as clothOf, sew } from './cover.js';
+import { slices } from '../shop.js';
 
+/** seconds the cloth takes to fall. It has its own beginning and end (cover.js) */
+export const FALL = 1.6;
 export const AT = [6000, 300, 6000], HEAD = Math.PI / 2; // where it stands, and which way the machine looks: to the right of the picture
 const LONG = 2.56, AWAY = 6, EYE = 0.6, SIDE = 0.78, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 
@@ -63,10 +67,10 @@ export function createRoom(ctx) {
       float b = 5. * exp(-y / .035) + .8 * exp(-y / .22) + (.15 + .42 * n) * t * t + 3. * exp(-(e * e) / (w * w)) * t * t; gl_FragColor = vec4(mix(uLine, vec3(1.), min(.7, b * .12)) * b * uSheet.y, 1.); }`, { mat: ADD, order: 7, vert: `attribute float aSide; uniform vec2 uSheet; varying vec3 vL; void main(){ vL = position; vL.y *= min(1., uSheet.x / .16); vec3 p = vL; p.x = aSide * uSheet.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }` });
   // ---- very little in the air: a few motes that catch the light. None before the rider, none behind the words
   const motes = (() => { const n = ctx.phone ? 14 : 34, a = new Float32Array(n * 3); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const x = r() * 7 - 2.4; a.set([x, 0.15 + r() * 1.9, Math.abs(x) < 1.7 ? -1.2 - r() * 3 : 1.6 - r() * 4], i * 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: u, ...ADD, vertexShader: 'uniform float uT; varying float vK; void main(){ vec3 p = position; p += vec3(sin(uT * .11 + p.y * 9.), sin(uT * .17 + p.x * 5.) * .6, 0.) * .16; vK = .5 + .5 * sin(uT * .5 + p.x * 11.); vec4 v = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; gl_PointSize = 1.6; }', fragmentShader: 'uniform vec3 uLine; varying float vK; void main(){ gl_FragColor = vec4(uLine * .22 * vK, 1.); }' })); m.frustumCulled = false; m.userData.now = true; root.add(m); return m; })();
-  // ---- far back on the glass: something under a cover. A thin white line shows under its hem, and beside it stand two short lines, one for each race. The one that is won is white
-  const cover = mesh((() => { const N = 40, K = 10, p = [], ix = [], top = (x) => { const e = Math.max(0, 1 - (Math.abs(x) / 1.36) ** 5); return Math.sqrt(e) * (0.84 + 0.23 * Math.exp(-((x - 0.1) ** 2) / 0.16) + 0.03 * Math.cos(x * 4.2)); /* one sheet over the outline of a machine 2.55 m long, 1.15 high and 0.6 wide: a rise in the middle, round at both ends */ }; for (let i = 0; i <= N; i++) for (let j = 0; j <= K; j++) { const x = -1.36 + (2.72 * i) / N, t = (j / K) * Math.PI, y = top(x) * Math.sin(t) ** 0.45, f = 0.02 * Math.sin(x * 23 + 2 * Math.sin(x * 7)) * (1 - Math.sin(t)); p.push(x, 0.05 + y, Math.cos(t) * (0.3 + 0.12 * (1 - Math.sin(t))) + f); } for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) { const a = i * (K + 1) + j, b = a + K + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; })(), `varying vec3 vN; void main(){ vec3 n = normalize(vN); if (n.z < 0.) n = -n; float up = max(0., n.y), rim = 1. - abs(n.z); gl_FragColor = vec4(vec3(.0016, .0026, .0034) + vec3(.02, .042, .052) * (up * up * .8 + rim * rim * rim * .9) + vec3(.5, .56, .6) * .10 * exp(-max(0., vL.y - .05) * 16.), 1.); }`, { vert: 'varying vec3 vL, vN; void main(){ vL = position; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }' });
-  const marks = mesh(quad(-1.5, 0, 0, 2.1, 0, 0, -1.5, 0.5, 0), `uniform vec2 uWins; void main(){ float hem = band(vL.y - .035, .008) * step(abs(vL.x), 1.3) * .9; vec2 q = vL.xy; float a = band(q.x - 1.72, .016) * step(.05, q.y) * step(q.y, .42), b = band(q.x - 1.92, .016) * step(.05, q.y) * step(q.y, .42);
-    gl_FragColor = vec4(vec3(.95, .99, 1.) * hem + a * mix(vec3(.05, .09, .11), vec3(1.7, 1.8, 1.9), uWins.x) + b * mix(vec3(.05, .09, .11), vec3(1.7, 1.8, 1.9), uWins.y), 1.); }`, { mat: ADD, order: 5 }); marks.position.z = 0.6; cover.add(marks); root.remove(marks);
+  // ---- far back on the glass: something under a cloth. Light shows under its hem, and beside it stand two short lines, one for each race. The one that is won is white
+  const cover = new THREE.Group(); cover.name = 'covered'; cover.visible = false; root.add(cover); let cloth = null, white = null, fell = -1, dawn = 0; // the cloth is cut while nobody waits (cover.js, sew): until then nothing stands there
+  const marks = mesh(quad(-1.5, 0, 0, 2.1, 0, 0, -1.5, 0.5, 0), `uniform vec2 uWins; void main(){ vec2 q = vL.xy; float a = band(q.x - 1.72, .016) * step(.05, q.y) * step(q.y, .42), b = band(q.x - 1.92, .016) * step(.05, q.y) * step(q.y, .42);
+    gl_FragColor = vec4(a * mix(vec3(.05, .09, .11), vec3(1.7, 1.8, 1.9), uWins.x) + b * mix(vec3(.05, .09, .11), vec3(1.7, 1.8, 1.9), uWins.y), 1.); }`, { mat: ADD, order: 5 }); marks.position.z = 0.6; cover.add(marks); root.remove(marks);
   const block = mesh(quad(-1.7, -1.6, 0.5, 2.3, -1.6, 0.5, -1.7, 0, 0.5), 'void main(){ gl_FragColor = vec4(vec3(.0012, .002, .0026) + uLine * .16 * band(vL.y + .02, .012), 1.); }'); cover.add(block); root.remove(block);
   ctx.add(root); root.remove(floor); floor.position.set(...AT); floor.visible = false; ctx.add(floor, { mirror: false }); // the glass does not see itself: it is put away while its mirror is drawn
 
@@ -104,15 +108,22 @@ export function createRoom(ctx) {
 
   const tidy = { root: null, wipe: null, h: 0 };
   return {
-    root, u, strike, lines: strokes, cover, floor, sketch, /** its shaders are asked for while nobody waits: the first machine that stands in the garage lends its paint for it */
+    root, u, strike, lines: strokes, cover, floor, sketch,
+    /** what stands at the back, prepared so many milliseconds at a time: the cloth, and with both = true (both races are won) the white machine under it. True when it is there */
+    lay: (() => { let work = null, done = false, under = null; return (ms, both) => {
+      if (!done) { let sewn = null; work ||= slices((function* () { sewn = yield* sew(!!ctx.phone); cloth = clothOf({ low: !!ctx.phone, sewn }); cloth.group.rotation.y = -HEAD; cloth.group.traverse((o) => { o.userData.now = true; }); cover.add(cloth.group); })()); if (!work(ms)) return false; done = true; return !both; }
+      if (both && !white) { under ||= ctx.white(); if (!under.ready(ms)) return false; white = under.make(); white.root.rotation.set(0, -HEAD, 0); white.root.traverse((o) => { o.userData.now = true; }); cover.add(white.root); } return true; }; })(),
+    /** the cloth is drawn off the white machine. False as long as there is none */
+    unveil() { if (!cloth || !white || fell >= 0) return false; fell = 0; return true; },
+    /** its shaders are asked for while nobody waits: the first machine that stands in the garage lends its paint for it */
     ready(me) { if (tidy.held || !me?.mat) return; const g = new THREE.BufferGeometry(), b = me.body.children[0].geometry.attributes; for (const k in b) g.setAttribute(k, new THREE.BufferAttribute(b[k].array.slice(0, 3 * b[k].itemSize), b[k].itemSize)); const h = (tidy.held = new THREE.Group()); h.visible = false; for (const [m, clear] of [[me.mat, false], [me.glass, true]]) if (m) h.add(new THREE.Mesh(g, opened(m, -1, clear))); ctx.add(h); },
     /** one picture of it. me = the machine, k = { draw: null or { x, shut, lamps, sheet }, tip: [x, how bright], haze, seam, ring, glass, wave: [metres, how bright], strokes }; K = what world.js lends: { shift, mp, mn, wipe, wins } */
     show(me, k, K, clock) {
       root.visible = floor.visible = true; if (tidy.root !== ctx.place().root) { if (tidy.root) tidy.root.visible = true; tidy.root = ctx.place().root; } tidy.root.visible = false; if (K.wipe) { const w = K.wipe.uniforms.h; if (w.value !== tidy.set) { tidy.h = w.value; tidy.wipe = w; w.value = tidy.set = tidy.h * 0.12; } }
       const L = lensOf(ctx.camera.aspect), c = ctx.camera; u.uT.value = clock; u.uHaze.value = k.haze; u.uSeam.value = k.seam; u.uRing.value = k.ring; u.uGlass.value = k.glass; u.uTip.value.set(k.tip[0], 0.01, k.tip[1]); rod.visible = k.tip[1] > 0; u.uSheet.value.set(k.draw ? k.draw.x : 0, k.draw ? k.draw.sheet : 0); sheet.visible = u.uSheet.value.y > 0.001; u.uWave.value.set(...k.wave); motes.visible = k.motes > 0; u.uLeft.value = c.aspect < 0.9 ? -60 : -3;
-      u.uLine.value.copy(me.mat.uniforms.uCol.value[14]); { const v = u.uLine.value, m = Math.max(v.r, v.g, v.b, 0.01); v.multiplyScalar(1 / m); } u.uWins.value.set(K.wins?.[0] ? 1 : 0, K.wins?.[1] ? 1 : 0); cover.visible = k.cover > 0; { const f = farOf(c.aspect); cover.position.set(f.x, f.y, f.z); block.visible = f.y > 0; }
+      u.uLine.value.copy(me.mat.uniforms.uCol.value[14]); { const v = u.uLine.value, m = Math.max(v.r, v.g, v.b, 0.01); v.multiplyScalar(1 / m); } u.uWins.value.set(K.wins?.[0] ? 1 : 0, K.wins?.[1] ? 1 : 0); cover.visible = k.cover > 0 && !!cloth; if (cloth) { const dt = clamp(clock - (tidy.clock ?? clock), 0, 0.1); if (fell >= 0) { fell = Math.min(1, fell + dt / FALL); cloth.fall(fell); cloth.line(1); } else cloth.line(0.1 * (dawn = Math.min(1, dawn + dt * 2))); cloth.update(dt); } tidy.clock = clock; { const f = farOf(c.aspect); cover.position.set(f.x, f.y, f.z); block.visible = f.y > 0; }
       // the machine on its mark
-      me.root.visible = !k.empty; me.root.position.set(AT[0], AT[1], AT[2]); me.root.rotation.set(0, -HEAD, 0, 'YXZ'); me.root.userData.roll = 0; const m = me.mat.uniforms; m.uRp.value.set(...AT); m.uRd.value.set(1, 0); m.uRc.value.set(0.35, 0.75, 0.85); m.uEnv.value.set(0.25, 9, 0, 1); m.uLamp.value = 0.22; m.uRs.value.set(0, 0, 7, 38); me.root.updateMatrixWorld();
+      me.root.visible = !k.empty; me.root.position.set(AT[0], AT[1], AT[2]); me.root.rotation.set(0, -HEAD, 0, 'YXZ'); me.root.userData.roll = 0; for (const v of [me, white]) { const m = v?.mat?.uniforms; if (!m) continue; m.uRp.value.set(...AT); m.uRd.value.set(1, 0); m.uRc.value.set(0.35, 0.75, 0.85); m.uEnv.value.set(0.25, 9, 0, 1); m.uLamp.value = 0.22; m.uRs.value.set(0, 0, 7, 38); } me.root.updateMatrixWorld();
       me.pose(0, 0, 0, 0, 0); me.brake(0); me.leanNow = 0; me.ride(0, 0, null, 0); me.root.updateMatrixWorld();
       if (k.draw) { take(me); own.uInv.value.copy(me.root.matrixWorld).invert(); own.uDraw.value.set(k.draw.x, k.draw.shut, k.draw.lamps, k.draw.cut); strokes.mesh.matrix.copy(me.root.matrixWorld); strokes.mesh.matrixWorldNeedsUpdate = true; strokes.u.uFront.value.set(0, 0, 0, k.draw.x); strokes.u.uK.value = k.draw.strokes; strokes.mesh.visible = k.draw.strokes > 0.003 && !k.empty; } else { give(); strokes.mesh.visible = false; } sparks.u.uT.value = k.sparks ?? -9; sparks.mesh.visible = k.sparks != null;
       // the lens: level, square to the machine. The picture is moved, never the eye
@@ -122,7 +133,7 @@ export function createRoom(ctx) {
     dark(p, far) { night.visible = far != null; if (far != null) { night.position.copy(p); night.scale.setScalar(Math.max(far, 0.01)); } },
     /** everything as it was before */
     leave() { night.visible = false; if (!root.visible && !tidy.root) return; give(); root.visible = floor.visible = strokes.mesh.visible = false; if (tidy.root) tidy.root.visible = true; tidy.root = null; if (tidy.wipe && tidy.wipe.value === tidy.set) tidy.wipe.value = tidy.h; tidy.set = undefined; },
-    dispose() { give(); },
+    dispose() { give(); cloth?.dispose(); white?.dispose(); },
   };
 }
 export { smooth, clamp };

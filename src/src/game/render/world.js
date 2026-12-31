@@ -6,6 +6,7 @@ import { paths, main, sample, wrap, roofAt, LAP_LENGTH, LOOKOUT, FILE_SPOTS, BLO
 import { ridesOf, coatsOf } from '../field.js';
 import { foesOf } from '../last.js';
 import { heavy } from '../ride.js';
+import { COLOURS } from '../line.js';
 import { createLightView, lightOf, othersOf, mineOf, coatOf as coatFor, sixOf, LIGHT_WEIGHT, SEEN } from './light-view.js'; // the race of light
 import { dulled } from './dress.js';
 import { CARS, TRAIL, paintFor, GLOWS, TIMES, WEATHER, RIVALS, BRAWLERS, MODES, isPhone } from '../config.js';
@@ -81,7 +82,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const ink = bare ? null : createInk({ wait: cfg.inked !== true, /* most people never ask for them, so most never fetch them */ enter: (m) => add(m, { mirror: false }) }); // the drawn effects (ink.js). Away from a drive, from the seat, or switched off, they are not there and the old ones do it all
   const houses = createHouses(scene, { glows, pools }); // the safe houses: a door in the wall, and a room behind it
   hideInMirror.push(shades.mesh, pools.mesh, smoke.mesh, skids.mesh, rain.group, rain.spray, sparks.mesh);
-  const lit6 = bare ? null : createLightView({ scene, add, U, road: roadUniforms, camera, glows, pools, sparks, smoke, me: () => me, rivals: () => rivals, place: () => place, low: () => cfg.quality === 'low', ripple: (i) => { const b = bands.find((q) => q.six && q.v && q.v === rivals[i]), p = me.root.position; b?.r.ripple(p.x, p.y + 0.6, p.z); }, phone: isPhone() });
+  const lit6 = bare ? null : createLightView({ scene, add, U, road: roadUniforms, camera, glows, pools, sparks, smoke, me: () => me, rivals: () => rivals, place: () => place, low: () => cfg.quality === 'low', white: () => ({ ready: slices(shapes('white', 1)), make: () => createVehicle('white', CARS.white.works, { q: 1 }) }), ripple: (i) => { const b = bands.find((q) => q.six && q.v && q.v === rivals[i]), p = me.root.position; b?.r.ripple(p.x, p.y + 0.6, p.z); }, phone: isPhone() });
   const litOf = (c) => lightOf(c) || (c.light && c.car === 'vektor') /* its machine is there before the race is (the switch in the garage) */, paintOf = () => (litOf(cfg) ? coatFor(mineOf(cfg)) : paintFor(cfg));
   let me = null;
   /** the cabins may still be on their way (seats.js). Till they are here the seat is not ready, as it is while its shaders are being built */
@@ -823,7 +824,9 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     stock: () => [sharpen, bare ? all(inside) : (ms) => { const t = performance.now(); came ||= t; return inside(ms) || !!cabinM || ms === Infinity || t - came > 3000; }, makeLater, wreck, all(() => { if (lite || isPhone() || me.bike || me.dents.length) return; me.dent({ x: 0, y: 0.52, z: -me.L / 2 }, { x: 0, y: 0, z: 1 }, 0.1); me.heal(); }), /* one blow behind the cover: the copy it is folded on is there, and the first real one costs a third */ ...(bare ? [] : COP_SHAPES.map((a) => sliced(shapes(...a)))), all(() => { police?.warm(); police?.hide(); }), all(() => enter?.prepare(me))],
     /** when all that is done: the shapes of the cars you have not picked, so that picking one is only a change of paint. True when there are no more */
     sharpen,
-    spare: ((rest) => (ms) => sharpen(ms) && rest(ms))(sliced((function* () { for (const k of ['vektor', ...Object.keys(CARS).filter((q) => q !== 'vektor')] /* the switch in the garage may want it any moment */) if (k !== cfg.car) yield* shapes(k, 1); })())), wipe: wipe.material,
+    /** what the switch in the garage wants, made before anybody throws it: the machine in the colour that is picked there, its rider, and what stands under the cloth. True when it is there. Asked again after another colour or a race that is won */
+    other: (() => { let work = null, of = '', done = false; return (ms, both) => { if (bare) return true; const id = COLOURS[cfg.line?.colour || 0].id, key = `${id}${!!both}`; if (key !== of) { of = key; done = false; const lid = sixOf(mineOf({ light: id })); work = slices((function* () { yield* shapes('vektor', 1, false, lid); })()); } if (done) return true; if (!work(ms)) return false; return (done = lit6.lay(ms, both)); }; })(),
+    spare: ((rest) => (ms) => sharpen(ms) && rest(ms))(sliced((function* () { for (const k of Object.keys(CARS)) if (k !== cfg.car) yield* shapes(k, 1); })())), wipe: wipe.material,
     /** another map at once, from the menu. circuit.js already has it in use */
     move(laid) { enter?.stop(); const old = place; place = laid || createPlace(mapId, lite, cfg.quality).now(); scene.remove(old.root); old.free(Infinity, place); place.enter(scene); settle(place); if (cfg.weather) applyConfig(cfg); sun.stale(); cam.first = true; skids.clear(); smoke.clear(); police?.clear(); },
     /** the same beside the one you look at, from the menu */

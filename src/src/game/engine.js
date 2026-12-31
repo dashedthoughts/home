@@ -211,11 +211,15 @@ export function createRedline(canvas, opts = {}) {
   /** the same amount goes over in a second whatever the screen: a picture that stands for seven milliseconds takes less than half of what one of sixteen does, and has less than half the time for it, and one of thirty-three takes twice as much, or a slow machine would drive into streets that are not there. While you wait on the grid nothing rushes by, so it may be more */
   const share = [0, 0], gives = () => { if (lite) return GIVE.film; const g = sim.S.count > 0 ? GIVE.grid : GIVE.drive, k = Math.max(0.4, Math.min(2, frameAvg / 16)), quick = card === 'strong' && frameAvg < 12; share[0] = g[0] * k * (quick ? 2.5 : 1); share[1] = g[1] * k * (quick ? 1.4 : 1); return share; }; // quick: a strong card that has its pictures done in time takes more, so that the streets are there before you are. The milliseconds still end it, and nothing goes over before the card has done the last lot (fence)
   let otherwise = false, learnt = 0; // when this map and car were last gone through (sim.js, learn)
+  /** the cars nobody has picked are made, or there is no garage to pick them in: the one of the race of light (its lobby) has one machine */
+  const shelved = () => shelf || !!world.light?.stage?.root.visible;
   function stock() {
+    if (change && !hurried) return; // two seconds that belong to the picture alone (lobby)
     const menu = fx.view === 'showroom' && !lite, rush = menu && hurried; if (menu) warm.some(OPEN.hands); /* it may have opened before the first picture had all of its shaders: those come before everything else */ if (!lite && learnt >= 0) { if (sim.learn(rush ? 12 : menu ? 4 : 1)) learnt = -1; }
     const [bytes, ms] = rush ? GIVE.hurry : menu ? (frameAvg > 14 && frameAvg < 19 ? GIVE.sixty : GIVE.menu) : gives();
     const left = Math.max(4, Math.min(10, 15 - spent)); // what the picture leaves over
-    if (menu && !rush && !shelf && (picked || stocked === 'all')) { shelf = world.spare(left); return; } // the cars nobody has picked yet. Most people take the one that stands there and press Drive, so the road comes first; whoever has picked one will want to see the others
+    if (menu && !rush && (picked || world.place.made) && !world.other(left, !!(fx.wins?.[0] && fx.wins?.[1]))) return;
+    if (menu && !rush && !shelved() && (picked || stocked === 'all')) { shelf = world.spare(left); return; } // the cars nobody has picked yet. Most people take the one that stands there and press Drive, so the road comes first; whoever has picked one will want to see the others
     if (stocked === 'all' && !warm.owes()) { if (menu && !world.wreck(left)) return; if (!lite && !coming) sketch(menu ? left : 1.2); return; } // the roads of the other maps, so that no tunnel has to wait for them
     // whoever comes onto the scene later is handed over as well, before he is near
     if (extras.length && (rush || (otherwise = !otherwise))) { if (extras[0](rush ? 12 : left)) extras.shift(); if (!rush) return; } // every other picture: in between the city goes on
@@ -234,7 +238,7 @@ export function createRedline(canvas, opts = {}) {
   let filling = false;
   function fill() {
     if (filling) return; filling = true; const c = new MessageChannel(), end = () => { filling = false; c.port1.close(); }, on = (late) => { if (late) setTimeout(() => c.port2.postMessage(0), late); else c.port2.postMessage(0); };
-    c.port1.onmessage = () => { if (gone || !running || paused || lost || laying || held || !menu() || world.coming() || (stocked === 'all' && shelf)) { end(); return; } const over = performance.now() - last; if (!stands && over < (hurried ? 20 : 40)) { on(5); return; } /* a picture that is only a little late is left alone */ stock(); on(0); }; on(0);
+    c.port1.onmessage = () => { if (gone || !running || paused || lost || laying || held || !menu() || world.coming() || change || (stocked === 'all' && shelved())) { end(); return; } const over = performance.now() - last; if (!stands && over < (hurried ? 20 : 40)) { on(5); return; } /* a picture that is only a little late is left alone */ stock(); on(0); }; on(0);
   }
   /** the streets, a slice. Their shaders are asked for and their drawings go over while the walls are still being built: page and card work side by side */
   let sheets = false;
@@ -482,7 +486,7 @@ export function createRedline(canvas, opts = {}) {
     if (!greeted) { greeted = true; if (!touched && menu() && !lightOf(cfg)) arrive(); } /* the garage opens: the bike you left there comes in once, unless you are already busy */ advanceSim(dt); entrances(); pass(dt); stepOutro(dt); sound(dt);
     frameAvg += (raw * 1000 - frameAvg) * 0.03; tick++; if (lite) turnBack();
     govern(now, raw); const t0 = performance.now(); draw(dt); spent = performance.now() - t0; drew = now; // a new size comes before the picture: it empties the canvas
-    if (!world.coming()) { stock(); rise(); if (menu() && !(stocked === 'all' && shelf)) fill(); } // two and a half seconds that belong to the picture alone: whatever is made behind it waits
+    if (!world.coming()) { stock(); rise(); if (menu() && !change && !(stocked === 'all' && shelved())) fill(); } // two and a half seconds that belong to the picture alone: whatever is made behind it waits
     if (tick % 3 === 0) emitTick();
   }
   /** the home page's drive: a fade at the end of its stretch, and off again from the start */

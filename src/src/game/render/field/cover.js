@@ -36,13 +36,13 @@ const HEAPS = [[-1.60, 0.10, 0.11, 0.07, 3.1, 0.4, 0.10], [-1.22, 0.16, 0.12, 0.
 /** how high the cloth stands off the floor at the place (x, z) of the piece laid flat. wide: a coarse cloth can only make wide folds */
 const heap = (x, z, wide) => { let y = 0; for (const [at, up, w, wind, often, from, askew] of HEAPS) { const d = (z - at - askew * x - wind * Math.sin(x * often + from)) / (w * wide); y += up * (0.55 + 0.45 * Math.sin(x * often * 0.8 + from * 3)) * bell(d > 0 ? d * 1.25 : d * 0.9); } return y; };
 /** the cloth of threads. Gives back the pictures, each a list of A * K points, and what keeps a point out of the machine */
-function weave(gap) {
+function* weave(gap) {
   const W = outline(), wide = (y, z) => { const i = clamp((z - ZA) / D, 0, NZ - 1.001), j = clamp(y / D, 0, NY - 1.001), a = i | 0, b = j | 0, u = i - a, v = j - b, k = b * NZ + a; return (W[k] * (1 - u) + W[k + 1] * u) * (1 - v) + (W[k + NZ] * (1 - u) + W[k + NZ + 1] * u) * v; };
   const N = A * K, id = (k, j) => k * A + ((j + A) % A), P = new Float64Array(N * 3), Q = new Float64Array(N * 3), T = new Float64Array(N * 3), F = new Float64Array(N * 3), hem = new Float64Array(A), out = [], same = new Int32Array(N);
   // ---- which way every spoke goes, and where it begins: up the left side, round the nose, down the right, round the tail
   const O = [], DIR = []; for (let j = 0; j < A; j++) { let s = j, o, a; if (s < SIDE) { o = SPINE - (2 * SPINE * s) / SIDE; a = Math.PI; } else if ((s -= SIDE) < END) { o = -SPINE; a = Math.PI + (Math.PI * s) / END; } else if ((s -= END) < SIDE) { o = -SPINE + (2 * SPINE * s) / SIDE; a = 0; } else { s -= SIDE; o = SPINE; a = (Math.PI * s) / END; } O.push(o); DIR.push([Math.cos(a), Math.sin(a)]); }
   // ---- the cut: a tent stretched over the machine without a single fold. Along every spoke the tightest line over whatever stands there, down to a hand above the floor, more here and less there
-  const top = []; for (let i = 0; i < 26; i++) { const R = [], E = []; for (let q = 0; q < 151; q++) { const z = q * 0.02 - 1.5; let y = 1.12; while (y > 0 && wide(y, z) < i * 0.02) y -= 0.01; R.push([q, y]); } // it hangs taut from one high place to the next and does not dip between them
+  const top = []; yield; for (let i = 0; i < 26; i++) { if (i % 3 === 2) yield; const R = [], E = []; for (let q = 0; q < 151; q++) { const z = q * 0.02 - 1.5; let y = 1.12; while (y > 0 && wide(y, z) < i * 0.02) y -= 0.01; R.push([q, y]); } // it hangs taut from one high place to the next and does not dip between them
     for (const q of R) { if (q[1] <= 0.3) continue; over(E, q); } for (let e = 0; e + 1 < E.length; e++) for (let q = E[e][0]; q < E[e + 1][0]; q++) R[q][1] = Math.max(R[q][1], mix(E[e][1], E[e + 1][1], (q - E[e][0]) / (E[e + 1][0] - E[e][0]))); top.push(R.map((q) => q[1])); }
   const high = (x, z) => { const i = Math.abs(x) / 0.02, q = clamp((z + 1.5) / 0.02, 0, 149.99), a = Math.min(i | 0, 24), b = q | 0; return i > 25 ? 0 : mix(mix(top[a][b], top[a][b + 1], q - b), mix(top[a + 1][b], top[a + 1][b + 1], q - b), i - a); };
   for (let j = 0; j < A; j++) {
@@ -77,14 +77,14 @@ function weave(gap) {
   }, keep = (up = 0) => { for (let j = 0; j < A; j++) for (let c = 0; c < 3; c++) P[j * 3 + c] = P[same[j] * 3 + c]; const R = P.slice(); if (out.length) calm(R, 2 + Math.round(2 * up)); out.push(R); };
   // ---- let hang, until it is still. Threads give a little under the weight: whatever sinks below its cut is taken up again, spoke by spoke
   const spoke = []; for (let c = 0; c < C; c++) if (S[c] === 1 && J[c] === I[c] + A) spoke.push(c); const flat = F.slice(); Q.set(P); F.set(P);
-  for (let s = 0; s < 110; s++) { step(1 / 240, { drag: 6, grip: 0.4, floor: 0.2 }); if (s > 10) for (const c of spoke) { const j = I[c] % A, d = clamp(hem[j] - P[id(K - 1, j) * 3 + 1], -0.02, 0.02); L[c] *= 1 - d * 0.02; } }
+  for (let s = 0; s < 110; s++) { if (s % 6 === 5) yield; step(1 / 240, { drag: 6, grip: 0.4, floor: 0.2 }); if (s > 10) for (const c of spoke) { const j = I[c] % A, d = clamp(hem[j] - P[id(K - 1, j) * 3 + 1], -0.02, 0.02); L[c] *= 1 - d * 0.02; } }
   for (let o = 0; o < N * 3; o++) P[o] = P[o] - F[o]; calm(P, 6); for (let o = 0; o < N * 3; o++) P[o] = F[o] + P[o] * 0.45; for (let o = 0; o < N * 3; o += 3) lay(o, gap, 0, P); // its weight softens the cut, no more
   Q.set(P); keep();
   // ---- and pulled: a wide stretch of the back edge goes, its middle a little behind the rest, everything else has to follow
   const per = 24, h = TIME / (FRAMES - 1) / per, from = P.slice(), go = (t) => 3.3 * (t < 0.86 ? (t / 0.86) ** 2 * (1.9 - 0.9 * (t / 0.86)) : 1), L0 = Float64Array.from(L); let now = 0;
   for (let j = 0; j < A; j++) { const a = Math.atan2(DIR[j][0], DIR[j][1]), k = id(K - 1, j); if (DIR[j][1] > 0.35) { hold[k] = 1; way[k] = 1 - 0.09 * bell(a / 0.5); } }
   const tail = (k, o) => { const s = go(now) * way[k], w = ease(s / 1.6); P[o] = from[o] * (1 + 1.1 * w); P[o + 1] = from[o + 1] * (1 - w) + 0.012 * w + 0.10 * bell((s - 0.5) / 0.45) * (1 - w * 0.5); P[o + 2] = from[o + 2] + s; };
-  for (let f = 1; f < FRAMES; f++) { for (let s = 0; s < per; s++) { now = (f - 1 + (s + 1) / per) / (FRAMES - 1); const u = ease((now - 0.35) / 0.45); if (s % 8 === 0) for (let c = 0; c < C; c++) L[c] = mix(L0[c], E[c], u); /* what was sewn to the machine gives way, or it could never lie flat */ step(h, { drag: now > 0.86 ? 4 : 2, lift: 14, grip: 0.05, floor: 0.4, heavy: 2.5 + 2 * u, limp: u, firm: 3, tail }); } keep(ease((now - 0.42) / 0.45)); }
+  for (let f = 1; f < FRAMES; f++) { for (let s = 0; s < per; s++) { if (s % 4 === 3) yield; now = (f - 1 + (s + 1) / per) / (FRAMES - 1); const u = ease((now - 0.35) / 0.45); if (s % 8 === 0) for (let c = 0; c < C; c++) L[c] = mix(L0[c], E[c], u); /* what was sewn to the machine gives way, or it could never lie flat */ step(h, { drag: now > 0.86 ? 4 : 2, lift: 14, grip: 0.05, floor: 0.4, heavy: 2.5 + 2 * u, limp: u, firm: 3, tail }); } keep(ease((now - 0.42) / 0.45)); }
   return { out, lay, flat };
 }
 
@@ -97,13 +97,13 @@ function finer(P) {
 }
 
 /** the pictures on two sheets for the card: where every point is, which way it looks and how deep in a fold it lies */
-function sheets(low) {
-  const { out, lay, flat } = weave(low ? 0.05 : 0.042 /* how far it keeps off the machine: wider squares cut corners */), a = low ? A : A * 2, k = low ? K : K * 2 - 1, n = a * k, w = a * COLS, h = k * Math.ceil(FRAMES / COLS), spot = new Float32Array(w * h * 4), look = new Uint16Array(w * h * 4), half = THREE.DataUtils.toHalfFloat, at = (i, j) => clamp(i, 0, k - 1) * a + ((j + a) % a), ix = [], edge = []; let first;
+function* sheets(low) {
+  const { out, lay, flat } = yield* weave(low ? 0.05 : 0.042 /* how far it keeps off the machine: wider squares cut corners */), a = low ? A : A * 2, k = low ? K : K * 2 - 1, n = a * k, w = a * COLS, h = k * Math.ceil(FRAMES / COLS), spot = new Float32Array(w * h * 4), look = new Uint16Array(w * h * 4), half = THREE.DataUtils.toHalfFloat, at = (i, j) => clamp(i, 0, k - 1) * a + ((j + a) % a), ix = [], edge = []; let first;
   // which points of the first ring are one and the same, and the triangles: those that would have no width are left out
   const m = low ? 1 : 2, one = (j) => (j >= SIDE * m && j <= (SIDE + END) * m ? SIDE * m : j > (SIDE * 2 + END) * m || j === 0 ? 0 : j > (SIDE + END) * m ? (SIDE * 2 + END) * m - j : j), id = (i, j) => (i ? at(i, j) : one((j + a) % a));
   for (let i = 0; i + 1 < k; i++) for (let j = 0; j < a; j++) { const p = id(i, j), q = id(i, j + 1), r = id(i + 1, j + 1), s = id(i + 1, j), odd = (i + j) % 2; for (const t of odd ? [[p, s, q], [q, s, r]] : [[p, s, r], [p, r, q]]) if (t[0] !== t[1] && t[1] !== t[2] && t[0] !== t[2]) ix.push(t[0], t[2], t[1]); }
   const lie = low ? flat : finer(flat), rise = Float64Array.from({ length: n }, (_, o) => heap(lie[o * 3], lie[o * 3 + 2], low ? 1.5 : 1.1) * (0.12 + 0.88 * ease((1 - Math.floor(o / a) / (k - 1)) * 3.5))), N = new Float64Array(n * 3), M = new Float64Array(n * 3), dip = new Float64Array(n), soft = new Float64Array(n), r = low ? 1 : 2;
-  out.forEach((S, f) => {
+  for (const [f, S] of out.entries()) { yield;
     const P = low ? S : finer(S), t = f / (FRAMES - 1), up = ease((t - 0.45) / 0.5), sink = 1 - 0.65 * ease((t - 0.62) / 0.38) /* the air goes out from under it */; if (up) for (let o = 0; o < n; o++) { const y = P[o * 3 + 1], g = up * rise[o] * Math.exp(-Math.max(0, y - 0.03) / 0.10) * ease((P[o * 3 + 2] - 1.3) / 0.3); P[o * 3 + 1] = mix(y, y * sink, ease((P[o * 3 + 2] - 1.3) / 0.3)) + g + 0.012 * up * ease(0.5 - lie[o * 3] * 2.5) /* one half lies on the other */; P[o * 3] *= 1 - 0.6 * g; } for (let o = 0; o < P.length; o += 3) { lay(o, low ? 0.046 : 0.038, 0, P); P[o + 1] = Math.max(P[o + 1], 0.006); } first ||= P; N.fill(0);
     for (let t = 0; t < ix.length; t += 3) { const p = ix[t] * 3, q = ix[t + 1] * 3, r = ix[t + 2] * 3, ux = P[q] - P[p], uy = P[q + 1] - P[p + 1], uz = P[q + 2] - P[p + 2], vx = P[r] - P[p], vy = P[r + 1] - P[p + 1], vz = P[r + 2] - P[p + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const o of [p, q, r]) { N[o] += x; N[o + 1] += y; N[o + 2] += z; } }
     const unit = (V, o) => { const l = Math.sqrt(V[o] ** 2 + V[o + 1] ** 2 + V[o + 2] ** 2); if (l < 1e-12) { V[o] = V[o + 2] = 0; V[o + 1] = 1; } else for (let c = 0; c < 3; c++) V[o + c] /= l; };
@@ -114,19 +114,20 @@ function sheets(low) {
     const X = (f % COLS) * a, Y = Math.floor(f / COLS) * k, zs = [];
     for (let i = 0; i < k; i++) for (let j = 0; j < a; j++) { const o = at(i, j) * 3, t = ((Y + i) * w + X + j) * 4; zs.push(P[o + 2]); for (let c = 0; c < 3; c++) { spot[t + c] = P[o + c]; look[t + c] = half(M[o + c]); } spot[t + 3] = 1; look[t + 3] = half(clamp(dip[o / 3], -2, 2)); }
     zs.sort((p, q) => p - q); edge.push(zs[Math.floor(zs.length * 0.03)]); // so far back it has left the machine
-  });
+  }
+  yield;
   const tex = (d, type) => { const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, type); t.needsUpdate = true; return t; };
-  return { a, k, first, edge, ix, tP: tex(spot, THREE.FloatType), tN: tex(look, THREE.HalfFloatType) };
+  return { a, k, first, edge, ix, tF: yield* pool(first, a, k), tP: tex(spot, THREE.FloatType), tN: tex(look, THREE.HalfFloatType) };
 }
 
 const BOX = [1.35, 2.15], TX = 108, TZ = 172; // the light on the floor: half its size in metres, and the points of its drawing
 /** the floor as the light under the hem sees it: r how far from the lamp (m, below zero inside) · g how strong it is there · b the pool it throws · a the pool under the machine alone */
-function pool(first, a, k) {
+function* pool(first, a, k) {
   const n = a / 2, H = [], o0 = (k - 1) * a, d = new Uint16Array(TX * TZ * 4), half = THREE.DataUtils.toHalfFloat;
   for (let j = 0; j < n; j++) { let x = 0, y = 0, z = 0, s = 0; for (let i = -4; i < 5; i++) { const g = bell(i / 2.6), o = (o0 + ((j * 2 + i + a) % a)) * 3; x += first[o] * g; z += first[o + 2] * g; y += first[o + 1] * g; s += g; } H.push([x / s, z / s, 0, y / s]); } // a thin lamp cannot follow every fold: it runs softer than the hem
   for (let j = 0; j < n; j++) { const p = H[(j + n - 1) % n], q = H[(j + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, t = (j / n) * Math.PI * 2; H[j][2] = l / 2; H[j].push((q[1] - p[1]) / l, -(q[0] - p[0]) / l, clamp((H[j][3] - 0.006) / 0.045, 0.12, 1) * (0.75 + 0.25 * Math.sin(t * 5 + 2))); }
   const turn = H[0][0] * H[0][4] + H[0][1] * H[0][5] > 0 ? 1 : -1;
-  for (let v = 0; v < TZ; v++) for (let u = 0; u < TX; u++) { const x = ((u + 0.5) / TX * 2 - 1) * BOX[0], z = ((v + 0.5) / TZ * 2 - 1) * BOX[1]; let best = 1e9, bj = 0, sum = 0; for (let j = 0; j < n; j++) { const h = H[j], q = (x - h[0]) ** 2 + (z - h[1]) ** 2; sum += (h[6] * h[2]) / (q + 0.006); if (q < best) { best = q; bj = j; } }
+  for (let v = 0; v < TZ; v++) for (let u = 0; u < TX; u++) { if (!u && v % 16 === 0) yield; const x = ((u + 0.5) / TX * 2 - 1) * BOX[0], z = ((v + 0.5) / TZ * 2 - 1) * BOX[1]; let best = 1e9, bj = 0, sum = 0; for (let j = 0; j < n; j++) { const h = H[j], q = (x - h[0]) ** 2 + (z - h[1]) ** 2; sum += (h[6] * h[2]) / (q + 0.006); if (q < best) { best = q; bj = j; } }
     let g = 0, gw = 0, near = 0, nw = 0; for (let i = -2; i < 3; i++) { const h = H[(bj + i + n) % n], q = (x - h[0]) ** 2 + (z - h[1]) ** 2, e = Math.exp(-(q - best) / 0.004); g += h[6] * e; gw += e; near += ((x - h[0]) * h[4] + (z - h[1]) * h[5]) * turn * e; nw += e; } near /= nw; const side = near > 0 ? 1 : -1, r = Math.max(Math.abs(near), Math.sqrt(best) - 0.035) * side, t = (v * TX + u) * 4;
     const under = Math.hypot(x / 0.30, Math.max(0, Math.abs(z) - 0.75) / 0.42); d[t] = half(r); d[t + 1] = half(g / gw); d[t + 2] = half(sum); d[t + 3] = half(1 / (1 + 1.6 * under ** 3)); }
   const t = new THREE.DataTexture(d, TX, TZ, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
@@ -138,8 +139,11 @@ const MOVE = /* glsl */ `uniform highp sampler2D tP, tN; uniform float uFall; un
   vec3 spot(vec2 g){ float t = uFall * ${FRAMES - 1}., f = min(floor(t), ${FRAMES - 2}.), u = t - f; vec3 a = texelFetch(tP, cell(g, f - 1.), 0).xyz, b = texelFetch(tP, cell(g, f), 0).xyz, c = texelFetch(tP, cell(g, f + 1.), 0).xyz, d = texelFetch(tP, cell(g, f + 2.), 0).xyz; return b + .5 * u * (c - a + u * (2. * a - 5. * b + 4. * c - d + u * (3. * (b - c) + d - a))); }
   vec4 look(vec2 g){ float t = uFall * ${FRAMES - 1}., f = min(floor(t), ${FRAMES - 2}.); return mix(texelFetch(tN, cell(g, f), 0), texelFetch(tN, cell(g, f + 1.), 0), t - f); }`;
 
-export function cover({ low = false } = {}) {
-  const { a, k, first, edge, ix, tP, tN } = sheets(low), tF = pool(first, a, k), group = new THREE.Group(), around = new THREE.Sphere(new THREE.Vector3(0, 0.4, 2), 5.5); group.name = 'cover';
+/** all of it that takes time, in slices of a few milliseconds: run it ahead with next() until it is done, and give what it returns to cover() as `sewn` */
+export const sew = (low = false) => sheets(low);
+const whole = (work) => { let r = work.next(); while (!r.done) r = work.next(); return r.value; };
+export function cover({ low = false, sewn = null } = {}) {
+  const { a, k, first, edge, ix, tP, tN, tF } = sewn || whole(sheets(low)), group = new THREE.Group(), around = new THREE.Sphere(new THREE.Vector3(0, 0.4, 2), 5.5); group.name = 'cover';
   const own = { tP: { value: tP }, tN: { value: tN }, tF: { value: tF }, uFall: { value: 0 }, uEdge: { value: -2 }, uLine: { value: 0.1 }, uGrid: { value: new THREE.Vector2(a, k) }, uLit: { value: new THREE.Color('#dcecff') }, uCool: { value: new THREE.Color('#86b4e6') }, uHaze: { value: 0.6 } };
   const g = new THREE.BufferGeometry(), G = new Float32Array(a * k * 2); for (let i = 0; i < a * k; i++) { G[i * 2] = i % a; G[i * 2 + 1] = Math.floor(i / a); }
   g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(first), 3)); g.setAttribute('aG', new THREE.BufferAttribute(G, 2)); g.setIndex(ix); g.boundingSphere = around;

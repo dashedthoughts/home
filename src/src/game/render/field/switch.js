@@ -41,6 +41,7 @@ export function createSwitch(ctx) {
     show(me, K, clock) { const m = made(); all(); m.dark(null, null); if (at && at.way > 0 && !struck && at.t < HIT) { struck = true; m.strike(0.5, 0.7, (s) => tipAt(s * 1000)); } m.show(me, at ? room(at.t, at.way) : room(1e6, 1), K, clock); },
     /** a drive begins: nothing of it stays */
     away() { if (R) R.leave(); if (rows.z < 1e8) all(); },
-    get room() { return R; }, dispose() { R?.dispose(); },
+    /** behind the picture: what the room will want. True when there is nothing left */
+    lay(ms, both) { return made().lay(ms, both); }, get room() { return R; }, dispose() { R?.dispose(); },
   };
 }
