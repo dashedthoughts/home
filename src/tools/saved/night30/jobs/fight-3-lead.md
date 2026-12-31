@@ -1,0 +1,15 @@
+Part of the street fight lane tonight (same files: sim.js, brawl.js, racers.js, season.js), so do it together with that and never beside it. The owner, 30 Dec, about 6pm IST: "This one street race, it feels like I catch up in no time - make it feel a lil different". No picture came with it. Read as STREET FIGHT first (their last subject), and the ordinary race on the Street level too, because both show the same fault; they were told so and may correct it: look for an answer.
+
+CAUSE as far as read today: whoever is ahead waits. racers.js line ~77: hand = up to -0.065 of pace for anybody more than 32 m ahead of you, growing over 180 m, so a lead over you melts by design. brawl.js ~267 pace(): the field is held together near you, riders far behind get 1.1 to 1.2, and only the last stretch (RUN, L.sprint) is their own. Result: everybody is caught in the first half minute and the rest is riding in a bunch.
+
+FIRST MEASURE, with the scripted hands (test/fight-race.mjs, racers.test.mjs; plain, poor, sharp; Easy, Street, Redline; pass, tokyo, kite): seconds until each place is won, time spent in each place, when the lead is first taken, gap to the leader through the race, closeness at the finish. Keep the table for before and after.
+
+WANTED, a race that tells a story, a little different each time, not simply harder:
+- The field spreads: a rear bunch reached early, a middle group in the second third, one or two at the front who do not wait and are met only in the last third, if you ride well. The leader's gap is shown and shrinks because of what you do (clean bends, slipstream, boost, blows), not by itself.
+- No visible waiting: at most a very small help for a poor rider on Easy; none for those ahead on Street and Redline beyond about a percent. Nobody shoots past at an impossible speed either: top speed and grip as the machine allows.
+- They answer: a rider who is passed fights back once or twice, blocks, slipstreams, uses his boost; the leader rides his own line and makes a mistake only under pressure.
+- Different openings chosen by the seed: you start last and one has broken away; two rivals work together; one rides like mad and may fall in the traffic; a late chaser comes from behind near the end. Short line in the race text, no speech.
+- In STREET FIGHT there must still be somebody to fight nearly all the time (the present tests hold on to that: reach, lone, crowd): so the fighting groups are what you work your way through, and the leader is the prize.
+Targets to tune by, plain hands on Street: first places won in the first 20 s, third place not before about 40 % of the race, the lead not before about 70 %, a win in roughly half of the races, finish within a few seconds; poor hands on Easy still reach the podium at times; sharp hands on Redline win but not from the first minute.
+Tests: those targets over several seeds, no weakening of existing ones; where an old test wants the bunch, change it only if it contradicts the owner's wish, and say so. A critic reads the place and gap curves and rides it. The owner feels it last: ask them for one race.
+Pace: calm, no swarm.
