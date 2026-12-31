@@ -18,7 +18,7 @@ export function lensOf(a) { const c = cut(a), s = (c.bw * a) / LONG, f = s * AWA
 
 /** where the covered thing stands: whole and small between the front wheel and the edge of the picture, on the glass far behind. Upright there is no room beside the machine: there it stands on a black block over the rear wheel. x, z in metres from the machine, y = how high the block is */
 export function farOf(a) {
-  const c = cut(a), m = (c.bw * AWAY) / LONG; if (a < 0.9) { const D = 28; return { x: ((-0.33 * c.bw) * D) / m - 0.3, y: EYE + (0.2 * D) / AWAY, z: AWAY - D }; } // m: a metre at one metre from the lens, in widths of the picture
+  const c = cut(a), m = (c.bw * AWAY) / LONG; if (a < 0.9) { const D = 28; return { x: ((-0.33 * c.bw) * D) / m - 0.3, y: EYE + (0.25 * D) / AWAY, z: AWAY - D }; } // m: a metre at one metre from the lens, in widths of the picture
   const edge = c.cx + c.bw / 2, gap = 1 - edge, D = clamp((3.35 * m) / (gap * 0.84), 28, 44); return { x: (((edge + 1) / 2 - c.cx) * D) / m - 0.3, y: 0, z: AWAY - D };
 }
 

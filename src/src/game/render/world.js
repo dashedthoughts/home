@@ -7,6 +7,7 @@ import { ridesOf, coatsOf } from '../field.js';
 import { foesOf } from '../last.js';
 import { heavy } from '../ride.js';
 import { createLightView, lightOf, othersOf, mineOf, coatOf as coatFor, sixOf, LIGHT_WEIGHT, SEEN } from './light-view.js'; // the race of light
+import { dulled } from './dress.js';
 import { CARS, TRAIL, paintFor, GLOWS, TIMES, WEATHER, RIVALS, BRAWLERS, MODES, isPhone } from '../config.js';
 import { helmetOf } from '../custom.js'; import { fetchHer, herHere } from './her.js';
 import { U, skyMaterial, roadUniforms, LAMP_H } from './lib.js';
@@ -524,7 +525,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   let park = null; // the showroom or a closing shot: { at, kind, t }
   function district(S, dt) {
     const D = place.districts, d = S.tunnel ? (S.pi ? S.district : 'tunnel') : D[S.district].bare || S.district, k = dt > 0 ? ease(2.5, dt) : 1, E = D[d].env;
-    lampK.c.lerp(U.uDark.value.w > 0 ? tc.copy(place.LAMPC[d]).multiplyScalar(1 - 0.8 * U.uDark.value.w) : place.LAMPC[d], k); lampK.env.x += (E[0] - lampK.env.x) * k; lampK.env.y += (E[1] - lampK.env.y) * k; lampK.env.z = S.tunnel ? 1 : 0;
+    lampK.c.lerp(U.uDark.value.w > 0 ? dulled(tc.copy(place.LAMPC[d]), U.uDark.value.w) : place.LAMPC[d], k); lampK.env.x += (E[0] - lampK.env.x) * k; lampK.env.y += (E[1] - lampK.env.y) * k; lampK.env.z = S.tunnel ? 1 : 0;
   }
 
   function update(sim, dt, fx) {
