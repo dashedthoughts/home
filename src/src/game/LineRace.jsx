@@ -2,6 +2,7 @@ import { forwardRef, useImperativeHandle, useRef } from 'react';
 import { GLYPHS } from './letters.js';
 import { COLOURS, runningOrder, togo } from './line.js';
 import { Letters, Frame } from './Line.jsx';
+import { createHints } from './hints.js';
 import { main, sample, wrap, mapId } from './track/circuit.js';
 
 // The race of light, as it is read: two figures and two lines in the lower corners (upper ones on a phone, where the thumbs have the lower ones), and nothing else. The middle is road.
@@ -29,16 +30,10 @@ const Way = forwardRef(function Way(_, ref) {
   return <svg className="rlv-way" viewBox="0 0 100 100" aria-hidden="true"><path ref={under} className="under" fill="none" vectorEffect="non-scaling-stroke" /><path ref={line} fill="none" vectorEffect="non-scaling-stroke" />{Array.from({ length: 6 }, (_, i) => <g key={i} ref={(n) => { dots.current[i] = n; }}><circle r={i === 5 ? 4.6 : 3.2} />{i === 5 && <circle className="core" r="2.4" />}</g>)}</svg>;
 });
 
-/** what somebody has to be told once: when, in what words, and when it is learnt */
-export const HINTS = [
-  { id: 'burn', word: 'Burn', keys: 'Shift', pad: 'A', when: (S) => S.raceT > 1 && (S.boost ?? 0) > 0.1, done: (S, t) => t.nosOn },
-  { id: 'snap', word: 'Snap', touch: 'Slide' /* what the button under the thumb is called */, keys: 'Space', pad: 'X', when: (S) => S.light.slab?.far < 260 && !S.light.turn, done: (S) => !!S.light.turn && S.light.turn.how !== 'caught' },
-];
 /** what stands in the picture all the time is his place, his speed and his tank. The rest comes with news and goes again: SAYS seconds after the start, another place, another lap, the last kilometre. The song's name: when another begins */
 export const SAYS = 4, newsOf = (S, pos) => `${pos} ${S.lap} ${S.end > 0 && S.end - S.d < 1000}`;
-const STAYS = 5; // seconds one is shown at most, each time it is wanted
 export const WorldHud = forwardRef(function WorldHud({ metric, state, touch, pad, song, known, onKnown }, ref) {
-  const pos = useRef(null), speed = useRef(null), way = useRef(null), el = useRef({}), r = (k) => (n) => { el.current[k] = n; }, was = useRef({ t: 0 }), six = useRef([]), told = useRef({ ...known, left: STAYS }), songNow = useRef(song); songNow.current = song;
+  const pos = useRef(null), speed = useRef(null), way = useRef(null), el = useRef({}), r = (k) => (n) => { el.current[k] = n; }, was = useRef({ t: 0 }), six = useRef([]), told = useRef(null), songNow = useRef(song); songNow.current = song;
   useImperativeHandle(ref, () => ({ tick(t) {
     const e = el.current, w = was.current, S = state(), now = performance.now(); if (!S?.light || !e.box) return; const mine = S.light.me.id, put = (k, v) => { if (w[k] !== v) { w[k] = v; e[k].textContent = v; } }, cls = (k, c, on) => { const q = `${k} ${c}`; if (w[q] !== on) { w[q] = on; e[k].classList.toggle(c, on); } };
     const news = newsOf(S, t.pos); if (w.news !== news || t.count > 0) { w.news = news; w.till = now + SAYS * 1000; } if (w.song !== songNow.current) { w.song = songNow.current; w.sung = now + SAYS * 1000; }
@@ -51,8 +46,7 @@ export const WorldHud = forwardRef(function WorldHud({ metric, state, touch, pad
     cls('box', 'over', !!(t.done || t.over)); cls('box', 'seat', t.cam === 'cockpit'); // the seat has a display of its own, and says how fast
   } }), [metric, state]); // eslint-disable-line react-hooks/exhaustive-deps
   function hint(S, t, dt) {
-    const k = told.current, w = was.current, e = el.current; let show = null;
-    if (!S.done && !S.down) for (const h of HINTS) { if (k[h.id]) continue; if (h.done(S, t)) { k[h.id] = 1; k.left = STAYS; onKnown(h.id); continue; } if (h.when(S)) { if (w.hint !== h.id) k.left = STAYS; if ((k.left -= dt) <= 0) { k[h.id] = 1; onKnown(h.id); continue; } show = h; break; } }
+    const w = was.current, e = el.current, show = (told.current ||= createHints(known, onKnown)).step(S, t, dt);
     const id = show?.id || ''; if (w.hint === id) return; w.hint = id; e.hint.classList.toggle('on', !!show); if (show) { e.key.textContent = pad ? show.pad : touch ? '' : show.keys; e.word.textContent = (touch && !pad && show.touch) || show.word; }
   }
   return <div className="rlv-hud" ref={r('box')} aria-hidden="true">

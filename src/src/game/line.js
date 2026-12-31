@@ -4,19 +4,19 @@ import { settingsFor, LIGHTS } from './light.js';
 
 /** the six colours, in the order of the line. id = the rider whose light it is (light.js) */
 export const COLOURS = [['ice', 'Ice', '#8ff2ff'], ['red', 'Red', '#ff1c22'], ['amber', 'Amber', '#ffae00'], ['blue', 'Blue', '#2250ff'], ['green', 'Green', '#1aff1a'], ['rose', 'Rose', '#ff3dc8']].map(([id, name, hex]) => ({ id, name, hex }));
-export const PLACES = [{ id: 'tokyo', route: 'light-tokyo', name: 'Tokyo', about: 'One lap, 2:20' }, { id: 'field', route: 'light-field', name: 'Vektor Field', about: 'Two laps, 3:00' }];
-/** the second place is laid, but not open yet. Say true here when it is */
-export const FIELD = false;
+export const PLACES = [{ id: 'field', route: 'light-field', name: 'VEKTOR FIELD', about: 'Two laps, 3:00' }, { id: 'tokyo', route: 'light-tokyo', name: 'Tokyo', about: 'One lap, 2:20' }];
+/** their own world is open. false: only Tokyo */
+export const FIELD = true;
 export const places = (field = FIELD) => PLACES.filter((p) => p.id !== 'field' || field);
 /** what the rider wears. Plain names; the shapes belong to render/bikes. `offer` is how they say which of them there are: a row with nothing to choose from is not shown */
 export const LOOKS = { suit: ['full', 'blade', 'line', 'shadow'], helmet: ['drop', 'visor', 'blade'], rider: ['man', 'woman'] };
 const have = { suit: [], helmet: [], rider: [] }; export const offer = (kind, ids) => { have[kind] = LOOKS[kind].filter((k) => ids.includes(k)); };
 export const offered = (kind, all = false) => (all ? LOOKS[kind] : have[kind].length > 1 ? have[kind] : []);
 
-export const FRESH = { on: false, colour: 0, place: 'tokyo', music: null, suit: 'full', helmet: 'drop', rider: 'man', used: false }; // music null: nobody has been in there yet, it begins as the ordinary garage has it. used: the switch has been thrown once
+export const FRESH = { on: false, colour: 0, place: 'field', music: null, suit: 'full', helmet: 'drop', rider: 'man', used: false }; // music null: nobody has been in there yet, it begins as the ordinary garage has it. used: the switch has been thrown once
 const one = (v, l) => (l.includes(v) ? v : l[0]);
 /** whatever storage says, made whole again */
-export const cleanLine = (l) => { const q = { ...FRESH, ...(l && typeof l === 'object' ? l : null) }; return { on: q.on === true, colour: Number.isInteger(q.colour) && COLOURS[q.colour] ? q.colour : 0, place: places().some((p) => p.id === q.place) ? q.place : 'tokyo', music: typeof q.music === 'boolean' ? q.music : null, suit: one(q.suit, LOOKS.suit), helmet: one(q.helmet, LOOKS.helmet), rider: one(q.rider, LOOKS.rider), used: q.used === true }; };
+export const cleanLine = (l) => { const q = { ...FRESH, ...(l && typeof l === 'object' ? l : null) }; return { on: q.on === true, colour: Number.isInteger(q.colour) && COLOURS[q.colour] ? q.colour : 0, place: places().some((p) => p.id === q.place) ? q.place : places()[0].id, music: typeof q.music === 'boolean' ? q.music : null, suit: one(q.suit, LOOKS.suit), helmet: one(q.helmet, LOOKS.helmet), rider: one(q.rider, LOOKS.rider), used: q.used === true }; };
 
 const laid = (l) => ({ ...settingsFor(PLACES.find((p) => p.id === l.place).route, COLOURS[l.colour].id), start: null, livery: 0, painted: false, wrap: '', stats: 'balanced', police: false, three: false, radio: 'songs', artist: 'line', shuffle: false, music: l.music !== false, look: { suit: l.suit, helmet: l.helmet, rider: l.rider } });
 /** the settings the game drives with. Off: the very same object, untouched */
