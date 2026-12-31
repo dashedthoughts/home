@@ -18,7 +18,7 @@ def place(P):
     return w, deg, t
 class Sheet:
     def __init__(s, name, step=0.0011):
-        s.name = name; s.step = step; s.t0, t1 = SPAN[name]; s.t = np.arange(s.t0, t1, step, dtype=np.float32); s.R = RAD[name](s.t).astype(np.float32); s.d0 = -8.0 if name == 'trunk' else -190.0; s.dd = np.degrees(step / s.R.mean()); s.deg = np.arange(s.d0, 190.0, s.dd, dtype=np.float32); s.D, s.T = np.meshgrid(s.deg, s.t); s.X = np.radians(s.D) * s.R[:, None]; s.big, s.fine, s.main, s.second, s.light, s.shine = (np.zeros_like(s.D) for _ in range(6)); s.dark = np.full_like(s.D, 0.05); s.pipes = []  # dark: metres to the edge of the dark parts, minus = inside; pipes: thin lines of piping, drawn as (degrees, along)
+        s.name = name; s.step = step; s.t0, t1 = SPAN[name]; s.t = np.arange(s.t0, t1, step, dtype=np.float32); s.R = RAD[name](s.t).astype(np.float32); s.d0 = -8.0 if name == 'trunk' else -190.0; s.dd = np.degrees(step / s.R.mean()); s.deg = np.arange(s.d0, 190.0, s.dd, dtype=np.float32); s.D, s.T = np.meshgrid(s.deg, s.t); s.X = np.radians(s.D) * s.R[:, None]; s.big, s.fine, s.main, s.second, s.light, s.shine = (np.zeros_like(s.D) for _ in range(6)); s.edge = None; s.pipes = []  # edge: for each cloth the metres to its edge, minus = inside; pipes: thin lines of piping, drawn as (degrees, along)
     def line(s, pts, bend=True, closed=False, n=14):
         """a drawn line -> how far every place is from it, and how many metres along it"""
         p = np.array(pts, np.float64)
@@ -39,7 +39,9 @@ class Sheet:
     def oval(s, c, r, turn=0.0): a = np.linspace(0, 2 * np.pi, 28, endpoint=False); k = np.degrees(1 / float(RAD[s.name](c[1]))); u, v, w = r[0] * np.cos(a), r[1] * np.sin(a), np.radians(turn); return s.area([(c[0] + (x * np.cos(w) - y * np.sin(w)) * k, c[1] + x * np.sin(w) + y * np.cos(w)) for x, y in zip(u, v)], False)
     # what a tailor does with an area; d = distance from its edge, minus = inside
     def cloth(s, d, kind=None, shine=None, edge=0.0008):
-        w = np.clip(0.5 - d / edge / 2, 0, 1); s.dark = np.minimum(s.dark, np.maximum(d, -0.05)) if kind is None else np.maximum(s.dark, np.minimum(-d, 0.05)) if kind == 'main' else s.dark
+        w = np.clip(0.5 - d / edge / 2, 0, 1);
+        if s.edge is None: s.edge = {'main': np.where(s.main > 0.5, -0.05, 0.05), 'second': np.full_like(s.D, 0.05), 'dark': np.where(s.main > 0.5, 0.05, -0.05)}
+        for n in s.edge: s.edge[n] = np.minimum(s.edge[n], np.maximum(d, -0.05)) if n == (kind or 'dark') else np.maximum(s.edge[n], np.minimum(-d, 0.05))
         for n in ('main', 'second', 'light'): setattr(s, n, getattr(s, n) * (1 - w) + w * (kind == n))
         if shine is not None: s.shine = s.shine * (1 - w) + w * shine
         return w
@@ -71,7 +73,7 @@ def ask(sheets, names, P):
         m = np.nonzero(w == k)[0]; S = sheets[n]
         if not len(m): continue
         u = np.clip((deg[m] - S.d0) / S.dd, 0, len(S.deg) - 1.001); v = np.clip((t[m] - S.t0) / S.step, 0, len(S.t) - 1.001); i, j = v.astype(int), u.astype(int); a, b = (v - i).astype(np.float32), (u - j).astype(np.float32)
-        for l in names: L = getattr(S, l); out[l][m] = (L[i, j] * (1 - b) + L[i, j + 1] * b) * (1 - a) + (L[i + 1, j] * (1 - b) + L[i + 1, j + 1] * b) * a
+        for l in names: L = S.edge[l[5:]] if l[:5] == 'edge-' else getattr(S, l); out[l][m] = (L[i, j] * (1 - b) + L[i, j + 1] * b) * (1 - a) + (L[i + 1, j] * (1 - b) + L[i + 1, j + 1] * b) * a
     return out
 def soft_line(p, n=10):
     """a drawn line, rounded like Sheet.line does it"""
