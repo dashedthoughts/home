@@ -12,13 +12,13 @@ Paths from `src/game/`. s = metres along the lap, T = seconds, x = metres right 
 
 The garage. Top right a tube of light with a knob, VEKTOR beside it, a glint every 8 s. *What is that?*
 
-**The owner chose the version of `screens/3-change-strip.png`, with sparks only on top. Times and rules: `points.md`.**
+**The owner chose the version of `screens/3-change-strip.png`, with only little light on top. Times and rules: `points.md`.**
 
 - **T 0, click.** Knob over in 120 ms. The panel leaves from the bottom, the city goes dark in four rows, farthest first, each thud deeper. *I did that.*
-- **0.5.** Black. The boom. One white line crosses the floor, sparks off its tip.
-- **0.7 to 1.4.** Dust lifts off the line and gathers into the rider's lines, then into both wheels. Letters draw themselves from 1.0, small rising ticks.
+- **0.5.** Black. The boom. One white line crosses the floor, white-hot at its tip.
+- **0.7 to 1.4.** Light rises out of the line at the rider and parts to both wheels; where it passes, his lines are there. Letters draw themselves from 1.0, small rising ticks.
 - **1.3 to 1.9.** He becomes solid: black on black, lying on his machine. Quiet.
-- **2.0.** Full lines, music, a 20 ms buzz, one ring of dust over the glass. **The goose bumps are here: nothing bright may come earlier.**
+- **2.0.** Full lines, music, a 20 ms buzz, light runs out along the seams of the slab. **The goose bumps are here: nothing bright may come earlier.**
 - **2.7.** Rest.
 
 The switch is orange, the way out, and the only foreign colour in the lobby. The tower is not in the lobby: you meet it at the start.

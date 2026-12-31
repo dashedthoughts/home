@@ -97,7 +97,7 @@ C owns `render/bikes/vektor.js`, `render/helmet.js` (VEKTOR's part), `render/sad
 4. handwriting of BLUE, GREEN, ROSE
 5. sheet lightning
 
-**Never drop:** riding and lens; snap and chain; dark masses, wet glass, hot walls; the switch exactly as the owner chose it (`points.md`); the riders; the white door. The sparks come second: without them the switch already works. If by 22:45 not all eight places are dressed, the field stays hidden and the owner gets it by private link; Tokyo and the switch go out.
+**Never drop:** riding and lens; snap and chain; dark masses, wet glass, hot walls; the switch exactly as the owner chose it (`points.md`); the riders; the white door. The added light comes second: without it the switch already works. If by 22:45 not all eight places are dressed, the field stays hidden and the owner gets it by private link; Tokyo and the switch go out.
 
 ## Where we did not follow the critic
 

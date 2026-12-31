@@ -97,6 +97,18 @@ The owner, 30 December 18:58: "You will have to dictate the pace of work. I need
 **How it is kept:** at each of these times cloud compares and writes one line here: done, or late by how much and why. **Half an hour late: make it smaller, publish the good part, move the rest.** An hour late: something from "If time runs short" goes, and the owner is told the same hour. No job runs longer than 90 minutes without something that can be looked at. On time never means untested: a thing that is not right is not published, it is reported as late.
 
 ## Timetable
+**Order as of Thursday 31 December, 14:15 (wins over the blocks below where they differ; the work in the blocks stays the same):**
+| When | What |
+|---|---|
+| Thu 15:00 to 17:30 | one calm lane: groundwork of the VEKTOR world |
+| Thu 17:30 to about midnight | the VEKTOR world, alone (`saved/vektor-world/direction/DIRECTION.md`); the laptop from 18:00 |
+| Fri 00:45 to 08:20 | open wheel race at Suzuka; from 01:00 changing weather and inside/outside as second lane. Waits if the VEKTOR world is not live |
+| Fri 18:00 to 23:00 | the owner's list: needles, port tunnel, reflections (TENRAI first), traffic detail with vans, `colosse`, `sturm`, SKADI's lamp glass, hangs, race leathers; laptop: `kaminari`, `petrel` |
+| Fri 23:00 to Sat 08:20 | scanner, multiplayer (needs the owner's yes to a connection service), rest of the open wheel race |
+| Sat 18:00 to 23:00 | moving day, high heat in free drive, last car bodies |
+| Sat 23:00 | the great test on the laptop |
+| Sun 18:00 on | drawn effects, then Tokyo place by place |
+
 Hours are my best estimate from how long like work took on 29 December. The order holds, the hours may slip. What is not done moves on, nothing is dropped in silence.
 
 ### Block 1 · Wednesday 30 December 20:00 to Thursday 05:30: police and the loudest faults
