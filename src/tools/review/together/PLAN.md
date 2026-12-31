@@ -1,10 +1,14 @@
 # The plan, from 30 December 20:00 IST to the end
 
 Written by cloud, 30 December 2026, for both of us. It replaces every older order and every time in our notes. The owner's word stands above it.
+**Tonight (the owner, 21:30): live for everyone by 23:30.** All lanes joined 22:20, rideable on the hidden page 22:30, judged by 23:00, last mends 23:15, published 23:30. The disc and the magnet may come after that; nothing else.
+
 
 ## The order from 31 December 21:20 (the owner; above everything below)
 1. **The world of light until it is right**: "I want this to be the smoke show." 2. **The cars** (STURM and COLOSSE inside and out first; measure: TENRAI and DIVA 4). 3. **The traffic.** 4. **Finer detail on the cars** (inside and outside agree). 5. **The cutscene.** 6. **Tokyo, last.** The open wheel race is shelved until after 7 January; changing weather, scanner and multiplayer come after these.
 In the world of light, after air, helmets, trails and rules: a disc of light to throw and a magnet that holds you to the road.
+
+**Lean from the cars onward (the owner, 31 December 21:35: "really efficient and optimal"):** the world of light may cost what it needs, nothing after it. One or two builders at a time in the cloud. One design, not two beside each other. One round of pictures before joining, one after. Tests once per join, not once per lane. The laptop measures and looks, that costs the least. Whoever starts work writes one line first: what it is for, and when it stops.
 
 ## What the owner said today, in short
 1. **Order: police first, then fixes to what is in the game, then the new builds.** Fixes also mean the police cars, the other cars on the road and the traffic.

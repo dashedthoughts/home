@@ -6,16 +6,16 @@ import { VOICES, STEPS, LAPS, cycleHz, pulses, cracks } from './voices.js';
 import { MOTORS, motorFor } from './motor/specs.js';
 import { isPhone } from './config.js';
 import { wind, roar } from './render/lens.js';
-import { createTones, SILENT } from './light-audio.js';
-import { createBed } from './light-bed.js';
+import { createTones } from './light-audio.js';
+import { waking } from './motor/growl.js';
 /* global __REDLINE_MOTOR__ */ // the engine's own file beside this one, named by the build (tools/workers.mjs)
 const BY = { lamp: [0.36, 1150, 520, 1.2, 5], car: [0.8, 760, 300, 3.4, 13], mouth: [0.5, 260, 120, 3, 18], joint: [0.42, 170, 90, 0.5, 2.5] }; // how loud at most, what it sounds like coming and going (Hz), and metres of it before and after
 const LOUD = 0.24, FEW = 2; // the model beside the music and everything else, and how many of the others are heard at once
 
 export function createAudio() {
   let ac = null;
-  let bed = null; let master, sfxBus, ride /* hum, wind, road and whoever is near: what light-audio.js makes holes in */, hole, musicBus, noiseBuf, echoSend, inTunnel = false, E = null, crashAt = -9, crashK = 0;
-  let cfg = { sound: true, music: true, volume: 0.7 }, tones = null, clean = false /* the race of light: none of the arcade tones */;
+  let woken = null; let master, sfxBus, ride /* hum, wind, road and whoever is near: what light-audio.js makes holes in */, hole, musicBus, noiseBuf, echoSend, inTunnel = false, E = null, crashAt = -9, crashK = 0;
+  let cfg = { sound: true, music: true, volume: 0.7 }, tones = null, clean = false /* the world of light: none of the sounds of the ordinary game */;
   let mu = null, musicOn = false, timer = 0, want = 0, muffled = 0, feelV = 0.4, feelN = false; const heard = new Set();
   const told = () => heard.forEach((f) => f());
 
@@ -102,7 +102,7 @@ export function createAudio() {
   function tell(node, sent, x, every) { let m = null; for (const k in x) if (!near(x[k], sent[k])) { sent[k] = x[k]; (m ||= {})[k] = x[k]; } if (m) { m.every = every; node.port.postMessage(m); } return !!m; }
   function run(d, id, set) {
     const s = live.sent; if (live.id !== id) { live.id = id; live.n.port.postMessage({ id, spec: MOTORS[id] ? undefined : motorFor(id, VOICES[id]) }); } if (!live.on) { live.on = true; s.on = 0; }
-    tell(live.n, s, { on: 1, rpm: d.rpm, load: Math.min(1, d.foot ?? d.load), V: d.V, spool: d.spool ?? -1, gear: d.gear || 1, limit: d.limit ? 1 : 0, deep: d.deep || 0, boost: d.boost ? 1 : 0, brake: d.brake > 0.2 ? 1 : 0, second: d.second || 0 }, beat(live, ac.currentTime));
+    tell(live.n, s, { on: 1, rpm: d.rpm, load: Math.min(1, d.foot ?? d.load), V: d.V, spool: d.spool ?? -1, gear: d.gear || 1, limit: d.limit ? 1 : 0, deep: d.deep || 0, boost: d.boost ? 1 : 0, brake: d.brake > 0.2 ? 1 : 0 }, beat(live, ac.currentTime));
     const hum = d.hum ?? 1, roof = d.seat ? (d.open ? 0.3 : 0) : hum; set(live.back.gain, roof, 0.03); set(live.seat.gain, d.seat ? (d.open ? 0.85 : 1) * hum : 0, 0.03);
   }
 
@@ -153,6 +153,9 @@ export function createAudio() {
     o.stop(t + rise + dur + 0.045);
   }
 
+  /** a machine of the race of light waking up: one short piece worked out once (motor/growl.js), played a little faster or slower for each of them */
+  const wake = () => { if (ac && !woken) { const x = waking(ac.sampleRate, MOTORS.light); woken = ac.createBuffer(1, x.length, ac.sampleRate); woken.getChannelData(0).set(x); } return woken; };
+  function growl(rate, peak, when = 0, bus = sfxBus) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = wake(); s.playbackRate.value = rate; g.gain.value = peak; s.connect(g); g.connect(bus); s.start(ac.currentTime + when); }
   function noise(dur, peak, f0, f1, type = 'bandpass', when = 0, bus = sfxBus, rise = 0.01, sharp = 1.2) {
     const t = ac.currentTime + when;
     const s = ac.createBufferSource();
@@ -230,7 +233,7 @@ export function createAudio() {
       if (!(E.beat = ((E.beat || 0) + 1) % 5)) { // air and road change slowly: every fifth picture is enough for them, and each glides to the next
         set(E.wind.gain, (d.air ?? 1) * Math.min(0.3 + 0.1 * air, wind(d.V) * (d.roof ? 1.25 : 1) + air * (d.V / 80) ** 1.35 * 0.17 * (1 + 0.16 * Math.sin(t * 5.3) * Math.sin(t * 1.9))), 0.1); set(E.windF.frequency, 300 + d.V * (16 + 11 * air), 0.1);
         const wet = d.wet || 0, tone = d.tone || 1; set(E.roar.gain, (d.air ?? 1) * Math.min(0.2, roar(d.V, d.loud ?? 1)) * (d.seat ? 1.15 : 1), 0.06); set(E.roarF.frequency, (150 + d.V * 3.4) * tone, 0.08); set(E.roarH.frequency, (620 + d.V * 9) * tone * (1 + 0.9 * wet), 0.08); set(E.hush.gain, 0.11 * (d.hush || 0), 0.05); set(E.hushF.frequency, 520 + d.V * 7, 0.08); if (E.hushP) set(E.hushP.pan, d.side || 0, 0.08); }
-      set(E.jet.gain, d.boost ? 0.125 : 0, 0.05); { const k = d.rub || 0, stone = d.mat === 'stone', car = d.mat === 'car'; set(E.wall.gain, k ? (0.05 + 0.15 * k) * (0.75 + 0.5 * Math.random()) : 0, 0.02); if (k) { set(E.wallF.frequency, (stone ? 1500 : car ? 2100 : 2700) + 1300 * k + 500 * Math.random(), 0.03); set(E.wallL.frequency, (stone ? 260 : 420) + 260 * k, 0.05); } } // a rub is never steady
+      set(E.jet.gain, d.boost ? (clean ? 0.014 : 0.125) : 0, 0.05); { const k = d.rub || 0, stone = d.mat === 'stone', car = d.mat === 'car'; set(E.wall.gain, k ? (0.05 + 0.15 * k) * (0.75 + 0.5 * Math.random()) : 0, 0.02); if (k) { set(E.wallF.frequency, (stone ? 1500 : car ? 2100 : 2700) + 1300 * k + 500 * Math.random(), 0.03); set(E.wallL.frequency, (stone ? 260 : 420) + 260 * k, 0.05); } } // a rub is never steady
     },
     /** something has just gone by (passing.js). what: 'lamp', 'car', 'mouth' of a tunnel, 'joint' in the road. side -1..1, k = how loud, v = how fast, m/s: the faster, the shorter */
     by(what, side, k, v) {
@@ -240,7 +243,7 @@ export function createAudio() {
     },
     quiet() { if (!ac || !E) return; hole.gain.setTargetAtTime(1, ac.currentTime, 0.1); hole.gain.last = 1; for (const g of [E.out, E.tyre, E.wind, E.roar, E.hush, E.jet, E.wall, E.pops, E.turbo.g, E.whine.g, ...E.by.map((q) => q.g)]) { g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0, ac.currentTime, 0.12); g.gain.last = 0; } E.was = 0; if (live?.on) { live.on = false; live.n.port.postMessage({ quiet: 0.1 }); } this.others([]); },
     /** a change of gear: { up, grade, was, now = revs before and after, cut, usual = seconds without drive, load }, and how fast time runs */
-    shift(e, pace = 1, tick = false) { if (live?.on) { live.n.port.postMessage({ shift: { up: e.up, was: e.was, now: e.now, cut: e.cut, usual: e.usual, load: e.load, pace } }); if (tick && cfg.sound) tone('triangle', 1568, 1568, 0.07, 0.07, 0.02); } else if (way !== 'live' || E.run) this.sfx(e.up ? (tick ? 'perfect' : 'shift') : 'pop'); },
+    shift(e, pace = 1, tick = false) { if (live?.on) { live.n.port.postMessage({ shift: { up: e.up, was: e.was, now: e.now, cut: e.cut, usual: e.usual, load: e.load, pace } }); if (tick && cfg.sound && !clean) tone('triangle', 1568, 1568, 0.07, 0.07, 0.02); } else if (way !== 'live' || E.run) this.sfx(e.up ? (tick ? 'perfect' : 'shift') : 'pop'); },
     /** whoever is driving near you, nearest first: { key, voice, rpm, load, V, dist, side, tail }. Two of them are heard, with the way through the air (motor/other.js) */
     others(list) {
       if (!live) return; const t = ac.currentTime, few = !cfg.sound ? 0 : live.light ? 1 : FEW; list = list.filter((q) => VOICES[q.voice] && burns(q.voice));
@@ -248,18 +251,17 @@ export function createAudio() {
       for (let i = 0; i < Math.min(few, list.length); i++) {
         const q = list[i]; let o = others.find((x) => x.key === q.key) || others.find((x) => x.key == null && x.voice === q.voice) || others.find((x) => x.key == null);
         if (!o) { if (others.length >= few) continue; const n = new AudioWorkletNode(ac, 'redline-motor', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { other: true } }), g = ac.createGain(); n.onprocessorerror = () => { g.disconnect(); others = others.filter((x) => x.n !== n); }; g.gain.value = LOUD * 0.9; n.connect(g); g.connect(ride); others.push(o = { n, g, key: null, voice: '', sent: {}, every: 1 / 30 }); }
-        if (o.voice !== q.voice) { o.voice = q.voice; o.n.port.postMessage({ id: q.voice, spec: MOTORS[q.voice] ? undefined : motorFor(q.voice, VOICES[q.voice]) }); } if (o.key == null) { o.key = q.key; o.sent = {}; }
+        if (o.voice !== q.voice) { o.voice = q.voice; o.g.gain.value = LOUD * (q.voice === 'light' ? 0.22 : 0.9); o.n.port.postMessage({ id: q.voice, spec: MOTORS[q.voice] ? undefined : motorFor(q.voice, VOICES[q.voice]) }); } if (o.key == null) { o.key = q.key; o.sent = {}; }
         if (q.shift) o.n.port.postMessage({ shift: q.shift }); tell(o.n, o.sent, { on: 1, rpm: q.rpm, load: q.load, V: q.V, spool: q.load, gear: q.gear, dist: q.dist, side: q.side, tail: q.tail, deep: q.deep || 0 }, beat(o, t));
       }
     },
     /** for whoever checks: how the engine is made just now */
     get engine() { return { way, on: !!live?.on, id: live?.id || E?.id || '', others: others.filter((o) => o.key != null).length }; },
     /** something has happened in a race of light (light-audio.js) */
-    bed(on) { if (!ac || !noiseBuf || (!on && !bed)) return; (bed ||= createBed(ac, sfxBus, noiseBuf)).set(!!on); }, // so that the other lobby is never dead (light-bed.js)
-    light(e) { if (!ac || !cfg.sound) return; (tones ||= createTones({ now: () => ac.currentTime, tone, noise, bus: (side, e, hit) => { const to = hit ? sfxBus : ride; if (e.under) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = e.under; f.connect(sfxBus); return f; } const p = (side || e.over) && ac.createStereoPanner?.(); if (!p) return to; p.pan.value = 0.8 * side; if (e.type === 'cross') { p.pan.setValueAtTime(0.8 * side, ac.currentTime); p.pan.linearRampToValueAtTime(-0.8 * side, ac.currentTime + 0.18); } /* a wall you go through passes from one ear to the other */ if (e.over) { p.pan.setValueAtTime(-0.7, ac.currentTime); p.pan.linearRampToValueAtTime(0.7, ac.currentTime + e.over); } p.connect(to); return p; } }))(e, e.chain); },
+    light(e) { if (!ac || !cfg.sound) return; if (!woken) later(wake); (tones ||= createTones({ now: () => ac.currentTime, tone, noise, growl, bus: (side, e, hit) => { const to = hit ? sfxBus : ride, p = side && ac.createStereoPanner?.(); if (!p) return to; p.pan.value = 0.8 * side; p.connect(to); return p; } }))(e); },
     clean(v) { clean = v; },
     sfx(name, p = 0, what = 'car') {
-      if (!ac || !cfg.sound || (clean && SILENT.has(name))) return;
+      if (!ac || !cfg.sound || (clean && name !== 'crash')) return; if (clean) { this.light({ type: 'touch', k: p }); return; } // in the race of light only a wall is heard, and it breaks its own way (light-audio.js)
       switch (name) {
         case 'file':
           [0, 4, 7, 12].forEach((s, i) => tone('square', 523 * Math.pow(2, s / 12), 523 * Math.pow(2, s / 12), 0.14, 0.09, i * 0.07));

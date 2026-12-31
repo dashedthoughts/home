@@ -9,6 +9,7 @@ import { RELIEF, RELIEF_U } from './relief.js';
 import { COAT_U } from './coat.js';
 import { NIGHT, NIGHT_U } from './night.js';
 import { ENV_U } from './env.js';
+import { GAS_U, SKY } from './light-air.js';
 
 export const U = {
   uTime: { value: 0 },
@@ -36,7 +37,7 @@ export const U = {
   uSunD: { value: new THREE.Vector3(0, 0.15, -1) },   // where the low sun stands, and its light: black except in the Outrun sky
   uSunC: { value: new THREE.Color(0, 0, 0) },
   tAir: { value: null }, uAirBox: { value: new THREE.Vector4(1e7, 1e7, 1, 1) }, uAir: { value: 0 },   // coloured light hanging in the haze, see Air below
-  ...SUN_U, ...AIR_U, ...RELIEF_U, ...COAT_U, ...NIGHT_U, ...ENV_U, // the effects of the ladder, each with a file of its own. uFx*: how much of it is there, 0..1. engine.js sets them once a picture (ladder.js)
+  ...SUN_U, ...AIR_U, ...RELIEF_U, ...COAT_U, ...NIGHT_U, ...ENV_U, ...GAS_U, // the effects of the ladder, each with a file of its own. uFx*: how much of it is there, 0..1. engine.js sets them once a picture (ladder.js)
 };
 /**
  * THE AIR. Every bright sign, lamp or landmark leaves its colour in the haze round it and on the walls and the road near it. While a map
@@ -76,7 +77,7 @@ export const LEAN = isPhone();
 export const VERTEX = '\n#define VERTEX\n';
 export const COMMON = /* glsl */ `${LEAN ? '\n#define LEAN' : ''}
 uniform vec3 uFog, uFogTop, uAmb, uGlowC, uHeadP, uHeadD, uRows; uniform vec4 uDark;
-uniform float uTime, uFogD, uHeadI, uHigh, uWet, uDay, uAir, uRain; uniform sampler2D tAir; uniform vec4 uAirBox; uniform vec3 uSunD, uSunC;
+uniform float uTime, uFogD, uHeadI, uHigh, uWet, uDay, uAir, uRain, uAirMost; uniform sampler2D tAir; uniform vec4 uAirBox; uniform vec3 uSunD, uSunC;
 float spow(float a, float b){ return pow(max(a, 1e-6), b); }
 vec3 spow(vec3 a, vec3 b){ return pow(max(a, vec3(1e-6)), b); }
 float sq(float a){ return a * a; }
@@ -115,7 +116,7 @@ ${SUN}${AIR}
 vec3 fogged(vec3 col, vec3 wp){
   vec3 v = wp - cameraPosition; float d = length(v), k = uFogD * d;
   k *= airThick(wp, v, d);                                          // AIR
-  float f = 1. - exp(-k*k - k*.35);
+  float f = 1. - exp(-k*k - k*.35); f *= 1. - uAirMost * f * f;      // uAirMost: in the world of light the farthest outline still stands there (light-air.js). Nought everywhere else
   vec3 fc = mix(uFog, uFogTop, clamp(v.y / max(d, 1.) * 3.2 + .1, 0., 1.));
   fc += uSunC * .34 * spow(max(0., dot(v / max(d, 1.), uSunD)), 5.);
   fc = airTint(fc, v / max(d, .01), d);                             // AIR
@@ -635,7 +636,7 @@ export function skyMaterial() {
     fragmentShader: /* glsl */ `
       ${COMMON}
       uniform vec3 uZen, uHor, uBand, uBodyC; uniform float uStars, uSun, uLow, uCity, uDeep; uniform vec4 uBody, uCl; uniform vec3 uWin[4];
-      varying vec3 vD;
+      varying vec3 vD;${SKY}
       float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { if (i < 3 || uAir >= 1.5) s += a * vn(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.7; a *= .5; } return s; }
       void main(){
         vec3 d = normalize(vD); float y = d.y, az = atan(d.x, -d.z) / 6.28318 + .5, px = max(fwidth(d.y), .0004) + .0002;
@@ -669,6 +670,7 @@ export function skyMaterial() {
         } else { // the moon: soft at the rim, faint seas, and a halo in the damp air: a close bright one inside a wide dim one
           vec2 mq = vec2(dot(d, normalize(vec3(-body.z, 0., body.x))), y - body.y) / uBody.w; float sea = smoothstep(.36, .7, vn(mq * 1.5 + 7.3) * .62 + vn(mq * 3.7 + 2.1) * .38), out_ = max(r - .92, 0.); disc = smoothstep(1.03 + e, .9 - e, r);
           col += uBodyC * (disc * (1.02 - .2 * r * r - .34 * sea) + exp(-out_ * 2.2) * .2 * (1. - disc) + exp(-out_ * .42) * .075) * (1. - .8 * cl); col = mix(col, lit, cl * .8); }
+        if (uAirZ.w > .5) col = lightSky(d, az);                      // the world of light has neither cloud nor moon
         // the far city: three ranks of towers, each nearer, darker, taller; crowded in places, thin in others
         for (int L = 0; L < 3; L++) {
           float fl = float(L), n = 300. - fl * 85., q = az * n, id = floor(q), f = fract(q), k1 = h11(id + fl * 17.3), k2 = h11(id * 3.7 + fl * 5.1);
@@ -681,14 +683,14 @@ export function skyMaterial() {
             vec3 b = mix(mix(uFog, uFogTop, .8) + uBand * .10, uFog * .5, fl / 2.4) + uBand * lift * (.2 - .05 * fl);
             vec2 cell = vec2(.0024, .0030) * (1. + fl * .35), w = vec2((f - .5) * 6.28318 / n, y) / cell, wi = floor(w), wf = fract(w); float a = clamp(px / cell.y * 1.5 - .5, 0., 1.);
             float floorLit = step(.7, h21(vec2(wi.y, id + fl * 31.))) * .7, on = step(.74 - floorLit, h21(wi + id * 7.1)), pane = step(.2, wf.x) * step(.34, wf.y);
-            float tone = h11(id * 1.7 + fl); vec3 wc = tone < .5 ? uWin[0] : tone < .8 ? uWin[1] : uWin[3];
+            float tone = h11(id * 1.7 + fl); vec3 wc = tone < .5 ? uWin[0] : tone < .8 ? uWin[1] : uWin[3]; if (uAirZ.w > .5) wc = vec3(1.6, 1.36, 1.02) * step(.93, h21(wi * 1.7 + id * 3.3)) * step(.3, fract(k2 * 7.)); // in the world of light: few, tiny and warm, for the size of it
             b += wc * mix(on * pane, .24, a) * step(side, .94) * (.24 + .13 * fl) * (.4 + .9 * k2) * (1. - uDay * .6);
-            if (k2 > .78 && h > .03) b += mix(uWin[3], vec3(1., .25, .5), step(.9, k2)) * smoothstep(px * 1.5, 0., abs(y - h + px * 2.)) * .5; // a lit crown
+            if (k2 > .78 && h > .03 && uAirZ.w < .5) b += mix(uWin[3], vec3(1., .25, .5), step(.9, k2)) * smoothstep(px * 1.5, 0., abs(y - h + px * 2.)) * .5; // a lit crown
             b += uSunC * near * .12; col = mix(col, b, m);
           }
-          if (k1 > .62 && uCity > .1) { float bc = smoothstep(px * 2.2 + .0008, 0., length(vec2((f - .5) / n * 6.28, y - h - .0015))) * (.35 + .65 * smoothstep(.3, .9, sin(uTime * 1.9 + id * 1.3))); col += vec3(1., .07, .05) * bc * 1.3; }
+          if (k1 > .62 && uCity > .1 && uAirZ.w < .5) { float bc = smoothstep(px * 2.2 + .0008, 0., length(vec2((f - .5) / n * 6.28, y - h - .0015))) * (.35 + .65 * smoothstep(.3, .9, sin(uTime * 1.9 + id * 1.3))); col += vec3(1., .07, .05) * bc * 1.3; }
         }
-        col = mix(col, uFog + uBand * .05 + uSunC * near * .2, smoothstep(.006, -.03, y));
+        col = mix(col, uFog + uBand * .05 * (1. - uAirZ.w) + uSunC * near * .2, smoothstep(.006, -.03, y));
         col = airSky(col, d);                                         // AIR
         gl_FragColor = vec4(col, 1.);
       }`,

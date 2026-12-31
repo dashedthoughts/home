@@ -7,12 +7,14 @@
 import * as THREE from 'three';
 import { RAYS } from './air.js';
 import { BEAM } from './beam.js';
+import { GAS, GAS_U } from './light-air.js'; // the air of the world of light: nought everywhere else
 
 const none = (v) => { const t = new THREE.DataTexture(new Uint8Array(v), 1, 1); t.needsUpdate = true; return t; }, m4 = (n) => Array.from({ length: n }, () => new THREE.Matrix4());
 export const MOVERS = 12; // so many cars have a movement of their own
 
 /** the uniforms all of it shares. post.js fills them for every picture */
 export const EYE_U = {
+  ...GAS_U,
   uFxAo: { value: 0 }, uFxRays: { value: 0 }, uFxBlur: { value: 0 }, uFxBeam: { value: 0 },
   uLaid: { value: 1 },                                 // 0 = this shader is not to lay anything on: somebody before it has
   tAo: { value: none([255, 255, 255, 255]) }, tRays: { value: none([0, 0, 0, 0]) }, tBeam: { value: none([0, 0, 0, 0]) },
@@ -48,7 +50,7 @@ vec3 screen(vec2 uv, vec3 c){ return c; }
 #else
 ${DEPTH}
 uniform float uFxAo, uFxRays, uFxBlur, uFxBeam, uLaid, uCut, uShut; uniform highp sampler2D tAo; uniform sampler2D tRays, tBeam; uniform mat4 uBack;
-${RAYS}${BEAM}
+${RAYS}${BEAM}${GAS}
 // The corners are half the size. Each point takes from the four round it only what lies as deep as itself: the edge of a car never gets the shade of the wall behind it
 float corners(vec2 uv){ float d = deep(uv); if (d >= 1.) return 1.; float z = uNearFar.x * uNearFar.y / (uNearFar.y - d * (uNearFar.y - uNearFar.x)); if (z > ${AO_FAR}) return 1.;
   vec2 q = (uv * uDots.zw - .5) * .5, f = fract(q); ivec2 i = ivec2(floor(q)), m = textureSize(tAo, 0) - 1; float s = 0., n = 0.;
@@ -84,6 +86,7 @@ vec3 smear(vec2 uv, vec3 c){
 vec3 screen(vec2 uv, vec3 c){
   if (uFxBlur > 0. && uCut < .5) c = smear(uv, c);
   if (uFxAo > 0.) { float hot = max(c.r, max(c.g, c.b)); if (hot < 1.) { float a = corners(uv); c *= mix(1., a * (.5 + .5 * a), uFxAo * .92 * (1. - smoothstep(.35, 1., hot))); } } // a tube, a lamp or a flame has no dark corners
+  c = gas(uv, c);
   c = airRays(uv, c); // the light in the air lies over everything, the dark corners too
 #ifndef LATER
   c = airBeams(uv, c); // and that of your own lamps (beam.js). LATER: the photo mode lays it on behind its lens

@@ -2,7 +2,7 @@
 import { HARD } from '../../hard.js';
 /** How a wall runs out behind a machine, metres. full: as far as that it has its whole height, flat: there it has sunk to the line on the road (the second number: on the black floor, metres of the lap in floor, where all six are to cross; ease = metres until one becomes the other) · glass: between these two the pane between its lines goes
  *  long: there the line has gone out, thinner and dimmer all the way, and nothing is left · old: it also sinks where nobody rides on, and is gone after so many times its life (light.js, WALLS), from the share still of that on */
-export const FAR = { full: [32, 60], flat: [180, 230], glass: [38, 100], long: 300, old: 2, still: [0.25, 0.5], floor: [3830, 4400], ease: 80 };
+export const FAR = { full: [32, 60], flat: [170, 220], glass: [38, 100], long: 430, old: 2.2, still: [0.25, 0.5], floor: [3830, 4400], ease: 80 };
 /** the race of solid light: a wall stands at its full height exactly as far as it cuts (hard.js, HARD.to), and beyond that it is only a line on the road */
 export const CUTS = { full: HARD.to, gone: HARD.to + 12, low: 0.1 };
 const up = (x) => Math.min(1, Math.max(0, x));
@@ -32,7 +32,19 @@ export function ranks(rows, x, z, fx, fz) {
 }
 /** metres from the lens to the nearest place of a wall */
 const apart = (row, c) => { let best = 1e9; for (const r of row) { if (r.t >= 1) break; if (r.k > 0.05) best = Math.min(best, Math.hypot((r.p[0] + r.p[9]) / 2 - c.x, r.p[1] - c.y, (r.p[2] + r.p[11]) / 2 - c.z)); } return best; };
-export function thin(walls, camera, dt) {
+/** what happens between them. Two of them cross: whoever has just been drawn through another one, the seam burns on both · you go close by one: it gives way once. near, again: metres to the side at which it does, and at which it may do so again */
+export const MEET = { near: 1.8, again: 2.6, fresh: 0.35, apart: 4 };
+const tell = (w, x, y, z) => { const q = w.uniforms.uRing.value; if (q.w > MEET.fresh || Math.hypot(q.x - x, q.z - z) > MEET.apart) w.ripple(x, y, z); };
+function meet(walls) {
+  for (const w of walls) { const a = w.row[0], b = w.row[2]; if (!a || !b || b.t >= 1 || a.k < 0.3) continue; const ax = a.p[0], az = a.p[2], dx = b.p[0] - ax, dz = b.p[2] - az;
+    for (const o of walls) { if (o === w) continue; for (let i = 1; i < o.row.length - 1; i++) { const p = o.row[i], q = o.row[i + 1]; if (q.t >= 1) break; if (Math.abs(p.p[0] - ax) + Math.abs(p.p[2] - az) > 30 || Math.abs(p.p[1] - a.p[1]) > 2) continue; const ex = q.p[0] - p.p[0], ez = q.p[2] - p.p[2], n = dx * ez - dz * ex; if (Math.abs(n) < 1e-6) continue; const fx = p.p[0] - ax, fz = p.p[2] - az, s = (fx * ez - fz * ex) / n, t = (fx * dz - fz * dx) / n; if (s < 0 || s > 1 || t < 0 || t > 1) continue; const x = ax + dx * s, z = az + dz * s, y = a.p[1] + (b.p[1] - a.p[1]) * s; tell(w, x, y, z); tell(o, x, y, z); break; } } }
+}
+function pass(w, h) {
+  let best = MEET.again, r = null; for (const q of w.row) { if (q.t >= 1) break; const d = Math.hypot(q.p[0] - h.x, q.p[2] - h.z); if (d < best) { best = d; r = q; } }
+  if (!r) { w.close = 0; return; } if (w.close || best > MEET.near || best < 0.05 || Math.abs(r.p[1] - h.y) > 1.5) return; w.close = 1; w.push(r.p[0], r.p[1], r.p[2], (r.p[0] - h.x) / best, (r.p[2] - h.z) / best);
+}
+export function thin(walls, camera, dt, full = true) {
+  if (full) { meet(walls); const me = walls.find((w) => w.uniforms.uMine.value > 0.5); if (me) for (const w of walls) if (w !== me) pass(w, me.uniforms.uHead.value); }
   const c = camera.position; let clear = 7; for (const w of walls) if (w.uniforms.uMine.value > 0.5) clear = Math.min(10, Math.max(3, w.uniforms.uHead.value.distanceTo(c) + 0.6)); walls = walls.filter((w) => w.uniforms.uMine.value < 0.5); if (!walls.length) return;
   let first = null, least = 1e9; for (const w of walls) { const U = w.uniforms, far = U.uHead.value.distanceTo(c), d = apart(w.row, c) * (U.uFull.value > 0.5 ? 0.8 : 1); if (d < least) { least = d; first = w; } U.uClear.value = clear; w.mesh.renderOrder = 8 + 1 / (1.2 + 0.05 * far); w.image.renderOrder = w.mesh.renderOrder - 1; w.veil.renderOrder = 8.84 + (w.mesh.renderOrder - 8) * 0.15; w.veil.visible = near(w.row, c); } /* the nearest last */
   const e = camera.matrixWorld.elements, R = ranks(walls.map((w) => w.row), e[12], e[14], -e[8], -e[10]), k = 1 - Math.exp(-dt * THIN.ease), f = 1 - Math.exp(-dt * FULL.ease);

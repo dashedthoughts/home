@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { COMMON, U } from '../lib.js';
 
-const TAU = Math.PI * 2, SIDE = Math.PI / 3, FACE = Math.cos(SIDE / 2), GATE = 90, TIP = 400, CLOUD = 900;
+const TAU = Math.PI * 2, SIDE = Math.PI / 3, FACE = Math.cos(SIDE / 2), GATE = 90, TIP = 400, CLOUD = 640;
 const mix = (a, b, t) => a + (b - a) * t, frac = (x) => x - Math.floor(x), rnd = (n) => frac(Math.sin(n * 127.1 + 3.7) * 43758.5453);
 // three storeys, each with its own channel for the light: from, to, radius below and above, half the channel, its depth, half the seam
 const PARTS = [
@@ -105,7 +105,7 @@ function build(low) {
 /** all that is only light: the shaft with its cones, and what falls out of the gate. aT: 0 shaft, 1 floor before the gate, 2 the air before it · how strong · u · v */
 function lights(low) {
   const p = [], n = [], t = [], ix = [], put = (x, y, z, a, b, c, d, e, f, g) => { p.push(x, y, z); n.push(a, b, c); t.push(d, e, f, g); }, seg = low ? 14 : 36;
-  for (const [r0, r1, k, y0] of low ? [[3, 5, 3.2, 391], [14, 44, 0.34, 391]] : [[3.2, 3.5, 3.4, 391], [4.5, 14, 0.5, 391], [9, 42, 0.22, 391], [16, 130, 0.1, 391]]) { const o = p.length / 3; for (let j = 0; j <= seg; j++) { const a = (j / seg) * TAU, s = Math.sin(a), c = Math.cos(a); put(s * r0, y0, c * r0, s, 0, c, 0, k, j / seg, 0); put(s * r1, CLOUD, c * r1, s, 0, c, 0, k, j / seg, 1); if (j < seg) ix.push(o + j * 2, o + j * 2 + 2, o + j * 2 + 3, o + j * 2, o + j * 2 + 3, o + j * 2 + 1); } }
+  for (const [r0, r1, k, y0] of [[1.1, 1.1, 3.4, 391]] /* two metres wide, the same all the way up */) { const o = p.length / 3; for (let j = 0; j <= seg; j++) { const a = (j / seg) * TAU, s = Math.sin(a), c = Math.cos(a); put(s * r0, y0, c * r0, s, 0, c, 0, k, j / seg, 0); put(s * r1, CLOUD, c * r1, s, 0, c, 0, k, j / seg, 1); if (j < seg) ix.push(o + j * 2, o + j * 2 + 2, o + j * 2 + 3, o + j * 2, o + j * 2 + 3, o + j * 2 + 1); } }
   const z = 34 * FACE, flat = (q, up, kind) => { const o = p.length / 3; for (const [x, y, zz, u, v] of q) put(x, y, zz, ...up, kind, 1, u, v); ix.push(o, o + 1, o + 2, o, o + 2, o + 3); };
   flat([[-90, 0.12, z + 150, -90, 150], [90, 0.12, z + 150, 90, 150], [90, 0.12, z - 40, 90, -40], [-90, 0.12, z - 40, -90, -40]], [0, 1, 0], 1);
   for (let k = 0; k < (low ? 1 : 4); k++) { const d = z + 5 + k * 9, w = 1.25 + k * 0.22; flat([[-17 * w, 0, d, -w, 0], [17 * w, 0, d, w, 0], [17 * w, GATE * 1.12, d, w, 1.12], [-17 * w, GATE * 1.12, d, -w, 1.12]], [0, 0, 1], 2); }
@@ -151,31 +151,30 @@ const BODY = {
     }`,
 };
 const LIGHT = {
-  vertexShader: /* glsl */ `attribute vec4 aT; varying vec4 vT; varying vec3 vP, vN, vL; void main(){ vT = aT; vL = position; vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; gl_Position.z -= .0006 * step(.5, aT.x) * step(aT.x, 1.5) * gl_Position.w; }`,
+  vertexShader: /* glsl */ `attribute vec4 aT; varying vec4 vT; varying vec3 vP, vN, vL; void main(){ vT = aT; vL = position; vec4 w = modelMatrix * vec4(position, 1.); if (aT.x < .5) { vec2 o = (modelMatrix * vec4(0., 0., 0., 1.)).xz; w.xz = o + (w.xz - o) * max(1., length(cameraPosition - w.xyz) * .0011); } /* never thinner than a point of the picture */ vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; gl_Position.z -= .0006 * step(.5, aT.x) * step(aT.x, 1.5) * gl_Position.w; }`,
   fragmentShader: /* glsl */ `${COMMON}
     varying vec4 vT; varying vec3 vP, vN, vL; ${COLOUR}
     void main(){ vec3 V = normalize(cameraPosition - vP), c = vec3(0.); vec3 white = mix(vec3(.93, .98, 1.), uNow, .14);
-      if (vT.x < .5) { float f = abs(dot(normalize(vN), V)), top = mix(.0, 1.08, uShaft), v = vT.w, n = .75 + .5 * vn(vec2(vT.z * 24., vL.y * .035 - uTide * .42)) ;
-        float a = f * f * f * vT.y * smoothstep(top, top - .06, v) * step(.001, uShaft) * n; a *= vT.y > 1. ? 1. : mix(1., .55, v); c = mix(uNow, vec3(1.), vT.y > 1. ? .5 * f * f : .04) * a + vec3(1.5) * a * exp(-sq((v - top) / .03)) * step(uShaft, .995); }
+      if (vT.x < .5) { float f = abs(dot(normalize(vN), V)), top = mix(.0, 1.08, uShaft), v = vT.w, n = 1.;
+        float a = (.35 + .65 * f) * vT.y * .42 * smoothstep(top, top - .06, v) * step(.001, uShaft) * n; a *= vT.y > 1. ? 1. : mix(1., .55, v); c = mix(uNow, vec3(1.), vT.y > 1. ? .5 * f * f : .04) * a + vec3(1.5) * a * exp(-sq((v - top) / .03)) * step(uShaft, .995); }
       else if (vT.x < 1.5) { float w = 17. * uGate, z = max(vT.w, 0.), s = 2.5 + z * .42, x = abs(vT.z); // what falls on the ground: as wide as the gap, wider and softer the farther out
         float a = smoothstep(w + s, max(0., w - s * .6), x) * exp(-z / 30.) * smoothstep(150., 90., z) * smoothstep(-2., 1., vT.w) * min(1., uGate * 9.); c = white * a * .11; }
       else { float w = max(uGate, .001), x = abs(vT.z) / w, a = smoothstep(1.5, .2, x) * smoothstep(1.12, .5, vT.w) * min(1., uGate * 6.); c = white * a * .022; }
       gl_FragColor = vec4(c, 1.); }`,
 };
+// where the shaft ends: one thin level ring, three hundred metres across, sharp and still, and a small round light where the shaft meets its plane
 const SKY = {
-  vertexShader: 'varying vec2 vU; varying vec3 vP; void main(){ vU = position.xz; vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  vertexShader: 'varying vec2 vU; void main(){ vU = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: /* glsl */ `${COMMON}
-    varying vec2 vU; varying vec3 vP; ${COLOUR}
-    void main(){ float r = length(vU), on = smoothstep(.75, 1., uShaft); if (on <= 0. || r > 1900.) discard; vec2 q = vU * .0042 + vec2(uTide * .01, uTide * .006), b = q + .7 * vec2(vn(q * 1.7), vn(q * 1.7 + 9.));
-      float n = .52 * vn(b) + .27 * vn(b * 2.3 + 3.) + .14 * vn(b * 5.1) + .07 * vn(b * 11.); n = smoothstep(.22, .82, n);
-      float a = 3.2 * exp(-r / 55.) + .8 * exp(-r / 210.) + .16 * exp(-r / 620.); a *= mix(n * n * (.35 + n) * 1.25, 1., .4 * exp(-r / 50.)) * smoothstep(1900., 900., r) * on;
-      gl_FragColor = vec4(mix(uNow * (.35 + .65 * min(1., a * 1.6)), vec3(1.), .55 * exp(-r / 70.)) * a, 1.); }`,
+    varying vec2 vU; ${COLOUR}
+    void main(){ float r = length(vU), px = max(fwidth(r), .05), on = smoothstep(.80, 1., uShaft), R = 150. * on; if (on <= 0. || r > 156.) discard; float w = max(1.3, px * .7), rim = smoothstep(w + px, w, abs(r - R)) * min(1., 2.2 / w), in_ = step(r, R);
+      gl_FragColor = vec4(mix(uNow, vec3(1.), .55) * rim * 1.5 + mix(uNow, vec3(1.), .8) * smoothstep(5. + px, 5. - px, r) * 2.2 + uNow * in_ * (.16 * exp(-r / 16.) + .010), 1.); }`,
 };
 
 export function tower({ low = false } = {}) {
   const own = { uNow: { value: new THREE.Color('#bfe6ff') }, uWas: { value: new THREE.Color('#bfe6ff') }, uClimb: { value: 1 }, uGate: { value: 0 }, uShaft: { value: 0 }, uTide: { value: 0 } }, group = new THREE.Group(); group.name = 'tower';
   const make = (geo, src, o = {}) => { const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ ...src, uniforms: { ...U, ...own }, ...o })); group.add(m); return m; }, air = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide };
-  const body = make(build(low), BODY), light = make(lights(low), LIGHT, air), sky = make(new THREE.PlaneGeometry(3800, 3800).rotateX(Math.PI / 2).translate(0, CLOUD, 0), SKY, air); body.name = 'body'; light.name = 'light'; sky.name = 'cloud'; light.renderOrder = 2; sky.renderOrder = 1;
+  const body = make(build(low), BODY), light = make(lights(low), LIGHT, air), sky = make(new THREE.PlaneGeometry(320, 320).rotateX(Math.PI / 2).translate(0, CLOUD, 0), SKY, air); body.name = 'body'; light.name = 'light'; sky.name = 'cloud'; light.renderOrder = 2; sky.renderOrder = 1;
   body.geometry.computeBoundingSphere(); body.geometry.boundingSphere.radius += 20; const seen = () => { sky.visible = own.uShaft.value > 0.7; light.visible = own.uShaft.value > 0 || own.uGate.value > 0; }; seen();
   let run = false; const c01 = (k) => Math.min(1, Math.max(0, k)), next = new THREE.Color();
   return {

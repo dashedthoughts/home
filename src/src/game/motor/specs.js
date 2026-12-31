@@ -140,8 +140,8 @@ export const MOTORS = {
     lift: [3.5, 2, 0.6, 0.16], air: [1.4, 0.3], ratchet: [9, 26, 720, 1.1], thud: [58, 2.7, 85], seat: [1.1, 0.9, 0.7, 0.7] }, gain: [0.214, 0.174] },
 };
 hide(MOTORS, MOTORS.vektor);
-// the same motor in the race of light: it glides and has no steps, for a step could be a wrong note under a song. Not one of the list: nobody picks it
-Object.defineProperty(MOTORS, 'light', { value: { ...MOTORS.vektor, top: 122, hum: { ...MOTORS.vektor.hum, at: 55, rise: 2, step: null, wide: 0.011, air: [0.8, 0.1] } } });
+// the machine in the race of light growls and has no note (growl.js): at = Hz of the rotor at rest, rise = octaves up to the top, body = its four low tones, teeth = [Hz they reach at rest, more with foot and speed, more with the boost, level], breath = how far it heaves, air = the rush of the boost. Not one of the list: nobody picks it
+Object.defineProperty(MOTORS, 'light', { value: { ...STILL, red: 9600, idle: 600, top: 122, hum: { growls: true, at: 43, rise: 0.83, body: [0.5, 0.42, 0.3, 0.24], teeth: [260, 440, 620, 5], breath: 0.12, air: 0.08 }, gain: [0.184, 0.166] } });
 
 /** an engine nobody has written a sheet for: made from the loops' own numbers (voices.js), so that a new car is never silent */
 export function motorFor(id, v) {
