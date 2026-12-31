@@ -1,7 +1,7 @@
 // Whom you race and in what (src/game/field.js): the rules, and races driven with them.   node test/rivals.test.mjs
 import assert from 'node:assert/strict';
-import { CARS, RIVALS, DEFAULT_CONFIG } from '../src/game/config.js';
-import { fieldOf, ridesOf, against, trio, inTrio, TRIO } from '../src/game/field.js';
+import { CARS, RIVALS, DEFAULT_CONFIG, LIVERIES, WRAPS, paintFor } from '../src/game/config.js';
+import { fieldOf, ridesOf, against, trio, inTrio, TRIO, coatsOf, apart, FAR } from '../src/game/field.js';
 import { rideOf } from '../src/game/racers.js';
 import { raced } from '../src/game/track/routes.js';
 import { createSim } from '../src/game/sim.js';
@@ -23,6 +23,10 @@ check('the race of three: one of a set for you, the other two against you, whoev
   const all = { sturm: 1, petrel: 1, tenrai: 1, aliseo: 1, skadi: 1 }; assert.deepEqual(trio(all), ['sturm', 'petrel', 'tenrai']); delete all.petrel; assert.deepEqual(trio(all), ['sturm', 'tenrai', 'aliseo']);
   const out = ids.find((k) => !trio().includes(k)); assert.equal(inTrio(C({ car: out, three: true })), false); assert.equal(cars({ car: out, three: true }).length, 3); assert.equal(cars({ car: trio()[0], three: true, route: 'bay-duel' }).length, 1);
   for (const t of [TRIO.name, TRIO.line]) assert.ok(!/[–—]/.test(t));
+});
+check('the same car as yours, or as another of them, never comes in a paint like it: apart at a hundred metres', () => {
+  for (const car of ids) for (let livery = 0; livery < LIVERIES.length; livery++) for (const wrap of ['', ...WRAPS.map((w) => w.id)]) { const c = C({ car, livery, painted: true, wrap, foeCars: [car, car, car] }), all = [paintFor(c).seen, ...coatsOf(c).map((q) => q.body)]; for (let i = 0; i < 4; i++) for (let k = 0; k < i; k++) assert.ok(apart(all[i], all[k]) >= FAR, `${car} ${LIVERIES[livery].name} ${wrap}: ${all[k]} ${all[i]} ${apart(all[i], all[k]).toFixed(0)}`); }
+  const plain = coatsOf(C({ car: 'skadi', foeCars: ['tenrai', 'yoru', 'wedge'] })); assert.deepEqual(plain.map((q) => q.body), RIVALS.map((r) => r.body), 'different cars keep their own colours');
 });
 const drive = (p, s = 25) => { const c = C({ police: false, ...p }); useMap(c.map); const sim = createSim({ mode: 'play', seed: 7, config: c }); for (let i = 0; i < s * 60; i++) sim.step(1 / 60); return sim; };
 check('on the grid: as many as you asked for, you behind them, nobody inside anybody, and they drive', () => {
