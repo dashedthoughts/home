@@ -94,6 +94,9 @@ const LOOKS = {
   skadi: () => { const P = [[[-108, 40], [-40, 46], [36, 84], [-20, 92], [-108, 92]], [[-108, 38], [-22, 36], [52, 66], [-34, 50]], [[-14, 34], [26, 26], [118, 34], [58, 64]], [[2, 20], [44, 2], [130, 28], [34, 26]], [[8, 10], [40, -10], [112, -4], [46, 0]], [[-100, -20], [-40, -20], [44, -12], [-30, -32]], [[-100, -24], [-34, -35], [34, -20], [-20, -50], [-100, -48]], [[-6, -40], [44, -14], [110, -10], [60, -34]], [[4, -46], [60, -37], [116, -18], [100, -70]]], tone = [PAINT, STRIPE, PALE, STRIPE, PAINT + 0.14, PALE, PAINT, STRIPE, RIM];
     return { kit: 'road', visor: [METAL, 0.28], base: TRIM, fin: PAINT, vent: METAL, art: [...P.map((p, i) => [poly('S', p), tone[i]]), [S([[-104, 39, 2.4], [-30, 42, 2.4], [44, 74, 0.2]], 1), CALIPER], [S([[0, 15, 2.2], [42, -4, 2.2], [122, 10, 0.2]], 1), CALIPER]],
       car: [[poly('S', [[-108, 46], [-40, 50], [40, 88], [-20, 100], [-108, 100]]), PAINT], [poly('S', [[-60, 38], [20, 24], [122, 26], [56, 66], [4, 58]]), PALE], [poly('S', [[-10, 36], [44, 22], [122, 24], [58, 44]]), STRIPE], [poly('S', [[-104, -20], [-20, -18], [120, 8], [70, -26], [-10, -48], [-104, -50]]), PALE], [poly('S', [[-60, -40], [20, -30], [112, -14], [60, -50], [0, -62]]), PAINT], [S([[-100, 40, 2], [-30, 42, 2.4], [40, 70, 0.3]], 1), CALIPER], [S([[2, 14, 0.4], [44, -4, 2.6], [118, 6, 0.3]], 1), CALIPER]], far: [[poly('S', [[-60, 30], [30, 14], [122, 20], [50, 70], [-10, 66]]), STRIPE], [poly('S', [[-104, -18], [20, -14], [110, 0], [70, -34], [-10, -56], [-104, -56]]), PAINT]] }; },
+  // a storm front: three hard gusts that start broad at the brow and the chin and are torn to points at the nape, over a black shell
+  sturm: () => { const top = poly('S', [[-125, 130], [-125, 47], [-40, 50], [30, 46], [122, 30], [62, 66], [26, 130]]), mid = poly('S', [[-60, 36], [0, 37], [56, 29], [116, 14], [54, 13], [14, 24]]), low = poly('S', [[-115, -25], [-50, -23], [10, -17], [62, -6], [120, 2], [82, -24], [30, -44], [-20, -58], [-115, -60]]), edge = S([[-104, 42, 1.6], [-40, 44.5, 1.6], [30, 40.5, 1.5], [104, 26, 0.2]], 1), foot = S([[-96, -65, 1.8], [-20, -63, 1.8], [36, -48, 1.6], [86, -28, 0.2]], 1);
+    return { kit: 'road', open: true, visor: [METAL, 0.28], base: TRIM, fin: PAINT, vent: CARBON, art: [[top, PAINT], [mid, PALE], [low, PAINT], [edge, CALIPER], [foot, CALIPER, 3]], car: [[top, PAINT], [mid, PALE], [low, PAINT], [edge, CALIPER]], far: [[top, PAINT], [grow(mid, 3), PALE], [low, PAINT]] }; },
   // the wind over the sea: waves with a crest that curls
   aliseo: () => { const curl = (x, y, k, w) => S([[x + 70 * k, y - 26 * k, w * 1.5], [x + 40 * k, y - 20 * k, w * 1.6], [x + 14 * k, y - 4 * k, w * 1.25], [x - 4 * k, y + 14 * k, w], [x - 22 * k, y + 16 * k, w * 0.8], [x - 31 * k, y + 5 * k, w * 0.55], [x - 25 * k, y - 4 * k, w * 0.35], [x - 18 * k, y, 0.1]], 6);
     const w = [curl(-20, 54, 1.05, 6.4), curl(36, 32, 0.95, 5.6), curl(-34, -30, 0.7, 5), curl(20, -8, 0.8, 5)], roll = (x, y, k, w) => S([[x + 74 * k, y - 27 * k, w], [x + 40 * k, y - 20 * k, w * 1.5], [x + 14 * k, y - 4 * k, w * 1.3], [x - 6 * k, y + 13 * k, w * 1.1], [x - 26 * k, y + 13 * k, w * 0.9], [x - 38 * k, y + 1 * k, w * 0.2]], 5), open = [roll(-14, 50, 1.1, 8.6), roll(-24, -26, 0.86, 7)];
@@ -102,8 +105,11 @@ const LOOKS = {
 };
 
 // ---------------------------------------------------------------- the knife: triangles cut along the edges of the drawing
+const RACE = 2.5; // between what hangs in the garage (3) and what is seen from a car behind (2)
 class Sheets {
-  constructor(level, K) { this.level = level; this.p = []; this.n = []; this.s = []; this.i = []; this.k = 0; this.mids = new Map(); this.tol = K.open ? 2 : (level > 2 && K.tol) || [0, 9, 3, 2][level]; this.deep = level === 2 && K.open ? 2 : level - 1; }
+  constructor(level, K) { this.level = level; this.p = []; this.n = []; this.s = []; this.i = []; this.k = 0; this.mids = new Map(); this.race = level === RACE; this.tol = K.open ? 2 : this.race ? 3.6 : (level > 2 && K.tol) || [0, 9, 3, 2][level]; this.deep = this.race || (level === 2 && K.open) ? 2 : level - 1; }
+  /** the grade for the race has every part of the full one, on a net of half as many lines */
+  thin(a) { return this.race && a.length > 3 ? a.filter((_, i) => i === a.length - 1 || !(i % 2)) : a; }
   point(p, n, d, b = 0) { return { p, n, d, b, q: null, f: [], id: null, k: this.k++ }; }
   half(A, B, t = 0.5) { const m = (a, b) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]; return this.point(m(A.p, B.p), m(A.n, B.n), m(A.d, B.d), mix(A.b, B.b, t)); }
   val(P, L, k) { return (P.f[k] ??= L[k][0]((P.q ||= coords(P.d)), P)); }
@@ -133,11 +139,11 @@ class Sheets {
   }
   /** a panel f(a, b) -> { p, d } over a grid, painted with a drawing (or in one colour) */
   panel(f, as, bs, base, L = [], drop = null, flip = 1) {
-    const all = L.map((_, i) => i), ea = (as[as.length - 1] - as[0]) * 2e-3, eb = (bs[bs.length - 1] - bs[0]) * 2e-3, G = as.map((a) => bs.map((b) => { const o = f(a, b), A = f(a - ea, b).p, B = f(a + ea, b).p, C = f(a, b - eb).p, D = f(a, b + eb).p, x = B.map((v, i) => v - A[i]), y = D.map((v, i) => v - C[i]); let n = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]; const l = hypot(...n); n = l > 1e-12 ? n.map((v) => (v / l) * flip) : [...o.d]; return this.point(o.p, n, o.d, b); }));
+    if (!L.length) { as = this.thin(as); bs = this.thin(bs); } const all = L.map((_, i) => i), ea = (as[as.length - 1] - as[0]) * 2e-3, eb = (bs[bs.length - 1] - bs[0]) * 2e-3, G = as.map((a) => bs.map((b) => { const o = f(a, b), A = f(a - ea, b).p, B = f(a + ea, b).p, C = f(a, b - eb).p, D = f(a, b + eb).p, x = B.map((v, i) => v - A[i]), y = D.map((v, i) => v - C[i]); let n = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]; const l = hypot(...n); n = l > 1e-12 ? n.map((v) => (v / l) * flip) : [...o.d]; return this.point(o.p, n, o.d, b); }));
     for (let i = 0; i < as.length - 1; i++) for (let j = 0; j < bs.length - 1; j++) { const A = G[i][j], B = G[i + 1][j], C = G[i + 1][j + 1], D = G[i][j + 1]; if (drop && [A, B, C, D].every((P) => drop((P.q ||= coords(P.d))))) continue; const odd = hypot(...A.p.map((v, k) => v - C.p[k])) > hypot(...B.p.map((v, k) => v - D.p[k])); for (const T of odd ? [[A, B, D], [B, C, D]] : [[A, B, C], [A, C, D]]) this.lay(...T, L, all, base); }
   }
   /** a cord along points of the skin */
-  cord(path, r, slot, n = 5, shut = false) { const N = path.length, at = (i) => path[shut ? (i + N) % N : clamp(i, 0, N - 1)], T = Math.PI * 2; const st = this.s.length;
+  cord(path, r, slot, n = 5, shut = false) { if (this.race) { n = 3; path = shut ? path.filter((_, i) => !(i % 2)) : this.thin(path); } const N = path.length, at = (i) => path[shut ? (i + N) % N : clamp(i, 0, N - 1)], T = Math.PI * 2; const st = this.s.length;
     for (let i = 0; i < N + (shut ? 1 : 0); i++) { const c = at(i), a = at(i - 1).p, b = at(i + 1).p, t = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), up = new THREE.Vector3(...c.d).normalize(), sd = new THREE.Vector3().crossVectors(t, up).normalize(); up.crossVectors(sd, t); const R = typeof r === 'function' ? r(i / (N - 1)) : r; for (let j = 0; j <= n; j++) { const x = cos((j / n) * T), y = sin((j / n) * T), v = sd.clone().multiplyScalar(x).addScaledVector(up, y); this.p.push(c.p[0] + v.x * R, c.p[1] + v.y * R, c.p[2] + v.z * R); this.n.push(v.x, v.y, v.z); this.s.push(slot); } }
     for (let i = 0; i < N - (shut ? 0 : 1); i++) for (let j = 0; j < n; j++) { const k = st + i * (n + 1) + j; this.i.push(k, k + n + 1, k + n + 2, k, k + n + 2, k + 1); } }
   geo(g, slot) { const P = g.attributes.position, N = g.attributes.normal, st = this.s.length; for (let i = 0; i < P.count; i++) { this.p.push(P.getX(i), P.getY(i), P.getZ(i)); this.n.push(N.getX(i), N.getY(i), N.getZ(i)); this.s.push(slot); } for (const i of g.index.array) this.i.push(st + i); }
@@ -199,7 +205,7 @@ function* build(name, level) {
   const K = (LOOKS[name] || LOOKS.wedge)(), o = new Sheets(level, K), hi = level > 2, mid = level > 1, race = K.kit === 'race', drift = K.kit === 'drift', hole = HOLES[K.kit];
   const port = (q) => q.u < 96 && q.v < TOP(q.u) - 1 && q.v > LOW(q.u) + 1, draw = hi ? K.art : mid ? K.car : K.far, cuts = hi ? [[slot(hole.mouth), null]] : mid ? [[slot([0, -38.5, hole.mouth[2] + 1, hole.mouth[3], 2.4]), RUBBER]] : [], strokes = mid ? draw.length - [...draw].reverse().findIndex((l) => !l[0].ink) : 99, laid = strokes > draw.length ? (mid ? 0 : 99) : strokes, art = [...draw.slice(0, laid), ...cuts, [(q) => HEM(q.u) - q.v, null]];
   // the shell itself. Its grid runs over the head from ear to ear, so the crease is a line of it, and it closes under the visor's pivots
-  const out = hi ? [0, 6, 13, 20, 27, 34, 41, 48, 55, 62, 69, 76, 83, 90] : mid ? [0, 16, 34, 52, 70, 90] : [0, 28, 58, 90], side = [...out.slice(1).map((v) => -v).reverse(), ...out], turn = lin(-90, 270, hi ? 61 : mid ? 19 : 11);
+  const out = o.race ? [0, 9, 18, 27, 37, 47, 57, 67, 78, 90] : hi ? [0, 6, 13, 20, 27, 34, 41, 48, 55, 62, 69, 76, 83, 90] : mid ? [0, 16, 34, 52, 70, 90] : [0, 28, 58, 90], side = [...out.slice(1).map((v) => -v).reverse(), ...out], turn = lin(-90, 270, o.race ? 41 : hi ? 61 : mid ? 19 : 11);
   for (let i = 0; i < turn.length - 1; i += hi ? 5 : 99) { o.panel((a, s) => on(way(a, s)), turn.slice(i, hi ? i + 6 : undefined), side, K.base, art, (q) => port(q) || q.v < HEM(q.u) - 0.5); yield; }
   { const top = draw.slice(laid), step = min(0.0005, (top.length > 12 ? 0.0056 : 0.0034) / (top.length || 1)); for (let i = 0; i < top.length; i++) { ink(o, top[i][0], top[i][1], mid && !hi ? 0.0016 + 0.0009 * i : 0.0008 + step * i, FINS[K.kit], hole.mouth); if (hi && i % 3 === 2) yield; } }
   // the visor: a dark glass that stands a step proud of the shell in a gap of its own. Only its upper edge and its ends, where it turns away, carry the colour of the mirror
@@ -243,7 +249,7 @@ function* build(name, level) {
   if (hi) o.panel((u, t) => on(round(u, HEM(abs(u)) + mix(4.6, 0, t)), mix(0.0002, 0.0022 + 0.0045 * bump(u, 60), t)), lin(-180, 180, 41), [0, 1], TRIM); // the lip along the lower edge, deeper under the chin
   return done(o);
 }
-const done = (o) => ({ p: Float32Array.from(o.p), n: Float32Array.from(o.n), s: o.s, i: o.i }), made = {}, fineness = (q) => (q > 0.8 ? 3 : q > 0.35 ? 2 : 1);
+const done = (o) => ({ p: Float32Array.from(o.p), n: Float32Array.from(o.n), s: o.s, i: o.i }), made = {}, fineness = (q) => (q > 0.9 ? 3 : q > 0.8 ? RACE : q > 0.35 ? 2 : 1);
 
 /** which one hangs in which garage */
 export const HELMETS = Object.keys(LOOKS);

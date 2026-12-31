@@ -100,8 +100,9 @@ def finger(z, long, r):
     return out
 FINGERS = [finger(-0.0325, 1.0, 0.0112), finger(-0.0108, 1.04, 0.0114), finger(0.0110, 1.0, 0.0110), finger(0.0315, 0.92, 0.0100)]
 CUFF = [(0.62, 0.046, 0.045, 0.045, 0.045, 2.15), (0.70, 0.0445, 0.0425, 0.044, 0.044, 2.15), (0.84, 0.040, 0.037, 0.041, 0.040, 2.15), (0.95, 0.036, 0.033, 0.040, 0.038, 2.15), (1.02, 0.034, 0.031, 0.040, 0.038, 2.15)]
-def glove(P):
-    A = P.copy(); A[:, 0] = np.abs(A[:, 0]); d = bone(A, 'elbow', 'wrist', CUFF); q = A - J['fist']; m = np.linalg.norm(q, axis=1) < 0.17; e = np.full(len(P), 1.0, np.float32)
+def hand(P, size=1.0):
+    """the closed hand alone; the bar it holds stays 34 mm thick"""
+    A = P.copy(); A[:, 0] = np.abs(A[:, 0]); q = (A - J['fist']) / size; m = np.linalg.norm(q, axis=1) < 0.17; e = np.full(len(P), 1.0, np.float32)
     if m.any():
         p = q[m]; h = chain(p, [(-0.004, 0.078, 0.004, 0.030), (0.012, 0.050, 0.000, 0.026)], 0.02)
         for f in FINGERS: h = smin(h, rod(p, (0.012, 0.056, f[0][2] * 0.62), f[0][:3], 0.017, 0.0135), 0.012)                                                                     # the bones of the hand
@@ -109,8 +110,9 @@ def glove(P):
         f4 = None
         for f in FINGERS: c = chain(p, f, 0.004); f4 = c if f4 is None else smin(f4, c, 0.0025)
         h = smin(h, f4, 0.007); h = smin(h, chain(p, [(0.004, 0.058, -0.028, 0.0165), (-0.017, 0.034, -0.046, 0.0140), (-0.034, 0.006, -0.050, 0.0122), (-0.031, -0.018, -0.047, 0.0108)], 0.006), 0.009)  # the thumb, round the other way
-        e[m] = smax(h, -(np.hypot(p[:, 0], p[:, 1]) - GRIP), 0.002)
-    return smin(d, e, 0.016)
+        e[m] = smax(h, -(np.hypot(p[:, 0], p[:, 1]) - GRIP / size), 0.002)
+    return e * size
+def glove(P): A = P.copy(); A[:, 0] = np.abs(A[:, 0]); return smin(bone(A, 'elbow', 'wrist', CUFF), hand(P), 0.016)
 
 # ---------------------------------------------------------------- the boot: a shaft to the middle of the shin, and a foot along z
 SHAFT = [(0.330, 0.162, 0.043, 0.051, 0.082), (0.296, 0.157, 0.047, 0.047, 0.073), (0.240, 0.152, 0.055, 0.045, 0.063), (0.180, 0.149, 0.062, 0.046, 0.057), (0.120, 0.148, 0.064, 0.051, 0.061), (0.080, 0.146, 0.066, 0.056, 0.070), (0.050, 0.142, 0.070, 0.050, 0.070)]

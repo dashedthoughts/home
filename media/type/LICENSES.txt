@@ -8,6 +8,9 @@ jetbrainsmono: Copyright 2020 The JetBrains Mono Project Authors (https://github
 notosansjp: Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
 permanentmarker: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
 
+The lettering on the liveries of REDLINE is no file in this folder: it is outlines in src/src/game/render/letters.js, made by src/tools/letters.py from Archivo, Exo 2, Kanit, Goldman, Michroma
+and Dela Gothic One, each under the SIL Open Font License 1.1. Their copyright lines and the licence are in src/src/game/render/letters.LICENSE.txt.
+
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 http://scripts.sil.org/OFL

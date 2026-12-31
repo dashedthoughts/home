@@ -1,5 +1,6 @@
 // REDLINE · everything the garage can change. Pure data, shared by sim, renderer and UI.
 // All names, cars and liveries are original.
+import { FIT, fitted } from './custom.js';
 
 // ---------------------------------------------------------------- how they drive (physics.js reads all of this)
 // These are arcade figures, each after the real car: nobody is more than 20 percent off the best at anything, and whatever one gains it pays for somewhere else.
@@ -76,6 +77,14 @@ export const CARS = {
     turn: 1.12, charge: 0.8, tough: 1.3, w: 1.96, l: 4.57, open: true, voice: 'v6',
     wb: 2.6, front: 0.42, shift: 0.15, turnInertia: 1.75, lock: 0.58, gripF: 1.03, gripR: 1.12, barF: 0.08, barR: 0.07, peakF: 0.12, peakR: 0.095, fallF: 1.42, fallR: 1.22,
     rwd: 1, power: 2.4, bias: 0.64, counter: 0.9, caster: 0.8, calm: 2.6, fin: 6, wide: 0.12, soft: 0.03, cda: 0.886, loose: 4.2,
+  },
+  // long, low and heavy with cells: a flat crank V8 behind you, with motors that fill every gap it leaves. Two panels over your head lift out when it is dry
+  sturm: {
+    name: 'STURM V8', kind: 'Hybrid targa', blurb: 'The V8 breathes out over your shoulders. Heavy and planted: lean on it early out of a bend, it holds.', papers: [1205, 1640, 2.4, 405, 1.75],
+    mass: 1.72, kw: 887.2, eta: 0.89, speeds: [0, 92, 134, 184, 238, 296, 358, 424], cut: 0.05, engine: [0.66, 0.6, 1.2, 1.1], top: 112.5, grip: 18.37, aero: 0.0008, brake: 20.74, bite: 0.74, tc: 2.6,
+    turn: 1.09, charge: 0.8, tough: 1.25, w: 1.94, l: 4.64, open: true,
+    wb: 2.73, front: 0.425, shift: 0.15, turnInertia: 1.75, lock: 0.58, gripF: 1.025, gripR: 1.12, barF: 0.08, barR: 0.07, peakF: 0.12, peakR: 0.095, fallF: 1.42, fallR: 1.22,
+    rwd: 1, power: 2.2, bias: 0.64, counter: 0.95, caster: 0.8, calm: 2.8, fin: 6, wide: 0.13, soft: 0.03, cda: 0.89, loose: 4,
   },
   // a narrow four that beats like something bigger: the strongest in the middle of the revs, stops shorter than any other bike here, and wings that keep its front wheel on the road
   bike: {
@@ -170,17 +179,15 @@ const WHITE = { name: 'WHITE', body: '#f6f5f1', line: '#ff2448', stripe: '#ff003
 
 // A livery goes over the paint: a film with the paint showing wherever it is cut away. Drawn in render/liveries.js, to the measure of the car it is on.
 // line, stripe = the lights and small parts that go with it · seen = the colour the police call out · best = the car it was drawn for
-// button shows: [metres from the nose, height, metres wide]. '' = bare paint. Saved by id, so the order here is free
+// rim, caliper = the wheels and brakes a car gets with it. '' = bare paint. Saved by id, so the order here is free
 export const WRAPS = [
-  { id: 'gulp', name: 'GULP', note: 'Big green lizard. Has not had lunch.', seen: '#3f9b3a', stripe: '#f3d13a', line: '#c8f04a' },
-  { id: 'nibble', name: 'NIBBLE', note: 'Small pink one. Worse manners.', seen: '#ff5fa8', stripe: '#2fd0c0', line: '#ff8ad8' },
-  { id: 'breaker', name: 'BREAKER', note: 'One wave, cut in wood, printed in blue.', seen: '#1f4f9a', stripe: '#efe6d0', line: '#bfe4ff', best: 'ryusei' },
-  { id: 'pond', name: 'KOI POND', note: 'Your paint is the water.', seen: '', stripe: '#f0552a', line: '#ffb48a', best: 'yoru' },
-  { id: 'after', name: 'AFTER DARK', note: 'A city you can drive, drawn like a circuit.', seen: '#12131f', stripe: '#ff3d8b', line: '#38e0ff', best: 'tenrai' },
-  { id: 'night24', name: 'LONG NIGHT 24', note: 'Sixties paint. Ends at breakfast.', seen: '', stripe: '#f3ead2', line: '#ffd9a0', best: 'wedge', lock: 'win', how: 'Win a race' },
-  { id: 'sawtooth', name: 'SAWTOOTH', note: 'Hard edges only. No curves were used.', seen: '#f3efe6', stripe: '#ff4a1c', line: '#ff7a3a', best: 'vespera' },
-  { id: 'inkstorm', name: 'INKSTORM', note: 'Torn paper and one very large brush.', seen: '#ece5d6', stripe: '#c8261c', line: '#ff5a4a', lock: 'files', how: 'Find 5 files' },
+  { id: 'onigawara', name: 'ONIGAWARA', note: 'The body shop\'s show car: your paint, screwed on arches, the name along the sill.', seen: '', stripe: '#1b1c21', line: '#ffe9c9', rim: '#6e4f28', caliper: '#c9ccd1', best: 'yoru' },
+  { id: 'namiura', name: 'NAMIURA WORKS', note: 'The tyre maker\'s own car: white, with your paint coming in over the back wheels.', seen: '#f6f6f3', stripe: '#12348f', line: '#8fc4ff', rim: '#dcdcd8', caliper: '#1a1c22', best: 'wedge' },
+  { id: 'zanzo', name: 'TEAM ZANZO', note: 'Drift team: your paint in front, bone behind, cut on the slant.', seen: '', stripe: '#121318', line: '#ffb48a', rim: '#17181d', caliper: '#e8e4da', best: 'ryusei' },
+  { id: 'tsumuji', name: 'TSUMUJI ATTACK', note: 'Time attack car: bare carbon, one bright colour, few names.', seen: '#1b1d22', stripe: '#d4ff1c', line: '#d4ff1c', rim: '#2a2c31', caliper: '#b9bcc2', best: 'tenrai', lock: 'win', how: 'Win a race' },
 ];
+/** the liveries that were here before, and what a car that was saved in one wears now */
+export const GONE = { gulp: 'zanzo', nibble: 'zanzo', sawtooth: 'zanzo', breaker: 'namiura', night24: 'namiura', pond: 'onigawara', after: 'onigawara', inkstorm: 'onigawara' };
 /** what a feat pays besides its paint */
 export const wrapOf = (lock) => WRAPS.find((w) => w.lock === lock);
 /** a light paint? Some liveries go dark on it */
@@ -192,8 +199,8 @@ export const coatOf = (c, n = paintNo(c)) => { const L = LIVERIES[n] || LIVERIES
 let lastPaint = null;
 /** what the car wears: its paint, and the livery over it. The same object as long as nothing changes */
 export function paintFor(c) {
-  const L = c.livery === 'white' ? (c.time === 'outrun' ? SUNSET : WHITE) : coatOf(c), W = WRAPS.find((w) => w.id === c.wrap), small = !!W && resolveQuality(c.quality) === 'low', key = `${L.name}${L.body}|${W?.id || ''}|${small}`;
-  if (lastPaint?.key !== key) lastPaint = W ? { ...L, stripe: W.stripe, line: W.line, wrap: W.id, seen: W.seen || L.body, small, pale: isPale(L.body), key } : { ...L, seen: L.body, key };
+  const L = c.livery === 'white' ? (c.time === 'outrun' ? SUNSET : WHITE) : coatOf(c), W = WRAPS.find((w) => w.id === c.wrap), deg = W ? resolveQuality(c.quality) : '', small = deg === 'low', fine = deg === 'high', own = W && !CARS[c.car]?.bike, fit = c.livery === 'white' ? null : fitted(c.fit, c.car, CARS[c.car]?.bike), key = `${L.name}${L.body}|${W?.id || ''}|${deg}|${own}${fit ? JSON.stringify(fit) : ''}`; // how sharp the sheet is: 200, 400 or 600 points a metre
+  if (lastPaint?.key !== key) lastPaint = W ? { ...L, stripe: W.stripe, line: W.line, ...(own ? { rim: W.rim, caliper: W.caliper } : null), wrap: W.id, seen: W.seen || L.body, small, fine, pale: isPale(L.body), ...fit, key } : { ...L, seen: L.body, ...fit, key };
   return lastPaint;
 }
 
@@ -310,7 +317,7 @@ export const resolveQuality = (q) => (q === 'auto' || !QUALITY[q] ? (isPhone() ?
 // best laps and ghosts belong to a car on a map. Kite Bay came first, so its old saves keep their old names
 // c.route = a race that is not the full lap (Shell.jsx decides): it keeps records of its own
 // @2 = driven on real figures. Anything without it was set by the old, much quicker cars and is left where it lies: the two are never compared
-export const keyOf = (kind, c) => (c.route ? `rl:${kind}@2:r:${c.route}` : c.map === 'kite' ? `rl:${kind}@2` : `rl:${kind}@2:${c.map || DEFAULT_CONFIG.map}`) + (kind === 'race' ? '' : `:${c.car}`);
+export const keyOf = (kind, c) => (c.route ? `rl:${kind}@2:r:${c.route}` : c.map === 'kite' ? `rl:${kind}@2` : `rl:${kind}@2:${c.map || DEFAULT_CONFIG.map}`) + (kind === 'race' ? '' : `:${c.car}`) + (c.stats === 'real' ? ':real' : ''); // the two figures (real.js) are never compared either
 
 export const DEFAULT_CONFIG = {
   map: 'tokyo',      // see track/circuit.js
@@ -320,6 +327,7 @@ export const DEFAULT_CONFIG = {
   livery: 0,         // the paint, a number in LIVERIES: saved settings from before the liveries mean this
   painted: false,    // true = you picked the paint yourself, the first one too (paintNo)
   wrap: '',          // the livery over it, an id in WRAPS
+  fit: { ...FIT },   // wheels, brakes, rear, lamps, plate, helmet, seats (custom.js)
   glow: 4,
   time: 'tokyo',
   weather: 'clear',
@@ -329,10 +337,12 @@ export const DEFAULT_CONFIG = {
   police: true,
   tilt: false,       // touch devices only: the phone itself is the wheel (Tilt.jsx)
   gears: 'auto',     // 'auto' | 'manual': change with Q and E, or the pad's bumpers
+  stats: 'balanced', // 'balanced' | 'real': whose figures everybody drives on (real.js)
   tune: { balance: 0, gearing: 0, brakes: 0, nitrous: 0 }, // the bench, see TUNING
   auto: null,        // automatic throttle: null = on for touch, off for keys
   effects: 'full',   // 'full' | 'reduced' (no shake, no flashes, no blur)
   inked: false,      // true = smoke, flames and blows drawn with a brush (render/ink.js), for those who ask for it. A new name: the old one (drawn) was on for everybody and may lie saved
+  scenes: true,      // STREET FIGHT: the scene for a takedown that means something, once in a race at the most (takedown.js). false = never
   blur: true,        // motion blur (render/screen.js), and the streaks at the edge of the picture where there is none (phones, LOW). false = as sharp at speed as standing still
   quality: 'auto',
   sound: true,

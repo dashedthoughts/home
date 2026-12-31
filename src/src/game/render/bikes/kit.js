@@ -60,7 +60,7 @@ export function kitOf(base, q) {
    * hang = how far he goes into a bend at full lean, metres: { hip, chest, head, drop, knee, out = the outer knee, bones = true: his arms and legs keep their length, elbow and knee are worked out } (hands and feet always stay where they are)
    */
   function rider(P, hang) {
-    const r = new Mesh(), parts = [], own = P.suit?.(r, P) || {}, part = (name, f) => { const a = r.c; (own[name] || f)(); parts.push([name, a, r.c]); }, C = SLOT.CLOTH, D = SLOT.TRIM, a = hi ? 16 : 9, H = P.hip, T = P.chest, N = P.neck, hips = P.hips ?? 0.09, dz = N[1] - H[1], dy = N[0] - H[0], L = Math.hypot(dy, dz), out = [dz / L, -dy / L], bow = P.back ?? 0.03, up = out[0] * -1, bk = out[1] * -1; // [up, bk] = away from the chest, out of his back
+    const r = new Mesh(), parts = [], own = P.suit?.(r, P) || {}, part = (name, f) => { const a = r.c; (name === 'head' && base.lid ? f : own[name] || f)(); parts.push([name, a, r.c]); }, C = SLOT.CLOTH, D = SLOT.TRIM, a = hi ? 16 : 9, H = P.hip, T = P.chest, N = P.neck, hips = P.hips ?? 0.09, dz = N[1] - H[1], dy = N[0] - H[0], L = Math.hypot(dy, dz), out = [dz / L, -dy / L], bow = P.back ?? 0.03, up = out[0] * -1, bk = out[1] * -1; // [up, bk] = away from the chest, out of his back
     const spine = (t, d = 0) => { const y = t < 0.5 ? mix(H[0], T[0], t * 2) : mix(T[0], N[0], t * 2 - 1), z = t < 0.5 ? mix(H[1], T[1], t * 2) : mix(T[1], N[1], t * 2 - 1), k = bow * Math.sin(Math.PI * t) + d; return [y + up * k, z + bk * k]; }, V = (t, rx, ry, d) => { const [y, z] = spine(t, d); return [0, y, z, rx, ry]; };
     part('back', () => {
       const word = P.force && ((u, v) => { const a = (0.5 - u) * 1.5, [y, z] = spine(0.58 + v * 0.2, 0.004 + 0.118 * Math.cos(a) ** 0.85); return [-Math.sin(a) * 0.182, y, z]; });
@@ -70,7 +70,7 @@ export function kitOf(base, q) {
       tube(r, [V(0.1, 0.008, 0.005, 0.125), V(0.4, 0.011, 0.006, P.hump ? 0.128 : 0.122), V(0.66, 0.012, 0.006, P.hump ? 0.162 : 0.128), V(0.88, 0.008, 0.005, P.hump ? 0.142 : 0.102)], SLOT.LINE, 12, 6);
     });
     if (P.shell) part('back', () => P.shell(r)); // a piece of the machine he wears on his back: it goes with him
-    part('head', () => { const n = r.s.length; helmet(r, P.head, 'bike', q); if (P.force) base.plain(r.s, n, SLOT); });
+    part('head', () => { const n = r.s.length; helmet(r, P.head, base.lid || 'bike', q); if (P.force) base.plain(r.s, n, SLOT); });
     const lim = (pts, slot, seg = 9, ring = 9) => tube(r, pts, slot, seg, ring), S = P.shoulder, E = P.elbow, W = P.hand, K = P.knee, A = P.ankle, F = P.toe;
     part('arm', () => r.mirrorX(() => {
       r.ball(S[0] - 0.012, S[1] - 0.004, S[2] + 0.004, 0.078, 0.071, 0.084, C, 10, 7); lim([[S[0] - 0.02, S[1], S[2], 0.068, 0.07], [mix(S[0], E[0], 0.3), mix(S[1], E[1], 0.3), mix(S[2], E[2], 0.3), 0.063, 0.066], [mix(S[0], E[0], 0.72), mix(S[1], E[1], 0.72), mix(S[2], E[2], 0.72), 0.048, 0.051], [...E, 0.046, 0.047], [mix(E[0], W[0], 0.3), mix(E[1], W[1], 0.3), mix(E[2], W[2], 0.3), 0.05, 0.05], [...W, 0.031, 0.034]], C, 13, 10); /* shoulder and upper arm are one sleeve, fullest a third of the way down; the forearm is fullest under the elbow */

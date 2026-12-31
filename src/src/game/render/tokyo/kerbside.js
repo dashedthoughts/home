@@ -5,7 +5,7 @@
 import { SCENE } from '../../track/circuit.js';
 import { GROUND } from './floor.js';
 
-const cosine = Math.cos, sine = Math.sin, LONG = { bus: 9.4, truck: 8.2, van: 5.6, cab: 5.5, kei: 4.3, hatch: 5, long: 5.6, coupe: 5.4, box: 5.3 }, OUT = { bus: 2.28, truck: 2.3 };
+const cosine = Math.cos, sine = Math.sin, LONG = { bus: 10.9, truck: 7, van: 5.6, cab: 5.5, kei: 4.3, hatch: 5, long: 5.6, coupe: 5.4, box: 5.3 }, OUT = { bus: 2.28, truck: 2.3 };
 const MIX = { cab: ['cab'], bus: ['bus', 'cab', 'van'], work: ['van', 'kei', 'van', 'cab', 'kei', 'van'], mix: ['cab', 'kei', 'van', 'cab', 'kei', 'cab', 'van'] };
 export function createKerb({ lap, spot, floor, park, items, clearOfRoads, heading, r, lean, phone }) {
   const stood = [], o = {};

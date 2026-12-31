@@ -111,6 +111,7 @@ const SEAMS = {
   ryusei: { front: [0.385, 0.4], back: 0.64, hood: [-2.12, -0.86, 0.55, 0.64, 0.59, 0.79] },
   skadi: { front: [0.41, 0.44], back: 0.58, hood: [-1.86, -0.93, 0.55, 0.64, 0.47, 0.64] },
   aliseo: { front: [0.41, 0.45], back: 0.6, hood: [-2.06, -1.29, 0.46, 0.58, 0.5, 0.68] },
+  sturm: { front: [0.43, 0.5], back: 0.6, hood: [-2.14, -1.12, 0.44, 0.69, 0.5, 0.74] },
 };
 /** how long and how wide this body really is, and where its wheels stand. Once for each kind */
 export function sizeOf(G, S) {
