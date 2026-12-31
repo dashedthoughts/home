@@ -236,6 +236,7 @@ function bars(b, { hi, tube, pair, plate, TRIM, RUBBER, METAL, LENS, LINE, RIM }
 
 export default {
   build, opts: { rim: '#aeb4be', smoke: 0.94 },
+  sits: { own: true /* he keeps his own suit */, tank: 0.217, G: { hip: 0.045, chest: 0.13, drop: 0.008, knee: 0.1 } }, // half the width between his knees, and how far he goes off (saddle.js)
   seat: { eye: [0, 1.08, -0.2], tip: 0.2, base: [0.826, -0.82], head: [0.9, -0.72], wb: 0.1, wt: 0.13, style: 'bike', cut: 0.02, dark: -1.4, roof: 0, bike: true, clear: true },
   measure: { Z0: -1.29, Z1: 1.3, zf: -0.902, zr: 0.9, af: 0.32, ar: 0.32, ry: RF, rr: RR, sill: 0.13, hw: 0.26, ys: 0.62, yc: 0.8, edge: 0.12, low: 0.09, roof: 0.85, cz: [-0.42, 0.3], screen: [-0.8, -0.6], roofPanel: [0.35, 1.0], rail: 0.7 },
 };

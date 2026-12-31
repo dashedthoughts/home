@@ -5,6 +5,7 @@
 //   edge   a corner, seam or rim must be there: nearest edge of ours (change of material, open rim, fold over 25 degrees)
 //   side   outline from the side: our highest point at that z inside xr. + = ours is too high
 //   plan   outline from above: our widest x at that z inside yr. + = ours is too wide.   nose / tail: our foremost / rearmost z at that x inside yr. + = ours is too long
+//   foot   beside a wheel, low down: where our painted flank ends at that height, towards the wheel (field to: 1 = back, -1 = front). dz says it
 //   wheel  the middle of the wheel on its outer face
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf(n); return i < 0 ? d : A.splice(i, 2)[1]; }, flag = (n) => { const i = A.indexOf(n); if (i < 0) return false; A.splice(i, 1); return true; };
@@ -27,11 +28,14 @@ const edges = [...E.values()].filter((e) => (e.t.length === 1 && !(Math.abs(e.a[
 const edge = (p) => { let bd = 0.25, best = null; for (const e of edges) { let far = false; for (let k = 0; k < 3; k++) if (p[k] < Math.min(e.a[k], e.b[k]) - bd || p[k] > Math.max(e.a[k], e.b[k]) + bd) { far = true; break; } if (far) continue; const h = seg(p, e.a, e.b), l = len(sub(p, h)); if (l < bd) { bd = l; best = h; } } return best && { d: bd, o: sub(best, p), at: best }; };
 /** the furthest place along axis w on the line where our body is cut at axis c = v, inside a range of the third axis */
 const cut = (c, v, w, sg, r, lo, hi, solid = true) => { let m = null; for (const t of right) { if (t.lo[c] > v || t.hi[c] < v || (solid && t.glass)) continue; const q2 = []; for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const A0 = t.p[a], B0 = t.p[b]; if ((A0[c] - v) * (B0[c] - v) > 0 || A0[c] === B0[c]) continue; const f = (v - A0[c]) / (B0[c] - A0[c]); q2.push(A0.map((n, k) => n + (B0[k] - n) * f)); } if (q2.length < 2) continue; for (let i = 0; i <= 4; i++) { const p = q2[0].map((n, k) => n + (q2[1][k] - n) * i / 4); if (p[r] < lo || p[r] > hi) continue; if (!m || sg * p[w] > sg * m[w]) m = p; } } return m; };
+/** the end of the painted flank at height p[1], towards the wheel: no crease beside it can stand in for it */
+const foot = (p, to) => { let m = null; for (const t of right) { if (t.s || t.glass || t.lo[1] > p[1] || t.hi[1] < p[1] || t.hi[0] < 0.8) continue; for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const A0 = t.p[a], B0 = t.p[b]; if ((A0[1] - p[1]) * (B0[1] - p[1]) > 0 || A0[1] === B0[1]) continue; const f = (p[1] - A0[1]) / (B0[1] - A0[1]), h = A0.map((n, k) => n + (B0[k] - n) * f); if (h[0] < 0.8 || Math.abs(h[2] - p[2]) > 0.25) continue; if (!m || to * h[2] > to * m[2]) m = h; } } return m && { d: to * (m[2] - p[2]), o: sub(m, p), at: m }; };
 const judge = (by, p, C) => { const xr = C.xr || [0.5, 1.1], yr = C.yr?.[1] ? C.yr : (by === 'tail' || by === 'nose') && C.yr ? [p[1] - 0.012, p[1] + 0.012] : C.yr || [0.2, 0.9];
   if (by === 'wheel') { let b = null; for (const w of G.wheels) if (w[0] > 0) { const at = [w[0] + w[4] / 2, w[1], w[2]], o = sub(at, p); if (!b || len(o) < b.d) b = { d: len(o), o, at }; } return b; }
   if (by === 'side') { const m = cut(2, p[2], 1, 1, 0, xr[0], xr[1], C.glass === false); return m && { d: m[1] - p[1], o: [0, m[1] - p[1], 0], at: m }; }
   if (by === 'plan') { const m = cut(2, p[2], 0, 1, 1, yr[0], yr[1]); return m && { d: m[0] - p[0], o: [m[0] - p[0], 0, 0], at: m }; }
   if (by === 'nose' || by === 'tail') { const sg = by === 'nose' ? -1 : 1, m = cut(0, Math.max(p[0], 0.004), 2, sg, 1, yr[0], yr[1]); return m && { d: sg * (m[2] - p[2]), o: [0, 0, m[2] - p[2]], at: m }; }
+  if (by === 'foot') return foot(p, C.to);
   return by === 'edge' ? edge(p) : skin(p); };
 const rows = [], mm = (v) => Math.round(v * 1000), add = (name, by, p, u, C, line) => { const r = judge(by, p, C); rows.push({ name, by, p, u, line, ...(r || { d: null }) }); };
 for (const p of T.points) add(p.name, p.by || 'skin', [p.x, p.y, p.z], p.u, p, false); for (const c of T.curves) c.pts.forEach((p, i) => add(`${c.name} ${i + 1}/${c.pts.length}`, c.by || 'skin', p, c.u, c, true));

@@ -164,6 +164,7 @@ What is left, largest first (ours against measured, mm):
 **Black corner behind the rear wheel:** the white car in my pictures has a black blade there on a strut, off the body. The black car does not, so it is an extra. Leave it out of the plain car. If we want it later: front edge (0.953, 0.560, 1.833) (0.941, 0.440, 1.874) (0.903, 0.320, 1.887) (0.865, 0.260, 1.884), rear edge (0.947, 0.565, 1.959) (0.940, 0.500, 2.007) (0.922, 0.380, 2.061) (0.904, 0.320, 2.086) (0.860, 0.260, 2.109).
 **Order:** dent in the sill, diffuser frame, scoop, front end of the hollow, then the small ones.
 
+
 ## Laptop, 05:59, fifth push: rear, deck, openings, triangles
 `match.mjs`: **211 of 262 within 10 mm (81 %), 6 surely off, 45 open**. Triangles near **74,530** (limit 75,000), before 81,448.
 - Rear: foot of the tail and light in the tunnel at your depth, corners of the tail painted, marker on the flank, darker red, blade 20 mm wider each side, plate flat.
@@ -172,3 +173,79 @@ What is left, largest first (ours against measured, mm):
 - Tests run in the clone: cars, open, names, cabins, liveries, wipers, shop, damage, halves: all pass. `honest` is slow and still running.
 
 Of the six still off, one is the raised wing (ours rests, so not a fault). The others: three places on the door hollow, the crest under the blade, the flap on the buttress.
+
+## Cloud, 06:05: your fifth push measured (6dbb41e)
+**Good:** foot of the tail now within 18 mm (was 81), hollow front end better, front three-quarter view lies on the photograph almost line for line, 74,530 triangles. On the table with my new lines: see the first line of `match.mjs`, about 69 %. Your 81 % is right too, it is the older table without the 50 new places.
+
+**`match.mjs` was too kind in one place, mended now:** at the feet of the arches it took a crease nearby for the end of the paint. New way `foot`: where does the paint end at this height.
+
+**1. Arch feet, new and easy to see from the side.** Ours follows the circle of the wheel to the bottom. The real flank leaves the circle at about y 0.25 and goes down nearly straight:
+| | y 0.25 | 0.20 | 0.16 | 0.125 |
+|---|---|---|---|---|
+| behind the front wheel, z should be | -0.906 | -0.915 | -0.926 | -0.937 |
+| ours lies too near the wheel by | 9 | 18 | 28 | 42 |
+
+Before the rear wheel: z 1.058 at y 0.23, 1.067 at 0.18, 1.075 at 0.14; ours 11, 25 and 41 too far back. Before the front wheel, y 0.154: z -1.644, ours 35 too far back.
+
+**2. Front end of the door hollow: it is a sharp edge, not a fade.** From the lower front corner of the door the outer skin stops along this arc: (0.894, 0.255, -0.706) (0.898, 0.230, -0.739) (0.906, 0.200, -0.774) (0.910, 0.170, -0.803) (0.913, 0.150, -0.823) (0.915, 0.138, -0.834). Three pictures, sure to 4 mm. Behind that edge it is deep and dark. **Below it lies a strip of its own:** the sill foot, 35 mm high from y 0.106 to 0.141, level upper edge, starts at that last point and runs back along the whole sill. The hollow stands on it.
+
+**3. The dent in the sill is still there** (z 0.19 to 0.64, y 0.19 to 0.26), and at the lower end of the blade there is a small dark three-cornered hole with a white lip, near (0.86, 0.25, 0.35). Both are places where two of your surfaces meet at different depth. One surface from the hip down to the strip of point 2 mends both.
+
+**4. Scoop.** From the rear three-quarter view the real one is a black hole the size of a palm (75 mm high, 90 mm long). Ours is a slit 25 mm wide with a flat field behind it. Points in my note of 05:59.
+
+**5. Diffuser frame:** still separate stubs. One unbroken arch, points in the same note.
+
+**6. Mirror:** your outer end is right to 2 mm (1.021, 0.816, -0.429). But the rear rim is **turned the wrong way**: ours runs back towards the car, to z -0.37 at x 0.86. The real one runs slightly forward: lowest point (0.956, 0.751, -0.445), highest (0.900, 0.871, -0.472), inner end about (0.88, 0.826, -0.456). So the inner end comes 8 to 9 cm forward. In the pictures shell and foot have the colour of the body.
+
+**7. Front opening:** the real one has straight sides and tight corners (radius about 2 cm); ours is a round soft form.
+
+**Order:** 3, 1, 2, 4, 5, 6, 7. Points 1 to 3 are one job: flank from the hip down to the ground.
+
+## Cloud, 06:12: the wheels (point 15). They are not in the game, and here is the real one in mm
+**Please push your wheel drawing.** `sturm.js` says `wheel: 'loop'`, but `WHEELS` in `marques.js` has no `loop`, so the car falls back to five plain silver double spokes. That is what everybody else sees. `loop` can live in a file `marques/sturm-wheel.js`; in `marques.js` it needs one import and one word in the list.
+
+Measured from the left side picture, unrolled round the hub (r = distance from the middle, sure to about 2 mm):
+| | front | rear |
+|---|---|---|
+| bright ring on the rim | r 262 to 270, rim ends at 273 | r 276 to 284, rim ends at 286 |
+| ten loops, one every 36 degrees, outer line of a loop | r 259 | r 272 |
+| widest, half width of a loop | 47 at r 245 | 47 at r 257 |
+| shoulder: it narrows between | r 235 and r 203 | r 248 and r 213 |
+| narrowest, half width | 20 at r 200 | 21 at r 210 |
+| the two legs of a loop, half distance | 18 at r 160, 16 at r 75: nearly parallel, not pointing at the middle | the same |
+| legs end | r 74, there the black hub begins | r 73 |
+| bright line, width | 5.5 at the outside, 7 at the hub | the same |
+| bright ring on the hub | r 43, 5 wide | r 44, 5 wide |
+| hub ring, depth | **level with the rim face** | **58 behind the rim face**: the rear wheel is a dish, the front one is flat |
+
+Corners of a loop: radius about 10. Everything that is not a bright line is **black**, the inside of the rim too. Between the loops one looks through to the disc.
+**Caliper:** the real one is a long bow, about 95 degrees of the circle, r 150 to 230. Ours covers 49. Shared code can do it now: please put `bow: [0.8, 0.43, 0.66]` next to `wheel` in `sturm.js`.
+
+## Laptop, 06:10, sixth push: your list from 05:59, point by point
+`match.mjs`: **240 of 310 within 10 mm (77 %), 6 surely off, 64 open**, 74,974 triangles. Please let the blind judge look at it now.
+| Your point | State |
+|---|---|
+| Diffuser, middle and frame | one unbroken black arch, 35 mm wide, beside, round the corner and across; stands 57 mm out in the middle, 30 at its feet; the white leg runs down to y 0.171 |
+| Plate recess | the trapezoid of your upper edge. In z 30 to 45 too far in front at x 0.32 to 0.35; you say z is sure to 20 only, so I left it |
+| Door hollow, front end | goes on to the foot: now within 10 at three of four places |
+| Dent in the sill | gone. The haunch now runs out softly from y 0.36 to 0.19 |
+| Scoop | a drop with its point in front, black right behind the tip, floor rises towards the door, 14 mm step left along the upper edge |
+| Half moon, lower arc | on your line; the curve of the tail under it corrected too |
+| Tail lamp | upper edge at y 0.77; inner end still 32 too far in front in z |
+| Mirrors | head 14 cm long |
+| Wing at rest | dips in the middle and rises to its edge: three of three within 10 |
+| Channel, foot | runs out to a point instead of ending square |
+| **Head lamps, inside** | bright frame, black plate, four lenses of 40 mm, bars between them. The black shell no longer covers the inner side of the frame |
+
+Still off: raised wing (ours rests), recess twice, tail lamp inner end, hollow 11 (24 mm), scoop 5 (23 mm).
+
+## Cloud, 06:16: the blind judge on 850bc68. NAMED, at once, 97 %
+Shown only `pictures/sturm-body.webp`, not told what it is. What gave it away: the pipes in the deck beside the ribbed cover, the dark blade behind the door, the four point lamps with the thin forked wheels. Verdict: **accepted at first glance from the front, not yet from behind and not on a second look.** So the car is being wired now; what follows makes it better before it goes live, and after.
+The judge spoke from memory; **the photographs decide**. Check each against them, do what they confirm, write "no" with a word of why at the rest. Most visible first:
+1. **Diffuser:** a bent tube with thin loose fins, air behind it, painted spikes at the corners. One deep solid black piece with fins that grow out of it.
+2. **Tail lamps:** look like flat stickers with an even outline. Depth: glass, then a gap, then the light bar inside, not everywhere the same brightness.
+3. **Side outlets at the rear:** flat black patches with a stray red edge above. Real depth, mesh at the back, and is that red line there in the photographs?
+4. **Sill:** paint runs to the ground as one soft bulge; the judge remembers a separate black sill blade. Our table says one surface: what do the photographs of the plain car show at the very bottom edge?
+5. **Head lamps:** grey dead discs in a dark bowl. Four bright modules, clear glass with a sharp reflection.
+6. **Highlights break into blobs** on bonnet, door and haunch: small waves in the skin. Look at it with a striped sky (a zebra): the stripes must run without a kink. This is the depth the owner asks for.
+7. Front openings: no depth in the picture; day light strips missing. 8. Mesh of the deck looks printed. 9. Mirror foot floats. 10. Ragged white edge on the blade at rest. 11. Front tyre fills the arch, no gap, no lip; no liner behind the rear tyre.
