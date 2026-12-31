@@ -9,6 +9,15 @@ const PIV = [0, 0.79, -0.61], RAKE = -0.38, HAND = [0.158, -0.026, 0.045], ELBOW
 /** the sill: from its lip, that lies low in the middle and climbs to both sides, it falls towards him. u = -1..1 across, v = 0 the lip .. 1 */
 const sill = (u, v) => { const c = u * u; return [u * (0.37 - 0.02 * v), 0.668 + 0.085 * c - 0.012 * v - 0.2 * v * v, -0.68 + 0.33 * c + 0.34 * v]; };
 
+/** what is seen of his fingers under the bar: not four separate tips but one soft glove round them, two rows of folds with a crease where they bend. In the hand's own space: the bar along y, -x below it, +z towards him */
+function under(m, M) {
+  const h = new Parts(), P = 0.0212, ys = lin(0.0475, -0.0375, 45), ts = [...lin(3.7, 1.95, 22), 1.88, 1.82, 1.78];
+  h.loft(ts.map((t, j) => ys.map((y) => { const k = clamp(Math.round((0.035 - y) / P), 0, 3), d = (y - (0.035 - k * P)) / (P / 2), q = [0.0101, 0.0106, 0.0103, 0.0092][k], side = Math.abs(d) > 1 || (k === 0 && d > 0) || (k === 3 && d < 0), end = clamp((ts[21] + 0.16 - t) / 0.16, 0, 1);
+    const f = side ? Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(d)) ** 2.4)) : 1 - 0.3 * d * d * d * d - 0.08 * d * d, bend = Math.exp(-(((t - 2.72 - 0.05 * k) / 0.075) ** 2)) * 0.0019 + Math.exp(-(((t - 3.5) / 0.09) ** 2)) * 0.0012, full = 1 + 0.05 * Math.sin((t - 1.9) * 3.4);
+    const R = 0.0268 + (q * f * full + 0.0011 - bend) * (j < 22 ? Math.sqrt(1 - end * end * 0.45) : [0.55, 0.2, -0.3][j - 22]); return [Math.cos(t) * R, y - 0.0012, Math.sin(t) * R]; })), GLOVE, { hard: 80 });
+  m.join(h, M);
+}
+
 function* build(D) {
   const m = new Parts(D.eye), w = new Parts(), scr = panels(), wrists = [], elbows = [], pose = new THREE.Matrix4().compose(V(...PIV), new THREE.Quaternion().setFromEuler(new THREE.Euler(RAKE, 0, 0)), V(1, 1, 1)).invert();
   // ---- the sill: a round lip, satin black behind it, and one thread of light just inside the lip
@@ -20,7 +29,7 @@ function* build(D) {
   for (const s of [1, -1]) {
     const up = V(s * 0.05, 0.94, 0.34).normalize(), run = V(-s * 0.93, 0.09, -0.35).addScaledVector(up, 0); run.addScaledVector(up, -run.dot(up)).normalize(); const third = V(0, 0, 0).crossVectors(up, run).multiplyScalar(s > 0 ? 1 : -1), C = V(s * HAND[0], HAND[1], HAND[2]), M = new THREE.Matrix4().makeBasis(up, run, third).setPosition(C), at = (t) => C.clone().addScaledVector(run, t), Q = (t, r) => [...at(t).toArray(), r, r];
     w.tube([Q(0.1, 0.0105), Q(0.07, 0.0115), Q(0.055, 0.0135), Q(-0.05, 0.0145), Q(-0.056, 0.0162), Q(-0.0605, 0.0162)], DARK, 12, 18); w.tube([Q(-0.0605, 0.0135), Q(-0.0635, 0.0135)], LED, 2, 18); w.tube([Q(-0.0635, 0.0162), Q(-0.0705, 0.016), Q(-0.073, 0.012), Q(-0.0735, 0.0004)], METAL, 6, 18); w.tube([Q(0.062, 0.0158), Q(0.0665, 0.0158)], METAL, 2, 18);
-    const E = V(s * ELBOW[0], ELBOW[1], ELBOW[2]); elbows.push(E); wrists.push(glove(w, M, E.clone().applyMatrix4(pose))); yield;
+    const E = V(s * ELBOW[0], ELBOW[1], ELBOW[2]); elbows.push(E); { const W = glove(w, M, E.clone().applyMatrix4(pose)); under(w, M); W.glove[1] = w.i.length; wrists.push(W); } yield;
   }
   // ---- the edge of the canopy: one frame, drawn for a picture two wide and two high, one metre ahead of the lens; move() below pulls it to the picture there is. Outside it, the dark inside of the shell
   const f = new Parts([0, 0, 0]), n = 72, rim = (k, z, q = 9) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), l = (Math.abs(c) ** q + Math.abs(s) ** q) ** (-1 / q); return [c * l * k, s * l * k * (s < 0 ? 1.35 : 1), z]; }); // open below: there his arms and the sill close it
