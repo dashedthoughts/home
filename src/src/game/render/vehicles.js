@@ -3,7 +3,7 @@
 // One shader paints everything: a vertex carries a slot number, a slot is a colour plus how it shines (or glows).
 import { fight, fighter, ware, WARES, createRope, linked, lowWay, markOf, jointsOf } from './fight.js';
 import { REST, buildMan, createBody, dressed, liftFor, lieOn, patrolWord, plain, shellPoints } from './afoot.js';
-import { hullOf } from './suit/press.js'; import { createLife } from './suit/life.js'; import { SUIT_U, SUIT_VERT, SUIT_SET, SUIT_FRAG, clothed } from './suit/cloth.js';
+import { hullOf } from './suit/press.js'; import { createLife } from './suit/life.js'; import { SUIT_U, SUIT_VERT, SUIT_SET, SUIT_FRAG, SUIT_LID, clothed } from './suit/cloth.js';
 import { ownOf, sitDown, laidDown, hangOn, wear as wearRide, CALM, twoHelmets, limbs } from './saddle.js';
 import { createRide, alive } from '../ride.js';
 import * as THREE from 'three';
@@ -174,7 +174,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
         #ifndef FLEET
           vT = uHigh * uCol[${TAIL}] * min(uMt[${TAIL}].w, 2.4) * smoothstep(.1, .7, normal.z) * smoothstep(1.2, 1.9, position.z) * exp(-(position.y - .62) * (position.y - .62) * 14.);
         #endif
-        ${suit ? SUIT_SET(CLOTH, LINE) : ''}gl_Position = projectionMatrix * viewMatrix * w; }`,
+        ${suit ? SUIT_SET(CLOTH, LINE, RIM) : ''}gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
       #define STEADY
       ${COMMON}
@@ -261,7 +261,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
           vec3 sc = uSgC[i]; sc = max(vec3(0.), mix(vec3(dot(sc, vec3(.33))), sc, .88)); fall += sc * (.04 + .96 * max(0., dot(n, v))) * (2. - 1.72 * sq(n.y)) * min(1., (.25 + .2 * g.w) * 230. / (60. + d2 - al * al)) * exp(-al * al / 72.); // each one passes: it swells as you come level with it and is gone ten metres on
           vec3 o = m - v; float hi = q + rough * .3 + .012, run = dot(o.xz, uRd); seen += uSgC[i] * hill((o.y * o.y * 1.6 + sq(dot(o.xz, vec2(-uRd.y, uRd.x))) + run * run * .28) / (hi * 1.3)) * .85 / (1. + rough * 5.); } // a smear, three times as long down the road as it is high
         seen *= r.y < 0. ? mix(1., .12 + .4 * uWet * uWet, smoothstep(0., -.1, r.y)) : 1.; } // and again, darker, out of the wet road
-      ${COAT}
+      ${suit ? SUIT_LID : ''}${COAT}
       ${instanced ? 'varying float vSee;' : 'uniform float uSee;'}
       vec4 gOut; void shade(){ // the haze is laid over it at one place, in main(): Windows writes it out again for every way that leads there
         ${`if (${instanced ? 'vSee' : 'uSee'} < .98 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= ${instanced ? 'vSee' : 'uSee'}) discard;`}
@@ -291,7 +291,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
         vec3 tx = dFdx(n), ty = dFdy(n); float turn = min(.45, max(0., 2.2 * sqrt(dot(tx, tx) + dot(ty, ty)) - .06)), rough = min(1., mt.y + turn); // a panel that turns away within one pixel sees many lamps at once: it glows softly, it does not spark
         vec3 refl = vec3(0.), flake = vec3(0.), fall, seen;
         ${glass ? 'refl = city(R, vP, rough);' : 'for (int i = 0, m = mt.z != 0. ? 2 : 1; i < m; i++) { vec3 c = city(i == 0 ? R : normalize(mix(R, n, .55)), vP, i == 0 ? rough : .9); if (i == 0) refl = c; else flake = c; }'} // what the lacquer sees and what the flake under it sees: one text, asked twice only where there is flake
-        refl /= 1. + 5. * turn; signs(vP, n, R, rough, fall, seen); refl += seen * 3.4;${ink ? INK : ''}
+        refl /= 1. + 5. * turn; signs(vP, n, R, rough, fall, seen); refl += seen * 3.4;${suit ? ' if (vSuit > 1.5) { gOut = vec4(lid(n, V, refl, length(fwidth(vU)) * .7, min(.5, length(fwidth(R)) * .6 + .004), 1.), 1.); return; }' : ''}${ink ? INK : ''}
         ${glass ? /* glsl */ `
         if (mt.x > .5) { float f = .045 + .955 * spow(1. - nv, 5.); vec3 e = refl * (f * 1.5 + .02) * min(1., vC.g * 6.2); float o = clamp(f * .5 + max(e.r, max(e.g, e.b)), .02, .92); gOut = vec4(e / o, o); return; } // METAL among the glass is the clear cover of a lamp: nothing of its own but what it mirrors
         float a = clamp(.5 + F * .9 + max(refl.r, refl.g) * .12, 0., 1.);
