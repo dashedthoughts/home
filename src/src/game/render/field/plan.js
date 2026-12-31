@@ -5,6 +5,10 @@
 //   floors  { poly, y, place } or { road: [s0, s1], a, b, place }                    black glass (road.js draws it)
 // Every place has a random row of its own, so changing one moves nothing in another. Metres, y up. Nothing here moves.
 import { sample } from '../../track/build.js';
+import { corners } from '../../snap.js';
+
+/** the slab outside a right angle. high = metres, rim = metres of the white edge, behind = metres past the barrier, on = seconds until it is all white */
+export const SLAB = { high: 6, rim: 0.16, behind: 2.5, on: 0.08, white: 1.25, dark: 0.012 };
 
 export const PLACES = ['axis', 'ring', 'bridge', 'gate', 'red', 'floor', 'hall', 'old'];
 const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -131,7 +135,8 @@ export function fieldPlan(M) {
     const r = dice(7), c = LIGHT.red, [x0, z0, x1, z1] = TOWN.box, y = TOWN.y, taken = [], C = W0.x * Math.sin(W0.h) - W0.z * Math.cos(W0.h) + 1, side = (q) => q[0] * Math.sin(W0.h) - q[1] * Math.cos(W0.h) - C, box = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], P = []; // the floor begins behind the curtain
     for (let i = 0; i < 4; i++) { const a = box[i], b = box[(i + 1) % 4], u = side(a), v = side(b); if (u >= 0) P.push(a); if (u * v < 0) { const t = u / (u - v); P.push([mix(a[0], b[0], t), mix(a[1], b[1], t)]); } } parts.red.floors.push({ poly: P, y, place: 4 });
     sides('red', wall, at.f1.s0 + 60, () => y, RED);
-    for (const [s, side_] of [[3340, -1], [3430, 1]]) { const o = road(s), w = 26, q = spot(o, side_ * (o.wr + 1.1 + w / 2)), A = cut(q[0], q[2], w, 34, 0, o.h), hgt = o.y + 34; sliders.push({ s, side: side_, half: o.wr, w, len: 34, y0: y, y1: hgt }); taken.push([A, 0]); solid('red', A, y, hgt, RED, { kind: 'slider' }); for (const f of [-17, 17]) line('red', spot(o, side_ * (o.wr + 1), 0.4, f), spot(o, side_ * (o.wr + 1), hgt - o.y, f), 0.3, CREAM, 1.7); line('red', spot(o, side_ * (o.wr + 1), 34, -17), spot(o, side_ * (o.wr + 1), 34, 17), 0.3, CREAM, 1.7); }
+    for (const [s, side_, slant] of [[3000, 1, 22], [3000, -1, 22], [3340, -1, 0], [3430, 1, 0]]) { // the first two come out and shut half of the road (deeds.js): their front leads into the gap
+      const o = road(s), w = 26, q = spot(o, side_ * (o.wr + 1.1 + w / 2)), B4 = cut(q[0], q[2], w, 34, 0, o.h), P2 = (x, f) => { const p = spot(o, side_ * x, 0, f); return [p[0], p[2]]; }, in_ = o.wr + 1.1, A = !slant ? B4 : side_ > 0 ? [P2(in_ + 8, -17), B4[1], B4[2], B4[3], P2(in_, slant - 17)] : [B4[0], P2(in_ + 8, -17), P2(in_, slant - 17), B4[2], B4[3]], hgt = o.y + 34; sliders.push({ s, side: side_, half: o.wr, w, len: 34, y0: y, y1: hgt }); taken.push([A, 0]); solid('red', A, y, hgt, RED, { kind: 'slider' }); for (const f of [slant - 17, 17]) line('red', spot(o, side_ * (o.wr + 1), 0.4, f), spot(o, side_ * (o.wr + 1), hgt - o.y, f), 0.3, CREAM, 1.7); line('red', spot(o, side_ * (o.wr + 1), 34, slant - 17), spot(o, side_ * (o.wr + 1), 34, 17), 0.3, CREAM, 1.7); }
     const gap = (A, B) => { let m = 1e9; for (const v of A) m = Math.min(m, off(B, v[0], v[1])); for (const v of B) m = Math.min(m, off(A, v[0], v[1])); return m; };
     for (let t = 0, n = 0; t < 560; t++) {
       const x = mix(x0, x1, r()), z = mix(z0, z1, r()), w = [30, 46, 70, 110][(r() * 4) | 0], d = [26, 40, 64, 120][(r() * 4) | 0], big = r(), A = cut(x, z, w, d, 0), slab = r() < 0.2, W = slab ? cut(x, z, w + 12, d + 12, 0) : A;
@@ -175,7 +180,8 @@ export function fieldPlan(M) {
     let n = 0; for (const [id, u] of [['old', 0.35], ['old', 0.9], ['oa', 0.3], ['oa', 0.72], ['ob', 0.25], ['ob', 0.74], ['oc', 0.14], ['oc', 0.34], ['oc', 0.54], ['oc', 0.66]]) for (const k of n % 2 ? [1, -1] : [-1, 1]) { const o = road(mix(at[id].s0, at[id].s1, u)), q = spot(o, k * (o.wr + 12 + B / 2)), A = cut(q[0], q[2], B, B, 0); if (room(A)[0] < 11.5 || !open([q[0], q[2]]) || q[2] < OLD.z0 + 21 || q[2] > OLD.z1 - 21 || Math.abs(q[0]) > W - 20) continue; put(q[0], q[2], [16, 8, 24, 8, 16][n % 5]); n++; break; }
     const cells = []; for (let i = 0; i < 21; i++) for (let j = 0; j < 13; j++) cells.push([-W + B / 2 + i * B, OLD.z0 + B / 2 + j * B, r()]); for (const [x, z] of cells.sort((a, b) => a[2] - b[2])) { if (set.length >= 34) break; if (room(cut(x, z, B, B, 0))[0] < 30 || !open([x, z])) continue; put(x, z, [8, 16, 24, 40][(r() * 4) | 0]); }
     for (let s = at.old.s0 + 10; s < at.axis0.s0; s += 20) { const o = road(s); if (Math.abs(o.k) > 0.004 || (s > at.o1.s0 - 8 && s < at.o1.s1 + 8) || o.z < OLD.z0 + 3) continue; for (const k of [-1, 1]) { const q = spot(o, k * (o.wr + 5)), A = cut(q[0], q[2], 2, 2, 0); if (room(A)[0] < 3.5) continue; solid('old', A, Math.min(ground(q[0], q[2]), q[1]) - 0.1, q[1] + 1.6, BLUE, { kind: 'rush' }); run('old', A.map(([u, v]) => [u, q[1] + 1.65, v]), 0.09, c, 0.8, true); } }
-    // the slab outside each right angle is slab.js: it moves
+    // the slab outside each right angle: old.js draws these three, slab.js says when they are white and how large they are
+    for (const q of corners().filter((v) => M.SNAPS.some((w) => Math.abs(w.s - v.s) < 1))) { const t = q.w + 1 + SLAB.behind + 0.6, f = q.fa, w = q.w + 1, mx = q.P[0] + f[0] * t, mz = q.P[1] + f[1] * t; solid('old', [[-w, -0.6], [w, -0.6], [w, 0.6], [-w, 0.6]].map(([a, b]) => [mx - f[1] * a + f[0] * b, mz + f[0] * a + f[1] * b]), y - 0.3, road(q.s).y + SLAB.high, BLUE, { kind: 'rush' }); }
   }
   return { parts, sliders, beads, drops, wall: { s: wall, ...W0 }, ground };
 

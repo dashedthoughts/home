@@ -117,12 +117,34 @@ const TABLE = [
   { v: 'X4bgXH3sJ2Q', in: ['heavy'], name: 'The Trooper', by: 'Iron Maiden' },
   { v: 'Rm1nCYOZB-s', in: ['heavy'], name: 'Guerrilla Radio', by: 'Rage Against The Machine' },
 ];
+/** the rest of the songs of the other world (line.js). In no other list, so nobody meets them outside it. All from the artist's own channels */
+const LINE = [
+  { v: 'AISkUx8iaBo', in: ['line'], name: 'The Game Has Changed', by: 'Daft Punk' },
+  { v: 'NOMa56y_Was', in: ['line'], name: 'End of Line', by: 'Daft Punk' },
+  { v: 'q-wvw-oqR9M', in: ['line'], name: 'Fall', by: 'Daft Punk' },
+  { v: 'UM6Cts99XdA', in: ['line'], name: 'Outlands', by: 'Daft Punk' },
+  { v: 'vsD70GAtVac', in: ['line'], name: 'Recognizer', by: 'Daft Punk' },
+  { v: 'f9cKyVJuV2Y', in: ['line'], name: 'Solar Sailer', by: 'Daft Punk' },
+  { v: 'Z2tDvcy7s-4', in: ['line'], name: 'Arena', by: 'Daft Punk' },
+  { v: '0mcSoEQ9UOU', in: ['line'], name: 'Rectifier', by: 'Daft Punk' },
+  { v: 'HdeYwObD-j4', in: ['line'], name: 'Robot Rock', by: 'Daft Punk' },
+  { v: 'yydNF8tuVmU', in: ['line'], name: 'Harder, Better, Faster, Stronger', by: 'Daft Punk' },
+  { v: 'fnWypQz6X2U', in: ['line'], name: 'Technologic', by: 'Daft Punk' },
+  { v: 'Mjpu0-o9iek', in: ['line'], name: 'Aerodynamic', by: 'Daft Punk' },
+  { v: 'A2VpR8HahKc', in: ['line'], name: 'One More Time', by: 'Daft Punk' },
+  { v: 'dwDns8x3Jb4', in: ['line'], name: 'Around the World', by: 'Daft Punk' },
+  { v: 'PwILkY9gRrc', in: ['line'], name: 'Da Funk', by: 'Daft Punk' },
+  { v: 'PXYeARRyDWk', in: ['line'], name: 'Human After All', by: 'Daft Punk' },
+  { v: 'zhl-Cs1-sG4', in: ['line'], name: 'Giorgio by Moroder', by: 'Daft Punk' },
+  { v: 'JI5noh4OyXc', in: ['line'], name: 'Contact', by: 'Daft Punk' },
+  { v: 'TCd6PfxOy0Y', in: ['line'], name: 'Veridis Quo', by: 'Daft Punk' },
+];
 /** several heaps laid into one, each spread evenly over the whole, so that no two of a kind come together if it can be helped */
 const spread = (...heaps) => heaps.flatMap((l, h) => l.map((s, k) => ({ s, at: k / l.length, h }))).sort((p, q) => p.at - q.at || p.h - q.h).map((x) => x.s);
 const mine = (id) => TABLE.filter((s) => s.a === id), guests = (id) => TABLE.filter((s) => s.a && s.in?.includes(id)), only = (id) => TABLE.filter((s) => !s.a && s.in?.includes(id));
 /** all songs, each of them once */
 export const SONGS = spread(...ARTISTS.map((a) => mine(a.id)), ...PLAYLISTS.map((p) => only(p.id)));
-const of = { ...Object.fromEntries(ARTISTS.map(({ id }) => [id, mine(id)])), ...Object.fromEntries(PLAYLISTS.map(({ id }) => [id, spread(only(id), guests(id))])), all: SONGS, line: ['m4cgLL8JaVI'].map((v) => TABLE.find((s) => s.v === v)) /* the other world of the lobby (line.js): one artist, only what has been tried in a real browser. No sleeve in the crate */ };
+const of = { ...Object.fromEntries(ARTISTS.map(({ id }) => [id, mine(id)])), ...Object.fromEntries(PLAYLISTS.map(({ id }) => [id, spread(only(id), guests(id))])), all: SONGS, line: [TABLE.find((s) => s.v === 'm4cgLL8JaVI'), ...LINE] /* the other world of the lobby (line.js): one artist, round and round, and no sleeve in the crate */ };
 /** whose turn it is after (or before) this one, round and round */
 const after = (l, id, d) => { const n = l.length, i = l.findIndex((a) => a.id === id); return l[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n].id; };
 export const nextArtist = (id, d = 1) => after(ARTISTS, id, d), nextList = (id, d = 1) => after(LISTS, id, d);

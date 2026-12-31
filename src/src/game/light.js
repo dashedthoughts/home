@@ -47,9 +47,12 @@ export const LIGHTS = [
 /** five metres from one to the next, left and right by turns. You are the last */
 export const gridOf = (i) => ({ d: -12 - 5 * i, x: i % 2 ? 2.6 : -2.6 });
 /** after the flag the others stop on the straight behind it, one behind the other. d = metres past the line, place = how many were home before him */
-export const stopsBy = (d, place) => Math.sqrt(56 * Math.max(0, 260 + 9 * place - d));
+export const stopsBy = (d, place) => Math.sqrt(56 * Math.max(0, 296 - 9 * place - d));
 /** and so do you if you have not won: at rest this far past the line, this far to the right of the middle. A winner rides on */
-export const REST = { at: 300, x: 3, stop: 38 };
+/** home first in the field: the axis runs on, straight at the open gate. slow, pace: from there on time runs at this pace · white: metres after the flag from where the picture is white (the road bends away at 620, he never sees that), in: seconds it takes · hold: seconds of white before anything is written, most: seconds after the flag it is written whatever happened
+ *  to: where he comes out. All of it as it happens stands in S.light.out (deeds.js) */
+export const OUT = { slow: 530, pace: 0.42, white: 590, in: 0.15, hold: 1.2, most: 14, to: { map: 'tokyo', s: 250 /* the street before the great crossing */, V: 50 } };
+export const REST = { at: 300, x: 3, stop: 38, left: -2.4 };
 /** what the card says when it is over: first by a gap, first by a long way, anything else */
 export const HOME = { win: 'First home, by {gap}.', alone: 'First home by a long way.', lose: '{who} was {gap} ahead.' };
 /** the race these settings mean, if it is one of these (track/routes.js says the same, this one is for the picture) */
@@ -61,7 +64,7 @@ export const FIRE = { every: 2, hold: 1.2, pays: 0.2 };
 /** the high bank round the tower: whoever rides at least from metres outside the middle fills his tank, pays a second */
 export const BANK = { from: 3, pays: 0.055 };
 /** the threads in the hall: your wheel cuts one when it goes by within reach metres. pays = tank for each, all = for the whole row */
-export const THREADS = { reach: 1.6, pays: 0.03, all: 0.1 };
+export const THREADS = { wide: 1.3 /* times as far from the middle in the second lap */, reach: 1.6, pays: 0.03, all: 0.1 };
 /** the light you leave behind stands for so long, seconds (short: on a small machine, only the picture of it), and is so high, metres */
 export const WALLS = { life: 5, short: 3.2, high: 1.15 };
 /** riding in somebody's light: near, far = metres behind him, wide = metres beside the line he drew, from = m/s, tank = what it fills a second right behind him, half of it at the far end

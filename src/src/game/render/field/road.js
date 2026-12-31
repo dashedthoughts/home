@@ -7,19 +7,20 @@ import { COMMON, U, roadUniforms } from '../lib.js';
 import { map } from '../../track/circuit.js';
 
 export const GLASS = { plate: 24, seam: 0.25, stud: 12, near: [6, 16] };
-const own = { uMeP: { value: new THREE.Vector4(0, 0, 0, -1) }, uMeC: { value: new THREE.Color(0, 0, 0) }, uOver: { value: new THREE.Vector2() } };
+const own = { uMeP: { value: new THREE.Vector4(0, 0, 0, -1) }, uMeC: { value: new THREE.Color(0, 0, 0) }, uOver: { value: new THREE.Vector2() }, uHole: { value: new THREE.Vector2(-1, -1) } };
 export function roadLight(p, colour, k) { own.uMeP.value.set(p.x, p.z, Math.sin(p.h), -Math.cos(p.h)); own.uMeC.value.set(colour).multiplyScalar(k); }
 
 export function fieldRoad() {
-  const { at } = map; own.uOver.value.set(at.bridge?.s0 ?? -1, at.land?.s1 ?? -1);
+  const { at } = map; own.uOver.value.set(at.bridge?.s0 ?? -1, at.land?.s1 ?? -1); own.uHole.value.set(map.GAP?.from ?? -1, map.GAP?.to ?? -1); // where there is no road
   return new THREE.ShaderMaterial({
     uniforms: { ...U, ...roadUniforms, ...own },
     vertexShader: /* glsl */ `attribute vec2 aP; attribute vec4 aW; varying vec2 vP, vE; varying vec3 vWp, vNn; void main(){ vP = aP; vE = aW.xy; vNn = normal; vWp = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
-      uniform sampler2D tMirror; uniform float uMirror; uniform mat4 uMirrorM; uniform vec4 uMeP; uniform vec3 uMeC; uniform vec2 uOver;
+      uniform sampler2D tMirror; uniform float uMirror; uniform mat4 uMirrorM; uniform vec4 uMeP; uniform vec3 uMeC; uniform vec2 uOver, uHole;
       varying vec2 vP, vE; varying vec3 vWp, vNn;
       void main(){
+        if (vP.y > uHole.x && vP.y < uHole.y) discard;
         float x = vP.x, s = vP.y, as = max(fwidth(s), .004), aa = max(fwidth(x), .004), dist = length(cameraPosition - vWp); vec3 V = (cameraPosition - vWp) / dist, N = normalize(vNn);
         float off = smoothstep(${GLASS.near[0].toFixed(1)}, ${GLASS.near[1].toFixed(1)}, dist), fres = .04 + .96 * spow(1. - max(0., dot(N, V)), 5.);
         // the polish: broad lanes and fine hairs, all of them many times longer than wide. The hairs go where a point of the picture is wider than they are
@@ -31,14 +32,14 @@ export function fieldRoad() {
           a = a / sum * mix(1.2, .6, run); } else a = sky;
         vec3 col = vec3(.0022, .0027, .0035) + a * (.2 + .7 * fres) * (.6 + .8 * polish);
         // the glass itself takes a little of the air over it, more where it is polished: without that the near road is a hole in the picture
-        col += (sky * .12 + vec3(.0030, .0038, .0048)) * polish * smoothstep(1.5, 9., dist) * (.55 + .45 * smoothstep(120., 20., dist));
+        col += (sky * .085 + vec3(.0026, .0033, .0042)) * polish * smoothstep(1.5, 9., dist) * (.55 + .45 * smoothstep(120., 20., dist));
         // seams between the plates
         float d = abs(mod(s + ${(GLASS.plate / 2).toFixed(1)}, ${GLASS.plate.toFixed(1)}) - ${(GLASS.plate / 2).toFixed(1)}), w = max(.05, as * .75), seam = (exp(-sq(d / w)) * min(1., .05 / w * 2.) + .16 * exp(-d * 1.6)) * off * smoothstep(420., 60., dist);
         vec3 tint = mix(vec3(.62, .74, .86), a / max(.02, max(a.r, max(a.g, a.b))), .55); col += tint * seam * ${GLASS.seam.toFixed(2)} * (.7 + .6 * broad);
         // studs along the rails of the bridge
         if (s > uOver.x && s < uOver.y) { float e = min(x + vE.x, vE.y - x) - .45, t = abs(mod(s, ${GLASS.stud.toFixed(1)}) - ${(GLASS.stud / 2).toFixed(1)}), r2 = sq(e / max(.07, aa)) + sq(t / max(.10, as)); col += vec3(.75, .88, 1.) * (exp(-r2) * .9 + .06 * exp(-(e * e + t * t) * 3.)) * off * smoothstep(700., 200., dist); }
         // your own light: under the machine, and along the wall behind it
-        { vec2 q = vWp.xz - uMeP.xy; float l = dot(q, uMeP.zw), c = abs(q.x * uMeP.w - q.y * uMeP.z), b = l > 0. ? length(vec2(l * .8, c)) : c; col += uMeC * (.022 / (1. + b * b * 1.4) + .0022 * exp(-b * .3)) * smoothstep(-55., -8., l) * (.6 + .8 * polish); }
+        { vec2 q = vWp.xz - uMeP.xy; float l = dot(q, uMeP.zw), c = abs(q.x * uMeP.w - q.y * uMeP.z), b = l > 0. ? length(vec2(l * .8, c)) : c; col += uMeC * (.013 / (1. + b * b * 1.4) + .0022 * exp(-b * .3)) * smoothstep(-55., -8., l) * (.6 + .8 * polish); }
         gThin = .18; gl_FragColor = vec4(fogged(col, vWp), 1.);
       }`,
   });

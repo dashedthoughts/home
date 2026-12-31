@@ -10,14 +10,15 @@
 import { RIDE, FOLLOW, PASS, WALLS, REST, LIGHT, FIRE, BANK, THREADS, mineOf, othersOf, gridOf, stopsBy } from './light.js';
 
 import { createSnap } from './snap.js';
+import { createDeeds } from './deeds.js';
 import { SCENE, LAP_LENGTH, wrap } from './track/circuit.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), GRAIN = 2, KEPT = 512; // a line is kept as one place every GRAIN metres, the last KEPT of them
 export function createLight({ S, emit, fill, cfg, still, settleAt }) {
-  let lines = [], was = 0; const snap = createSnap({ S, emit });
+  let lines = [], was = 0; const snap = createSnap({ S, emit }), deeds = createDeeds({ S, emit, fill });
   /** the six for this start: where the five others stand, in the shape sim.js makes its drivers from */
   const field = () => othersOf(cfg()).map((r, i) => ({ ...r, kind: 'rival', ...gridOf(i), tx: gridOf(i).x, spec: LIGHT, w: LIGHT.w, l: LIGHT.l, mass: LIGHT.mass }));
-  function start(race) { lines = othersOf(cfg()).map(() => ({ x: new Float32Array(KEPT), t: new Float32Array(KEPT).fill(-99), last: null, side: 0 })); const L = { id: race.id, me: mineOf(cfg()), others: othersOf(cfg()), follow: -1, flow: 0, burn: 0, won: false, v0: 0, fire: SCENE?.fire ? { side: 1, t: 0, ahead: null } : null, threads: 0 }; was = S.d; snap.start(L); return L; }
+  function start(race) { lines = othersOf(cfg()).map(() => ({ x: new Float32Array(KEPT), t: new Float32Array(KEPT).fill(-99), last: null, side: 0 })); const L = { id: race.id, me: mineOf(cfg()), others: othersOf(cfg()), follow: -1, flow: 0, burn: 0, won: false, v0: 0, fire: SCENE?.fire ? { side: 1, t: 0, ahead: null } : null, threads: 0 }; was = S.d; snap.start(L); deeds.start(L); return L; }
 
   // ---------------------------------------------------------------- the lines
   function draw() { S.rivals.forEach((r, i) => { const q = lines[i], k = Math.floor(r.d / GRAIN); if (q.last === null) q.last = k - 1; for (let j = Math.max(q.last + 1, k - KEPT + 1); j <= k; j++) { const n = ((j % KEPT) + KEPT) % KEPT; q.x[n] = r.x; q.t[n] = S.time; } q.last = Math.max(q.last, k); }); }
@@ -32,11 +33,11 @@ export function createLight({ S, emit, fill, cfg, still, settleAt }) {
   /** threads of light over the road, hanging on one curve */
   function threads(racing) {
     const from = was, list = SCENE?.threads; was = S.d; if (!list || !racing || S.down || S.d <= from || S.d - from > 20) return; const a = wrap(from), b = a + S.d - from;
-    list.forEach((q, i) => { if (q.s <= a || q.s > b) return; if (!i) S.light.threads = 0; if (Math.abs(S.x - q.x) > THREADS.reach) return; const n = ++S.light.threads, all = i === list.length - 1 && n === list.length; fill(THREADS.pays + (all ? THREADS.all : 0)); emit({ type: 'thread', i, n, all, side: Math.sign(q.x) * 0.5 }); });
+    list.forEach((q, i) => { if (q.s <= a || q.s > b) return; if (!i) S.light.threads = 0; if (Math.abs(S.x - q.x * (S.d > LAP_LENGTH ? THREADS.wide : 1)) > THREADS.reach) return; const n = ++S.light.threads, all = i === list.length - 1 && n === list.length; fill(THREADS.pays + (all ? THREADS.all : 0)); emit({ type: 'thread', i, n, all, side: Math.sign(q.x) * 0.5 }); });
   }
   /** once a step, after everybody has moved. Returns the wake you are in, 0..1: less drag, and a tank that fills */
   function follow(dt, racing) {
-    draw(); fire(dt, racing); threads(racing); if (racing && SCENE?.bank && !S.down) { const [a, b, side] = SCENE.bank, s = wrap(S.d); if (s > a && s < b && S.x * side > BANK.from) fill(BANK.pays * dt); } const L = S.light, V = S.B.V; let wake = 0, who = -1;
+    draw(); aside(dt); fire(dt, racing); threads(racing); deeds.after(dt, racing); if (racing && SCENE?.bank && !S.down) { const [a, b, side] = SCENE.bank, s = wrap(S.d); if (s > a && s < b && S.x * side > BANK.from) fill(BANK.pays * dt); } const L = S.light, V = S.B.V; let wake = 0, who = -1;
     S.rivals.forEach((r, i) => {
       const x = lineOf(i, S.d), q = lines[i]; if (x === null || S.down) { q.side = 0; return; }
       const off = S.x - x, side = Math.sign(off); if (side && q.side && side !== q.side && V > 5) emit({ type: 'cross', idx: i, side, V }); if (side) q.side = side; // through his wall: a ripple and a tone, no more
@@ -72,9 +73,13 @@ export function createLight({ S, emit, fill, cfg, still, settleAt }) {
   // ---------------------------------------------------------------- after the flag. Lost: a straight brake to rest at REST.at. Won: the throttle stays open, for that is the way out
   function after(inp, V, sensible) {
     const L = S.light; if (S.doneT <= 0.02) L.won = S.pos === 1; if (L.won) { inp.throttle = V < sensible * 1.1 ? 1 : 0; inp.brake = V > sensible * 1.15 ? 0.6 : 0; return; }
-    const left = S.end + REST.at - S.d, need = (V * V) / (2 * Math.max(0.05, left)); inp.throttle = 0; inp.brake = V < 1 ? 0.45 : need > REST.stop * 0.86 || (L.stops && left > 0) ? clamp(need / REST.stop / (1 + (LIGHT.aero * V * V) / LIGHT.grip), 0, 1) : left <= 0 ? 1 : 0; L.stops ||= inp.brake > 0;
+    const left = S.end + REST.at - S.d, need = (V * V) / (2 * Math.max(0.05, left)); inp.throttle = 0; inp.brake = V < 1 ? 0.45 : need > REST.stop * 0.86 || (L.stops && left > 0) ? clamp(need / REST.stop / (1 + (LIGHT.aero * V * V) / LIGHT.grip), 0, 1) : left <= 0 ? 1 : 0; L.stops ||= inp.brake > 0; if (!L.stops && V < Math.min(50, Math.sqrt(40 * Math.max(0, left)))) inp.throttle = 0.7; // somebody held him up: he still rides to where he is to stand
   }
+  /** whoever is home keeps to the left of the middle: there on the right you come to rest (REST.x), and nobody may stand in your way */
+  const aside = (dt) => { for (const r of S.rivals) if (r.home && r.x > REST.left && !(r.x > S.x - 1.4 && r.d > S.d - 5 && r.d - S.d < 8 + Math.max(0, S.B.V - r.V) * 1.4) /* not across your bows */) { r.x -= Math.min(r.x - REST.left, 3 * dt * clamp(r.V / 12, 0, 1)); r.tx = Math.min(r.tx, REST.left); r.vx = Math.min(r.vx, 0); } };
   /** how fast rival r may still go so that they come to rest one behind the other */
   const cap = (r) => { if (r.home && r.place === undefined) r.place = S.rivals.filter((q) => q !== r && q.home).length + (S.done ? 1 : 0); return stopsBy(r.d - S.end, r.place ?? S.rivals.filter((q) => q.home).length); };
-  return { start, field, snap, follow, lineOf, meet, between, shatter, broken, after, cap };
+  /** what the road itself does with the machine in this step: the leap (deeds.js), the right angles (snap.js) */
+  const hands = (inp, dt, racing, help) => deeds.hands(inp, dt, racing) || snap.step(inp, dt, racing, help), moved = (dt) => { snap.moved(dt); return deeds.moved() || !!S.light.turn; };
+  return { start, field, snap, hands, moved, follow, lineOf, meet, between, shatter, broken, after, cap };
 }

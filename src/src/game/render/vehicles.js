@@ -728,7 +728,7 @@ const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel
 export const made = (kind, q = 1, police = false, lid = '', her = false) => !!cache[isBike(kind) ? bikeKey(kind, q, police, lid, her) : carKey(kind, q, police)];
 /** the shapes of a car, made ahead of time and kept: createVehicle finds them ready. Call next() while there is time */
 export function* shapes(kind, q = 1, police = false, lid = '', her = false) {
-  if (isBike(kind)) { yield* forge((!sixth(lid) && lid) || 'bike', q); yield; bikeOf(kind, q, police, lid); if (her) { yield; bikeOf(kind, q, police, lid, true); } return; }
+  if (isBike(kind)) { yield* forge((!sixth(lid) && lid) || 'bike', q); yield; if (BIKES[kind].sits?.man) { const l = ofSix(kind, lid); suited(kind, q, sixth(l) && l); yield; } bikeOf(kind, q, police, lid); if (her) { yield; bikeOf(kind, q, police, lid, true); } return; }
   const k = carKey(kind, q, police); if (!cache[k]) { const r = yield* order('car', [kind, q, police], function* () { return { G: yield* carSteps(SPECS[kind], q, { police }), parts: {} }; }); cache[k] ||= r.G; for (const p in r.parts) cache[p] ||= r.parts[p]; }
   for (const [, y, z, sg, w] of cache[k].wheels) { yield; wheelOf(kind, q, y, w); if (q > 0.7) caliperOf(kind, y, w, caliperWay(z, sg, SPECS[kind].brakes)); }
 }
