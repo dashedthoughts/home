@@ -2,7 +2,7 @@
 // One sheet for all of it: how many of them, a car for each, or the race of three, where you take one of a set and race the other two.
 import { useEffect, useRef, useState } from 'react';
 import { CARS, RIVALS } from './config.js';
-import { TRIO, trio, inTrio, against, fieldOf, takeTrio, papersOf, realStats } from './field.js';
+import { TRIO, trio, inTrio, against, fieldOf, takeTrio, papersOf, coatsOf, realStats } from './field.js';
 
 const W = 264, H = 156, WAYS = { kurogane: 'Brakes late and dives down the inside.', mira: 'Sits in your slipstream, then comes past.', otto: 'Brakes early and leaves you room.' };
 const cap = (s) => s[0] + s.slice(1).toLowerCase(), names = (l) => l.map((k) => CARS[k].name).join(', '), figures = (k, c) => { const p = papersOf(k, c); return `${p[0]} PS, ${p[1].toLocaleString('en-GB')} kg`; };
@@ -27,7 +27,7 @@ export function ThreeCard({ cfg, on, eng, onOpen }) {
 /** the sheet. onPick(patch) = a word for the settings, onClose() = back to the races */
 export function Rivals({ cfg, race, eng, onPick, onClose }) {
   const duel = race.kind === 'duel', three = !duel && inTrio(cfg), list = fieldOf(cfg, race), [at, setAt] = useState(0), slot = Math.min(at, list.length - 1), foe = list[slot], set = trio(), box = useRef(null), btn = useRef(null);
-  const all = against(cfg.car), chosen = duel ? cfg.duelCar : cfg.foeCars?.[foe.i], own = fieldOf(duel ? { ...cfg, duelCar: '' } : { ...cfg, three: false, foeCount: 3, foeCars: [] }, race)[duel ? 0 : foe.i].car, his = !(chosen && all.includes(chosen)), changed = duel ? !!cfg.duelCar : (cfg.foeCars || []).some(Boolean), shown = three ? set : all;
+  const all = against(cfg.car), chosen = duel ? cfg.duelCar : cfg.foeCars?.[foe.i], own = fieldOf(duel ? { ...cfg, duelCar: '' } : { ...cfg, three: false, foeCount: 3, foeCars: [] }, race)[duel ? 0 : foe.i].car, his = !(chosen && all.includes(chosen)), changed = duel ? !!cfg.duelCar : (cfg.foeCars || []).some(Boolean), shown = three ? set : all, coats = coatsOf(cfg);
   useEffect(() => { btn.current?.focus({ preventScroll: true }); const f = (e) => { if (e.code !== 'Escape') return; e.preventDefault(); e.stopImmediatePropagation(); onClose(); }; window.addEventListener('keydown', f, true); return () => window.removeEventListener('keydown', f, true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { // the pictures, those you can see first
     let stop = null, gone = false; const put = (id, pic) => box.current?.querySelectorAll(`canvas[data-car="${id}"]`).forEach((cv) => { const c = cv.getContext('2d'); c.clearRect(0, 0, W, H); c.drawImage(pic, 0, 0); cv.classList.add('on'); });
@@ -48,7 +48,7 @@ export function Rivals({ cfg, race, eng, onPick, onClose }) {
         <div className="rl-rivals__set" role="radiogroup" aria-label="Your car" onKeyDown={key}>{set.map((k) => <button key={k} type="button" role="radio" aria-checked={cfg.car === k} onClick={() => onPick({ car: k, three: true })}>{pic(k)}<b>{CARS[k].name}</b><small>{figures(k, cfg)}</small><em>{cfg.car === k ? 'You drive this' : `${cap(RIVALS[list.find((q) => q.car === k).i].name)} drives this`}</em></button>)}</div>
         {realStats.there && <button type="button" className="rl-rivals__real" role="switch" aria-checked={realStats.on(cfg)} onClick={() => onPick(realStats.set(!realStats.on(cfg)))}><b>Real stats</b><span>{realStats.on(cfg) ? 'On: published figures.' : 'Suggested for this race: published figures.'}</span></button>}
       </div> : <div className="rl-rivals__in">
-        <div className="rl-rivals__who" role="radiogroup" aria-label="Rival" onKeyDown={key}>{list.map((q, i) => { const r = RIVALS[q.i]; return <button key={r.id} type="button" role="radio" aria-checked={i === slot} onClick={() => setAt(i)}>{pic(q.car)}<b><i style={{ '--a': r.body, '--b': r.stripe }} />{cap(r.name)}</b><small>{CARS[q.car].name}</small><span>{WAYS[r.id]}</span></button>; })}</div>
+        <div className="rl-rivals__who" role="radiogroup" aria-label="Rival" onKeyDown={key}>{list.map((q, i) => { const r = RIVALS[q.i], coat = coats[q.i]; return <button key={r.id} type="button" role="radio" aria-checked={i === slot} onClick={() => setAt(i)}>{pic(q.car)}<b><i style={{ '--a': coat.body, '--b': coat.stripe }} />{cap(r.name)}</b><small>{CARS[q.car].name}</small><span>{WAYS[r.id]}</span></button>; })}</div>
         <h3>A car for {cap(RIVALS[foe.i].name)}</h3>
         <div className="rl-rivals__cars" role="radiogroup" aria-label={`Car for ${cap(RIVALS[foe.i].name)}`} onKeyDown={key}>
           <button type="button" role="radio" aria-checked={his} onClick={() => give('')}>{pic(own)}<b>Own choice</b><small>{CARS[own].name}</small></button>
