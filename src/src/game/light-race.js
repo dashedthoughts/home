@@ -10,15 +10,16 @@
 import { RIDE, FOLLOW, PASS, WALLS, REST, LIGHT, FIRE, BANK, THREADS, mineOf, othersOf, gridOf, stopsBy } from './light.js';
 
 import { createSnap } from './snap.js';
+import { createPack } from './pack.js';
 import { createDeeds } from './deeds.js';
 import { SCENE, LAP_LENGTH, wrap } from './track/circuit.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), GRAIN = 2, KEPT = 512; // a line is kept as one place every GRAIN metres, the last KEPT of them
-export function createLight({ S, emit, fill, cfg, still, settleAt }) {
-  let lines = [], was = 0; const snap = createSnap({ S, emit }), deeds = createDeeds({ S, emit, fill });
+export function createLight({ S, emit, fill, cfg, still, settleAt, speed }) {
+  let lines = [], was = 0; const snap = createSnap({ S, emit }), deeds = createDeeds({ S, emit, fill }), easy = () => cfg().difficulty === 'chill', mine = { manner: 'red' }, pack = createPack({ S, level: () => cfg().difficulty, best: (R, d) => speed(R?.spec || S.car, d, (prof) => snap.limits(R || mine, prof, easy())) });
   /** the six for this start: where the five others stand, in the shape sim.js makes its drivers from */
   const field = () => othersOf(cfg()).map((r, i) => ({ ...r, kind: 'rival', ...gridOf(i), tx: gridOf(i).x, spec: LIGHT, w: LIGHT.w, l: LIGHT.l, mass: LIGHT.mass }));
-  function start(race) { lines = othersOf(cfg()).map(() => ({ x: new Float32Array(KEPT), t: new Float32Array(KEPT).fill(-99), last: null, side: 0 })); const L = { id: race.id, me: mineOf(cfg()), others: othersOf(cfg()), follow: -1, flow: 0, burn: 0, won: false, v0: 0, fire: SCENE?.fire ? { side: 1, t: 0, ahead: null } : null, threads: 0 }; was = S.d; snap.start(L); deeds.start(L); return L; }
+  function start(race) { lines = othersOf(cfg()).map(() => ({ x: new Float32Array(KEPT), t: new Float32Array(KEPT).fill(-99), last: null, side: 0 })); const L = { id: race.id, me: mineOf(cfg()), others: othersOf(cfg()), follow: -1, flow: 0, burn: 0, won: false, v0: 0, fire: SCENE?.fire ? { side: 1, t: 0, ahead: null } : null, threads: 0 }; was = S.d; pack.start(); snap.start(L); deeds.start(L); return L; }
 
   // ---------------------------------------------------------------- the lines
   function draw() { S.rivals.forEach((r, i) => { const q = lines[i], k = Math.floor(r.d / GRAIN); if (q.last === null) q.last = k - 1; for (let j = Math.max(q.last + 1, k - KEPT + 1); j <= k; j++) { const n = ((j % KEPT) + KEPT) % KEPT; q.x[n] = r.x; q.t[n] = S.time; } q.last = Math.max(q.last, k); }); }
@@ -56,11 +57,11 @@ export function createLight({ S, emit, fill, cfg, still, settleAt }) {
   const push = (ov, dt) => Math.min(ov, 2.6 * dt), HELD = 0.5, BY = 2; // one right behind the other: he goes no faster than the one in front, and BY m/s
   function lean(o, g, dt) {
     const dx = o.x - S.x, n = dx < 0 ? -1 : 1, ov = (o.w + S.car.w) / 2 + 0.06 - Math.abs(dx); if (!dt || S.down || ov <= 0 || Math.abs(g) > (o.l + S.car.l) / 2 + 0.3) return;
-    const m = push(ov, dt); o.x += n * m * 0.5; S.x -= n * m * 0.5; if (Math.abs(dx) > HELD) return; const v = S.B.V * Math.cos(S.B.phi); if (g > 0) { if (v > o.V + BY) S.B.V *= (o.V + BY) / v; } else o.V = Math.min(o.V, Math.max(0, v) + BY);
+    const m = push(ov, dt); o.x += n * m * 0.5; S.x -= n * m * 0.5; if (Math.abs(dx) > HELD) return; const v = S.B.V * Math.cos(S.B.phi); if (g > 0) { if (v > o.V + BY) S.B.V *= (o.V + BY) / v; } else o.V = Math.max(Math.min(o.V, Math.max(0, v) + BY), o.V - 60 * dt);
   }
   function between(a, b, dt) {
     const g = a.d - b.d, dx = a.x - b.x, ov = (a.w + b.w) / 2 + 0.06 - Math.abs(dx); if (!dt || ov <= 0 || Math.abs(g) > (a.l + b.l) / 2 + 0.3) return;
-    const m = push(ov, dt) * (dx < 0 ? -1 : 1); a.x += m / 2; b.x -= m / 2; if (Math.abs(dx) > HELD) return; const [rear, lead] = g > 0 ? [b, a] : [a, b]; rear.V = Math.min(rear.V, lead.V + BY);
+    const m = push(ov, dt) * (dx < 0 ? -1 : 1); a.x += m / 2; b.x -= m / 2; if (Math.abs(dx) > HELD) return; const [rear, lead] = g > 0 ? [b, a] : [a, b]; rear.V = Math.max(Math.min(rear.V, lead.V + BY), rear.V - 60 * dt); // he eases off, he does not stop dead
   }
 
   // ---------------------------------------------------------------- met a barrier square on: he breaks into points of light, and is built again where he was. S.down = seconds since. To 0.15 s they burst, to 0.6 they fall, to 1.2 the lines come back, to RIDE.build the body
@@ -81,5 +82,5 @@ export function createLight({ S, emit, fill, cfg, still, settleAt }) {
   const cap = (r) => { if (r.home && r.place === undefined) r.place = S.rivals.filter((q) => q !== r && q.home).length + (S.done ? 1 : 0); return stopsBy(r.d - S.end, r.place ?? S.rivals.filter((q) => q.home).length); };
   /** what the road itself does with the machine in this step: the leap (deeds.js), the right angles (snap.js) */
   const hands = (inp, dt, racing, help) => deeds.hands(inp, dt, racing) || snap.step(inp, dt, racing, help), moved = (dt) => { snap.moved(dt); return deeds.moved() || !!S.light.turn; };
-  return { start, field, snap, hands, moved, follow, lineOf, meet, between, shatter, broken, after, cap };
+  return { start, field, pack, snap, hands, moved, follow, lineOf, meet, between, shatter, broken, after, cap };
 }

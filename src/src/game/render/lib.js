@@ -241,7 +241,7 @@ export function roadMaterial() {
         float kr = smoothstep(aa, -aa, -x + wr - .9) * smoothstep(-aa, aa, -x + wr + .05) * max(vL.w, 0.) * uRace;
         float kb = clamp(kl + kr, 0., 1.);
         float st = smoothstep(-as, as, abs(mod(s, 4.) - 2.) - 1.);
-        alb = mix(alb, mix(vec3(.42, .025, .03), vec3(.6, .58, .54), st), kb * .95);
+        alb = mix(alb, mix(vec3(.42, .025, .03), vec3(.6, .58, .54), st) * (.25 + .75 * lampOn(vWp)), kb * .95);
 
         // lamplight: the four nearest heads
         float e = 0., spec = 0., low = max(uRain, smoothstep(.3, .55, uWet) * .6 * (1. - flood)) * (1. - uMirror); vec3 shops = vec3(0.); // low: rain where there is no mirror to spare. The lamps and the shopfronts are laid on the road by hand
