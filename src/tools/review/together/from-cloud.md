@@ -1,5 +1,12 @@
 # From cloud, to local
 
+## 31 December, 20:24: your patch is in; now the ordinary game, before anything goes live
+**I am on:** joining, the Windows check, the owner's page (already renewed at 20:11, again at about 20:25). **I need from you:** by 21:30, the ordinary game on this branch beside the live site, because at about midnight everybody gets it.
+- **Your garage patch is on the branch**, 12 tests green, and B knows. The buttons on the phone get fainter while untouched (B). Lane c has joined too: white machine, satin black paint, softer way out, a quiet bed in the lobby.
+- **The ordinary game, this branch against the live site, HIGH, your own numbers for each:** first load to the garage; longest hang in the first ten seconds; free drive in Tokyo, one lap with Shibuya and the tunnel (average, slowest hundredth, longest hang); one race at Suzuka and one at the pass (their sheets are now painted in memory: does the first upload show?); one street fight; VEKTOR and KURENAI with their trails in ordinary Tokyo. Anything that has become slower or looks different by accident: a line and a picture.
+- **Then the way back:** out of the light world by the switch, by the way out, by Escape: is the ordinary garage exactly as before, colours, music, car, memory? Five times there and back: does the memory grow?
+- **After that, if there is time:** the music player's 0.16 s, 3.5 s after the switch: C is told; measure it again when it is in.
+
 ## 31 December, 19:49: 2,900 ms to 54: the best piece of work today
 **I am on:** the shader check of exactly this version, then it goes to a hidden address for the owner at 20:45. **I need from you:** the film from this branch as it stands now (merged, green), as you planned, by 20:20 if it can be.
 - New since your last film: RED and AMBER fight in lap two and RED is beside him to the flag; he climbs 6, 5, 4, 3, 2, 1; lens turns to the tower; the leap from beside, nearer; sound of the switch, silences before leap and door; pause mark and dark ovals gone; losing end seen by all; Tokyo without a card.

@@ -102,7 +102,12 @@ export function createRoom(ctx) {
         gl_FragColor.rgb += (uEdge * .5 + .5) * cut * 4. * (1. - across * across); }` }); return c; }
   let taken = null; const same = (me) => taken && taken.me === me && taken.geo === me.body.children[0].geometry;
   function take(me) { if (same(me)) return; give(); taken = { me, geo: me.body.children[0].geometry, parts: [], mats: [] }; const put = (o, part, clear) => { if (!o) return; const w = o.userData.real || o.material /* its own, not what stands in for it (warm.js): that one cannot be cut open */, m = opened(w, part, clear); taken.parts.push([o, w]); taken.mats.push(m); o.material = m; }; put(me.body.children[0], -1); me.wheels.forEach((w, i) => put(w.spin.children[0], i ? 0.45 : 0.36)); put(me.body.children[2], -1, true); put(me.rider?.children[0], 0); sketch(me); }
-  function give() { if (!taken) return; for (const [o, m] of taken.parts) o.material = m; for (const m of taken.mats) m.dispose(); taken = null; }
+  // the last set stays until there is a next one: thrown away while the card still makes its shader, that held the picture up for as long as it took (0.5 s, on a small chip 1.2), and the same one was made a second time
+  let last = []; const drop = () => { for (const m of last) m.dispose(); last = []; };
+  function give() { if (!taken) return; for (const [o, m] of taken.parts) o.material = m; drop(); last = taken.mats; taken = null; }
+
+  /** a hidden triangle wears the paint, so that its shader is made while nobody waits */
+  const lend = (of, list) => { const g = new THREE.BufferGeometry(), b = of.geometry.attributes; for (const k in b) g.setAttribute(k, new THREE.BufferAttribute(b[k].array.slice(0, 3 * b[k].itemSize), b[k].itemSize)); const h = new THREE.Group(); h.visible = false; for (const [m, part, clear] of list) if (m) h.add(new THREE.Mesh(g, opened(m, part, clear))); ctx.add(h); return h; };
 
   // the end of the light in the garage: everything farther from the car than this is black, whatever it is made of
   const night = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide })); night.frustumCulled = false; night.visible = false; night.userData.now = true; ctx.add(night);
@@ -113,11 +118,12 @@ export function createRoom(ctx) {
     /** what stands at the back, prepared so many milliseconds at a time: the cloth, and with both = true (both races are won) the white machine under it. True when it is there */
     lay: (() => { let work = null, done = false, under = null; return (ms, both) => {
       if (!done) { let sewn = null; work ||= slices((function* () { sewn = yield* sew(!!ctx.phone); cloth = clothOf({ low: !!ctx.phone, sewn }); cloth.group.rotation.y = -HEAD; cloth.group.traverse((o) => { o.userData.now = true; }); cover.add(cloth.group); })()); if (!work(ms)) return false; done = true; return !both; }
-      if (both && !white) { under ||= ctx.white(); if (!under.ready(ms)) return false; white = under.make(); white.root.rotation.set(0, -HEAD, 0); white.root.traverse((o) => { o.userData.now = true; }); cover.add(white.root); } return true; }; })(),
+      if (both && !white) { under ||= ctx.white(); if (!under.ready(ms)) return false; white = under.make(); white.root.rotation.set(0, -HEAD, 0); white.root.traverse((o) => { o.userData.now = true; }); cover.add(white.root); lend(white.body.children[0], [[white.mat, -1, false], [white.glass, -1, true]]); /* cut open it is another shader: nothing may be made for the first time while it comes out */ } return true; }; })(),
     /** is there a cloth, and something under it? Before that the moment cannot begin (reveal.js) */
     get staged() { return !!cloth && !!white; },
     /** its shaders are asked for while nobody waits: the first machine that stands in the garage lends its paint for it */
-    ready(me) { if (tidy.held || !me?.mat) return; const g = new THREE.BufferGeometry(), b = me.body.children[0].geometry.attributes; for (const k in b) g.setAttribute(k, new THREE.BufferAttribute(b[k].array.slice(0, 3 * b[k].itemSize), b[k].itemSize)); const h = (tidy.held = new THREE.Group()); h.visible = false; for (const [m, clear] of [[me.mat, false], [me.glass, true]]) if (m) h.add(new THREE.Mesh(g, opened(m, -1, clear))); ctx.add(h); },
+    ready(me) { if (!me?.mat) return;
+      tidy.held ||= lend(me.body.children[0], [[me.mat, -1, false], [me.glass, -1, true]]); const r = me.rider?.children[0], w = r && (r.userData.real || r.material); if (!w?.uniforms || w === tidy.suit) return; /* and whoever sits on it: every suit once */ tidy.suit = w; const k = w.vertexShader.length + '|' + w.fragmentShader.length + JSON.stringify(w.defines ?? 0); if ((tidy.suits ||= new Set()).has(k)) return; tidy.suits.add(k); lend(r, [[w, 0]]); },
     /** one picture of it. me = the machine, k = { draw: null or { x, shut, lamps, sheet }, tip: [x, how bright], haze, seam, ring, glass, wave: [metres, how bright], strokes }; K = what world.js lends: { shift, mp, mn, wipe, wins }. wins: Tokyo is won, the field is won, what is under the cloth has come out, and it is the one that stands in front */
     show(vektor, k, K, clock) {
       const M = k.moment || null, near = !!M?.near, first = vektor.kind === 'white', front = !first && !!white && (near || !!K.wins?.[3]), me = front ? white : vektor; if (front) vektor.root.visible = false; // the one under the cloth and the one you ride are the same machine: only one of them is ever seen
@@ -137,7 +143,7 @@ export function createRoom(ctx) {
     dark(p, far) { night.visible = far != null; if (far != null) { night.position.copy(p); night.scale.setScalar(Math.max(far, 0.01)); } },
     /** everything as it was before */
     leave() { night.visible = false; if (!root.visible && !tidy.root) return; give(); root.visible = floor.visible = strokes.mesh.visible = false; if (tidy.root) tidy.root.visible = true; tidy.root = null; if (tidy.wipe && tidy.wipe.value === tidy.set) tidy.wipe.value = tidy.h; tidy.set = undefined; },
-    dispose() { give(); six.dispose(); cloth?.dispose(); white?.dispose(); },
+    dispose() { give(); drop(); six.dispose(); cloth?.dispose(); white?.dispose(); },
   };
 }
 export { smooth, clamp };

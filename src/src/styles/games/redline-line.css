@@ -69,6 +69,9 @@
 /* under the thumbs: the same buttons, cut like everything here */
 .rl.rl--line .rl-tb.rl-tb { border-radius: 0; border: 0 !important; background: rgba(4, 9, 12, .55) !important; color: #eaf6ff; font: 500 1.05rem / 1 'Chakra Petch', var(--f-body); --cut: polygon(0 0, calc(100% - 13px) 0, 100% 13px, 100% 100%, 13px 100%, 0 calc(100% - 13px)); clip-path: var(--cut); }
 .rl.rl--line .rl-tb.rl-tb::before { content: ''; position: absolute; inset: 0; border-radius: 0; background: #7f98a5; clip-path: polygon(evenodd, 0 0, calc(100% - 13px) 0, 100% 13px, 100% 100%, 13px 100%, 0 calc(100% - 13px), 0 0, 2px 2px, 2px calc(100% - 14px), 14px calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 14px, calc(100% - 14px) 2px, 2px 2px); -webkit-mask: none; mask: none; } .rl.rl--line .rl-tb.rl-tb:active { background: rgba(143, 242, 255, .16) !important; } .rl.rl--line .rl-tb.rl-tb:active::before { background: #8ff2ff; }
+/* five seconds into a ride he knows where they are: from then on they are a third as strong, so that nobody rides behind them. Whichever is pressed is there at once */
+@property --still { syntax: '<number>'; inherits: true; initial-value: 1; } @keyframes rlv-still { to { --still: .33; } }
+.rl--line .rl-touch { animation: rlv-still 800ms 5s linear forwards; } .rl--line:is(.rl--intro, .rl--grid) .rl-touch { animation: none; } .rl.rl--line .rl-tb.rl-tb:not(:active, :focus-visible) { opacity: var(--still, 1); }
 .rl--line .rl-tb--boost small, .rl.rl--line .rl-tb--slow { display: none !important; }
 .rl--line .rl-stick { border-radius: 0; background: linear-gradient(#2f4a55, #2f4a55) center / 100% 4px no-repeat; opacity: 1; } .rl--line .rl-stick i { border-radius: 0; background: rgba(4, 9, 12, .8); box-shadow: inset 0 0 0 2px #8ff2ff; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px)); }
 /* held, and over: the column of the lobby again */

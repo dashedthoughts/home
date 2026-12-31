@@ -8,6 +8,6 @@ import { WEARS, look, nameOf } from './read.js';
 export const SUITS = { full: 'ice', blade: 'red', line: 'amber', shadow: 'blue' };
 offer('suit', Object.keys(SUITS)); offer('helmet', ['drop', 'visor', 'blade']); offer('rider', ['man', 'woman']); // all of them are here, so the lobby may show them
 /** what you wear with these settings */
-export const mineWears = (c) => { const l = c.look, W = WEARS[mineOf(c).id]; return nameOf({ draw: SUITS[l?.suit] || W[1], body: l?.rider || W[0], lid: l?.helmet || W[2] }); };
+export const mineWears = (c) => { const l = c.look, W = WEARS[mineOf(c).id] || WEARS.ice; return nameOf({ draw: SUITS[l?.suit] || W[1], body: l?.rider || W[0], lid: l?.helmet || W[2] }); };
 /** and one of the five others. manner = whose place he has (light.js, othersOf): whoever stands in for you in RED's place is still RED in his ways */
 export const theirWears = (c, r) => { const L = look(`six-${r.manner || r.id}`); return nameOf({ ...L, draw: L.draw === look(mineWears(c)).draw ? 'ice' : L.draw }); };

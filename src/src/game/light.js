@@ -23,17 +23,19 @@ export const RIDERS = [
   { id: 'ice', name: 'ICE', line: '#8ff2ff' }, { id: 'red', name: 'RED', line: '#ff1c22' }, { id: 'amber', name: 'AMBER', line: '#ffae00', lit: '#ff8a00' /* burning it goes yellow: so it is made of a deeper one */ },
   { id: 'rose', name: 'ROSE', line: '#ff3dc8', half: 1 }, { id: 'green', name: 'GREEN', line: '#1aff1a', half: 1 }, { id: 'blue', name: 'BLUE', line: '#2250ff', half: 1, gain: 1.3 },
 ];
+/** the seventh, in no list: whoever has won the white machine rides it here too (settings: light: 'white'). All five others stay as they are, nobody has to make room */
+export const FIRST = { id: 'white', name: 'WHITE', line: '#ffffff' };
 /** black, all of them: only the light says who is who */
 export const BODY = '#0e0e11';
 /** the five others, front row first, and how each of them rides (racers.js). RED goes down the inside, AMBER lives in your light: they are the two to beat. Whoever wears one of the colours himself gives its place to ICE */
 const PLACES = [['red', 'red'], ['amber', 'amber'], ['rose', 'rose'], ['green', 'green'], ['blue', 'blue']];
 /** who you are (settings: light = one of the ids above) and the five others */
-export const mineOf = (c) => RIDERS.find((r) => r.id === c?.light) || RIDERS[0];
+export const mineOf = (c) => (c?.light === FIRST.id ? FIRST : RIDERS.find((r) => r.id === c?.light) || RIDERS[0]);
 const FIVE = {}; // the same five every time they are asked for: the picture knows by that whether anybody has changed (render/world.js, applyConfig)
 export const othersOf = (c) => { const me = mineOf(c); return (FIVE[me.id] ||= PLACES.map(([id, manner], idx) => Object.freeze({ ...RIDERS.find((r) => r.id === (id === me.id ? 'ice' : id)), car: 'vektor', body: BODY, stripe: BODY, manner, idx }))); };
 const COATS = {};
 /** what one of the six wears, in the shape of a paint (config.js, paintFor). rider = which of them it is: his suit and his helmet go by it (render/helmet.js, render/bikes/vektor.js) */
-export const coatOf = (r) => (COATS[r.id] ||= { name: r.name, body: BODY, stripe: BODY, trim: '#111', flake: 0.3, line: r.line, lit: r.lit, lamps: [r.lit || r.line, 1], seen: BODY, rider: r.id, key: `light ${r.id}` });
+export const coatOf = (r) => (COATS[r.id] ||= { name: r.name, body: BODY, stripe: BODY, trim: '#111', flake: 0.3, line: r.line, lit: r.lit, lamps: [r.lit || r.line, 1], seen: BODY, ...(r === FIRST ? { ...CARS.white.works, seen: CARS.white.works.body } : null), rider: r.id, key: `light ${r.id}` });
 /** the name his suit and his helmet are asked for by (render/vehicles.js, ofSix) */
 export const sixOf = (r) => `six-${r.id}`;
 /** how strongly a rider's light burns. The two strongest and your own fully, the other three at half, so that never two strange colours shout at once */
@@ -58,7 +60,7 @@ export const HOME = { win: 'First home, by {gap}.', alone: 'First home by a long
 /** the race these settings mean, if it is one of these (track/routes.js says the same, this one is for the picture) */
 export const lightOf = (c) => (c?.mode === 'race' && LIGHTS.find((q) => q.id === c.route && q.map === (c.map || 'tokyo'))) || null;
 /** the settings of a race of light, on top of whatever you have picked: nothing of them is kept (engine.js, light()) */
-export const settingsFor = (id = 'light-tokyo', rider = null) => { const r = LIGHTS.find((q) => q.id === id) || LIGHTS[0]; return { mode: 'race', map: r.map, route: r.id, car: 'vektor', bike: 'vektor', time: 'lines', weather: 'slick', foe: 0, ...(rider ? { light: rider } : null) }; };
+export const settingsFor = (id = 'light-tokyo', rider = null) => { const r = LIGHTS.find((q) => q.id === id) || LIGHTS[0]; return { mode: 'race', map: r.map, route: r.id, car: rider === FIRST.id ? 'white' : 'vektor', bike: 'vektor', time: 'lines', weather: 'slick', foe: 0, ...(rider ? { light: rider } : null) }; };
 /** the wall of fire in the field: its gate has two halves, one bright and lifted, the other only hot. They change over every so many seconds, never when you are less than hold seconds from it. pays = tank for the bright one */
 export const FIRE = { every: 2, hold: 1.2, pays: 0.2 };
 /** the high bank round the tower: whoever rides at least from metres outside the middle fills his tank, pays a second */
