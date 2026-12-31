@@ -18,7 +18,7 @@ VIEWS = dict(side=((8, 1.0, 0), (0, 0.93, 0), 2.0), behind=((0, 1.0, 8), (0, 0.9
              ahead=((0, 1.0, -8), (0, 0.93, 0), 2.0), back=((1.6, 1.75, 2.6), (0, 1.28, 0.03), 0.85), hand=((-0.35, 0.95, -0.55), (0.318, 0.80, -0.016), 0.24), fist=((1.0, 0.98, -0.45), (0.318, 0.80, -0.016), 0.24), boots=((-0.9, 0.55, -1.1), (0.02, 0.16, -0.06), 0.55), top=((0.0, 5.0, 0.6), (0, 1.3, 0.03), 0.9))
 S.render.engine = 'CYCLES'; P = bpy.context.preferences.addons['cycles'].preferences; P.compute_device_type = 'OPTIX'; P.get_devices()
 for d in P.devices: d.use = d.type == 'OPTIX'
-S.cycles.device = 'GPU'; S.cycles.samples = 96; S.cycles.use_denoising = True; S.render.resolution_x, S.render.resolution_y = 900, 1200; S.view_settings.view_transform = 'Filmic'; S.view_settings.look = 'Medium High Contrast'; S.render.image_settings.file_format = 'WEBP'; S.render.image_settings.quality = 82
+S.cycles.device = 'GPU'; S.cycles.samples = 48; S.cycles.use_denoising = True; S.render.resolution_x, S.render.resolution_y = 900, 1200; S.view_settings.view_transform = 'Filmic'; S.view_settings.look = 'Medium High Contrast'; S.render.image_settings.file_format = 'WEBP'; S.render.image_settings.quality = 82
 for n, (p, q, high) in VIEWS.items():
     if ONLY and n not in ONLY: continue
     c = bpy.data.cameras.new(n); o = bpy.data.objects.new('lens ' + n, c); S.collection.objects.link(o); o.location = at(*p); d = at(*q) - o.location; o.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler(); c.sensor_fit = 'VERTICAL'; c.angle = 2 * math.atan(high / 2 / d.length); S.camera = o; S.render.filepath = os.path.join(OUT, f'{KIND}-{n}.webp')

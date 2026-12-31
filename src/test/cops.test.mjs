@@ -9,7 +9,7 @@ import { SIZE } from '../src/game/busted.js';
 
 const PAINT = { body: '#dfe2e6', stripe: '#08080b', trim: '#0e0e12', flake: 0 };
 // length with whatever stands off the nose, width without mirrors, wheelbase: published (tools/review/FIGURES.md)
-const REAL = { patrol: ['copPatrol', 4.895, 1.8, 2.85], swift: ['copSwift', 4.71, 1.895, 2.78], heavy: ['copHeavy', 5.24, 1.905, 3.055], elite: ['copElite', 4.63, 1.933, 2.723] };
+const REAL = { patrol: ['copPatrol', 4.895, 1.8, 2.85], swift: ['copSwift', 4.71, 1.895, 2.78], heavy: ['copHeavy', 4.925, 1.98, 2.85], elite: ['copElite', 4.77, 1.92, 2.87] };
 function look(kind, q) {
   const v = createVehicle(kind, PAINT, { q, police: true }); let tris = 0, bad = 0, z0 = 9, z1 = -9, wide = 0; const slots = new Set(); v.root.updateMatrixWorld(true);
   v.root.traverse((m) => { if (!m.isMesh) return; const g = m.geometry, p = g.attributes.position; tris += (g.index ? g.index.count : p.count) / 3; for (const k of ['position', 'normal']) for (const x of g.attributes[k].array) if (!Number.isFinite(x)) bad++; });

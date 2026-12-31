@@ -1,9 +1,9 @@
 // Where YouTube's real player stands when it has to be seen (game/Tube.jsx): over the radio if it can, else wherever nothing one needs is covered. Pure numbers: test/tube.test.mjs
-export const LEAST = 200, HEAD = 34; // YouTube asks for 200 x 200 at the least. HEAD: the line over it that says why it is there
-const SIZES = [[400, 225], [320, 200], [260, 200], [LEAST, LEAST]];
+export const LEAST = 200, HEAD = 26; // YouTube asks for 200 x 200 at the least, and the owner wants it no larger (30 Dec 2026). HEAD: the line over it that says why it is there
+const SIZES = [[LEAST, LEAST]];
 const over = (a, b, gap) => Math.max(0, Math.min(a.x + a.w, b.x + b.w + gap) - Math.max(a.x, b.x - gap)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h + gap) - Math.max(a.y, b.y - gap));
 /**
- * w, h = the window, safe = what the notch takes, near = the radio (or null), keep = what must stay free, each { x, y, w, h }. avoid = what had better stay free (the vehicle, the record).
+ * w, h = the window, safe = what the notch takes, near = the radio (or null), keep = what must stay free, each { x, y, w, h }. avoid = what had better stay free (the vehicle, the record). It keeps to a side of the window, off the road.
  * Returns { x, y, w, h: of the picture alone, clear: nothing that must stay free is covered }
  */
 export function placeTube(w, h, { safe = {}, near = null, keep = [], avoid = [] } = {}) {
@@ -14,7 +14,7 @@ export function placeTube(w, h, { safe = {}, near = null, keep = [], avoid = [] 
     for (const q of keep) { ys.add(q.y - H - g); ys.add(q.y + q.h + g); xs.add(q.x - pw - g); xs.add(q.x + q.w + g); }
     for (const X of xs) for (const Y of ys) {
       const x = Math.max(x0, Math.min(x1 - pw, X)), y = Math.max(y0, Math.min(y1 - H, Y)), q = { x, y, w: pw, h: H }; let bad = 0, soft = 0; for (const k of keep) bad += over(q, k, 4); for (const k of avoid) soft += over(q, k, 0);
-      const far = near ? Math.hypot(x + pw / 2 - near.x - near.w / 2, y + H / 2 - near.y - near.h / 2) : 0, cost = (bad ? 1e6 + bad * 100 : 0) + (soft / (pw * H)) * 2600 + far + i * 130; if (!best || cost < best.cost) best = { x: Math.round(x), y: Math.round(y), w: pw, h: ph, clear: !bad, cost };
+      const far = near ? Math.hypot(x + pw / 2 - near.x - near.w / 2, y + H / 2 - near.y - near.h / 2) : 0, cost = (bad ? 1e6 + bad * 100 : 0) + (soft / (pw * H)) * 2600 + far + Math.min(x - x0, x1 - pw - x) * 3 + i * 130; if (!best || cost < best.cost) best = { x: Math.round(x), y: Math.round(y), w: pw, h: ph, clear: !bad, cost };
     }
   }
   return best;
