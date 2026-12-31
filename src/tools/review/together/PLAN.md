@@ -297,3 +297,7 @@ The owner, 30 Dec 21:30: "from 5:30 am to 8:30 am tomorrow, you need to go like 
   - **Order, so that what slips is the last and not the first:** 18:00 to 20:30 traffic detail, buses first · 19:30 to 21:00 `colosse` finished or bettered · 20:30 to 22:00 hangs in the garage and in Tokyo, and the man in race leathers · 22:00 to 23:00 street fight step 2, `sturm`'s rest.
   - 21:00, look back: more than half of the session used means two lanes from there on and the street fight moves to Friday.
   - 23:00 is a new session: open wheel race first and alone with the scanner; multiplayer after 02:00. `kaminari` and `petrel` move from Thursday night to Friday 18:00.
+- 07:55 the mended tail lamp of `sturm` live (three minutes after the push). 07:58 `colosse` into its publish: body and cabin by the laptop, wiring by cloud, 14 hours ahead of the plan (Thursday 23:00). Glowing lines on the real card: 144 pictures a second, slowest 1 % at 88, longest hang 60 ms.
+- **`colosse`, rest for tonight:** rims far too bright at night · wipers and livery places not yet seen in a picture · drives all four wheels in truth · wheels and rear, where the judges gave least.
+- **VEKTOR, rest:** no triangles left (59,982 of 60,000 near); a helmet picked in Customise does nothing on it, so either it works or the choice is not shown; rear wheel lifts 7 cm under full braking.
+- **THE LAST RIDER, rest:** not yet played by a person; his entrance, helmet, light trail; the reveal in the garage.
