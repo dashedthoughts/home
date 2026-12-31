@@ -269,3 +269,4 @@ The owner, 30 Dec 21:30: "from 5:30 am to 8:30 am tomorrow, you need to go like 
 - 31 Dec 05:32: sprint, eight lanes: small (liveries), fight, rider, vektor, light, road, sturm (measures and judges), radio (songs, Customise, real stats). Targets: liveries 05:50, street fight 06:05, riders 06:15, traffic 06:30 and 07:15, reflections 06:40, Customise 07:15, VEKTOR's rider 07:45.
 - 05:39 (due 05:50): four liveries and the steady start line live. A push of the laptop in the same second had stopped the upload at 05:37; the upload now takes such a push in and goes on.
 - 05:40: two more lanes: **skadi** (proportions, livery) and **meas** (points of `colosse` and `kaminari` for the laptop). Lane small: races with rivals of your choice, one against one, the race of three.
+- 05:48: radio live, 94 songs (24 new, checked one by one on YouTube by the laptop).
