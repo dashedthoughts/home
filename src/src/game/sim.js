@@ -57,7 +57,7 @@ function learn(cars, ms) {
 /** races are run in one class: the others turn up in their own cars, brought to the power, the tyres and the brakes of yours. Real figures lie minutes a lap apart */
 const inClass = (of, you) => ({ ...you, w: of.w, l: of.l, power: of.power, wide: of.wide, cd: 0 });
 const LANES4 = [-0.75, -0.25, 0.25, 0.75];
-export const SIZES = { truck: [2.5, 7.7, 5.5], bus: [2.55, 9, 6.5], van: sizeOf('box'), sedan: sizeOf('saloon'), hatch: sizeOf('hybrid'), cab: sizeOf('cab') }; // width, length and weight, as they are drawn
+export const SIZES = { truck: sizeOf('lorry'), bus: sizeOf('bus'), van: sizeOf('box'), sedan: sizeOf('saloon'), hatch: sizeOf('hybrid'), cab: sizeOf('cab') }; // width, length and weight, as they are drawn
 
 export function createSim(opts = {}) {
   const emit = opts.onEvent || (() => {});

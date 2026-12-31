@@ -13,6 +13,7 @@ export function wipers(k, list) { if (k.mid) for (const p of list) k.line(p, 'to
 export const ROAD_WHEELS = {
   roadFine: spokes({ F: 0.655, n: 16, w0: 0.013, w1: 0.017, dish: 0.018, cap: 0.045, capSlot: 'RIM', lip: 0.012 }), // the taxi: a cover with sixteen fine spokes
   roadSteel: steel({ F: 0.6 }), // vans: pressed steel and a small cap
+  roadHeavy: steel({ F: 0.56 }), // lorry and bus: a small steel rim in a tall tyre
   roadStar: spokes({ F: 0.665, n: 5, w0: 0.036, w1: 0.05, dish: 0.026, cap: 0.05, capSlot: 'RIM' }), // the hybrid: five broad ones
   roadCrown: spokes({ F: 0.665, n: 9, twin: 0.42, w0: 0.011, w1: 0.014, dish: 0.022, cap: 0.045, capSlot: 'RIM' }), // the tall family one: nine bright pairs
   roadSix: spokes({ F: 0.665, n: 8, twin: 0.3, w0: 0.014, w1: 0.016, dish: 0.02, cap: 0.04 }), // the small ones: eight pairs
