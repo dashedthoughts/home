@@ -66,8 +66,8 @@ export function createChop(ctx) {
   // his skin with the cut in it: his lines are LONG ahead of the rest
   const skins = new Map();
   function skinOf(v) {
-    let q = skins.get(v); if (q && q.mat === v.mat && q.suit === v.suit) return q; if (q) shed(v); const own = { uT: { value: 0.8 }, uInv: { value: new THREE.Matrix4() }, uLine: { value: new THREE.Color() } };
-    q = { mat: v.mat, suit: v.suit, own, parts: partsOf(v).map((p) => { const m = cutOf((p.k === 3 && v.suit) || v.mat, p.k, own); m.fragmentShader = swap(m.fragmentShader, ['back = step(0.8, uT)', 'back = 1.'], ['if (D + (hh', 'if (vM.w > .3) D += 1.7; if (D + (hh']); const o = new THREE.Mesh(p.g, m); o.frustumCulled = o.visible = o.matrixAutoUpdate = false; group.add(o); return { o, m, of: p.m }; }) }; skins.set(v, q); return q;
+    let q = skins.get(v); if (q && q.mat === v.mat && q.suit === v.suit) return q; if (q) shed(v); const own = { uT: { value: 0.8 }, uBack: { value: -9 } /* it only ever comes back */, uInv: { value: new THREE.Matrix4() }, uLine: { value: new THREE.Color() } };
+    q = { mat: v.mat, suit: v.suit, own, parts: partsOf(v).map((p) => { const m = cutOf((p.k === 3 && v.suit) || v.mat, p.k, own); m.fragmentShader = swap(m.fragmentShader, ['if (D + (hh', 'if (vM.w > .3) D += 1.7; if (D + (hh']); const o = new THREE.Mesh(p.g, m); o.frustumCulled = o.visible = o.matrixAutoUpdate = false; group.add(o); return { o, m, of: p.m }; }) }; skins.set(v, q); return q;
   }
   const shed = (v) => { for (const p of skins.get(v)?.parts || []) { p.m.dispose(); p.o.removeFromParent(); } skins.delete(v); }, bare = (v) => { for (const p of skins.get(v)?.parts || []) p.o.visible = false; };
   function blow(i, v, r, S) {
