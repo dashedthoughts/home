@@ -1,6 +1,9 @@
 // The walls of light, where they would be in the way. They are solid, so nothing of them mixes; their images in the road do lie over each other, and there the nearest one is whole and the next ones are thinner the further out they stand (the shader: fx.js, createWall, uNear).
+import { HARD } from '../../hard.js';
 /** full: so many metres behind his machine a wall has its whole height, gone: so far back only low (a share of it) is left, a line on the road. The second number: on the black floor, metres of the lap in floor, where all six are to cross; ease = metres until one becomes the other */
 export const FAR = { full: [40, 70], gone: [90, 130], low: 0.174, floor: [3830, 4400], ease: 80 };
+/** the race of solid light: a wall stands at its full height exactly as far as it cuts (hard.js, HARD.to), and beyond that it is only a line on the road */
+export const CUTS = { full: HARD.to, gone: HARD.to + 12, low: 0.1 };
 const up = (x) => Math.min(1, Math.max(0, x));
 /** 0 .. 1: is he on the black floor? s = metres of the lap */
 export const onFloor = (s) => up((s - FAR.floor[0] + FAR.ease) / FAR.ease) * up((FAR.floor[1] + FAR.ease - s) / FAR.ease);
