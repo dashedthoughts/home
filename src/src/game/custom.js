@@ -20,12 +20,12 @@ export const LAMPS = [
 export const PLATES = [
   { id: '', name: 'As built' }, { id: 'white', name: 'White', color: '#eceae2', ink: '#14151a' }, { id: 'yellow', name: 'Yellow', color: '#f4c414', ink: '#14151a' }, { id: 'black', name: 'Black', color: '#101115', ink: '#eceae2' }, { id: 'green', name: 'Green', color: '#0e5a3c', ink: '#eceae2', ...FILES },
 ];
-export const PLATED = ['wedge', 'yoru', 'vespera', 'tenrai', 'ryusei', 'skadi', 'aliseo'];
+export const PLATED = ['wedge', 'yoru', 'vespera', 'tenrai', 'ryusei', 'skadi', 'aliseo', 'sturm'];
 export const SEATS = [
   { id: '', name: 'As built' }, { id: 'black', name: 'Black', color: '#24262c' }, { id: 'tan', name: 'Tan', color: '#a8713f' }, { id: 'red', name: 'Red', color: '#8d1519' }, { id: 'cream', name: 'Cream', color: '#cdbf9f' }, { id: 'blue', name: 'Blue', color: '#264a86' },
 ];
 export const HELMETS = [
-  { id: '', name: 'As built' }, { id: 'bike', name: 'Two blades', for: ['vektor'] /* the others wear this one as built */ }, { id: 'wedge', name: 'Three sweeps' }, { id: 'vespera', name: 'Flames' }, { id: 'ryusei', name: 'Shooting star' }, { id: 'yoru', name: 'Lightning' }, { id: 'aliseo', name: 'Curls' }, { id: 'skadi', name: 'Northern cut' }, { id: 'tenrai', name: 'Dragon', ...RIVALS },
+  { id: '', name: 'As built' }, { id: 'bike', name: 'Two blades', for: ['vektor'] /* the others wear this one as built */ }, { id: 'wedge', name: 'Three sweeps' }, { id: 'vespera', name: 'Flames' }, { id: 'ryusei', name: 'Shooting star' }, { id: 'yoru', name: 'Lightning' }, { id: 'aliseo', name: 'Curls' }, { id: 'skadi', name: 'Northern cut' }, { id: 'sturm', name: 'Storm front' }, { id: 'tenrai', name: 'Dragon', ...RIVALS },
 ];
 export const LISTS = { rim: RIMS, brake: BRAKES, rear: REARS, lamps: LAMPS, plateBy: PLATES, seat: SEATS, helmet: HELMETS };
 
@@ -33,9 +33,8 @@ export const LISTS = { rim: RIMS, brake: BRAKES, rear: REARS, lamps: LAMPS, plat
 export const plateOf = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 7);
 /** a saved fit, whatever may stand in it: anything that is not there any more is as built */
 export const cleanFit = (f) => { const o = { ...FIT }; if (f && typeof f === 'object') { for (const k in LISTS) if (LISTS[k].some((q) => q.id === f[k])) o[k] = f[k]; o.plate = plateOf(f.plate); } return o; };
-const has = (car, k) => (car === 'sturm' ? ['rim', 'brake', 'lamps', 'seat'].includes(k) : true);
 /** may this one be changed here? Bikes have a rider with a helmet, cars have brakes, a plate and seats of their own */
-export const fits = (k, car, bike) => has(car, k) && (k === 'helmet' ? !!bike : k === 'plate' || k === 'plateBy' ? PLATED.includes(car) : k === 'rear' ? REARS.some((r) => r.for?.includes(car)) : k === 'lamps' ? true : !bike);
+export const fits = (k, car, bike) => (k === 'helmet' ? !!bike : k === 'plate' || k === 'plateBy' ? PLATED.includes(car) : k === 'rear' ? REARS.some((r) => r.for?.includes(car)) : k === 'lamps' ? true : !bike);
 /** the parts of a paint that a fit decides (config.js, paintFor), only what differs from the works */
 export function fitted(f, car, bike) {
   if (!f) return null; const o = {}, get = (k) => (f[k] && fits(k, car, bike) ? LISTS[k].find((q) => q.id === f[k]) : null), rim = get('rim'), brake = get('brake'), rear = get('rear'), lamps = get('lamps'), by = get('plateBy'), seat = get('seat');
