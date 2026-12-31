@@ -25,9 +25,11 @@ const WHITE = /* glsl */ `uniform float uK; void main(){ gl_FragColor = vec4(.93
 export const floorOf = (height, far) => { const y = height(0), slope = (height(far) - height(-far)) / (2 * far); let lift = 0; for (let i = -4; i <= 4; i++) { const q = (far * i) / 4; lift = Math.max(lift, height(q) - y - slope * q); } return { slope, lift: Math.min(0.14, lift + 0.03) }; };
 /** h: scene, camera, player() = his machine, lay(cfg), ready(), drop(), cross(cfg), there() = the street can be drawn, hold() = the old picture stands until the new one is there, lens(f or null), said() = the page may write now */
 export function createWayOut(h) {
-  let room = null, cut = null, t = -1, waits = -1, late = 0; const at = {}, here = (S) => { room.position.copy(h.player().root.position); const far = Math.max(22, h.camera.position.distanceTo(room.position) + 6), f = floorOf((q) => { sample(main, wrap(S.d + q), at); return at.y; }, far); sample(main, wrap(S.d), at);
-    room.position.y += f.lift; room.rotation.set(Math.atan(f.slope), h.player().root.rotation.y, 0, 'YXZ'); room.scale.z = 2 * far; /* the lens is always inside, however far he is ahead of it */ };
-  const upright = (B, dt) => { const k = Math.exp(-14 * dt); B.lean *= k; B.leanR *= k; B.phi *= k; B.r *= k; }; // nothing to lean on in the white, and none of the road's bends may be seen in him
+  let room = null, cut = null, t = -1, waits = -1, late = 0; const at = {}, here = (S) => { // from the road, not from the machine: that one is moved only after this, and the road may just have gone back under him
+    const c = h.camera.position; sample(main, wrap(S.d), at); room.position.set(at.x + Math.cos(at.h) * S.x, at.y, at.z + Math.sin(at.h) * S.x);
+    const far = Math.max(36, c.distanceTo(room.position) + 6), turn = -at.h, f = floorOf((q) => { sample(main, wrap(S.d + q), at); return at.y; }, far); sample(main, wrap(S.d), at);
+    room.position.y += f.lift; room.rotation.set(Math.atan(f.slope), turn, 0, 'YXZ'); room.scale.z = 2 * far; }; // the lens is always inside, where it was and where it will be
+  const upright = (B, dt, all) => { const k = all ? 0 : Math.exp(-14 * dt); B.lean *= k; B.leanR *= k; B.phi *= k; B.r *= k; B.beta *= k; }; // nothing to lean on in the white, and none of the road's bends may be seen in him
   const make = () => {
     const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, 0.5, 0); room = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, uniforms: { uK: { value: 0 } }, vertexShader: SEEN, fragmentShader: WHITE })); room.scale.set(11, 11, 44); room.frustumCulled = false; room.name = 'white'; room.renderOrder = -5; // drawn before everything else that can be seen through, so his wall still shows
     cut = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { uK: { value: 1 } }, vertexShader: SEEN, // white in the middle, a line of cold light round it
@@ -42,17 +44,17 @@ export function createWayOut(h) {
     /** once a picture */
     step(S, dt, small, calm) {
       if (t >= 0) { // through
-        const was = t; t += dt; if (t < RIDE_OUT.front) upright(S.B, dt); const shut = Math.min(1, Math.max(0, t - RIDE_OUT.front) / RIDE_OUT.close); if (was < RIDE_OUT.front && t >= RIDE_OUT.front) h.lens(null);
+        const was = t; t += dt; if (t < RIDE_OUT.front) upright(S.B, dt, true); const shut = Math.min(1, Math.max(0, t - RIDE_OUT.front) / RIDE_OUT.close); if (was < RIDE_OUT.front && t >= RIDE_OUT.front) h.lens(null);
         cut.visible = shut < 1; cut.scale.x = RIDE_OUT.wide * (1 - shut * shut); if (was < RIDE_OUT.front + RIDE_OUT.word && t >= RIDE_OUT.front + RIDE_OUT.word) h.said(); return;
       }
       if (waits >= 0) { // over there already, and still in the white, until the street stands
-        waits += dt; S.d = OUT.to.s; S.B.V = OUT.to.V; S.cars = []; S.nextT = S.d + RIDE_OUT.clear; room.visible = true; room.scale.x = 4.4; /* the kerb is near */ here(S); upright(S.B, dt); if (waits < 0.15 || (!h.there() && waits < RIDE_OUT.patience)) return;
+        waits += dt; S.d = OUT.to.s; S.B.V = OUT.to.V; S.cars = []; S.nextT = S.d + RIDE_OUT.clear; room.visible = true; room.scale.x = 4.4; /* the kerb is near */ here(S); upright(S.B, dt, true); if (waits < 0.15 || (!h.there() && waits < RIDE_OUT.patience)) return;
         waits = -1; t = 0; room.visible = false; sample(main, wrap(OUT.to.s), at); cut.position.set(at.x + Math.cos(at.h) * S.x, at.y, at.z + Math.sin(at.h) * S.x); cut.rotation.y = -at.h; cut.scale.set(RIDE_OUT.wide, RIDE_OUT.high, 1); cut.visible = true; h.lens(lens); h.hold(); return;
       }
       if (!S.light || !SCENE?.field) { if (room?.visible) room.visible = false; return; }
       if (begins(S, small)) h.lay(ARRIVES); else if (S.done && !S.light.won) { h.drop(); if (!calm) { const k = Math.max(late, lateLens(Math.abs(S.B.V) < 3 ? 0 : until(S))); if (k !== late) { late = k; c0 = S.end + TOO_LATE.at; h.lens(k === 1 ? still : beside); } } }
       const O = S.light.out; if (!O) { if (room) room.visible = false; return; } if (!room) make();
-      room.visible = true; room.scale.x = 11; room.material.uniforms.uK.value = O.white; room.material.depthWrite = O.white >= 1; /* full white: nothing beyond it is drawn over it */ here(S); if (O.white >= 1) upright(S.B, dt); if (O.white >= 1 && O.past > RIDE_OUT.round[0]) S.d -= RIDE_OUT.round[1];
+      room.visible = true; room.scale.x = 11; room.material.uniforms.uK.value = O.white; room.material.depthWrite = O.white >= 1; /* full white: nothing beyond it is drawn over it */ if (O.white >= 1) upright(S.B, dt, O.since > 0.3); if (O.white >= 1 && O.past > RIDE_OUT.round[0]) S.d -= RIDE_OUT.round[1]; here(S);
       if (O.since < OUT.hold || !h.ready()) return;
       h.cross({ ...ARRIVES, light: S.light.me.id }); waits = 0; sample(main, wrap(OUT.to.s), at); room.position.set(at.x + Math.cos(at.h) * S.x, at.y + 0.02, at.z + Math.sin(at.h) * S.x); room.rotation.y = -at.h; room.scale.x = 4.4; // the white is over there before he is
     },
