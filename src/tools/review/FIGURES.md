@@ -34,7 +34,7 @@ The owner, 30 December: a switch for real stats. Balanced (the table above) stay
 | RYUSEI TT | 456 | 1,300 | 4.4 s | 285 km/h | 35 m | 1.02 | power of a street build | the rest: worked out |
 | SKADI V8 | 1,140 | 1,435 | 2.8 s | 440 km/h | 30.5 m | 1.3 | power, weight, 0-100, braking | top is the claimed 439 to 442 read in search results, g at 100 is under the published 1.6, which is with the air pressing down. 100-200 comes out at 3.7 s, the maker says 5.0 |
 | ALISEO V6 | 830 | 1,630 | 2.9 s | 330 km/h | 30 m | 1.2 | power, 0-100, 0-200, top | g, and 100-0 from the published 200-0 in 107 m |
-| sturm (not in the garage yet) | | | | | | | | its line goes here, in `DIFF` of real.js, and its stop into real.test |
+| STURM V8 | 887 | 1,674 | 2.6 s | 345 km/h | 31 m | 1.2 | power, weight, 0-100, 100-200 in 4.6 s, top; the stop from the published 60 mph to 0 in 29 m | g |
 | FALCE V4 | 220 | 202 | 3.3 s | 305 km/h | 38 m | 1.3 | power, weight, top | the rest: worked out |
 | VELENO V4 | 221 | 203 | 3.0 s | 300 km/h | 38 m | 1.32 | power, weight without fuel | the rest: worked out |
 | DIVA 4 | 204 | 206 | 3.3 s | 298 km/h | 39 m | 1.25 | top, weight dry | the rest: worked out. One magazine measured 3.8 s |
