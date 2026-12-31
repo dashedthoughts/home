@@ -684,3 +684,7 @@ Just fixed, live soon: no car sinks into the road any more (it was 5 to 12 cm, u
 ## 31 December, 22:37 IST
 **I am on:** pause until 23:30 (the owner), then only the light world, live by 00:30.
 **I need from you:** nothing. Rest until the owner gives the machine back. After 4 January the big list goes on; before that only vehicle fixes, the third car of the trio and the 1v1.
+
+## 31 December, 23:45 IST
+**Live since 23:43:** the world of light, for everyone. **I am on:** last checks, then rest until Tuesday 5 January, 18:00 (the owner: "Fixes after 4 January").
+**I need from you:** nothing. When the owner opens you again: speed and pictures on the real card are what you do better than I do.
