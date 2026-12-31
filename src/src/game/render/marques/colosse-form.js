@@ -44,7 +44,7 @@ export function cage() {
   const line = (L) => { const X = steady(L.map(([z, x]) => [z, x])), Y = steady(L.map(([z, , y]) => [z, y])), a = L[0][0] - AT[0], b = L[L.length - 1][0] - AT[N - 1]; return AT.map((s) => { const z = s + a * Math.max(0, (s + 1.35) / (AT[0] + 1.35)) ** 1.6 + b * Math.max(0, (s - 1.4) / (AT[N - 1] - 1.4)) ** 1.6; return put(L[0][1] === 0 ? 0 : X(z), Y(z), z); }); };
   const S = FLANK.map(line), T = TOP.map(line), K = T.length - 1; [...S, ...T].forEach((L) => fair(P, L)); S.push(T[0]);
   for (let i = 0; i < N - 1; i++) { for (let h = 0; h < H; h++) Q.push([S[h][i], S[h + 1][i], S[h + 1][i + 1], S[h][i + 1]]); for (let k = 0; k < K; k++) Q.push([T[k][i], T[k + 1][i], T[k + 1][i + 1], T[k][i + 1]]); }
-  const face = (i, M) => { const F = M.map(([ym, zm, e], h) => T.map((t, k) => { if (!k) return S[h][i]; const c = P[S[h][i]], f = P[T[k][i]][0] / P[T[0][i]][0]; return put(c[0] * f, ym + (c[1] - ym) * f ** 2, zm + (c[2] - zm) * f ** e); })); F.push(T.map((t) => t[i])); return F; };
+  const face = (i, M) => { const F = M.map(([ym, zm, e], h) => T.map((t, k) => { if (!k) return S[h][i]; const c = P[S[h][i]], f = P[T[k][i]][0] / P[T[0][i]][0]; const g = f < 0.1 ? 0.27 ** e * (f / 0.27) ** 2 : f ** e; return put(c[0] * f, ym + (c[1] - ym) * f ** 2, zm + (c[2] - zm) * g); })); /* round over the middle, no crease */ F.push(T.map((t) => t[i])); return F; };
   const A = face(0, CHIN), B = face(N - 1, RUMP);
   for (let h = 0; h < H; h++) for (let k = 0; k < K; k++) { Q.push([A[h][k + 1], A[h + 1][k + 1], A[h + 1][k], A[h][k]]); Q.push([B[h][k], B[h + 1][k], B[h + 1][k + 1], B[h][k + 1]]); }
   return [P, Q];

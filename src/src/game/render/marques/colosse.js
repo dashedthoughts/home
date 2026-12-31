@@ -14,8 +14,8 @@ const { PI, hypot, abs, max, min, sin, cos, exp } = Math, ZY = [2, 1], XZ = [0, 
 const Z0 = -2.301, Z1 = 2.243, ZF = -1.3555, ZR = 1.3555, RF = 0.3395, RR = 0.3555, SX = 0.36;
 const ARCH = [[ZF, 0.3395, 0.39, 0.3615], [ZR, 0.3555, 0.41, 0.4]]; // middle, height of the middle, half length, height over the middle
 /** the front edge of the black before the screen, and the lower edge of the glass, from above */
-const COWL = [[-0.2, -1.556], [0.044, -1.557], [0.33, -1.556], [0.438, -1.476], [0.619, -1.267], [0.706, -1.161], [0.752, -1.0], [0.772, -0.866], [0.772, -0.75], [-0.2, -0.75]], TONGUE = [[0.044, -1.557], [0.088, -1.564], [0.146, -1.575], [0.261, -1.6], [0.33, -1.556]];
-const GLASS = [[-0.2, -1.488], [0.12, -1.488], [0.27, -1.478], [0.4, -1.4], [0.55, -1.252], [0.66, -1.118], [0.712, -1.03], [0.732, -0.97, 0.01], [0.71, -0.81], [0.683, -0.66], [0.651, -0.535], [0.62, -0.487, 0.02], [0.557, -0.474], [0.282, -0.497], [0, -0.51], [-0.2, -0.51]];
+const COWL = [[-0.6, -1.556], [-0.05, -1.556], [0.044, -1.557], [0.33, -1.556], [0.438, -1.476], [0.619, -1.267], [0.706, -1.161], [0.752, -1.0], [0.772, -0.866], [0.772, -0.75], [-0.05, -0.75], [-0.6, -0.75]], TONGUE = [[0.044, -1.557], [0.088, -1.564], [0.146, -1.575], [0.261, -1.6], [0.33, -1.556]];
+const GLASS = [[-0.6, -1.488], [-0.05, -1.488], [0.12, -1.488], [0.27, -1.478], [0.4, -1.4], [0.55, -1.252], [0.66, -1.118], [0.712, -1.03], [0.732, -0.97, 0.01], [0.71, -0.81], [0.683, -0.66], [0.651, -0.535], [0.62, -0.487, 0.02], [0.557, -0.474], [0.282, -0.497], [0, -0.51], [-0.05, -0.51], [-0.6, -0.51]];
 
 export const colosse = {
   L: Z1 - Z0, wr: RF, wrR: RR, zf: ZF, zr: ZR, tw: 0.285, twR: 0.355, arch: 0.37, archR: 0.405, sill: 0.13, poke: [0, 0], style: 'marque', wheel: 'tulip', wing: { at: [0, 0.86, 2.0], rise: 0.17, tilt: [-0.06, -0.3] },
@@ -43,7 +43,9 @@ export const colosse = {
     frontCut(F); yield; sideCut(F); yield; rearCut(F); yield;
     { const up = (x, y, z) => y > 0.77 && z < -0.3, { out, rim } = sk.cut(R(GLASS), XZ, up); half.push(...wall(rim, sink(0.02), RUBBER)); (some ? pane : half).push(...move(out, sink(0.002), LENS)); if (hi) half.push(...move(out.filter((t) => (t[0][2] + t[1][2] + t[2][2]) / 3 < -1.25), sink(0.03), RUBBER)); }
     const saw = { body: [], glass: [] }; frontIn(F); yield; sideIn(F, saw); yield; yield* rearIn(F); yield;
-    lay(m, sk.t); lay(m, half.splice(0)); lay(g, pane.splice(0)); yield;
+    // the two halves meet exactly on the middle: what lies within 6 mm of it goes onto it and looks straight ahead. Not along the spine, which is a ridge
+    const seen = new Set(), meet = (T) => { for (const t of T) for (let i = 0; i < 3; i++) { const p = t[i]; if (seen.has(p)) continue; seen.add(p); if (abs(p[0]) < 0.006 && !(p[2] > -0.46 && p[2] < 1.9 && p[1] > 0.85)) { p[0] = 0; if (p.length > 5) { const l = hypot(p[4], p[5]) || 1; p[3] = 0; p[4] /= l; p[5] /= l; } } } return T.filter((t) => t[0][0] || t[1][0] || t[2][0]); };
+    lay(m, meet(sk.t)); lay(m, half.splice(0)); lay(g, meet(pane.splice(0))); yield;
 
     // ---------------------------------------------------------------- UNDER IT: arches closed at the back, the floor
     m.mirrorX(() => {
