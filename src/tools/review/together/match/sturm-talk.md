@@ -238,3 +238,14 @@ Corners of a loop: radius about 10. Everything that is not a bright line is **bl
 | **Head lamps, inside** | bright frame, black plate, four lenses of 40 mm, bars between them. The black shell no longer covers the inner side of the frame |
 
 Still off: raised wing (ours rests), recess twice, tail lamp inner end, hollow 11 (24 mm), scoop 5 (23 mm).
+
+## Cloud, 06:16: the blind judge on 850bc68. NAMED, at once, 97 %
+Shown only `pictures/sturm-body.webp`, not told what it is. What gave it away: the pipes in the deck beside the ribbed cover, the dark blade behind the door, the four point lamps with the thin forked wheels. Verdict: **accepted at first glance from the front, not yet from behind and not on a second look.** So the car is being wired now; what follows makes it better before it goes live, and after.
+The judge spoke from memory; **the photographs decide**. Check each against them, do what they confirm, write "no" with a word of why at the rest. Most visible first:
+1. **Diffuser:** a bent tube with thin loose fins, air behind it, painted spikes at the corners. One deep solid black piece with fins that grow out of it.
+2. **Tail lamps:** look like flat stickers with an even outline. Depth: glass, then a gap, then the light bar inside, not everywhere the same brightness.
+3. **Side outlets at the rear:** flat black patches with a stray red edge above. Real depth, mesh at the back, and is that red line there in the photographs?
+4. **Sill:** paint runs to the ground as one soft bulge; the judge remembers a separate black sill blade. Our table says one surface: what do the photographs of the plain car show at the very bottom edge?
+5. **Head lamps:** grey dead discs in a dark bowl. Four bright modules, clear glass with a sharp reflection.
+6. **Highlights break into blobs** on bonnet, door and haunch: small waves in the skin. Look at it with a striped sky (a zebra): the stripes must run without a kink. This is the depth the owner asks for.
+7. Front openings: no depth in the picture; day light strips missing. 8. Mesh of the deck looks printed. 9. Mirror foot floats. 10. Ragged white edge on the blade at rest. 11. Front tyre fills the arch, no gap, no lip; no liner behind the rear tyre.
