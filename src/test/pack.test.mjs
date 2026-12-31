@@ -7,9 +7,9 @@ import { LOW } from '../src/game/render/lens.js';
 import { place, PLAN, HOLD } from '../src/game/pack.js';
 let n = 0; const check = (name, f) => { const out = f(); n++; console.log(`ok  ${name}${out ? ` (${out})` : ''}`); };
 /** one race, and what was seen of it from his saddle */
-export function told(map, pace, seed) {
+export function told(map, pace, seed, more = {}) {
   const o = { at: {}, first: null, lead: 0, floor: [0, 0], ahead: 0, steps: 0, sheet: 0, open: 0, top: 0, jump: 0, home: {}, mine: null, crowd: 0 }, was = {}, marks = map === 'field' ? [400, 1200, 2000, 3000, 4100, 5000, 6500, 8600, 10700, 11800, 12900] : [400, 2500, 5000, 7500, 9700];
-  const { S } = race({ map, pace, seed, max: 260, after: 6, each(S) {
+  const { S } = race({ map, pace, seed, max: 260, after: 6, ...more, each(S) {
     if (S.count > 0) return; S.rivals.forEach((r) => { if (r.d >= S.end) o.home[r.id] ??= S.time; if (!S.done) { const v = was[r.id]; if (v !== undefined) o.jump = Math.max(o.jump, Math.abs(r.V - v) * 120); was[r.id] = r.V; o.top = Math.max(o.top, r.V); } }); if (S.done) { o.mine ??= S.time; return; }
     const g = S.rivals.map((r) => r.d - S.d), most = Math.max(...g), s = T.wrap(S.d), lap = Math.floor(S.d / T.LAP_LENGTH); for (const m of marks) if (!o.at[m] && S.d >= m) o.at[m] = { pos: S.pos, g: g.map(Math.round) };
     if (S.raceT > 4) { o.steps++; if (g.some((v) => v > 8 && v < 45)) o.ahead++; if (most < 0) { o.first ??= S.d; o.lead = Math.max(o.lead, -most); } } if (map === 'field' && s > 3830 && s < 4400) o.floor[lap] = Math.max(o.floor[lap], ...g.map(Math.abs));
@@ -17,6 +17,7 @@ export function told(map, pace, seed) {
   } }); o.pos = S.pos; o.t = S.raceT; o.S = S; o.gaps = S.rivals.map((r) => (o.home[r.id] ? o.home[r.id] - o.mine : 9)); o.first = o.first && Math.round(o.first); return o;
 }
 const line = (o) => Object.entries(o.at).map(([m, q]) => `${m}: ${q.pos}. [${q.g.join(' ')}]`).join('  ');
+if (process.argv[2] === 'strong') { for (const pace of [1, 1.1, 1.2, 1.3]) { const o = told('field', pace, 1, { keys: false }); console.log(`${pace}: ${o.pos}. in ${o.t.toFixed(1)} s, others ${o.gaps.map((v) => v.toFixed(2)).join(' ')} | leads first at ${o.first}, by ${o.lead.toFixed(0)} m | floor ${o.floor.map((v) => v.toFixed(0)).join('/')} | ahead ${((100 * o.ahead) / o.steps).toFixed(0)} sheet ${((100 * o.sheet) / o.open).toFixed(0)} jump ${o.jump.toFixed(0)} top ${(o.top * 3.6).toFixed(0)}\n    ${line(o)}`); } process.exit(); }
 if (process.argv[2] === 'table') { const [, , , map = 'field'] = process.argv; for (const [pace, seeds] of [[1, [1, 2, 3, 4]], [0.92, [1, 2, 3]], [0.85, [1, 2, 3]]]) for (const seed of seeds) { const o = told(map, pace, seed); console.log(`${map} ${pace} #${seed}: ${o.pos}. in ${o.t.toFixed(1)} s, others ${o.gaps.map((v) => (v > 0 ? '+' : '') + v.toFixed(2)).join(' ')} | leads first at ${o.first}, by ${o.lead.toFixed(0)} m | floor ${o.floor.map((v) => v.toFixed(0)).join('/')} | somebody ahead ${((100 * o.ahead) / o.steps).toFixed(0)} %, as a sheet ${((100 * o.sheet) / o.open).toFixed(0)} % | top ${(o.top * 3.6).toFixed(0)}\n    ${line(o)}`); } process.exit(); }
 
 check('the plan: in the order of the grid, everybody within reach of the lens on the black floor, and it never jumps', () => {
@@ -36,4 +37,5 @@ check('the start: one after the other comes on, he last, and the lens ends where
   startShot(ROW.all, foes, you, a); assert.ok(Math.abs(a.d - you.d + LOW.back) < 0.01 && Math.abs(a.x - you.x) < 0.01 && Math.abs(a.y - LOW.h) < 0.01, JSON.stringify(a));
   assert.deepEqual([0, 1, 2, 3, 4].map((i) => bright(i, 3.4)), [0, 0, 0, 0, 0]); assert.ok([0, 1, 2, 3, 4].every((i) => bright(i, 0.5) === 1 && bright(i, -2, 1) === 0));
 });
+check('somebody very strong, ten seconds quicker a race and without any help: nobody loses touch with him, he is in the pack on the black floor, and he has to win it at the end', () => { const o = told('field', 1, 1, { assist: false, keys: false }); assert.equal(o.pos, 1, line(o)); assert.ok(o.t < 166, `${o.t}`); assert.ok(o.ahead / o.steps > 0.75, `${o.ahead / o.steps}`); for (const f of o.floor) assert.ok(f < 70, `${f}`); const by = Math.min(...o.gaps); assert.ok(by < 0.8, `${by}`); return `${o.t.toFixed(0)} s, +${by.toFixed(2)}, floor ${o.floor.map((v) => v.toFixed(0)).join(' and ')} m`; });
 console.log(`pack: ${n} checks passed`);
