@@ -133,7 +133,7 @@ export function createBrawl(ctx) {
   // ---- what a blow does
   const sour = (R, by) => { R.brawl.grudge = clamp(R.brawl.grudge + by, -1, 1); }, spend = (w, name) => { if (!w.weapon || --w.uses > 0) return; const weapon = w.weapon; w.weapon = null; w.uses = 0; emit({ type: 'broke', by: name, weapon }); };
   /** money for you, n times what a man on the ground is worth at this level. No more than the season pays out for a race (season.js): what you see counted is what you get */
-  const pay = (n) => { const k = STAKES.knock[rank]; S.brawl.cash = Math.min(STAKES.most * k, S.brawl.cash + Math.round(k * n)); };
+  const pay = (n) => { if (cfg()?.last) return; /* the last rider is ridden for nothing */ const k = STAKES.knock[rank]; S.brawl.cash = Math.min(STAKES.most * k, S.brawl.cash + Math.round(k * n)); };
   /** back into the field. If he got one in he comes out of it in front of you, else he goes back to the side of you he came from: to be past somebody you have to put him down, or outride him */
   function leave(R, won = false) {
     const w = R.brawl, his = w.mark === 'YOU'; w.phase = 'far'; w.mark = w.at = null; w.ripe = false; w.cd = 3.5 + rnd() * 2.5 + 1.2 * w.grudge; if (his) { const q = 9 + rnd() * 9; w.slot = won ? Math.max(w.slot, q) : w.slot > 0 ? Math.max(q, w.slot * 0.6) : Math.min(-q, w.slot * 0.6); next = Math.max(next, L.rest * (0.7 + rnd() * 0.6)); } if (!w.push) R.aim = null;
