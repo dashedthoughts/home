@@ -33,4 +33,4 @@ function build({ part, low, same, light, skip = () => false, centre, r }) {
 }
 export const axis = ({ part, low = false }) => { const a = build({ part, low, same: true, light: '#bfe6ff', centre: [0, -160], r: [900, 720] }); a.group.name = 'axis'; return a; };
 /** the tower itself stands in tower.js, so its plain stand-in and its lines are left out here */
-export const ring = ({ part, low = false }) => { const a = build({ part, low, same: false, light: '#e6f5ff', centre: [0, -883], r: [900, 720], skip: (q, l) => (q ? q.kind === 'spire' : l[1][1] > 200 || l[0][1] > 200) }); a.group.name = 'ring'; return a; };
+export const ring = ({ part, low = false }) => { const a = build({ part, low, same: false, light: '#e6f5ff', centre: [0, -883], r: [640, 620], skip: (q, l) => (q ? q.kind === 'spire' : l[1][1] > 200 || l[0][1] > 200) }); a.group.name = 'ring'; return a; };
