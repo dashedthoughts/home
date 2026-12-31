@@ -38,17 +38,18 @@ export const SUIT_LID = /* glsl */ `
         float part = floor(vSuit - 1.5), nv = clamp(dot(n, V), 0., 1.), f5 = spow(1. - nv, 5.) * .7, hi = max(uSuitL.r, max(uSuitL.g, uSuitL.b)); vec3 R = reflect(-V, n), own = uSuitL / max(hi, .001), hue = mix(vec3(.62, .84, 1.), own, .3), lamp = uSuitW > .5 ? vec3(1.) : own;
         vec3 m = hall(part < .5 ? normalize(R + vec3(0., .05, 0.)) : R, vP, hue, lamp, b) /* so that the edge of the floor lies under the lights of the helmet and not on them */ + seenC * (uEnv.w > .5 ? 0. : .35), L = lamp * key; bool white = uSuitW > .5; vec3 P = vU; float X = abs(P.x), lit = 0., halo = 0., dark = 0.; vec3 c;
         float az = atan(X, -P.z), k = clamp(az / 1.693, 0., 1.); k = k * k * (3. - 2. * k); // how far round, as lid.js has the glass
+        float joint = .012 + .03 * smoothstep(-.02, .13, P.y) - .03 * smoothstep(.02, .13, -P.y); // the edge of the tall one's glass (lid.js, FACE)
         if (part < .5) { // the mirror. White: a pearl, that shines by itself and mirrors like lacquer
           float J = -P.y - .036; if (J > 0.) dark = line(P.z - .024 + .30 * J, .0008, px); // the joint from the ear down to the hem
-          if (P.z > .02) { float y = mix(-.012, -.060, smoothstep(.0, .125, P.z)); lit = line(P.y - y, .0024, px); halo = exp(-abs(P.y - y) * 95.); dark = max(dark, line(P.y - y, .0042, px)); } // the line round the back
+          if (P.z > .02) { float d = (P.y + .002 - .80 * (P.z - .0177)) * .781; lit = line(d, .0029, px); halo = exp(-abs(d) * 95.); dark = max(dark, line(d, .0048, px)); } // the line from one ear up over the back of the crown to the other: seen from behind over his shoulders
           if (white) { float up = n.y * .5 + .5; c = vec3(.60, .62, .66) * (.16 + .62 * up) + vec3(.02, .0, .03) * f5 * 4. + m * (.05 + .95 * f5) * .8; } else c = m * mix(vec3(.44, .48, .54), vec3(1.), f5) + vec3(.004, .005, .006);
         } else if (part < 1.5) { // the wide glass, and behind it a slim band of light from ear to ear
           float y = mix(.006, .003, k), d = P.y - y; lit = line(d, .0033, px) * (.86 + .14 * smoothstep(.0, .4, abs(fract(az * 38.) - .5))); halo = exp(-abs(d) * 75.) + .35 * line(d + .013, .0012, px); c = vec3(.0012, .0016, .002) + m * (.036 + .964 * f5) * 1.3;
         } else if (part < 2.5) c = m * mix(vec3(.62, .67, .74), vec3(1.), f5) + .006; // the rim: brighter metal
         else if (part < 3.5) c = vec3(.0025) + m * .012;
         else if (part < 4.5) { vec3 q = P - vec3(sign(P.x) * .117, -.002, .0177); float d = length(q.yz) - .0251; lit = line(d, .0026, px); halo = .8; c = vec3(.002) + m * .02; } // the ring on the ear
-        else if (part < 5.5) { c = (white ? vec3(.55, .57, .6) * (.2 + .6 * (n.y * .5 + .5)) : vec3(.004)) + m * (.03 + .5 * f5); } // the shell of the tall one: satin
-        else if (part < 6.5) c = vec3(.0012, .0016, .002) + m * (.055 + .945 * f5) * 1.5;
+        else if (part < 5.5) { float d = (P.y + .045 - .95 * (P.z - .008)) * .725; lit = line(d, .0028, px); halo = exp(-abs(d) * 90.); dark = max(line(P.z - joint - .0006, .0008, px), line(d, .0046, px)); c = (white ? vec3(.55, .57, .6) * (.2 + .6 * (n.y * .5 + .5)) : vec3(.004)) + m * (.03 + .5 * f5); } // the shell of the tall one: satin
+        else if (part < 6.5) { c = vec3(.0012, .0016, .002) + m * (.042 + .958 * f5) * 1.5; if (X < .108) { float u = clamp((P.z + .118) / .13, 0., 1.), d = (P.y + .112 - .070 * spow(max(u, .0001), 1.6)) / sqrt(1. + .74 * u); lit = line(d, .0028, px); halo = exp(-abs(d) * 90.); dark = line(P.z - joint + .0006, .0008, px); } } // the tall glass (and, farther out than it is wide, the lens on an ear of the mirror): one stroke along the jaw, closed at the chin, from the ear on up over the back of the crown
         else c = vec3(.004) + m * (.035 + .3 * f5); // the hem
         c *= 1. - .93 * dark; return c * (1. - lit) + L * (lit * 2.1 + halo * .055); }`;
 /** the material of the machine's own rider: everything the machine has, and his maps */

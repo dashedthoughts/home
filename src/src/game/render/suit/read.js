@@ -1,14 +1,14 @@
-// The riders of the machines of light: one body for a man and one for a woman, six drawings of light on them, three helmets. Modelled, not worked out: they come as files (tools/suit/pack.py; whose body it was: README.md). The helmets are worked out (lid.js). All of it is fetched
+// The riders of the machines of light: one body for a man and one for a woman, six drawings of light on them, two helmets. Modelled, not worked out: they come as files (tools/suit/pack.py; whose body it was: README.md). The helmets are worked out (lid.js). All of it is fetched
 // only with the machine it belongs to. Until they are here it has the suit of bikes/vektor-suit.js.
 // They stand as REST of afoot.js says, on the 25 bones of saddle.js (limbs). near = up close, in the garage. road = everywhere else.
 import * as THREE from 'three';
-import { lidOf } from './lid.js';
+import { lidOf, LIDS } from './lid.js';
 
 /** who wears what when nobody has chosen */
-export const WEARS = { ice: ['man', 'ice', 'drop'], red: ['man', 'red', 'blade'], amber: ['woman', 'amber', 'drop'], blue: ['man', 'blue', 'visor'], green: ['man', 'green', 'visor'], rose: ['woman', 'rose', 'blade'] };
-const BODY = ['man', 'woman'], LID = ['drop', 'visor', 'blade'], KEY = 'six-', NAMES = {};
+export const WEARS = { ice: ['man', 'ice', 'drop'], red: ['man', 'red', 'visor'], amber: ['woman', 'amber', 'drop'], blue: ['man', 'blue', 'visor'], green: ['man', 'green', 'drop'], rose: ['woman', 'rose', 'visor'] };
+const BODY = ['man', 'woman'], KEY = 'six-', NAMES = {};
 /** a rider's clothes by their name: 'six-red' = what RED wears, 'six-red.woman.visor' = drawing, body and helmet, '' = you, as you are in the ordinary game */
-export function look(name = '') { if (NAMES[name]) return NAMES[name]; const [who, b, l] = (name.startsWith(KEY) ? name.slice(KEY.length) : 'ice').split('.'), W = WEARS[who] || WEARS.ice; return (NAMES[name] = who === 'white' ? { draw: 'ice', body: 'man', lid: 'drop', white: true } : { draw: W[1], body: BODY.includes(b) ? b : W[0], lid: LID.includes(l) ? l : W[2] }); }
+export function look(name = '') { if (NAMES[name]) return NAMES[name]; const [who, b, l] = (name.startsWith(KEY) ? name.slice(KEY.length) : 'ice').split('.'), W = WEARS[who] || WEARS.ice; return (NAMES[name] = who === 'white' ? { draw: 'ice', body: 'man', lid: 'drop', white: true } : { draw: W[1], body: BODY.includes(b) ? b : W[0], lid: LIDS.includes(l) ? l : W[2] }); }
 export const nameOf = (L) => `${KEY}${L.white ? 'white' : L.draw}.${L.body}.${L.lid}`;
 /** what belongs to the first machine: white cloth, graphite where it bends, black strips that give no light */
 export const WHITE_SUIT = `${KEY}white`;
