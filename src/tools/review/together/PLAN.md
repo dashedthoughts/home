@@ -335,6 +335,17 @@ The owner, 30 Dec 21:30: "from 5:30 am to 8:30 am tomorrow, you need to go like 
     - Start: the staff in the hand, the machine builds itself round the running rider (that entrance exists), six at once. End: the winner stops, stands up, the walls go out one after the other; never ends on the back of the bike.
     - Sound: the machine's own hum and the wall's tone as you pass one, made by us and low enough to leave the music in front.
     - If time runs short, in this order it goes live: physics, race, walls and dark Tokyo, the lobby switch with its music; the long end scene may follow in the evening.
+  - **Rules from the study (what the makers said themselves; "ours" = our own conclusion):**
+    - Black objects outlined in light, no ornament without a purpose. Four glow colours at most over the whole world; pale blue leads. The lines are bright in themselves, brightest in the core and falling off to the edge like a neon tube; they throw little light, except on the wet road and the riders. Ours: in a dark picture few lines count for more than many.
+    - A dark, stormy world in which everything is glass. Glass floor with a fine surface, sharp mirror near by, softer and weaker with distance. Matte, rain washed concrete beside it, so that the glass stands out.
+    - Street plan like a computer chip seen from above (step 2; in Tokyo only the kerb lines hint at it).
+    - The wall: hot bright edges, clear centre that bends what is behind it a little, a hint of heat; not brittle window glass. Taller than the wheel, it rises behind it like a spray of water. A ripple runs from the point where something passes through. It shows in the road, on riders and on house fronts.
+    - Bikes in a real street seemed to float. The cure: marks on the wheels whose turning fits the road exactly. Ours: also a contact shadow and the lines mirrored right under the tyre.
+    - Riding: their built bike leant 40 degrees each way with the rear 10 further, front wheel steering along; sideways slide to stop. Ours is a game: up to 55 degrees, rear shell a little further than the front.
+    - Camera very low, about 45 cm off the road, close to front or rear wheel; wet road in every picture. Ours: a third view of that kind for this race, chase view lower than usual.
+    - Breaking up: small glassy cubes with a dull shell and a clear inside, falling with weight. Building: drawn up by light in a frame, line first, then the body.
+    - Screens: near black, one pale blue, no decoration, understood at once, moved by the player's hand and not by a clock, soft focus for what lies behind; each movement has its sound; a very fine flicker in the light.
+    - Not found in print: seconds and angles in motion, height of the wall, how a room lights up. That is the laptop's list in `from-cloud.md`.
   - **Step 2, next: a place of its own** made of light lines and black glass, our own design, no name, sign or shape taken from the film. Its hour is fixed at the look back at 21:00 tonight. Drawings of three streets first, shown to the owner, then the map.
   - Frames: six standing walls must cost less than the traffic that is not there; phone checked. Tests: a wall touches nobody (speed and line the same with and without), six VEKTORs and six colours, no traffic, no police, rivals finish without the player, six seeds, the end of the race.
 
