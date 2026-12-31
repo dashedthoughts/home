@@ -51,7 +51,7 @@ Our pulse: 120 a minute, a beat is 500 ms. Sounds are ours (audio.js:140).
 Column as before. No links, cars, Records, More, Photo, Customise, `Wait`.
 
 - **VEKTOR**, outline letters.
-- **COLOUR**, six of 44 px, cut corners, name of the chosen one. Bike lines out 90 ms, new colour on 240 with one overshoot. Tones 1 to 6 of a scale. (corrected: one list for all, from riding-race.md 5; the old ICE and WHITE were 28 apart, the limit is 45, and GREEN was the hall's own colour) ICE `#8ff2ff` (chosen at first), GOLD `#ffe600`, ORANGE `#ff7a00`, GREEN `#1aff1a`, ROSE `#ff0095`, VIOLET `#8833ff`; rivals get the other five. `paintFor` (config.js:213) sets `line`, `stripe` and its key; `--signal` follows.
+- **COLOUR**, six of 44 px, cut corners, name of the chosen one. Bike lines out 90 ms, new colour on 240 with one overshoot. Tones 1 to 6 of a scale. (corrected: one list for all, from riding-race.md 5; the old ICE and WHITE were 28 apart, the limit is 45, and GREEN was the hall's own colour) ICE `#8ff2ff` (chosen at first), RED `#ff1c22`, AMBER `#ffae00`, BLUE `#2250ff`, GREEN `#1aff1a`, ROSE `#ff3dc8`; rivals get the other five. `paintFor` (config.js:213) sets `line`, `stripe` and its key; `--signal` follows.
 - **PLACE**, two cards, each lap drawn as a line: TOKYO (chosen), VEKTOR FIELD (hidden until it can be ridden). A light runs the lap once, 420 ms, low double tone.
 - **START.** Line runs round 180 ms, press fills it; an octave down. Waiting: LOADING, the outline is the bar.
 - **Music slit:** title, artist, play, next, bars.
