@@ -21,6 +21,26 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 | VEKTOR | 2.4 s | 3.1 s | 9.1 s | 378 km/h | 23 m | 1.66 |
 | KURENAI | 2.3 s | 3.4 s | 9.2 s | 360 km/h | 23 m | 1.68 |
 
+## Real: the second set of figures
+The owner, 30 December: a switch for real stats. Balanced (the table above) stays the default. Real is `src/game/real.js`, held within 5 percent by `test/real.test.mjs`. Records are kept apart. In a race the others drive on their own real figures; a street fight stays in one class; the police are scaled with you.
+
+| | PS | kg | 0-100 | top | 100-0 | g at 100 | published | ours |
+|---|---|---|---|---|---|---|---|---|
+| VANTA GT | 680 | 1,790 | 3.6 s | 325 km/h | 32.7 m | 1.04 | power, 0-100, top, braking | g, 100-200 in 7.0 s |
+| YORU 90 | 780 | 1,370 | 3.6 s | 270 km/h | 35 m | 1.15 | power, weight | the rest: worked out, as below |
+| VESPERA 12 | 390 | 1,630 | 5.5 s | 290 km/h | 39 m | 0.87 | all of it, 100-200 in 12.7 s | |
+| TENRAI HX | 963 | 1,585 | 2.9 s | 350 km/h | 32.7 m | 1.16 | all but the weight on the road | the stop is 136 ft from 70 mph, brought to 100 km/h |
+| RYUSEI TT | 456 | 1,300 | 4.4 s | 285 km/h | 35 m | 1.02 | power of a street build | the rest: worked out |
+| SKADI V8 | 1,140 | 1,435 | 2.8 s | 440 km/h | 30.5 m | 1.3 | power, weight, 0-100, braking | top is the claimed 439 to 442 read in search results, g at 100 is under the published 1.6, which is with the air pressing down. 100-200 comes out at 3.7 s, the maker says 5.0 |
+| ALISEO V6 | 830 | 1,630 | 2.9 s | 330 km/h | 30 m | 1.2 | power, 0-100, 0-200, top | g, and 100-0 from the published 200-0 in 107 m |
+| FALCE V4 | 220 | 202 | 3.3 s | 305 km/h | 38 m | 1.3 | power, weight, top | the rest: worked out |
+| VELENO V4 | 221 | 203 | 3.0 s | 300 km/h | 38 m | 1.32 | power, weight without fuel | the rest: worked out |
+| DIVA 4 | 204 | 206 | 3.3 s | 298 km/h | 39 m | 1.25 | top, weight dry | the rest: worked out. One magazine measured 3.8 s |
+| VEKTOR | 204 | 265 | 2.6 s | 200 km/h | 39 m | 1.15 | an electric bike of today: 2.5 s, held to 200 | the rest: ours, there is no real one |
+| KURENAI | 203 | 170 | 2.9 s | 243 km/h | 40 m | 1.05 | power, weight, top of the drawn one | the rest: ours, there is no real one |
+
+The 3.6 s of the grand tourer is the maker's: https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/aston-martin/db12/1generation/328723 . Every other link stands under its machine below.
+
 ## VANTA GT: a present day front mid engined V8 grand tourer
 - Published: 680 PS class, 800 Nm at 2,750 rpm, rear drive, 8 speeds (4.71, 3.14, 2.11, 1.67, 1.28, 1.00, 0.84, 0.67, final 3.08), tyres 275/35 R21 and 325/30 R21, 100-0 in 32.7 m, 325 km/h: https://www.auto-motor-und-sport.de/test/aston-martin-db12/technische-daten/
 - Worked out: 0-100 from the claimed 0-60 mph of 3.5 to 3.6 s; 100-200, quarter mile and sideways g from power, weight and tyre.
