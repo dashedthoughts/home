@@ -334,6 +334,7 @@ export const DEFAULT_CONFIG = {
   auto: null,        // automatic throttle: null = on for touch, off for keys
   effects: 'full',   // 'full' | 'reduced' (no shake, no flashes, no blur)
   inked: false,      // true = smoke, flames and blows drawn with a brush (render/ink.js), for those who ask for it. A new name: the old one (drawn) was on for everybody and may lie saved
+  scenes: true,      // STREET FIGHT: the scene for a takedown that means something, once in a race at the most (takedown.js). false = never
   blur: true,        // motion blur (render/screen.js), and the streaks at the edge of the picture where there is none (phones, LOW). false = as sharp at speed as standing still
   quality: 'auto',
   sound: true,

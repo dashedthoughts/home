@@ -6,7 +6,7 @@
 // In free drive: one lit frame for every race that starts on this map, with its name on it. And for a head to head: its start, its finish, and a barrier across
 // every way off in between. All of that is built while the rival is still waiting for your answer; the barriers are shown when the turnings really shut.
 import * as THREE from 'three';
-import { getMap, main, mapId, sample, wrap, WALL, SCENE, DISTRICTS, corners, districtAt, gap, flipped, LAP_LENGTH, shutStretch, shutNow } from '../track/circuit.js';
+import { getMap, main, mapId, sample, wrap, WALL, SCENE, DISTRICTS, corners, districtAt, gap, flipped, LAP_LENGTH, shutStretch, shutNow, HOUSES } from '../track/circuit.js';
 import { GATES, DUELS, planOf, KINDS } from '../track/routes.js';
 import { STREETS } from '../config.js';
 import { signMaterial, structMaterial } from './lib.js';
@@ -102,6 +102,7 @@ export function createRaces(scene) {
     if (S.roam) for (const g of GATES[mapId]) { if (!held || !within(g.s)) gate(Q, T, uv, M.main, g); }
     else if (race) {
       if (r?.loop) looped(Q, T, uv, M, r); else shutEdges(M, M.widths(M.branches.map((b) => b.id)), M.widths(r ? r.ways || [] : M.branches.filter((b) => !b.back).map((b) => b.id)), dir, (pts, sd) => barrier(Q, T, uv, pts, sd));
+      for (const h of HOUSES || []) { const pts = []; for (let s = h.s - 6.6; s <= h.s + 6.7; s += 1.65) { const f = frame(main, s); pts.push({ p: f.at(h.side * ((h.side < 0 ? f.wl : f.wr) + WALL)), h: f.h }); } barrier(Q, T, uv, pts, h.side, { arrows: false, word: false }); } // the gap before a safe house: its door opens in free drive only, and in a race you hit something there that nobody could see
       if (r) {
         const p = planOf(r), from = r.loop ? 0 : p.from;
         arch(Q, T, main, from, uv[`start-${r.road || r.id}`], { color: '#ffffff', both: true, ...(r.road ? { board: 1 } : null) }); across(Q, main, from, true);
