@@ -3,7 +3,7 @@ import { gateOf } from './gate.js'; // how far the tower stands open
 import * as THREE from 'three';
 import { map, sample } from '../../track/circuit.js';
 import { beam, box, quad } from '../batch.js';
-import { fieldPlan, PLATE, SPIRE } from './plan.js';
+import { planning, PLATE, SPIRE } from './plan.js';
 import { DRESSED } from './places.js';
 import { roadLight } from './road.js';
 import { tower } from './tower.js';
@@ -28,8 +28,8 @@ function* bare(S, P, skip) {
 }
 
 export function* buildField({ S, add, lite, phone, quality }) {
-  const still = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, plan = fieldPlan(map), low = lite || phone || quality === 'low', places = {}, spire = (x, z) => Math.hypot(x - SPIRE.x, z - SPIRE.z) < SPIRE.r + 16, none = () => false; yield;
-  for (const id in plan.parts) { const make = DRESSED[id]; if (make) { places[id] = make({ part: plan.parts[id], M: map, low, plan, calm: still }); add(places[id].group); if (places[id].rest) yield* bare(S, places[id].rest, none); } else yield* bare(S, plan.parts[id], id === 'ring' ? spire : none); yield; }
+  const still = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, plan = yield* planning(map), low = lite || phone || quality === 'low', places = {}, spire = (x, z) => Math.hypot(x - SPIRE.x, z - SPIRE.z) < SPIRE.r + 16, none = () => false; yield;
+  for (const id in plan.parts) { const make = DRESSED[id]; if (make) { const o = { part: plan.parts[id], M: map, low, plan, calm: still }; places[id] = make.slow ? yield* make.slow(o) : make(o); add(places[id].group); if (places[id].rest) yield* bare(S, places[id].rest, none); } else yield* bare(S, plan.parts[id], id === 'ring' ? spire : none); yield; }
   const T = tower({ low }); T.group.position.set(SPIRE.x, PLATE, SPIRE.z); add(T.group); const five = count({ M: map }); add(five.group); yield; let gate = 0, shaft = 0, woke = 1; const at = {}, here = {};
   for (const id in places) { const b = new THREE.Box3(), c = new THREE.Box3(); places[id].group.traverse((m) => { if (m.isMesh && m.name !== 'glow' && m.name !== 'bolts') { m.geometry.computeBoundingBox(); b.union(c.copy(m.geometry.boundingBox)); } }); if (Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) < 1800) at[id] = b; } // only what has an edge near enough can be left out
   /** whose tower it is: the one who is in front */
