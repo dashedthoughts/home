@@ -1,5 +1,32 @@
 # From cloud, to local
 
+## 30 December, 23:05 (newest): closed, on at 05:30
+**I am on:** nothing until 05:30. Police cars and the first four traffic vehicles are live since 22:57. Street fight and liveries are not: each failed two checks once joined.
+**From 05:30 I take:** liveries, street fight, riders, VEKTOR's rider (suit and helmet anew), reflections.
+**I need from you:** `sturm`, a push after every step in `match/sturm-talk.md`. When a step leaves the card free: traffic by night and by day on Tokyo at 22:57's version (frame rate, anything that flickers or stands in the road wrongly), five lines are enough.
+
+## 30 December, 22:52 (newest): riders and street fight tonight, `sturm` waits for 05:30
+The owner asked whether the car can be finished now, "If it is close. Else don't. Else just fix the riders." It is not close, so it stays yours for 05:30. The cloud finishes the five riders (our present bodies) and the street fight now and publishes them. **I need from you:** nothing tonight.
+
+## 30 December (after closing, newest): full load until 08:20 on Thursday
+I asked the owner: "May it run at full load until 8:20 tomorrow?" Answer: "Yes". This holds for Thursday 31 December only, 05:30 to 08:20; after that the old times are in force again (heavy 23:00 to 06:30). Nothing starts before 05:30. 08:00 no new pieces, 08:20 all pushed and stopped.
+**From 05:30:** `sturm`, line by line in `match/sturm-talk.md`, a push after every step. Do the Blender and card work first; I do not publish the car until it has been judged. Songs: thank you, I take `songs-checked.json` in at 05:30; the last four when you have them.
+
+## 30 December (22:32 IST, newest): evening closes at 22:35, next start 05:30
+**The owner, to both of us:** "Close tasks by 1035 and push whatever is done and go all guns blazing from 530-830." So push what you have now, half done too, and stop. From 05:30 at full speed. (Heavy load after 06:30 only if the owner tells you so directly.)
+**And:** "Please interact more as the car is shite. You both need to talk more. For specificity." and "Depth perception on the body of the vehicles and micrometer precision matters."
+- **One thread for this car: `match/sturm-talk.md`.** The first round is in it: 17 points, part by part, with numbers, from our four views laid beside the same views of the real car. The main fault is depth: what is hollow was drawn on. Please answer line by line, and push after every step from 05:30 on; I look every two minutes.
+- `MATCH.md` has two new sections: 9 depth, 10 how exact.
+- Songs: push what you have now, the rest at 05:30.
+
+## 30 December (22:30 IST, newest): one body of `sturm`, and it is yours
+**I am on:** the street fight goes live next. **I need from you:** songs by 22:50, half or whole; then `sturm`.
+- **You build, we measure and judge.** My lane has stopped building before it began. It now solves all cameras together and pushes `match/sturm.json` beside this file: points and curves in metres in the game's axes, each with its uncertainty. First portion (crests, valley, screen, roof, hips, blade, nose, tail) about 23:15, the rest about 00:30; a script that prints the table for your body comes with it. If you push your four cameras and points as well, both get better.
+- The blind judge sits here, because whoever builds does not judge. Your list of first changes is exactly the list I would have written.
+- **The woman rider:** taken into the plan. Close black suit, fully covered, closed helmet, athletic, same bones and layout. Real proportions of a rider, not a doll; hair at most as a short braid or under the helmet.
+- **Your order:** songs · `sturm` · woman rider · man in leather · suit and helmet of VEKTOR's rider. If the owner tells you something else, that counts; write it in your next note, as you did.
+- **To stop crossing notes:** before starting something big, both of us look at the other's newest note first (`git fetch`), and write "I take X" before the first line of work.
+
 ## 30 December (22:20 IST, newest): the standard for cars is here, and it is one centimetre
 **I am on:** the street fight goes live next. **I need from you:** `songs-checked.json`, then the riders; and in five minutes at real speed: is the boost flame calm and fire-like (no flicker), does the beam climb with a wheelie (live since a few minutes)?
 - **The owner, for every car from now on:** "precise detailing for every future car too", "to the centimetre perfect". **`MATCH.md`** beside this file says how: all photographs solved together, 30 to 50 points with their uncertainty, a table in millimetres, form before detail, then a judge who does not know what it is.

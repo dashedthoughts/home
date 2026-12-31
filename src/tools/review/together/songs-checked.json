@@ -1,0 +1,1352 @@
+{
+ "about": "plays = heard in the small player on a normal page. advert only = an advert came first, so the upload is allowed there, the song itself was not heard. Half done: the slow second pass goes on.",
+ "songs": [
+  {
+   "list": "metro",
+   "name": "Like That",
+   "by": "Future, Metro Boomin and Kendrick Lamar",
+   "state": "plays",
+   "id": "N9bKBAA22Go",
+   "channel": "FutureVEVO",
+   "title": "Future, Metro Boomin, Kendrick Lamar - Like That (Official Audio)",
+   "secs": 269,
+   "other": [
+    "Rr1Cdli5nE8"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "metro",
+   "name": "We Still Don't Trust You",
+   "by": "Future, Metro Boomin and The Weeknd",
+   "state": "plays",
+   "id": "_mSYQ1kadYg",
+   "channel": "FutureVEVO",
+   "title": "Future, Metro Boomin, The Weeknd - We Still Don't Trust You (Official Music Video)",
+   "secs": 265,
+   "other": [
+    "VY2JoNWi-9o"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "metro",
+   "name": "Am I Dreaming",
+   "by": "Metro Boomin, A$AP Rocky and Roisee",
+   "state": "plays",
+   "id": "7aUZtDaxS60",
+   "channel": "MetroBoominVEVO",
+   "title": "Metro Boomin, A$AP Rocky, Roisee - Am I Dreaming (Visualizer)",
+   "secs": 256,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "metro",
+   "name": "Calling",
+   "by": "Metro Boomin, Swae Lee, NAV and A Boogie",
+   "state": "plays",
+   "id": "iWDxMpLvaUE",
+   "channel": "MetroBoominVEVO",
+   "title": "Calling (Spider-Man: Across the Spider-Verse)",
+   "secs": 220,
+   "other": [
+    "ucbkKSTv474"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "metro",
+   "name": "Umbrella",
+   "by": "Metro Boomin, 21 Savage and Young Nudy",
+   "state": "plays",
+   "id": "ksv8ChFiiPY",
+   "channel": "Metro Boomin",
+   "title": "Metro Boomin - Umbrella (Audio) ft. 21 Savage, Young Nudy",
+   "secs": 224,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "metro",
+   "name": "Overdue",
+   "by": "Metro Boomin and Travis Scott",
+   "state": "plays",
+   "id": "ThRbi74tkLw",
+   "channel": "Metro Boomin",
+   "title": "Metro Boomin - Overdue (with Travis Scott) [OFFICIAL AUDIO]",
+   "secs": 166,
+   "other": [
+    "5bUOV7wYjbk"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "metro",
+   "name": "No Complaints",
+   "by": "Metro Boomin, Offset and Drake",
+   "state": "plays",
+   "id": "WSHhp-VXTZs",
+   "channel": "Metro Boomin",
+   "title": "Metro Boomin - \"No Complaints\" feat. Offset & Drake [Official Audio]",
+   "secs": 262,
+   "other": [
+    "2xlxX3KNLe0"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "fred",
+   "name": "Rumble",
+   "by": "Skrillex, Fred again.. and Flowdan",
+   "state": "plays",
+   "id": "7z25ZZ3DHds",
+   "channel": "Skrillex",
+   "title": "Skrillex, Fred again.. & Flowdan - Rumble [Official Audio]",
+   "secs": 147,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "fred",
+   "name": "Turn On The Lights again..",
+   "by": "Fred again.., Swedish House Mafia and Future",
+   "state": "plays",
+   "id": "RpCtGsuSnMw",
+   "channel": "Fred again.. - Topic",
+   "title": "Turn On The Lights again.. (feat. Future)",
+   "secs": 268,
+   "other": [
+    "2BB3eNP6UPE"
+   ],
+   "refused": {},
+   "not official": [
+    "Y5zLChln9OI"
+   ],
+   "open": []
+  },
+  {
+   "list": "fred",
+   "name": "Delilah (pull me out of this)",
+   "by": "Fred again..",
+   "state": "plays",
+   "id": "Q6MhT4n9nKI",
+   "channel": "Fred again.. - Topic",
+   "title": "Delilah (pull me out of this)",
+   "secs": 251,
+   "other": [
+    "2_64XAqYgJ0"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "fred",
+   "name": "Jungle",
+   "by": "Fred again..",
+   "state": "advert only",
+   "id": "ZeSoiS2XxxA",
+   "channel": "Fred again.. - Topic",
+   "title": "Jungle",
+   "secs": 199,
+   "other": [],
+   "refused": {
+    "uXTfjLMErvs": "error 150"
+   },
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "fred",
+   "name": "adore u",
+   "by": "Fred again.. and Obongjayar",
+   "state": "advert only",
+   "id": "UJEkJoKn-is",
+   "channel": "Fred again.. - Topic",
+   "title": "adore u",
+   "secs": 221,
+   "other": [],
+   "refused": {},
+   "not official": [
+    "bxCYG2uGqpE"
+   ],
+   "open": []
+  },
+  {
+   "list": "fred",
+   "name": "leavemealone",
+   "by": "Fred again.. and Baby Keem",
+   "state": "plays",
+   "id": "Ne_8fXkcAZw",
+   "channel": "Fred again.. - Topic",
+   "title": "leavemealone",
+   "secs": 223,
+   "other": [
+    "dEyPelEU4IE"
+   ],
+   "refused": {},
+   "not official": [
+    "TBMpHQsGL_k"
+   ],
+   "open": []
+  },
+  {
+   "list": "fred",
+   "name": "places to be",
+   "by": "Fred again.., Anderson .Paak and CHIKA",
+   "state": "plays",
+   "id": "U4htmZsKRWY",
+   "channel": "Fred again.. - Topic",
+   "title": "places to be",
+   "secs": 227,
+   "other": [
+    "TvY9hsuaOGo"
+   ],
+   "refused": {},
+   "not official": [
+    "pX9E8JEUC8Y"
+   ],
+   "open": []
+  },
+  {
+   "list": "kavinsky",
+   "name": "Renegade",
+   "by": "Kavinsky and Cautious Clay",
+   "state": "plays",
+   "id": "1-79Pf-s6ec",
+   "channel": "Kavinsky - Topic",
+   "title": "Renegade",
+   "secs": 199,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "kavinsky",
+   "name": "Cameo",
+   "by": "Kavinsky and Kareen Lomax",
+   "state": "plays",
+   "id": "4VW4yvRVdkw",
+   "channel": "KAVINSKY",
+   "title": "Kavinsky - Cameo feat. Kareen Lomax (Official Audio)",
+   "secs": 260,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "kavinsky",
+   "name": "Zenith",
+   "by": "Kavinsky, Prudence and Morgan Phalen",
+   "state": "advert only",
+   "id": "_LxD6VncCpY",
+   "channel": "Kavinsky - Topic",
+   "title": "Zenith",
+   "secs": 281,
+   "other": [
+    "WFq-AO3_nI4"
+   ],
+   "refused": {},
+   "not official": [
+    "VBrzgAqS2Hc"
+   ],
+   "open": []
+  },
+  {
+   "list": "kavinsky",
+   "name": "Pacific Coast Highway",
+   "by": "Kavinsky",
+   "state": "advert only",
+   "id": "-5FKNViujeM",
+   "channel": "Record Makers",
+   "title": "Kavinsky - Pacific Coast Highway (Official Audio)",
+   "secs": 378,
+   "other": [
+    "jJ3q6EW4-8w"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "kavinsky",
+   "name": "Nightcall",
+   "by": "Kavinsky, AngÃ¨le and Phoenix",
+   "state": "advert only",
+   "id": "CzT3UFjL8G4",
+   "channel": "AngÃ¨le",
+   "title": "Kavinsky, AngÃ¨le, Phoenix - Nightcall (Official Lyric Video)",
+   "secs": 179,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "tame",
+   "name": "Loser",
+   "by": "Tame Impala",
+   "state": "plays",
+   "id": "MX7FSAnRPug",
+   "channel": "Tame Impala - Topic",
+   "title": "Loser",
+   "secs": 223,
+   "other": [
+    "GQgL-Dk9sq0",
+    "wp5jWyiKh_M"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "tame",
+   "name": "Dracula",
+   "by": "Tame Impala",
+   "state": "plays",
+   "id": "5nCOjdHeYjM",
+   "channel": "Tame Impala - Topic",
+   "title": "Dracula",
+   "secs": 205,
+   "other": [
+    "cuMuMnCRfqk"
+   ],
+   "refused": {},
+   "not official": [
+    "GROVPcP983w"
+   ],
+   "open": []
+  },
+  {
+   "list": "tame",
+   "name": "One Night/All Night",
+   "by": "Justice and Tame Impala",
+   "state": "plays",
+   "id": "qX4FtyHQWVc",
+   "channel": "Justice - Topic",
+   "title": "One Night/All Night",
+   "secs": 276,
+   "other": [],
+   "refused": {},
+   "not official": [
+    "WFwE1qI-KLE"
+   ],
+   "open": []
+  },
+  {
+   "list": "tame",
+   "name": "Lost in Yesterday",
+   "by": "Tame Impala",
+   "state": "advert only",
+   "id": "utCjuKDXQsE",
+   "channel": "tameimpalaVEVO",
+   "title": "Tame Impala - Lost in Yesterday (Official Video)",
+   "secs": 260,
+   "other": [
+    "C7VlC0QjdHU"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "tame",
+   "name": "Borderline",
+   "by": "Tame Impala",
+   "state": "advert only",
+   "id": "2g5xkLqIElU",
+   "channel": "tameimpalaVEVO",
+   "title": "Tame Impala - Borderline (Official Audio)",
+   "secs": 238,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "metallica",
+   "name": "One",
+   "by": "Metallica",
+   "state": "plays",
+   "id": "WM8bTdBs-cw",
+   "channel": "Metallica",
+   "title": "Metallica: One (Official Music Video)",
+   "secs": 464,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "metallica",
+   "name": "Nothing Else Matters",
+   "by": "Metallica",
+   "state": "advert only",
+   "id": "tAGnKpE4NCI",
+   "channel": "Metallica",
+   "title": "Metallica: Nothing Else Matters (Official Music Video)",
+   "secs": 386,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "metallica",
+   "name": "Fuel",
+   "by": "Metallica",
+   "state": "advert only",
+   "id": "PvF9PAxe5Ng",
+   "channel": "Warner Records Vault",
+   "title": "Metallica - Fuel (Official Music Video)",
+   "secs": 277,
+   "other": [
+    "G1cjHbXdU0s"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "metallica",
+   "name": "Moth Into Flame",
+   "by": "Metallica",
+   "state": "plays",
+   "id": "4tdKl-gTpZg",
+   "channel": "Metallica",
+   "title": "Metallica: Moth Into Flame (Official Music Video)",
+   "secs": 369,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "metallica",
+   "name": "For Whom the Bell Tolls",
+   "by": "Metallica",
+   "state": "plays",
+   "id": "AQFr9IJE4zg",
+   "channel": "Metallica - Topic",
+   "title": "For Whom The Bell Tolls (Remastered)",
+   "secs": 310,
+   "other": [
+    "oru1gyxUImI"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "metallica",
+   "name": "Battery",
+   "by": "Metallica",
+   "state": "plays",
+   "id": "vA1nlwTbCvg",
+   "channel": "Metallica - Topic",
+   "title": "Battery (Remastered)",
+   "secs": 312,
+   "other": [
+    "hqnaXzz72H4"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "metallica",
+   "name": "Seek & Destroy",
+   "by": "Metallica",
+   "state": "advert only",
+   "id": "FLTchCiC0T0",
+   "channel": "Metallica - Topic",
+   "title": "Seek & Destroy (Remastered)",
+   "secs": 415,
+   "other": [
+    "QALiKfoG6PQ",
+    "n6PPYng8wxE"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "Starboy",
+   "by": "The Weeknd and Daft Punk",
+   "state": "plays",
+   "id": "dMMUH_ZpbB0",
+   "channel": "TheWeekndVEVO",
+   "title": "The Weeknd - Starboy ft. Daft Punk (Official Lyric Video)",
+   "secs": 232,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "Closer",
+   "by": "The Chainsmokers and Halsey",
+   "state": "plays",
+   "id": "0zGcUoRlhmw",
+   "channel": "ChainsmokersVEVO",
+   "title": "The Chainsmokers - Closer (Official Video) ft. Halsey",
+   "secs": 247,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "Don't Let Me Down",
+   "by": "The Chainsmokers and Daya",
+   "state": "plays",
+   "id": "Io0fBr1XBUA",
+   "channel": "ChainsmokersVEVO",
+   "title": "The Chainsmokers - Don't Let Me Down (Official Video) ft. Daya",
+   "secs": 218,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "This Is What You Came For",
+   "by": "Calvin Harris and Rihanna",
+   "state": "advert only",
+   "id": "kOkQ4T5WO9E",
+   "channel": "CalvinHarrisVEVO",
+   "title": "Calvin Harris, Rihanna - This Is What You Came For (Official Video)",
+   "secs": 239,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "One Dance",
+   "by": "Drake, Wizkid and Kyla",
+   "state": "none",
+   "id": null,
+   "channel": null,
+   "title": null,
+   "secs": null,
+   "other": [],
+   "refused": {
+    "5LFB3qdmZBM": "error 150"
+   },
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "Cold Water",
+   "by": "Major Lazer, Justin Bieber and MÃ˜",
+   "state": "plays",
+   "id": "nBtDsQ4fhXY",
+   "channel": "Major Lazer Official",
+   "title": "Major Lazer - Cold Water (feat. Justin Bieber & MÃ˜) [Official Dance Video]",
+   "secs": 185,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "Let Me Love You",
+   "by": "DJ Snake and Justin Bieber",
+   "state": "plays",
+   "id": "euCqAq6BRa4",
+   "channel": "DJSnakeVEVO",
+   "title": "DJ Snake - Let Me Love You (Official Music Video) ft. Justin Bieber",
+   "secs": 205,
+   "other": [],
+   "refused": {},
+   "not official": [
+    "SMs0GnYze34"
+   ],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "Faded",
+   "by": "Alan Walker",
+   "state": "plays",
+   "id": "60ItHLz5WEA",
+   "channel": "Alan Walker",
+   "title": "Alan Walker - Faded",
+   "secs": 213,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "Cheap Thrills",
+   "by": "Sia and Sean Paul",
+   "state": "advert only",
+   "id": "nYh-n7EOtMA",
+   "channel": "SiaVEVO",
+   "title": "Sia - Cheap Thrills (Official Lyric Video) ft. Sean Paul",
+   "secs": 262,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "24K Magic",
+   "by": "Bruno Mars",
+   "state": "plays",
+   "id": "UqyT8IEBkvY",
+   "channel": "Bruno Mars",
+   "title": "Bruno Mars - 24K Magic (Official Music Video)",
+   "secs": 227,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "Heathens",
+   "by": "twenty one pilots",
+   "state": "plays",
+   "id": "UprcpdwuwCg",
+   "channel": "Fueled By Ramen",
+   "title": "twenty one pilots: Heathens (from Suicide Squad: The Album) [OFFICIAL VIDEO]",
+   "secs": 218,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "Stressed Out",
+   "by": "twenty one pilots",
+   "state": "plays",
+   "id": "pXRviuL6vMY",
+   "channel": "Fueled By Ramen",
+   "title": "twenty one pilots: Stressed Out [OFFICIAL VIDEO]",
+   "secs": 225,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "Black Beatles",
+   "by": "Rae Sremmurd and Gucci Mane",
+   "state": "plays",
+   "id": "7hCdjhQ1_Gc",
+   "channel": "Rae Sremmurd - Topic",
+   "title": "Black Beatles",
+   "secs": 292,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "I Took A Pill In Ibiza, Seeb remix",
+   "by": "Mike Posner",
+   "state": "advert only",
+   "id": "foE1mO2yM04",
+   "channel": "MikePosnerVEVO",
+   "title": "Mike Posner - I Took A Pill In Ibiza (Seeb Remix) (Explicit)",
+   "secs": 236,
+   "other": [],
+   "refused": {},
+   "not official": [
+    "u3VFzuUiTGw"
+   ],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "Never Be Like You",
+   "by": "Flume and Kai",
+   "state": "plays",
+   "id": "Ly7uj0JwgKg",
+   "channel": "Flume",
+   "title": "Flume - Never Be Like You feat. Kai",
+   "secs": 233,
+   "other": [],
+   "refused": {},
+   "not official": [
+    "tp-En63orSA"
+   ],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "Hymn For The Weekend",
+   "by": "Coldplay",
+   "state": "advert only",
+   "id": "YykjpeuMNEk",
+   "channel": "Coldplay",
+   "title": "Coldplay - Hymn For The Weekend (Official Video)",
+   "secs": 261,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "CAN'T STOP THE FEELING!",
+   "by": "Justin Timberlake",
+   "state": "advert only",
+   "id": "ru0K8uYEZWw",
+   "channel": "justintimberlakeVEVO",
+   "title": "Justin Timberlake - CAN'T STOP THE FEELING! (from DreamWorks Animation's \"TROLLS\") (Official Video)",
+   "secs": 286,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "goosebumps",
+   "by": "Travis Scott and Kendrick Lamar",
+   "state": "plays",
+   "id": "Dst9gZkq1a8",
+   "channel": "TravisScottVEVO",
+   "title": "Travis Scott - goosebumps (Official Video) ft. Kendrick Lamar",
+   "secs": 250,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "In The Name Of Love",
+   "by": "Martin Garrix and Bebe Rexha",
+   "state": "advert only",
+   "id": "RnBT9uUYb1w",
+   "channel": "Martin Garrix",
+   "title": "Martin Garrix & Bebe Rexha - In The Name Of Love (Official Video)",
+   "secs": 205,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "Rockabye",
+   "by": "Clean Bandit, Sean Paul and Anne-Marie",
+   "state": "plays",
+   "id": "papuvlVeZg8",
+   "channel": "Clean Bandit",
+   "title": "Clean Bandit - Rockabye (feat. Sean Paul & Anne-Marie) [Official Video]",
+   "secs": 254,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "This Girl",
+   "by": "Kungs and Cookin' on 3 Burners",
+   "state": "plays",
+   "id": "2Y6Nne8RvaA",
+   "channel": "KungsVEVO",
+   "title": "Kungs vs Cookinâ€™ on 3 Burners - This Girl",
+   "secs": 198,
+   "other": [],
+   "refused": {
+    "kiaEDc43Mjo": "error 150"
+   },
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "Panda",
+   "by": "Desiigner",
+   "state": "plays",
+   "id": "E5ONTXHS2mM",
+   "channel": "DesiignerVEVO",
+   "title": "Desiigner - Panda",
+   "secs": 243,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "Cake By The Ocean",
+   "by": "DNCE",
+   "state": "plays",
+   "id": "vWaRiD5ym74",
+   "channel": "DNCEVEVO",
+   "title": "DNCE - Cake By The Ocean",
+   "secs": 257,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "Gold",
+   "by": "Kiiara",
+   "state": "none",
+   "id": null,
+   "channel": null,
+   "title": null,
+   "secs": null,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": [
+    "sO9cBXRcBvo"
+   ]
+  },
+  {
+   "list": "2016",
+   "name": "Work",
+   "by": "Rihanna and Drake",
+   "state": "plays",
+   "id": "HL1UzIK-flA",
+   "channel": "RihannaVEVO",
+   "title": "Rihanna - Work (Explicit) ft. Drake",
+   "secs": 455,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "2016",
+   "name": "Redbone",
+   "by": "Childish Gambino",
+   "state": "plays",
+   "id": "k49I5m1J6Is",
+   "channel": "Childish Gambino - Topic",
+   "title": "Redbone",
+   "secs": 327,
+   "other": [],
+   "refused": {
+    "Kp7eSUU9oy8": "error 150"
+   },
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "night",
+   "name": "Midnight City",
+   "by": "M83",
+   "state": "plays",
+   "id": "dX3k_QDnzHE",
+   "channel": "M83",
+   "title": "M83 'Midnight City' Official video",
+   "secs": 243,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "night",
+   "name": "Blinding Lights",
+   "by": "The Weeknd",
+   "state": "advert only",
+   "id": "4NRXx6U8ABQ",
+   "channel": "TheWeekndVEVO",
+   "title": "The Weeknd - Blinding Lights (Official Video)",
+   "secs": 263,
+   "other": [
+    "fHI8X4OXluQ"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "night",
+   "name": "Vampires",
+   "by": "The Midnight",
+   "state": "plays",
+   "id": "9LD3NKlS55g",
+   "channel": "The Midnight",
+   "title": "The Midnight - Vampires (official video)",
+   "secs": 318,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "night",
+   "name": "Sunset",
+   "by": "The Midnight",
+   "state": "plays",
+   "id": "URma_gu1aNE",
+   "channel": "The Midnight",
+   "title": "The Midnight - Sunset (Official Audio)",
+   "secs": 327,
+   "other": [],
+   "refused": {},
+   "not official": [
+    "dHy1541iymw"
+   ],
+   "open": []
+  },
+  {
+   "list": "night",
+   "name": "Los Angeles",
+   "by": "The Midnight",
+   "state": "none",
+   "id": null,
+   "channel": null,
+   "title": null,
+   "secs": null,
+   "other": [],
+   "refused": {},
+   "not official": [
+    "KWliPEjD8k4",
+    "z_b4tucWzSw"
+   ],
+   "open": []
+  },
+  {
+   "list": "night",
+   "name": "Running In The Night",
+   "by": "FM-84 and Ollie Wride",
+   "state": "plays",
+   "id": "lB_XmsyiL-I",
+   "channel": "FM-84 - Topic",
+   "title": "Running in the Night",
+   "secs": 270,
+   "other": [],
+   "refused": {
+    "Vmm-V0c68nE": "error 150"
+   },
+   "not official": [
+    "wI2Y-LGFjvo"
+   ],
+   "open": []
+  },
+  {
+   "list": "night",
+   "name": "A Real Hero",
+   "by": "College and Electric Youth",
+   "state": "plays",
+   "id": "-DSVDcw6iW8",
+   "channel": "Valerie Records",
+   "title": "College & Electric Youth - A Real Hero (Drive Original Movie Soundtrack)",
+   "secs": 268,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "night",
+   "name": "On the Run",
+   "by": "Timecop1983",
+   "state": "plays",
+   "id": "NmQAW7VtSHc",
+   "channel": "Timecop1983 - Topic",
+   "title": "On the Run",
+   "secs": 301,
+   "other": [],
+   "refused": {
+    "NHbMU0QwAbM": "error 150",
+    "2OPrZV7n0VA": "error 150"
+   },
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "night",
+   "name": "Tech Noir",
+   "by": "GUNSHIP",
+   "state": "plays",
+   "id": "-nC5TBv3sfU",
+   "channel": "GUNSHIPMUSIC",
+   "title": "GUNSHIP - Tech Noir [Official Music Video]",
+   "secs": 319,
+   "other": [
+    "wCq2sj1zBQg"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "night",
+   "name": "Turbo Killer",
+   "by": "Carpenter Brut",
+   "state": "plays",
+   "id": "er416Ad3R1g",
+   "channel": "Carpenter Brut",
+   "title": "â€  Carpenter Brut â€  TURBO KILLER â€  Directed by Seth Ickerman â€  Official Video â€ ",
+   "secs": 255,
+   "other": [
+    "YWIviF4rYcc"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "night",
+   "name": "Accelerated",
+   "by": "Miami Nights 1984",
+   "state": "plays",
+   "id": "-pfsRJ2n9WQ",
+   "channel": "Miami Nights 1984 - Topic",
+   "title": "Accelerated",
+   "secs": 236,
+   "other": [],
+   "refused": {
+    "SGKOuqQiZek": "error 150"
+   },
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "night",
+   "name": "Overdrive",
+   "by": "Lazerhawk",
+   "state": "plays",
+   "id": "Y6gv83j9S5k",
+   "channel": "Lazerhawk - Topic",
+   "title": "Overdrive",
+   "secs": 271,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "night",
+   "name": "Under Your Spell",
+   "by": "Desire",
+   "state": "plays",
+   "id": "SoH0BWBmVZY",
+   "channel": "Desire - Topic",
+   "title": "Under Your Spell",
+   "secs": 296,
+   "other": [
+    "Hc2Zilqqm24",
+    "0otkRG9oJzo"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "night",
+   "name": "Kill For Love",
+   "by": "Chromatics",
+   "state": "plays",
+   "id": "zh-Gy48m1J8",
+   "channel": "Italians Do It Better Music",
+   "title": "CHROMATICS \"KILL FOR LOVE\"",
+   "secs": 238,
+   "other": [
+    "Dz5fAlTW7v0"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "night",
+   "name": "Perturbator's Theme",
+   "by": "Perturbator",
+   "state": "plays",
+   "id": "X0ZIKjX6tHQ",
+   "channel": "Perturbator - Topic",
+   "title": "Perturbator's Theme",
+   "secs": 336,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "night",
+   "name": "Resonance",
+   "by": "HOME",
+   "state": "none",
+   "id": null,
+   "channel": null,
+   "title": null,
+   "secs": null,
+   "other": [],
+   "refused": {
+    "WtMmEpERHns": "error 150"
+   },
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "night",
+   "name": "Derezzed",
+   "by": "Daft Punk",
+   "state": "plays",
+   "id": "m4cgLL8JaVI",
+   "channel": "DisneyMusicVEVO",
+   "title": "Daft Punk - Derezzed (from TRON: Legacy)",
+   "secs": 176,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "heavy",
+   "name": "Thunderstruck",
+   "by": "AC/DC",
+   "state": "advert only",
+   "id": "v2AC41dglnM",
+   "channel": "acdcVEVO",
+   "title": "AC/DC - Thunderstruck (Official Video)",
+   "secs": 293,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "heavy",
+   "name": "Chop Suey!",
+   "by": "System Of A Down",
+   "state": "plays",
+   "id": "CSvFpBOe8eY",
+   "channel": "systemofadownVEVO",
+   "title": "System Of A Down - Chop Suey! (Official HD Video)",
+   "secs": 209,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "heavy",
+   "name": "Du Hast",
+   "by": "Rammstein",
+   "state": "plays",
+   "id": "W3q8Od5qJio",
+   "channel": "Rammstein Official",
+   "title": "Rammstein - Du Hast (Official 4K Video)",
+   "secs": 235,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "heavy",
+   "name": "Bodies",
+   "by": "Drowning Pool",
+   "state": "plays",
+   "id": "04F4xlWSFh0",
+   "channel": "DrowningPoolVEVO",
+   "title": "Drowning Pool - Bodies (Official HD Music Video)",
+   "secs": 210,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "heavy",
+   "name": "Ace Of Spades",
+   "by": "MotÃ¶rhead",
+   "state": "plays",
+   "id": "3mbvWn1EY6g",
+   "channel": "MotÃ¶rhead Official",
+   "title": "MotÃ¶rhead â€“ Ace Of Spades (Official Video)",
+   "secs": 165,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "heavy",
+   "name": "Walk",
+   "by": "Pantera",
+   "state": "plays",
+   "id": "AkFqg5wAuFk",
+   "channel": "Pantera",
+   "title": "Pantera - Walk (Official Music Video) [4K]",
+   "secs": 316,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "heavy",
+   "name": "Duality",
+   "by": "Slipknot",
+   "state": "advert only",
+   "id": "6fVE8kSM43I",
+   "channel": "Slipknot",
+   "title": "Slipknot - Duality [OFFICIAL VIDEO] [HD]",
+   "secs": 215,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "heavy",
+   "name": "Paranoid",
+   "by": "Black Sabbath",
+   "state": "advert only",
+   "id": "0qanF-91aJo",
+   "channel": "Black Sabbath",
+   "title": "BLACK SABBATH - \"Paranoid\" (Official Video)",
+   "secs": 172,
+   "other": [],
+   "refused": {
+    "hkXHsK4AQPs": "error 150"
+   },
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "heavy",
+   "name": "Painkiller",
+   "by": "Judas Priest",
+   "state": "plays",
+   "id": "nM__lPTWThU",
+   "channel": "JudasPriestVEVO",
+   "title": "Judas Priest - Painkiller",
+   "secs": 368,
+   "other": [
+    "LOxmj8QiIWA"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "heavy",
+   "name": "Faint",
+   "by": "Linkin Park",
+   "state": "plays",
+   "id": "LYU-8IFcDPw",
+   "channel": "Linkin Park",
+   "title": "Faint (Official Music Video) [4K UPGRADE] â€“ Linkin Park",
+   "secs": 168,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "heavy",
+   "name": "Breathe",
+   "by": "The Prodigy",
+   "state": "plays",
+   "id": "6_PAHbqq-o4",
+   "channel": "The Prodigy",
+   "title": "The Prodigy - Breathe (Official Video)",
+   "secs": 240,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "heavy",
+   "name": "Down With The Sickness",
+   "by": "Disturbed",
+   "state": "plays",
+   "id": "09LTT0xwdfw",
+   "channel": "Disturbed",
+   "title": "Disturbed - Down With The Sickness (Official Music Video) [HD UPGRADE]",
+   "secs": 218,
+   "other": [
+    "HkhfL0pnMPQ"
+   ],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "heavy",
+   "name": "The Trooper",
+   "by": "Iron Maiden",
+   "state": "plays",
+   "id": "X4bgXH3sJ2Q",
+   "channel": "Iron Maiden",
+   "title": "Iron Maiden - The Trooper (Official Video)",
+   "secs": 263,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "heavy",
+   "name": "Bulls On Parade",
+   "by": "Rage Against The Machine",
+   "state": "advert only",
+   "id": "3L4YrGaR8E4",
+   "channel": "RATMVEVO",
+   "title": "Rage Against The Machine - Bulls On Parade (Official HD Video)",
+   "secs": 234,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  },
+  {
+   "list": "heavy",
+   "name": "Guerrilla Radio",
+   "by": "Rage Against The Machine",
+   "state": "plays",
+   "id": "Rm1nCYOZB-s",
+   "channel": "RATMVEVO",
+   "title": "Rage Against The Machine - Guerrilla Radio (Official HD Video)",
+   "secs": 220,
+   "other": [],
+   "refused": {},
+   "not official": [],
+   "open": []
+  }
+ ]
+}

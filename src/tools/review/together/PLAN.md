@@ -247,3 +247,22 @@ The owner, 30 Dec 21:30: "from 5:30 am to 8:30 am tomorrow, you need to go like 
 - 22:05: beam and flame ready (told 23:45), publishing. The owner on `sturm`: does not look like it. Rebuilt here against photographs (lane **sturm**, 03:00), wiring waits. New rule: camera matched photographs and a blind judge for every car. Takedown scene: at most once a race, by the owner's wish.
 - 22:15: the owner: "precise detailing for every future car", "to the centimetre perfect". Every new body (the seven, the open wheel cars) passes `MATCH.md`: 95 % of the points within 10 mm. This takes longer for each car: `sturm` 05:00 instead of 03:00; the times of the others are set again when `sturm` shows how long one really takes.
 - 22:09: beam and flame live.
+- 22:30: `sturm`: laptop builds the body, cloud lane **sturm** measures (points in space from photographs) and judges; the same for all later cars. New from the owner through the laptop: a woman rider, close black suit, closed helmet, before VEKTOR's suit.
+- 22:20: playlists done and tidy, wait for the song ids.
+- 22:23: the owner: "Close tasks by 1035 and push whatever is done and go all guns blazing from 530-830." All lanes save and stop; pause until 05:30, then the sprint. The times of block 1 after 22:35 (01:30 to 05:30) move into the sprint: street fight step 2, riders, liveries, traffic, reflections, `sturm`.
+- 22:30: the talk about `sturm` in one thread, `match/sturm-talk.md`, 17 points; depth added to `MATCH.md`.
+- 22:26: playlists live (72 songs, a 2016 mix).
+- 22:35: closed. Street fight NOT live: in the joined version the check "your line is held" in `takedown.test.mjs` fails (a scene carries you further off your line than it may); not a thing to push through at the last minute. Everything saved in `src/tools/saved/night30/`.
+- **Order for 05:30, each goes live as soon as its own tests pass:**
+  1. Street fight: why a scene moves you off your line (rule or too few scenes in the sample: prove it), barrier check in (it passes with the corrected setup), then live.
+  2. Police cars and the first four traffic vehicles (`road`): join, repeat `sim:tokyo` and `wide`, look at daylight, live. Measuring to the centimetre goes on after that.
+  3. Four liveries and the start line (`small`): Windows check of the new button shader, RYUSEI on HIGH, live.
+  4. Riders of all five bikes (`vektor` contains `rider`): `brawl-hands`, Windows check, pictures in the real game, live.
+  5. Reflections (`light`), then wipers.
+  6. `sturm`: a push from the laptop after every step, an answer within minutes, in `match/sturm-talk.md`.
+  7. In the lanes that get free: police in the street fight step 2 (pursuit car, lead that feels earned), next traffic, SKADI, Customise and stats, night stop.
+- After closing: the owner says yes to the laptop at full load on Thursday 31 December from 05:30 to 08:20 (this morning only).
+- 22:52: the owner reopens the evening for what is close: riders (all five) and the street fight now; `sturm` is not close and waits for 05:30.
+- 22:57: police cars at true size and the first four traffic vehicles live. Next in line: street fight, liveries, riders.
+- 23:05: closed for the night, nothing of ours runs. Nothing more went live after 22:57: the street fight and the liveries each failed two checks in the joined version, limits unchanged, causes written in `src/tools/saved/night30/README.md`.
+  **Order for 05:30, corrected:** 1 liveries and start line (one line of shader, four signs in the font, Windows check) · 2 street fight (alone for 16.3 s in Tokyo now that the traffic is new; hips 0.222 m in one fall) · 3 riders of the four road bikes (three still to be seen in the game) · 4 VEKTOR's rider: suit and helmet drawn anew, black with few red lines, default colour red · 5 reflections, wipers · 6 `sturm` with the laptop · 7 the rest as above.

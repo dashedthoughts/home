@@ -20,6 +20,7 @@ import { aliseo, twin as twist } from './marques/aliseo.js';
 import { vanta } from './marques/vanta.js';
 import { split } from './marques/vanta-side.js';
 import { COP_WHEELS } from './cops/kit.js';
+import { ROAD_WHEELS } from './road/kit.js';
 export { tag };
 
 export const MARQUES = { wedge: vanta, yoru, vespera, tenrai, ryusei, skadi, aliseo };
@@ -38,4 +39,5 @@ export const WHEELS = {
   twist, // ALISEO V6, beside its drawing
   split, // VANTA GT, beside its flank
   ...COP_WHEELS, // the police: cops/kit.js
+  ...ROAD_WHEELS, // the cars on the road: road/kit.js
 };
