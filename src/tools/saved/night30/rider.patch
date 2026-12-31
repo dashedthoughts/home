@@ -11,6 +11,19 @@ index 88f962a..04cf89d 100644
    },
    "dependencies": {
      "react": "18.3.1",
+diff --git a/src/src/game/entry.js b/src/src/game/entry.js
+index ea07e9f..c2c471e 100644
+--- a/src/src/game/entry.js
++++ b/src/src/game/entry.js
+@@ -30,7 +30,7 @@ const STEER = track([[0, 0], [0.62, 0], [0.76, 0.25], [1.0, -1.15], [1.5, -1.0],
+ export function ride(car, where, t, o = {}) {
+   if (car === 'vektor') { const v = PACE(t), c = where === 'shrine' ? 0.021 : 0, d = LEFT(t), z = d - (2 * c * c * d ** 3) / 3; /* there he comes round a stone lantern: d metres along the bend */ return Object.assign(o, { x: -c * z * z, z, yaw: Math.atan(2 * c * z), lean: 0, heave: DIP_V(t), pitch: 0, steer: 0, v, slip: 0, rest: span(t, 2.0, 2.5) }); }
+   const W = WAYS[where] || WAYS.garage, D = far(t), k = W.curve, a = W.on, b = a + D * k, way = b, v = rate(t), yaw = mix(W.yaw(t) * RAD, way, W.hug(t)); // the way he goes at D: on + D curve. Summed up from the mark back along the bend
+-  return Object.assign(o, { x: (cos(b) - cos(a)) / k, z: (sin(b) - sin(a)) / k, yaw, lean: W.lean(t) * RAD, heave: DIP(t), pitch: NOD(t), steer: STEER(t), v, slip: v > 0 ? abs(sin(yaw - way)) * min(1, v / 5) : 0, way, rest: span(t, 1.95, 2.4) });
++  return Object.assign(o, { x: (cos(b) - cos(a)) / k, z: (sin(b) - sin(a)) / k, yaw, lean: W.lean(t) * RAD * 0.66 /* no further than its wide flanks let it */, heave: DIP(t), pitch: NOD(t), steer: STEER(t), v, slip: v > 0 ? abs(sin(yaw - way)) * min(1, v / 5) : 0, way, rest: span(t, 1.95, 2.4) });
+ }
+ const DIP_V = track([[0, 0], [1.22, 0], [1.33, -0.06], [1.5, 0.015], [1.68, 0]]);
+ 
 diff --git a/src/src/game/render/afoot.js b/src/src/game/render/afoot.js
 index 9a9709a..457a3ee 100644
 --- a/src/src/game/render/afoot.js
@@ -148,7 +161,7 @@ index e242e3a..6575ce0 100644
    measure: { Z0: -0.847, Z1: 0.985, zf: ZF, zr: ZR, af: RF, ar: RR, ry: RF, rr: RR, sill: 0.13, hw: 0.25, ys: 0.88, yc: 0.98, edge: 0.13, low: 0.28, roof: 1, cz: [-0.36, 0.3], screen: [-0.38, -0.12], roofPanel: [-0.12, 0.18], rail: 0.9, faired: true },
  };
 diff --git a/src/src/game/render/bikes/kurenai.js b/src/src/game/render/bikes/kurenai.js
-index 7418aa0..014115a 100644
+index 7418aa0..0b778bc 100644
 --- a/src/src/game/render/bikes/kurenai.js
 +++ b/src/src/game/render/bikes/kurenai.js
 @@ -1,7 +1,7 @@
@@ -182,7 +195,7 @@ index 7418aa0..014115a 100644
    // [height, along] of its face, half the width, how far the wings stand out of it
    const back = [[404, 300, 196, 46], [501, 340, 190, 52], [640, 412, 176, 50], [781, 487, 152, 40], [862, 540, 122, 26]], wing = (k, s) => back.map(([y, z, w, h]) => { const f = [[0, 0], [0.42, 0.04], [0.5, -0.1], [0.62, 0.5], [0.82, 1], [0.96, 0.8], [1, -0.5]][k]; return [s * w * f[0], y + f[1] * h * 0.42, z - f[1] * h * 0.62]; }), across = (i) => [6, 5, 4, 3, 2, 1].map((k) => wing(k, -1)[i]).concat([0, 1, 2, 3, 4, 5, 6].map((k) => wing(k, 1)[i]));
    net(m, mm(back.map((_, i) => across(i))), HIDE, { t: { k: hi ? 4 : 2 }, u: { r: 0.012 } });
-@@ -186,7 +188,7 @@ function build(q, K) {
+@@ -186,15 +188,16 @@ function build(q, K) {
      pair(b, () => { tube(b, [[0.07, 0.905, -0.165, 0.016, 0.018], [0.17, 0.902, -0.165, 0.016, 0.018]], METAL + 0.33, 3, hi ? 12 : 7); b.box(0.13, 0.906, -0.163, 0.056, 0.05, 0.05, TRIM, { ry: -0.06 }); b.cyl(0.1735, 0.903, -0.164, 0.026, 0.026, 0.012, TRIM, 'x', hi ? 18 : 9); b.cyl(0.244, 0.896, -0.158, 0.0185, 0.0185, 0.136, RUBBER, 'x', hi ? 16 : 8); b.cyl(0.319, 0.8925, -0.154, 0.0235, 0.0215, 0.018, RUBBER, 'x', hi ? 16 : 8); if (hi) { for (let k = 0; k < 9; k++) b.geo(new THREE.TorusGeometry(0.0188, 0.0016, 3, 12).rotateY(Math.PI / 2).translate(0.188 + k * 0.0145, 0.899 - k * 0.0007, -0.161 + k * 0.0007), RUBBER); b.box(0.12, 0.924, -0.137, 0.02, 0.014, 0.01, STRIPE); b.box(0.144, 0.924, -0.137, 0.018, 0.014, 0.01, RIM); b.box(0.12, 0.902, -0.136, 0.02, 0.018, 0.01, BLUE); b.box(0.144, 0.902, -0.136, 0.018, 0.018, 0.01, RIM); } tube(b, [[0.12, 0.905, -0.19, 0.008, 0.005], [0.2, 0.9, -0.212, 0.008, 0.0045], [0.31, 0.892, -0.2, 0.006, 0.004]], METAL, hi ? 9 : 4, hi ? 8 : 5); });
    };
    // he sits in it: his seat on the cushion, his back along the back rest at its own slope, legs out in front of him, arms nearly straight to the bars
@@ -191,7 +204,9 @@ index 7418aa0..014115a 100644
      shell: (r) => r.mirrorX(() => r.ball(0.098, 0.462, 0.196, 0.11, 0.11, 0.126, K.CLOTH, hi ? 14 : 8, hi ? 9 : 5, [-0.45, 0, 0])) }, { hip: 0.015, chest: 0.05, head: 0.12, drop: 0.012, knee: 0.03 });
    return whole({ m, bars, glass, man, L: 2.947, W: 0.36, trail: 'arcs',
      wheels: [{ geo: wheel(RF, WF, OF, [-1, 1]), z: ZF, R: RF, w: WF }, { geo: wheel(RR, WR, OR, [1]), z: ZR, R: RR, w: WR }],
-@@ -195,6 +197,7 @@ function build(q, K) {
+-    lamps: { head: [[0, 0.84, -1.02]], tail: [[-0.069, 0.978, 0.86], [0.069, 0.978, 0.86]], pipe: [[-0.05, 0.26, 0.67], [0.05, 0.26, 0.67]], band: [0.069, 0.944, 1.012, 0.87] }, broad: [0.345, 0.13], view: { lean: 0.62, back: 0.6, up: -0.1, hood: [0.62, 1.2], show: 5.2, end: 7.4, wreck: 8.3, aim: 0.6, box: [1.4, 0.46] } });
++    lamps: { head: [[0, 0.84, -1.02]], tail: [[-0.069, 0.978, 0.86], [0.069, 0.978, 0.86]], pipe: [[-0.05, 0.26, 0.67], [0.05, 0.26, 0.67]], band: [0.069, 0.944, 1.012, 0.87] }, view: { lean: 0.4 /* its flanks reach out wide and low: any further and they plough the road */, back: 0.6, up: -0.1, hood: [0.62, 1.2], show: 5.2, end: 7.4, wreck: 8.3, aim: 0.6, box: [1.4, 0.46] } });
+ }
  
  export default {
    build, opts: { rim: '#c8ccd2', caliper: '#c97d38' },
@@ -245,6 +260,26 @@ index f1c0fab..67bedac 100644
        if (on.head > 0.5) h.tails(me, on.brake, true); else h.plant(me);
        V.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(V); D.set(0, 0, -1).transformDirection(R.matrixWorld); U.uHeadD.value.copy(D); U.uHeadI.value = on.head;
        h.police.update(S, dt, { play: true, on: true, still, scene: true });
+diff --git a/src/src/game/render/entrance.js b/src/src/game/render/entrance.js
+index fec142f..a3d38a0 100644
+--- a/src/src/game/render/entrance.js
++++ b/src/src/game/render/entrance.js
+@@ -92,13 +92,13 @@ export function createEntrance(K) { // K: what world.js lends: { add, renderer,
+     for (const p of me.lamps.tail) for (const s of p[0] ? [-1, 1] : [1]) for (let i = 0; i < n; i++) { const a = (i / n) * end, b = ((i + 1) / n) * end, A1 = one(a, p[0] * s, p[1], p[2] + 0.03, q), B1 = one(b, p[0] * s, p[1], p[2] + 0.03, e), k = 1.25 * min(1, e.v / 7) * min(1, i / 5); if (k > 0.02) air.add(...A1, a, ...B1, b, k, 0.012 * k, 0.03 * k, 0.038, 1.7, 1.2, 1); }
+     air.end(); air.u.uK.value = 1;
+   }
+-  let broad = null; const rise = (lean) => (broad ? max(0, broad[0] * sin(abs(lean)) - broad[1] * cos(lean)) : 0); // a wide one rolls up on its edge when it leans
++  let high = null; const rise = (lean) => (high ? high(lean) : 0); // it rolls up on the edge of its tyres when it leans
+ 
+   function begin(me, where, o = {}) {
+     stop(); if (!me?.man || !enters(me.kind) || where === 'drive' && o.still) return false; prepare(me, true); Object.assign(E, { on: true, kind: me.kind, where, place: o.place || where, jams: 0, last: performance.now(), t: 0, begun: performance.now(), wait: performance.now(), V0: o.V0 || 0, T: LONG[me.kind] + (o.V0 > 3 ? 0.4 : 0), me: null, going: false, puff: 0, k: 0 }); return true;
+   }
+   function take(me) { // the bike in hand has changed: its near form is there, or this is the first picture
+-    straighten(); close(); E.me = me; broad = me.broad || null; bind(me); prepare(me); open(me); if (E.kind === 'vektor') wire(me); else streaks(me);
++    straighten(); close(); E.me = me; high = E.kind === 'kurenai' ? me.rise : null; bind(me); prepare(me); open(me); if (E.kind === 'vektor') wire(me); else streaks(me);
+   }
+   /** ready to begin? The road is empty till then, but not for long */
+   function waits(me, near) { if (E.going) return false; if (built() && (near || performance.now() - E.wait > WAIT)) { E.going = true; E.begun = E.last = performance.now(); return false; } if (performance.now() - E.wait > WAIT) { stop(); return false; } return true; }
 diff --git a/src/src/game/render/helmet.js b/src/src/game/render/helmet.js
 index 0dcb4f6..04953c0 100644
 --- a/src/src/game/render/helmet.js
@@ -522,7 +557,7 @@ index 158e15d..23f5003 100644
      vertexShader: /* glsl */ `attribute vec4 iP; attribute vec2 iS; attribute vec3 iC; varying vec3 vC; varying vec2 vUv; varying vec3 vWp;
        void main(){ float c = cos(iP.w), s = sin(iP.w); vec2 q = position.xy * iS * 2.; vWp = iP.xyz + vec3(c * q.x + s * q.y, 0., s * q.x - c * q.y); vC = iC; vUv = position.xy * 2.; if (distance(iP.xyz, cameraPosition) > 340.) vWp = vec3(0., -900., 0.); gl_Position = projectionMatrix * viewMatrix * vec4(vWp, 1.); }`,
 diff --git a/src/src/game/render/vehicles.js b/src/src/game/render/vehicles.js
-index 7f822cc..8a1c0ca 100644
+index 7f822cc..ab041de 100644
 --- a/src/src/game/render/vehicles.js
 +++ b/src/src/game/render/vehicles.js
 @@ -2,7 +2,9 @@
@@ -598,16 +633,47 @@ index 7f822cc..8a1c0ca 100644
    const gl = add(G.glass, glass); gl.renderOrder = 6;
    const wipers = q > 0.7 && !police && OUTSIDE[kind] ? createWipers(kind, (G.screen ||= screenOf(G.glass, G.body)), OUTSIDE) : null; if (wipers) add(wipers.geometry, mat).name = 'wipers'; // they lie at rest until somebody moves them (wipe)
    const wheels = G.wheels.map(([x, y, z, sg, tw = G.tw, camber = 0], i) => {
-@@ -778,7 +791,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
+@@ -777,8 +790,16 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
+   /** one drawing for each thing, in the light of the bike it is on */
    function armoury() { if (arms) return arms; const m = dress(vehicleMaterial(), { body: '#a8713c', stripe: '#201d1d', trim: '#111', flake: 0 }), c = m.uniforms.uCol.value, t = m.uniforms.uMt.value; for (const [k, hue, f0, r] of WARES) { c[SLOT[k]].set(hue); t[SLOT[k]].set(f0, r, 0, 0); } for (const k of ['uRp', 'uRd', 'uRs', 'uRc', 'uEnv', 'uLamp', 'uSg', 'uSgC', 'uSee', 'uSt']) m.uniforms[k] = mat.uniforms[k]; return (arms = { mat: m, all: {}, name: null, rope: null, t: 0 }); }
    const swap = { k: 1, hand: 0, from: [0, 0, 0], at: [0, 0, 0], for: 0.12 }, UPY = new THREE.Vector3(0, 1, 0), DV = new THREE.Vector3(), place = (grip, st) => { const o = arms.all[arms.name]; if (arms.name === 'chain') { linked(o.geometry, wareOf('chain').geo, (arms.rope ||= createRope()).step(grip.at, grip.dir, st.dt || 0, st.pull || 0, st.V || 0, 0.02, st.man || null)); } else { o.position.set(...grip.at); o.quaternion.setFromUnitVectors(UPY, DV.set(...grip.dir)); } };
++  /** how far a leaning bike has to come up so that its round tyres stand on the road and not in it, metres: front and back, from the tyres as they are drawn. A step is EDGE radians */
++  const EDGE = 0.05, tread = () => (G.tread ||= G.wheels.map(([, y], i) => { const P = G.wheelGeos[i].attributes.position.array, l = []; for (let a = 0; a < 1.4; a += EDGE) { const c = Math.cos(a), s = Math.sin(a); let far = 0; for (let k = 0; k < P.length; k += 3) far = Math.max(far, Math.hypot(P[k + 1], P[k + 2]) * c + Math.abs(P[k]) * s); l.push(far - y * c); } return l.map((q) => q - l[0]); }));
++  const edgeOf = (i, lean) => { if (G.broad) return Math.max(0, G.broad[0] * Math.sin(Math.abs(lean)) - G.broad[1] * Math.cos(lean)); /* one whose flanks reach the road first comes up on those */ const l = tread()[i], a = Math.min(Math.abs(lean) / EDGE, l.length - 1.001), k = Math.floor(a); return l[k] + (l[k + 1] - l[k]) * (a - k); };
++  /** the whole bike about its road line: up on one wheel (tip), and up on the edge of its tyres when it leans. Each tyre touches the road */
++  function onTyres() {
++    const tip = v.tip || 0, on = wheels[tip < 0 ? 0 : 1], zt = on.hub.position.z, up = on.y, c = Math.cos(hung), zf = wheels[0].hub.position.z, zr = wheels[1].hub.position.z, F = edgeOf(0, hung), R = edgeOf(1, hung), nod = ((R - F) / ((zf - zr) * c)) * Math.max(0, 1 - Math.abs(tip) / 0.1), h = (tip < 0 && !nod ? F : R + zr * nod * c);
++    frame.rotation.x = tip + nod; frame.position.set(-Math.sin(hung) * h, zt * Math.sin(tip) + up * (1 - Math.cos(tip)) + (tip > 0 ? (G.heel || 0) * Math.min(1, tip / 0.8) : 0) + h * c, zt * (1 - Math.cos(tip)) - up * Math.sin(tip));
++  }
    v = {
 -    root, body, mat, joints: J, glass, wheels, rider, kind, spec, bike, view: bike ? { ...VIEW, ...G.view } : null, trail: G.trail, lamps: hurt ? hurt.lamps : G.lamps, broad: G.broad, man: bike ? { geo: rideGeo, rest: G.rider, parts: G.parts, J: G.joints } : null /* its rider, for whoever wants to move him (entrance.js) */, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0,
-+    root, body, mat, joints: J, glass, wheels, rider, kind, spec, bike, view: bike ? { ...VIEW, ...G.view } : null, trail: G.trail, lamps: hurt ? hurt.lamps : G.lamps, broad: G.broad, man: bike ? { geo: rideGeo, rest: G.rider, parts: G.sat?.all || G.parts, J: G.joints } : null /* its rider, for whoever wants to move him (entrance.js) */, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0,
++    root, body, mat, joints: J, glass, wheels, rider, kind, spec, bike, view: bike ? { ...VIEW, ...G.view } : null, trail: G.trail, lamps: hurt ? hurt.lamps : G.lamps, man: bike ? { geo: rideGeo, rest: G.rider, parts: G.sat?.all || G.parts, J: G.joints } : null /* its rider, for whoever wants to move him (entrance.js) */, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0, rise: bike ? (lean) => (edgeOf(0, lean) + edgeOf(1, lean)) / 2 : null,
      paint(p) { wear(mat, p, kind, G); amber(dress(mat, own(p), { ...O, ...v.opts })); dress(glass, own(p), { ...O, ...v.opts }); },
      /** an open car puts its hard roof on for the rain. The roof is the end of the body's own list, so it is one drawing either way */
      roof(on) { if (!G.shut) return; v.closed = !!on; for (const [geo, k] of [[G.body, 'body'], [G.glass, 'glass']]) geo.setDrawRange(0, on ? Infinity : G.shut[k]); hurt?.dress(); },
-@@ -842,10 +855,21 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
+@@ -802,10 +823,9 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
+       for (const w of wheels) w.a = (w.a - (w.front ? front : rear) / w.r) % (Math.PI * 2); v.steer = steer;
+       if (bike) {
+         // the fork: under the brakes the front sinks and the back stays where it is; under power the back sinks
+-        const zp = wheels[pitch < 0 ? 1 : 0].hub.position.z, on = wheels[tip < 0 ? 0 : 1], zt = on.hub.position.z, up = on.y; v.tip = tip;
++        const zp = wheels[pitch < 0 ? 1 : 0].hub.position.z, on = wheels[tip < 0 ? 0 : 1], zt = on.hub.position.z, up = on.y; v.tip = tip; onTyres();
+         body.rotation.set(pitch, 0, 0); body.position.set(0, heave + zp * Math.sin(pitch), zp * (1 - Math.cos(pitch)));
+-        frame.rotation.x = tip; frame.position.set(0, zt * Math.sin(tip) + up * (1 - Math.cos(tip)) + (tip > 0 ? (G.heel || 0) * Math.min(1, tip / 0.8) : 0), zt * (1 - Math.cos(tip)) - up * Math.sin(tip)); // about the axle of the tyre that stays down: it is round, so its lowest point stays on the road however far the bike goes up
+-        if (G.broad) { const s = Math.sin(Math.abs(hung)), c = Math.cos(hung), up = Math.max(0, G.broad[0] * s - G.broad[1] * c); frame.position.x -= Math.sign(hung) * up * s; frame.position.y += up * c; }
++        // about the axle of the tyre that stays down: it is round, so its lowest point stays on the road however far the bike goes up
+         for (const w of wheels) { w.spin.rotation.x = w.a; w.hub.rotation.y = w.front ? -steer * (G.turn ?? 0.4) : 0; w.hub.position.y = w.y; } return; }
+       pitch = soft(pitch, SWAY[0]); roll = soft(roll, SWAY[1]); // it leans on its springs as far as they go, and then they are at the stop
+       const cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll); let low = 9; for (let i = 0; i < belly.length; i += 3) low = Math.min(low, (belly[i + 1] * cr - belly[i] * sr) * cp - belly[i + 2] * sp);
+@@ -831,7 +851,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
+     get hull() { return (hull ||= G.hull ||= shellPoints([[G.body.attributes.position.array, 0, 0, 0], ...G.wheels.map(([x, y, z], i) => [G.wheelGeos[i].attributes.position.array, x, y, z])])); },
+     lies(side) { const k = side < 0 ? 'lieL' : 'lieR'; return (G[k] ||= lieOn(v.hull, side < 0 ? -1 : 1)); },
+     /** lay it on its side by k (0 stands, 1 lies): its root stands on the road already. Its lowest point touches the road, whatever the angle. up = how far it hops, nod = its nose up for a moment */
+-    lay(side, k, up = 0, nod = 0) { const L = v.lies(side), r = L.roll * k, p = L.pitch * k + nod, h = liftFor(v.hull, r, p) + up; DV.set(0, h, 0).applyQuaternion(root.quaternion); root.position.add(DV); root.rotateX(p); root.rotateZ(-r); v.laid = [r, p, h]; root.updateMatrixWorld(); },
++    lay(side, k, up = 0, nod = 0) { if (hung) { hung = 0; onTyres(); } const L = v.lies(side), r = L.roll * k, p = L.pitch * k + nod, h = liftFor(v.hull, r, p) + up; DV.set(0, h, 0).applyQuaternion(root.quaternion); root.position.add(DV); root.rotateX(p); root.rotateZ(-r); v.laid = [r, p, h]; root.updateMatrixWorld(); },
+     /** a place on the machine as it lies or stands, in the frame of the road under it */
+     onRoad(p) { const [r, q, h] = v.laid || [0, 0, 0], c = Math.cos(r), n = Math.sin(r), x = p[0] * c + p[1] * n, y = p[1] * c - p[0] * n; return [x, y * Math.cos(q) - p[2] * Math.sin(q) + h, p[2] * Math.cos(q) + y * Math.sin(q)]; },
+     afoot_: () => legs_,
+@@ -842,10 +862,21 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
        const B = bike ? { J, side: 1, at: (p) => v.onRoad(p) } : null;
        return (legs_ = { root: at, mesh: o, mat: m, W: 0.3, L: 0.6, bike: true, wheels: [], body: who, bones: null, reset: () => who.reset(), step(f, dt, side) { at.updateMatrixWorld(); if (B) { B.side = side || 1; B.sat = null; if (!who.pose && f.phase === 'fly') { const K = jointsOf((G.fighter ||= fighter(G.rider.attributes.position.array, G.parts, J)), rideGeo.attributes.position.array), mid = (a, b) => a.map((x, i) => (x + b[i]) / 2); B.sat = { hands: [K['arm-1'][2], K.arm1[2]], shoulders: mid(K['arm-1'][0], K.arm1[0]), hips: mid(K['leg-1'][0], K.leg1[0]) }; } } this.bones = who.step(f, dt, at.matrixWorld, B); dressed(man, this.bones, geo); } });
      },
@@ -621,14 +687,14 @@ index 7f822cc..8a1c0ca 100644
 +    /** he waits, one foot on the road and a hand on his thigh: for ride() where nothing moves (the garage, the arrest). After an entrance (v.came) both his feet are up: with dt he puts the one down from there, in his own time */
 +    wait(dt = 0) { if (!G.sat) return null; if (v.came && dt) { v.came = false; downs = createRide(); downs.rest(CALM); } if (downs && dt) return downs.step(WAITS, dt); return (idle ||= createRide().rest(WAITS)); },
 +    /** WHERE A SKINNED RIDER TAKES OVER: the 25 bones of how he sat at the last ride(), as matrices (saddle.js, limbs). null = there is none, or he is fighting just now: then the points of rider.children[0] are what is drawn */
-+    limbs(out) { return G.sat && !fought && !arms?.name ? limbs(G.sat.F, worn || (still ||= createRide()).rest({ ...CALM, lean: hung, up: rose, brake: sat }), hung, G.broad ? Math.max(0, G.broad[0] * Math.sin(Math.abs(hung)) - G.broad[1] * Math.cos(hung)) : 0, out) : null; },
++    limbs(out) { return G.sat && !fought && !arms?.name ? limbs(G.sat.F, worn || (still ||= createRide()).rest({ ...CALM, lean: hung, up: rose, brake: sat }), hung, v.rise(hung), out) : null; },
      /** the rider's weight, lean in radians (right +) */
 -    ride(lean, up = 0, f = null, brake = 0) { // up = how far the front is off the road because he wants it there · f = what he is doing with his arms and legs besides (fight.js), null = riding
 -      if (up < 0.24) up = 0; /* the small lift under power is the bike's own affair */ if (!bike || (!f && !fought && !arms?.name && Math.abs(lean - hung) < 0.002 && Math.abs(up - rose) < 0.004 && (up > 0) === (rose > 0) && Math.abs(brake - sat) < 0.01 && (brake > 0) === (sat > 0))) return;
 -      hung = lean; rose = up; sat = brake; const rest = G.rider.attributes.position.array, N = rideGeo.attributes.normal; G.swing(rideGeo, rest, G.parts, lean, G.broad ? Math.max(0, G.broad[0] * Math.sin(Math.abs(lean)) - G.broad[1] * Math.cos(lean)) : 0); if (up || brake) sitBack(rideGeo, G, up, brake); if (f || fought) { N.array.set(G.rider.attributes.normal.array); N.needsUpdate = true; } fought = !!f;
 +    ride(lean, up = 0, f = null, brake = 0, s = null) { // s = where he is on his springs (../ride.js). Without it he sits as he would after a while // up = how far the front is off the road because he wants it there · f = what he is doing with his arms and legs besides (fight.js), null = riding
 +      if (up < 0.24) up = 0; /* the small lift under power is the bike's own affair */ if (!bike) return; if (G.sat && s && s !== idle && eye.drawn) { const every = eye.unseen++ > 2 && eye.far > 8 /* your own arm is wanted also when the lens sits in your head */ ? 10 : eye.far > 45 ? 6 : 1; if (++eye.tick % every) return; } if (eye.close > 0) eye.close--; if ((!f && !fought && !arms?.name && !(s && G.sat && (s !== idle || worn !== idle)) && !(worn === idle && s !== idle) && (eye.full || !eye.close) && Math.abs(lean - hung) < 0.002 && Math.abs(up - rose) < 0.004 && (up > 0) === (rose > 0) && Math.abs(brake - sat) < 0.01 && (brake > 0) === (sat > 0))) return;
-+      hung = lean; rose = up; sat = brake; worn = s; const rest = G.rider.attributes.position.array, N = rideGeo.attributes.normal; const edge = G.broad ? Math.max(0, G.broad[0] * Math.sin(Math.abs(lean)) - G.broad[1] * Math.cos(lean)) : 0; if (G.sat) { const T = G.sat.tris; eye.full = !T || (!f && (eye.close > 0 || !s)); if (!s && !lean && !up && !brake) { rideGeo.attributes.position.array.set(rest); N.array.set(G.rider.attributes.normal.array); rideGeo.attributes.position.needsUpdate = N.needsUpdate = true; } else wearRide(G.sat, s || (still ||= createRide()).rest({ ...CALM, lean, up, brake }), lean, edge, rideGeo, eye.full ? undefined : G.sat.points); } else { G.swing(rideGeo, rest, G.parts, lean, edge); if (up || brake) sitBack(rideGeo, G, up, brake); } if (!G.sat && (f || fought)) { N.array.set(G.rider.attributes.normal.array); N.needsUpdate = true; } fought = !!f;
++      hung = lean; rose = up; sat = brake; worn = s; const rest = G.rider.attributes.position.array, N = rideGeo.attributes.normal; const edge = v.rise(lean); onTyres(); if (G.sat) { const T = G.sat.tris; eye.full = !T || (!f && (eye.close > 0 || !s)); if (!s && !lean && !up && !brake) { rideGeo.attributes.position.array.set(rest); N.array.set(G.rider.attributes.normal.array); rideGeo.attributes.position.needsUpdate = N.needsUpdate = true; } else wearRide(G.sat, s || (still ||= createRide()).rest({ ...CALM, lean, up, brake }), lean, edge, rideGeo, eye.full ? undefined : G.sat.points); } else { G.swing(rideGeo, rest, G.parts, lean, edge); if (up || brake) sitBack(rideGeo, G, up, brake); } if (!G.sat && (f || fought)) { N.array.set(G.rider.attributes.normal.array); N.needsUpdate = true; } fought = !!f;
        const F = (f || arms?.name) && (G.fighter ||= fighter(rest, G.parts, J)); if (f) { f.arm = arms?.name || null; fight(F, rideGeo.attributes.position.array, f, N.array); }
        if (arms?.name) { const s = f?.hand || v.hand || 1, h = J.wrist || J.hand, far = f && (f.show > 0 || (f.u < 1 && f.side === s)); if (!far) { F.grip.at = [h[0] * s, h[1], h[2]]; F.grip.dir = lowWay(J, arms.name, s); } const st = f || v.air_ || NONE, h2 = f?.side && f.u < 1 ? f.side : s; if (swap.hand && swap.hand !== h2 && !(swap.k < 1)) { swap.k = 0; swap.from = [...swap.at]; } swap.hand = h2;
          if (swap.k < 1) { swap.k = Math.min(1, swap.k + (st.dt || 0) / swap.for); const k = swap.k * swap.k * (3 - 2 * swap.k), a = F.grip.at; F.grip.at = [0, 1, 2].map((e) => swap.from[e] + (a[e] - swap.from[e]) * k + (e === 1 ? (swap.taken ? 0.24 : 0.12) * Math.sin(Math.PI * k) : 0)); if (swap.taken) { const g = F.grip.dir, q = [g[0] * k + (swap.hand || 1) * 0.7 * Math.sin(Math.PI * k), g[1] * k + 1 - k, g[2] * k], l = Math.hypot(...q) || 1; F.grip.dir = q.map((x) => x / l); } /* he held it up, it comes over and down */ } else { swap.for = 0.12; swap.taken = false; } /* from one hand to the other in front of the tank, or out of somebody else's into his (take) */ swap.at = [...F.grip.at]; place(F.grip, st); v.grip = F.grip; } },
@@ -779,7 +845,7 @@ index 0000000..c308715
 +  return { step, rest, get state() { return out; }, get clock() { return clock; }, forget() { fresh = true; } };
 +}
 diff --git a/src/test/bikes.test.mjs b/src/test/bikes.test.mjs
-index beceda7..f585db0 100644
+index beceda7..5cb3103 100644
 --- a/src/test/bikes.test.mjs
 +++ b/src/test/bikes.test.mjs
 @@ -4,14 +4,14 @@ import { BIKES, isBike } from '../src/game/render/bikes/index.js'; import { crea
@@ -799,6 +865,18 @@ index beceda7..f585db0 100644
  check('who lies on VEKTOR is a grown person, nothing of him bends the wrong way, and in a bend his bones stay as long as they are', () => {
    const P = POSE, H = [P.hips, ...P.hip], d = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), turn = (a, b, c) => { const u = a.map((v, i) => v - b[i]), w = c.map((v, i) => v - b[i]); return (Math.acos(u.reduce((s, v, i) => s + v * w[i], 0) / (d(a, b) * d(b, c))) * 180) / Math.PI; }, within = (v, a, b, what) => assert.ok(v >= a && v <= b, `${what}: ${v.toFixed(3)}`);
    within(d(H, P.knee), 0.43, 0.45, 'thigh'); within(d(P.knee, P.ankle), 0.42, 0.44, 'shin'); within(d(P.shoulder, P.elbow), 0.29, 0.31, 'upper arm'); within(d(P.elbow, P.wrist), 0.26, 0.28, 'forearm'); within(d(P.hip, P.neck), 0.54, 0.6, 'back'); within(d(P.wrist, P.hand), 0.06, 0.09, 'hand');
+@@ -32,9 +32,10 @@ check('a wheelie: it goes up on the key, stays there while it is easy, comes dow
+     const B = run(at(k, 20), 12, (b) => ({ throttle: 0.6, wheel: b.wheelie < 0.9 || b.upT < 2 }), {}); assert.ok(B.up && B.upT > 9, `${k}: a good hand holds it, ${B.upT}`); const C = at(k, 20), e = {}; run(C, 14, (b) => (b.wheelie > 1.2 || b.saved ? ((b.saved = true), { brake: 1 }) : { throttle: 0.6, wheel: true }), e); assert.ok(!e.wheelOver && !C.up, `${k}: a dab saves it`); }
+   for (const k of all) { const a = run(at(k, 10), 6, { throttle: 1 }), b = run(at(k, 10), 6, { throttle: 1, wheel: false }); assert.deepEqual(a, b); assert.ok(a.wheelie < 0.27); } const C = run(at('bike', 0).car && Object.assign(freshBody(CARS.wedge), { V: 20 }), 2, { throttle: 1, wheel: true }); assert.equal(C.wheelie, 0, 'a car stays on its wheels'); });
+ check('up on the back wheel the tyre stands on the road, and nothing of the bike goes under it, however high it is', () => { for (const k of all) { const v = V[k]; for (const t of [0.1, 0.2, 0.35, 0.5, 0.7, 0.84, 1.05]) { v.pose(0, 0, 0, 0, 0, 0, t); v.ride(0, t); const y = box(v).min.y; assert.ok(y > -0.008 && y < 0.02, `${k} at ${t}: ${y}`); } v.pose(0, 0, 0, 0, 0, 0, -0.07); assert.ok(box(v).min.y > -0.008, `${k} on its nose: ${box(v).min.y}`); v.ride(0, 0); v.pose(0, 0, 0, 0, 0, 0, 0); } });
++check('however far they lean, both round tyres stand on the road: not over it and not in it', () => { for (const k of all.filter((k) => k !== 'vektor')) { const v = V[k], p = new THREE.Vector3(); for (const l of [0.2, 0.5, 0.8, 0.95, -0.35, -0.95]) for (const steer of [0, 0.2]) { const lean = l * (v.view.lean || 1); v.root.position.set(0, 0, 0); v.root.rotation.set(0, 0, -lean); v.ride(lean); v.pose(0, 0, 0, steer, 0); v.root.updateMatrixWorld(true); v.wheels.forEach((w, i) => { let low = 9; w.hub.traverse((o) => { if (!o.isMesh) return; const A = o.geometry.attributes.position; for (let j = 0; j < A.count; j++) low = Math.min(low, p.fromBufferAttribute(A, j).applyMatrix4(o.matrixWorld).y); }); assert.ok(Math.abs(low) < 0.005, `${k} at ${lean.toFixed(2)}, wheel ${i}: ${(low * 1000).toFixed(0)} mm`); }); } v.root.rotation.set(0, 0, 0); v.ride(0); v.pose(0, 0, 0, 0, 0); } });
+ check('on the back wheel the rider sits back, his hands stay on the bars, and he comes back when it is over', () => { for (const k of all) { const v = V[k], a = v.rider.children[0].geometry.attributes.position.array; v.ride(0.1); v.ride(0); const rest = a.slice(); v.ride(0, 0.84); assert.ok(a.every(Number.isFinite)); let most = 0; for (let i = 0; i < a.length; i++) most = Math.max(most, Math.abs(a[i] - rest[i])); assert.ok(most > 0.05 && most < 0.4, `${k} moves ${most}`); v.ride(0, 0); assert.ok(a.every((x, i) => Math.abs(x - rest[i]) < 1e-6), k); } });
+ check('however far it leans, his helmet stays a forearm above the road, and his knee does not go through it', () => { for (const k of all) { const v = V[k], a = v.rider.children[0].geometry.attributes.position.array, by = v.view.lean || 1; v.ride(0); let top = -9; for (let i = 1; i < a.length; i += 3) top = Math.max(top, a[i]); const head = [], part = v.man?.parts?.find((p) => p[0] === 'head'); for (let i = 0; i < a.length; i += 3) if (part ? i >= part[1] * 3 && i < part[2] * 3 : a[i + 1] > top - 0.2) head.push(i);
+-  for (const l of [0.6, 0.85, 1, 1.12]) for (const s of [1, -1]) { const lean = l * by; v.ride(lean * s); const up = v.broad ? Math.max(0, v.broad[0] * Math.sin(lean) - v.broad[1] * Math.cos(lean)) : 0, h = (i) => a[i + 1] * Math.cos(lean) - a[i] * s * Math.sin(lean) + up; let low = 9, all_ = 9; for (const i of head) low = Math.min(low, h(i)); for (let i = 0; i < a.length; i += 3) all_ = Math.min(all_, h(i)); assert.ok(low > 0.2, `${k} at ${lean.toFixed(2)}: the helmet is ${low.toFixed(3)} m over the road`); assert.ok(all_ > -0.08, `${k} at ${lean.toFixed(2)}: ${all_.toFixed(3)}`); } v.ride(0); } });
++  for (const l of [0.6, 0.85, 1, 1.12]) for (const s of [1, -1]) { const lean = l * by; v.ride(lean * s); const up = v.rise(lean), h = (i) => a[i + 1] * Math.cos(lean) - a[i] * s * Math.sin(lean) + up; let low = 9, all_ = 9; for (const i of head) low = Math.min(low, h(i)); for (let i = 0; i < a.length; i += 3) all_ = Math.min(all_, h(i)); assert.ok(low > 0.2, `${k} at ${lean.toFixed(2)}: the helmet is ${low.toFixed(3)} m over the road`); assert.ok(all_ > -0.08, `${k} at ${lean.toFixed(2)}: ${all_.toFixed(3)}`); } v.ride(0); } });
+ check('on the back wheel his arms open, they do not grow', () => { const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); for (const k of ids) { const v = V[k], a = v.rider.children[0].geometry.attributes.position.array, J = v.joints, w = J.wrist || J.hand, [, from, to] = v.man.parts.find((p) => p[0] === 'arm'); v.ride(0.1); v.ride(0);
+   const near = (p) => { const l = []; for (let i = from; i < to; i++) if (d([a[i * 3], a[i * 3 + 1], a[i * 3 + 2]], p) < 0.065) l.push(i); assert.ok(l.length > 3); return l; }, mid = (l) => [0, 1, 2].map((c) => l.reduce((s, i) => s + a[i * 3 + c], 0) / l.length), on = (p, q, t) => p.map((x, i) => x + (q[i] - x) * t), P3 = [near(on(J.shoulder, J.elbow, 0.1)), near(J.elbow), near(on(J.elbow, w, 0.95))], bones = () => [d(mid(P3[0]), mid(P3[1])), d(mid(P3[1]), mid(P3[2]))], was = bones();
+   for (const up of [0.35, 0.55, 0.75, 1]) { v.ride(0, up); bones().forEach((b, i) => assert.ok(Math.abs(b / was[i] - 1) < 0.04, `${k} at ${up}: ${i ? 'forearm' : 'upper arm'} ${(100 * b / was[i]).toFixed(0)} %`)); } v.ride(0); } });
 diff --git a/src/test/drawn.mjs b/src/test/drawn.mjs
 new file mode 100644
 index 0000000..fec61e2
@@ -857,7 +935,7 @@ index 00ac96d..82d47ea 100644
    for (const kind of ['punch', 'backhand']) for (const k of KIN) for (const s of [1, -1]) for (const l of [0.6, -0.6, 0]) { const r = strike(V[k], V.bike, kind, s, 1.2, 0, l, l, WHEN[kind], 0, false), a = sub(r.end, r.root), up = a[1] * Math.cos(l) - a[0] * Math.sin(l), side = a[0] * Math.cos(l) + a[1] * Math.sin(l); assert.ok(Math.abs(up) < 0.16 * Math.abs(side) + 0.05 && side * s > 0.35, `${k} ${kind} ${l}: up ${up.toFixed(2)}, out ${side.toFixed(2)}`); }
 diff --git a/src/test/ride.test.mjs b/src/test/ride.test.mjs
 new file mode 100644
-index 0000000..e1ac9d4
+index 0000000..ada36d1
 --- /dev/null
 +++ b/src/test/ride.test.mjs
 @@ -0,0 +1,56 @@
@@ -873,7 +951,7 @@ index 0000000..e1ac9d4
 +let n = 0; const check = (what, f) => { f(); n++; console.log(`ok  ${what}`); }, d = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), on = (p, s) => [p[0] * s, p[1], p[2]];
 +const all = Object.keys(BIKES).filter((k) => BIKES[k].sits), V = Object.fromEntries(all.map((k) => [k, createVehicle(k, LIVERIES[0])]));
 +const POSES = { cruise: { V: 25, throttle: 0.4 }, tuck: { V: 65, throttle: 1 }, brake: { V: 40, brake: 1 }, right: { V: 35, lean: 0.85 }, left: { V: 35, lean: -0.85 }, 'far right': { V: 35, lean: 1.05 }, 'far left': { V: 35, lean: -1.05 }, wheelie: { V: 25, throttle: 1, up: 0.7 }, stand: { V: 0 } };
-+const edge = (v, l) => (v.broad ? Math.max(0, v.broad[0] * Math.sin(Math.abs(l)) - v.broad[1] * Math.cos(l)) : 0);
++const edge = (v, l) => v.rise(l);
 +/** the machine as it was drawn, before he sat down on it: what he has to hold on to */
 +const held = (k) => { const J = V[k].joints; return { grip: J.hand, peg: J.ankle }; };
 +const sat = (k, i) => { const lean = i.lean || 0; V[k].ride(0); const v = V[k]; return { K: seated(fits[k], createRide().rest(i), lean, edge(v, lean)), lean, v }; }, fits = Object.fromEntries(all.map((k) => [k, fitOf(raw(k), BIKES[k].sits)]));
@@ -886,7 +964,7 @@ index 0000000..e1ac9d4
 +  assert.ok(Math.abs(K.root[1] - J.hip[0]) < 0.06 && Math.abs(K.root[0]) < 0.17, `${w}: hips at ${K.root.map((v) => v.toFixed(2))}`); } });
 +check('riding straight on both knees lie on the tank, in a bend only the outer one does', () => { for (const k of all) { const t = BIKES[k].sits.tank; for (const p of ['cruise', 'tuck', 'brake', 'wheelie']) for (const l of sat(k, POSES[p]).K.leg) assert.ok(Math.abs(l.knee[0]) - t > 0.035 && Math.abs(l.knee[0]) - t < 0.1, `${k}, ${p}: ${(Math.abs(l.knee[0]) - t).toFixed(3)}`); const [a, b] = sat(k, POSES.right).K.leg.map((l) => Math.abs(l.knee[0])); if (fits[k].J.neck[1] > fits[k].J.hip[1]) { assert.ok(Math.abs(a - b) < 0.05, `${k}: he sits in it, no knee goes out: ${a.toFixed(2)}, ${b.toFixed(2)}`); continue; } assert.ok(a - t < 0.115 && b > a + 0.03, `${k}: outer ${a.toFixed(2)}, inner ${b.toFixed(2)}`); } });
 +check('no bone grows, no knee or elbow bends the wrong way', () => { for (const k of all) for (const p in POSES) { const { K } = sat(k, POSES[p]); for (const i of [0, 1]) { const L = K.leg[i], A = K.arm[i]; for (const [a, b, l] of [[L.hip, L.knee, BONES.thigh], [L.knee, L.ankle, BONES.shin], [A.shoulder, A.elbow, BONES.upper], [A.elbow, A.wrist, BONES.fore]]) assert.ok(Math.abs(d(a, b) - l) < 0.004, `${k}, ${p}: ${d(a, b).toFixed(3)} instead of ${l.toFixed(3)}`); assert.ok(L.knee[2] < (L.hip[2] + L.ankle[2]) / 2, `${k}, ${p}: a knee points back`); } } });
-+check('nothing of him goes into the road, however far it leans', () => { for (const k of all) for (const lean of [0, 0.3, 0.5, 0.7, 0.85, 0.95, 1.05, 1.12]) for (const s of [1, -1]) { const v = V[k], l = lean * s, a = v.rider.children[0].geometry.attributes.position.array, up = edge(v, l); v.ride(l); let low = 9; for (let i = 0; i < a.length; i += 3) low = Math.min(low, a[i + 1] * Math.cos(l) - a[i] * Math.sin(l) + up); assert.ok(low > (lean > 0.9 ? -0.08 : 0), `${k} at ${l}: ${low.toFixed(3)}`); v.ride(0); } });
++check('nothing of him goes into the road, however far it leans', () => { for (const k of all) for (const lean of [0, 0.3, 0.5, 0.7, 0.85, 0.95, 1.05, 1.12]) for (const s of [1, -1]) { const v = V[k], l = lean * s * (v.view.lean || 1) /* as far as it leans in the game */, a = v.rider.children[0].geometry.attributes.position.array, up = edge(v, l); v.ride(l); let low = 9; for (let i = 0; i < a.length; i += 3) low = Math.min(low, a[i + 1] * Math.cos(l) - a[i] * Math.sin(l) + up); assert.ok(low > (lean > 0.9 ? -0.08 : 0), `${k} at ${l}: ${low.toFixed(3)}`); v.ride(0); } });
 +check('his trunk does what a rider does: low in the tuck, up on the brakes, upright when he waits', () => { for (const k of all) { const up = (p) => { const { K } = sat(k, POSES[p]); return Math.atan2(K.neck[1] - K.root[1], Math.abs(K.neck[2] - K.root[2])); }; if (fits[k].J.neck[1] > fits[k].J.hip[1]) continue; assert.ok(up('tuck') < up('cruise') - 0.07 && up('brake') > up('cruise') + 0.13 && up('stand') > up('brake') + 0.1, `${k}: ${['tuck', 'cruise', 'brake', 'stand'].map((p) => up(p).toFixed(2))}`); } });
 +
 +check('the 25 bones a skinned rider is hung on put him where this one sits, with both fists on the grips', () => { for (const k of all) for (const p in POSES) { const { K, lean, v } = sat(k, POSES[p]), M = limbs(fits[k], createRide().rest(POSES[p]), lean, edge(v, lean)), J = fits[k].J, go = (b, q) => [0, 1, 2].map((r) => M[b * 16 + r] * q[0] + M[b * 16 + 4 + r] * q[1] + M[b * 16 + 8 + r] * q[2] + M[b * 16 + 12 + r]), w = `${k}, ${p}: `;
@@ -919,7 +997,7 @@ index 0000000..e1ac9d4
 +console.log(`\nride: ${n} checks passed`);
 diff --git a/src/test/touch.test.mjs b/src/test/touch.test.mjs
 new file mode 100644
-index 0000000..686b41f
+index 0000000..d9f2079
 --- /dev/null
 +++ b/src/test/touch.test.mjs
 @@ -0,0 +1,19 @@
@@ -930,7 +1008,7 @@ index 0000000..686b41f
 +let n = 0; const check = (what, f) => { f(); n++; console.log(`ok ${what}`); };
 +const PAINT = { body: '#c00', stripe: '#fff', trim: '#111', line: '#fff', flake: 0 }, UPRIGHT = ['bike', 'veleno', 'diva'], LAID = ['kurenai'], all = [...UPRIGHT, ...LAID];
 +const POSES = { standing: { V: 0 }, 'at ease': { V: 0, ease: 1 }, cruise: { V: 25, throttle: 0.4 }, tuck: { V: 65, throttle: 1 }, braking: { V: 40, brake: 1 }, left: { V: 35, lean: -0.95 }, 'half left': { V: 35, lean: -0.7 }, right: { V: 35, lean: 0.95 }, 'half right': { V: 35, lean: 0.7 }, wheelie: { V: 25, throttle: 1, up: 0.7 } }, WAITS = ['standing', 'at ease'];
-+const seen = {}; for (const k of all) { const v = createVehicle(k, PAINT, { q: 1 }), D = drawnOf(v); for (const p in POSES) { const lean = POSES[p].lean || 0, up = v.broad ? Math.max(0, v.broad[0] * Math.sin(Math.abs(lean)) - v.broad[1] * Math.cos(lean)) : 0; seen[`${k}, ${p}`] = { k, p, ...against(v, D, POSES[p], { up }) }; } }
++const seen = {}; for (const k of all) { const v = createVehicle(k, PAINT, { q: 1 }), D = drawnOf(v); for (const p in POSES) { const lean = POSES[p].lean || 0, up = v.rise(lean); seen[`${k}, ${p}`] = { k, p, ...against(v, D, POSES[p], { up }) }; } }
 +const each = (f) => { for (const w in seen) f(seen[w], w); }, mm = (x) => `${(x * 1000).toFixed(0)} mm`;
 +/** what gives: the cushion under him and his own flesh. Everything else is hard */
 +const SOFT = 0.04, HARD = 0.018, sits = (part) => /pelvis|thigh/.test(part);
