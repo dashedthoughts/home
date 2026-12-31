@@ -39,7 +39,8 @@ export const sturm = {
     // ---------------------------------------------------------------- PAINT AND SEAMS on the whole skin
     if (hi) { line(bend([[0, -2.14], [0.1, -2.134], [0.2, -2.114], [0.3, -2.079], [0.36, -2.054], [0.413, -2.036], [0.5, -2.012], [0.556, -1.99]], 6), 1, 1, 0.0014); }
     // ---------------------------------------------------------------- THE OPENINGS
-    for (const [z, r, A] of [[ZF, RF, AF], [ZR, RR, AR]]) { const { rim } = sk.cut(oval(z, r, A * (z < 0 ? 0.992 : 1), A * (z < 0 ? 0.953 : 0.98), 0, hi ? 60 : some ? 26 : 16), ZY, (x) => x > 0.45), lip = (p) => [p[0] - 0.014, p[1], p[2]]; half.push(...wall(rim, lip, PAINT, (p) => [0.7, ((r - p[1]) / A) * 0.7, ((z - p[2]) / A) * 0.7]), ...wall(push(rim, lip), (p) => [0.58, p[1], p[2]], RUBBER)); } yield;
+    // the arches: above the hub nearly round, below it they run almost straight down (measured, seventeen places)
+    for (const [z, r, A] of [[ZF, RF, AF], [ZR, RR, AR]]) { const { rim } = sk.cut(oval(z, r, A * (z < 0 ? 0.992 : 1), A * (z < 0 ? 0.953 : 0.98), 0, hi ? 60 : some ? 26 : 16).map(([u, v]) => [u, v < r ? r + (v - r) * (z < 0 ? 1.44 : 1.42) : v]), ZY, (x) => x > 0.45), lip = (p) => [p[0] - 0.014, p[1], p[2]]; half.push(...wall(rim, lip, PAINT, (p) => [0.7, ((r - p[1]) / A) * 0.7, ((z - p[2]) / A) * 0.7]), ...wall(push(rim, lip), (p) => [0.58, p[1], p[2]], RUBBER)); } yield;
     frontCut(F); yield; sideCut(F); yield; rearCut(F); yield;
     // THE SCREEN: black in front of it and round it, then the glass
     { const G = (z) => z < -0.3, X = lin(0, 1, far(13, 5)), W0 = [[-0.3, cowl(0)], ...X.map((t) => [t * 0.7, cowl(t * 0.7)]), [0.719, -0.605], [0.7, -0.53], [0.617, -0.383], [0.545, -0.372, 0.03], [-0.3, -0.372]], W1 = [[-0.3, foot(0)], ...X.map((t) => [t * 0.693, foot(t * 0.693)]), [0.675, -0.546], [0.592, -0.402, 0.03], [-0.3, -0.402]], up = (x, y, z) => y > 0.77 && G(z);
