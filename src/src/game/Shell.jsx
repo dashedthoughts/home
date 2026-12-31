@@ -399,11 +399,17 @@ export default function Shell({ front }) {
     if (g?.isPaused()) g.resume(); if (c.music && c.radio === 'synth' && (last === 'beat' || front.tracks)) g?.tune('play'); /* our own tracks go on: they had stopped for the deck, or take over from its beat */ if (front.keyed) requestAnimationFrame(() => sideBtn.current?.focus({ preventScroll: true })); /* opened with a hand, no button holds the keys: Enter goes on meaning Drive */
   }, [front]);
   useEffect(() => { if (side && ready && stocked && !laying) eng()?.pause(); }, [side, ready, stocked, laying]); // not before the streets are in: they go on coming behind the deck
-  useEffect(() => front.join({ update, records, picked: () => setNoYT(0), gone: () => { setNoYT(performance.now()); if (live.current.phase === 'race') say('YouTube is not answering', 'Our own tracks play instead', '', 3200); } }), [front, say, update, records]);
+  useEffect(() => front.join({ update, records, picked: () => setNoYT(0), gone: () => { setNoYT(performance.now()); if (live.current.phase === 'race') say('YouTube is not answering', live.current.world ? 'M asks it again' : 'Our own tracks play instead', '', 3200); } }), [front, say, update, records]);
   useEffect(() => { front.set({ cfg: kept }); }, [front, kept]); useEffect(() => { front.set({ ready, off }); }, [front, ready, off]);
   useEffect(() => { if (!songs) return undefined; const hear = () => setSong((was) => { const name = songs.song().name, state = songs.state(); return was && was.name === name && was.state === state ? was : { name, state }; }); hear(); return songs.on(hear); }, [songs]);
   useEffect(() => { front.use(cfg); }, [front, songs, cfg.radio, cfg.radioLink, cfg.artist]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { songs?.volume(cfg.volume); }, [songs, cfg.volume]);
+  // In the other world its songs play, always, unless they were paused in there. The page may open in it, or the browser may want a hand on the page first: it is asked at once, and again with every touch until it is heard
+  useEffect(() => {
+    if (!songs || !world || !cfg.music || side) return undefined; let last = -1e9; const ask = () => { if (songs.wanted() || performance.now() - last < 1500) return; last = performance.now(); setNoYT(0); songs.play(); };
+    const hand = (e) => { if (e.isTrusted === false || ['KeyM', 'KeyN'].includes(e.code) || e.target?.closest?.('.rlv-slit, .rl-tube, .rlv-sw')) return; ask(); };
+    const t = setTimeout(ask, 400); for (const e of ['pointerup', 'keydown']) window.addEventListener(e, hand); return () => { clearTimeout(t); for (const e of ['pointerup', 'keydown']) window.removeEventListener(e, hand); };
+  }, [songs, world, cfg.music, side]);
   useEffect(() => { if (!songs) return; if (!yt || !cfg.music) { if (songs.wanted()) songs.pause(); } else if (live.current.phase === 'race' && !songs.wanted()) songs.play(); }, [songs, yt, cfg.music]);
   const dressed1 = (w) => window.dispatchEvent(new CustomEvent('rl-custom', { detail: w })); // the pad, while Customise is open
   const fixUp = useCallback(() => { const bike = !!CARS[live.current.cfg.car]?.bike; if (eng()?.fix()) say(bike ? 'Bike as new' : 'Car as new', '', 'good', 900); }, [say]);
