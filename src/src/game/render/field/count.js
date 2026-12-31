@@ -5,7 +5,7 @@ import { lineMesh, free } from './stuff.js';
 import { sample } from '../../track/circuit.js';
 
 /** at = metres past the line, r = radius, y = height of the middle, beat = what is left on the clock when it comes on, on, off = seconds, flare = how much brighter at the start and for how long */
-export const RINGS = { at: [18, 42, 66, 90, 114], r: 8.2, y: 4.6, beat: [3, 2, 1.88, 1, 0.88], on: 0.12, off: 0.3, flare: [1.6, 0.5], colour: [0.75, 0.93, 1], wide: 0.09 };
+export const RINGS = { at: [18, 42, 66, 90, 114], r: 8.2, y: 4.6, beat: [3, 2, 1.88, 1, 0.88], on: 0.12, off: 0.3, flare: [1.6, 0.5], colour: [0.75, 0.93, 1], wide: 0.05 };
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 /** how bright ring i is: count = seconds to the start (below zero: since), past = seconds since you went through it, below zero: not yet */
 export function bright(i, count, past = -1) { const up = clamp((RINGS.beat[i] - count) / RINGS.on); if (past >= 0) return clamp(1 - past / RINGS.off) * 1.4; return up * (count > 0 ? 1 : 1 + (RINGS.flare[0] - 1) * clamp(1 + count / RINGS.flare[1])); }

@@ -11,7 +11,7 @@ import { DOOR, doorAt, soon, SHUT } from './field/ends.js';
 /** out: metres the lamps go dark, for so many seconds · back: they return to whoever has won, from, to metres, rows, seconds from one to the next · ahead: metres the lines run before you at the start, for so many seconds */
 export const DARK = { out: 900, for: 2, back: [18, 900, 7, 0.125], ahead: 120, run: 1.5, city: 0.35, street: { a: '#9fd8ff', b: '#9fd8ff', shop: '#20343e', gain: 0.25 } };
 /** the line of light: metres from the edge of the asphalt and over it, by the kind of kerb (track3d.js, wallProfile). core, halo = half heights, thin = the least half height for every metre it is away, so that it never breaks into dots */
-export const KERB = { colour: '#bfe6ff', bright: 1.5, halo: 0.25, core: 0.05, edge: 0.13, thin: 0.0016, step: 4, piece: 480, at: { street: [0.4, 0.1], plaza: [0.4, 0.05], lot: [0.4, 0.42], rail: [0.48, 0.8], tunnel: [0.5, 0.95] } };
+export const KERB = { colour: '#bfe6ff', bright: 0.8, halo: 0.16, core: 0.05, edge: 0.13, thin: 0.0016, step: 4, piece: 480, at: { street: [0.4, 0.1], plaza: [0.4, 0.05], lot: [0.4, 0.42], rail: [0.48, 0.8], tunnel: [0.5, 0.95] } };
 
 /** the light of a lamp (THREE.Color) on whoever rides under it, w = how much of the dark there is: a fifth of it, and of no colour, so that nothing turns copper in the tunnel */
 export const dulled = (c, w) => { const m = (c.r + c.g + c.b) / 3; c.r += (m * 0.9 - c.r) * w; c.g += (m - c.g) * w; c.b += (m * 1.08 - c.b) * w; return c.multiplyScalar(1 - 0.8 * w); };
