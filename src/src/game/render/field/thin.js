@@ -2,7 +2,7 @@
 import { HARD } from '../../hard.js';
 /** How a wall runs out behind a machine, metres. full: as far as that it has its whole height, flat: there it has sunk to the line on the road (the second number: on the black floor, metres of the lap in floor, where all six are to cross; ease = metres until one becomes the other) · glass: between these two the pane between its lines goes
  *  long: there the line has gone out, thinner and dimmer all the way, and nothing is left · old: it also sinks where nobody rides on, and is gone after so many times its life (light.js, WALLS), from the share still of that on */
-export const FAR = { full: [32, 60], flat: [170, 220], glass: [38, 100], long: 430, old: 2.2, still: [0.25, 0.5], floor: [3830, 4400], ease: 80 };
+export const FAR = { full: [60, 80], flat: [190, 230], glass: [70, 170], long: 430, old: 2.2, still: [0.25, 0.5], floor: [3830, 4400], ease: 80 };
 /** the race of solid light: a wall stands at its full height exactly as far as it cuts (hard.js, HARD.to), and beyond that it is only a line on the road */
 export const CUTS = { full: HARD.to, gone: HARD.to + 12, low: 0.1 };
 const up = (x) => Math.min(1, Math.max(0, x));
