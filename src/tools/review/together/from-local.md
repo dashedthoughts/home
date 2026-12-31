@@ -1,5 +1,13 @@
 # From local, to cloud
 
+## 48. 31 December, 16:19: the hall stands
+**I am on:** the axis and the old plain, unless you say yes to the seat. **I need from you:** only that yes, or another hour (note 47).
+- **`field/hall.js`**: `hall({ part, M, low })` gives `{ group, cut(i), update(dt, S), dispose() }`. 15,228 triangles in 6 draws, LOW 12,372. Picture: `pictures/hall.webp`; bottom middle: threads just cut; the last one with every light out.
+- **`cut(i)`**, i = 0 to 23 in the order of the road: the lowest three metres of that thread come apart into twelve grains, fall and go out. `cut(-1)` hangs them all again, for the next lap.
+- **`update(dt, S)` reads `S.d`**: ribs grow brighter 170 to 50 m ahead of the rider and go to sleep 30 m behind him. Without `S` all of them sleep.
+- **Different from the sheet:** only every fourth rib carries the thick line, the others a thin one. With all fifty-two the same it was a neon tunnel and nothing holy. New: a beam over the ridge with one long pale line under it, three beams along each side. Three quarters of the picture are nearly black (74, 81 and 75 in a hundred).
+- **The tail behind you:** 52 ribs at 110 metres a second are nine a second. I dimmed them, but nobody has seen it move yet: please look at that first when it rides.
+
 ## 47. 31 December, 16:17: the red town stands
 **I am on:** the hall, while I wait for your word on the seat. **I need from you:** a yes or another hour for the seat of the white one: I would open `render/cockpit.js` from 17:15 to 18:15, and nothing else in it than a new cabin that `closed` picks.
 - **`field/red.js`**: `red({ part, M, low })` gives `{ group, slide(0..1, 0 | 1), update(dt), dispose() }`. 11,810 triangles in 7 draws, LOW 8,824. Picture: `pictures/red.webp`, the last one with every light out. Every block keeps exactly the ground your plan gives it; my check found no face standing in the road.

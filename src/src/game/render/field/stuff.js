@@ -11,17 +11,17 @@ export const KIND = { glass: 0, concrete: 1, red: 2, blue: 3, dead: 4 };
 
 export class Solid {
   p = []; n = []; k = []; m = []; i = [];
-  /** four points, counter-clockwise seen from outside. foot: the height it is measured from · hang: a number of its own the owner may read in his shader (aM.x) · along: metres already behind it on the wall */
-  face(q, { kind = 0, seed = 0.5, foot = q[0][1], hang = 0, along = 0, shade = 1 } = {}) {
+  /** four points, counter-clockwise seen from outside. foot: the height it is measured from · lamp: how much light of a line close by lies on it, one number or one for every corner · along: metres already behind it on the wall */
+  face(q, { kind = 0, seed = 0.5, foot = q[0][1], lamp = 0, along = 0, shade = 1 } = {}) {
     const [A, B, C, D] = q, u = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], v = [D[0] - B[0], D[1] - B[1], D[2] - B[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, w = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]), o = this.p.length / 3, flat = Math.abs(n[1]) > l * 0.8;
-    for (const [j, c] of q.entries()) { this.p.push(c[0], c[1], c[2]); this.n.push(n[0] / l, n[1] / l, n[2] / l); this.k.push(along + (j === 1 || j === 2 ? w : 0), c[1] - foot, flat ? -1 : w, kind + Math.min(0.98, seed * 0.98)); this.m.push(hang, shade); }
+    for (const [j, c] of q.entries()) { this.p.push(c[0], c[1], c[2]); this.n.push(n[0] / l, n[1] / l, n[2] / l); this.k.push(along + (j === 1 || j === 2 ? w : 0), c[1] - foot, flat ? -1 : w, kind + Math.min(0.98, seed * 0.98)); this.m.push(Array.isArray(lamp) ? lamp[j] : lamp, shade); }
     this.i.push(o, o + 1, o + 2, o, o + 2, o + 3); return this;
   }
   /** an upright body over an outline [[x, z]..], the way plan.js writes it. up: another outline at its top. y1: one height, or one for every corner */
-  prism({ poly, y0, y1, up = poly, foot = y0, kind = 0, seed = 0.5, hang = 0, lid = true, base = false }) {
+  prism({ poly, y0, y1, up = poly, foot = y0, kind = 0, seed = 0.5, lamp = 0, lid = true, base = false }) {
     let a = 0; const n = poly.length, Y = (i) => (Array.isArray(y1) ? y1[turn ? n - 1 - i : i] : y1), area = poly.reduce((s, v, i) => s + v[0] * poly[(i + 1) % n][1] - poly[(i + 1) % n][0] * v[1], 0), turn = area > 0, P = turn ? [...poly].reverse() : poly, T = turn ? [...up].reverse() : up;
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n, l = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]); this.face([[P[i][0], y0, P[i][1]], [P[j][0], y0, P[j][1]], [T[j][0], Y(j), T[j][1]], [T[i][0], Y(i), T[i][1]]], { kind, seed: frac(seed + (kind === 2 ? 0 : 0.07 * i)), foot, hang, along: a }); a += l; }
-    const cap = (Q, down) => { for (let i = 1; i + 1 < n; i += 2) { const q = [0, i, i + 1, Math.min(i + 2, n - 1)].map((v) => [Q[v][0], down ? y0 : Y(v), Q[v][1]]); this.face(down ? q.reverse() : q, { kind, seed, foot, hang }); } }; if (lid) cap(T, false); if (base) cap(P, true); return this;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n, l = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]); this.face([[P[i][0], y0, P[i][1]], [P[j][0], y0, P[j][1]], [T[j][0], Y(j), T[j][1]], [T[i][0], Y(i), T[i][1]]], { kind, seed: frac(seed + (kind === 2 ? 0 : 0.07 * i)), foot, lamp, along: a }); a += l; }
+    const cap = (Q, down) => { for (let i = 1; i + 1 < n; i += 2) { const q = [0, i, i + 1, Math.min(i + 2, n - 1)].map((v) => [Q[v][0], down ? y0 : Y(v), Q[v][1]]); this.face(down ? q.reverse() : q, { kind, seed, foot, lamp }); } }; if (lid) cap(T, false); if (base) cap(P, true); return this;
   }
   box(x0, x1, y0, y1, z0, z1, o = {}) { return this.prism({ poly: [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], y0, y1, base: true, ...o }); }
   geometry() { const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['aK', this.k, 4], ['aM', this.m, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.setIndex(this.i); return g; }
@@ -64,6 +64,7 @@ export function solidStuff({ lit = '#bfe6ff', haze = 0.75, mist = 0.02, warp = '
           col += (vec3(.62, .066, .036) * s1 * exp(-max(0., vK.y) / 30.) * .34 * uPower + vec3(.34, .042, .028) * s2 * .15) * (.7 + .6 * fine) * (.88 + .24 * h) * (.35 + 1.3 * worn * worn) * smoothstep(.12, .75, cloud) * 1.5; jn = max(joint(at.x, 6., .03, px), joint(at.y, 12., .04, px)); }
         col *= 1. - .75 * jn;
         col += uLit * uPower * (base * 1.5 + .004) * exp(-max(0., vK.y) / 9.) * .5 * (side + .15);           // the light of the road, on whatever stands low
+        col += uLit * uPower * (base * 1.7 + .002) * vM.x * vM.x * exp(-D / 140.) * 1.4;
         #ifdef FIRE
         float gone = abs(vL.z), front = max(0., -sign(vL.z) * n.z) * .8 + .2 * max(0., -n.y) + .12; col += vec3(1., .34, .08) * (base * 9. + .012) * front * uPower * 7. / (4. + gone) * exp(-max(0., vL.y - 6.) / 60.) * exp(-max(0., -vL.y) / 26.);
         #endif
@@ -95,8 +96,9 @@ export function lineStuff({ haze = 0.6, far = [2600, 3400], warp = '', paint = '
 export function lineMesh(lines, o) { const m = new THREE.Mesh(ribbons(lines), lineStuff(o)); m.onBeforeRender = measure; m.renderOrder = 1; return m; }
 /** the glow of a place on its own horizon: the inside of a wide drum, strongest at its foot. Whatever stands in front of it stands there dark. r: half axes, y: foot, high, k: how strong */
 export function glow({ x, z, r: [a, b], y, high, colour, k }) {
-  const g = new THREE.CylinderGeometry(1, 1, 1, 40, 1, true).translate(0, 0.5, 0).scale(a, high, b).translate(x, y, z); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, uniforms: { ...U, uC: { value: new THREE.Color(colour).multiplyScalar(k) }, uY: { value: new THREE.Vector2(y, high) } },
+  const g = new THREE.CylinderGeometry(1, 1, 1, 40, 1, true).translate(0, 0.5, 0).scale(a, high, b).translate(x, y, z); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, uniforms: { ...U, uC: { value: new THREE.Color(colour).multiplyScalar(k) }, uY: { value: new THREE.Vector2(y, high) }, uO: { value: new THREE.Vector4(x, z, a, b) } },
     vertexShader: 'varying vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `${COMMON} varying vec3 vP; uniform vec3 uC; uniform vec2 uY; void main(){ float h = clamp((vP.y - uY.x) / uY.y, 0., 1.), a = atan(vP.x - cameraPosition.x, vP.z - cameraPosition.z); gl_FragColor = vec4(uC * exp(-h * 2.6) * sq(1. - h) * (.55 + .9 * vn(vec2(a * 5., 2.))) + (h21(gl_FragCoord.xy) - .5) / 500., 1.); }` })); m.renderOrder = -1; return m;
+    fragmentShader: `${COMMON} varying vec3 vP; uniform vec3 uC; uniform vec2 uY; uniform vec4 uO; void main(){ float in_ = smoothstep(1.02, .72, length((cameraPosition.xz - uO.xy) / uO.zw)); // whoever is far outside does not see it
+      float h = clamp((vP.y - uY.x) / uY.y, 0., 1.), a = atan(vP.x - cameraPosition.x, vP.z - cameraPosition.z); gl_FragColor = vec4(in_ * uC * exp(-h * 2.6) * sq(1. - h) * (.55 + .9 * vn(vec2(a * 5., 2.))) + (h21(gl_FragCoord.xy) - .5) / 500., 1.); }` })); m.renderOrder = -1; return m;
 }
 export const free = (group) => group.traverse((o) => { if (o.isMesh || o.isPoints) { o.geometry.dispose(); o.material.dispose(); } });
