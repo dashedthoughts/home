@@ -44,7 +44,7 @@ export function solidStuff({ lit = '#bfe6ff', haze = 0.75, mist = [0.02, 16, 260
     vertexShader: /* glsl */ `attribute vec4 aK; attribute vec2 aM; varying vec4 vK; varying vec2 vM; varying vec3 vP, vN, vL; ${head}
       void main(){ vec3 p = position; ${warp} vK = aK; vM = aM; vL = p; vN = mat3(modelMatrix) * normal; vec4 w = modelMatrix * vec4(p, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `${COMMON}
-      varying vec4 vK; varying vec2 vM; varying vec3 vP, vN, vL; uniform vec3 uLit; uniform float uPower, uHaze; uniform vec3 uMist; ${head}
+      varying vec4 vK; varying vec2 vM; varying vec3 vP, vN, vL; uniform vec3 uLit, uGasTc; uniform float uPower, uHaze; uniform vec3 uMist; uniform vec4 uGasT, uAirZ; ${head}
       // a joint between two plates: a dark line that is gone before it is thinner than a point of the picture
       float joint(float x, float step_, float w, float px){ return smoothstep(w + px, w, abs(fract(x / step_ + .5) - .5) * step_) * min(1., w / max(px, .001)) ; }
       void main(){
@@ -58,6 +58,8 @@ export function solidStuff({ lit = '#bfe6ff', haze = 0.75, mist = [0.02, 16, 260
         else { base = vec3(.004); gloss = .5; }
         vec3 R = reflect(-V, n), up = mix(uFog, uFogTop, clamp(R.y * 1.6 + .2, 0., 1.)); float F = .05 + .95 * spow(1. - nv, 5.), gl = spow(max(0., dot(n, normalize(key + V))), 22.);
         vec3 col = base * (sky * (1.5 + 3. * max(0., n.y)) + uFogTop * 6. * max(0., dot(n, key))) + (up * F * .6 + uFogTop * gl * .3) * gloss; if (kind > 2.5 && kind < 3.5) col += base * .55;
+        // black glass and lacquer: the lit air at the horizon lies in every upright wall at the height of the eye, and the light of the tower as one long soft streak, on whichever wall looks its way
+        if (kind < .5 || kind > 3.5) { vec2 to = uGasT.xy - vP.xz; float td = max(length(to), 1.); col += (uFog * exp(-abs(R.y) * 4.5) * (.07 + .8 * F) + uGasTc * 5. * spow(max(0., dot(normalize(R.xz + 1e-5), to / td)), 60.) * exp(-abs(R.y) * 1.6) * (.12 + .88 * F) * uAirZ.w) * side * gloss; }
         col *= mix(.34, 1., smoothstep(520., 90., D)); // from afar one dark thing before the haze, from near it is made of parts
         if (kind > 1.5 && kind < 2.5) { // brushed steel in sheets of 6 by 4. Every sheet is brushed upright or across, so the light on it is a long streak that slides as you pass, and leaps by a right angle from one sheet to the next
           vec2 cell = floor(at / vec2(6., 12.)); float h = h21(cell + floor(seed * 60.)), main_ = step(.5, fract(seed * 7.3)), turn = abs(main_ - step(.8, h21(cell * 1.3 + seed * 17.))); vec3 across = flat_ > .5 ? vec3(1., 0., 0.) : normalize(vec3(n.z, 0., -n.x) + 1e-5), high = flat_ > .5 ? vec3(0., 0., 1.) : vec3(0., 1., 0.), T = turn > .5 ? across : high, B = turn > .5 ? high : across;
@@ -92,7 +94,7 @@ export function lineStuff({ haze = 0.6, far = [2600, 3400], warp = '', paint = '
     fragmentShader: /* glsl */ `${COMMON}
       varying vec3 vP, vC; varying vec4 vW; varying float vT, vTag; uniform float uPower, uHaze; uniform vec2 uFar; ${head}
       void main(){ float a = abs(vW.x), px = max(fwidth(vW.x), 1e-4), k = smoothstep(vW.y + px * .5, vW.y - px * .5, a) * vW.z, in_ = sq(clamp(1. - a / vW.y, 0., 1.)); vec3 c = vC; ${paint}
-        c = c * (1.05 + .4 * in_) * k + vec3(.5) * in_ * k * max(c.r, max(c.g, c.b)) + c * .16 * sq(clamp(1. - a / vW.w, 0., 1.)) * vW.z; float D = length(cameraPosition - vP), f = 1. - exp(-sq(uFogD * D) - uFogD * D * .35);
+        c = c * (1.05 + .4 * in_) * k + vec3(.40, .48, .5) * in_ * k * max(c.r, max(c.g, c.b)) + c * .16 * sq(clamp(1. - a / vW.w, 0., 1.)) * vW.z; float D = length(cameraPosition - vP), f = 1. - exp(-sq(uFogD * D) - uFogD * D * .35); c *= .5 + .5 * smoothstep(8., 70., D); // beside you half as strong: the rider is the brightest thing near the lens
         gl_FragColor = vec4(c * uPower * (1. - f * uHaze) * smoothstep(uFar.y, uFar.x, D), 1.); }` });
 }
 /** a mesh that is drawn as a line of light: it asks the card how big a point of the picture is */

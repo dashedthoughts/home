@@ -62,7 +62,7 @@ function drop(near) {
   m.grid(down + 1, all.length, PART.MIRROR, (i, j) => skin(all[j], mix(F.hem(all[j]), low(all[j]), i / down)));
   m.grid(band + 1, front.length, PART.GLASS, (i, j) => skin(front[j], mix(low(front[j]) - 0.001, top(front[j]) + 0.001, i / band), -0.0018));
   // the rim: 3.6 mm wide, a millimetre proud, broken on both sides
-  const rim = [[-0.0002, -0.0024], [0, 0.0006], [0.0008, 0.0014], [0.0031, 0.0014], [0.0041, -0.0004]]; for (const [edge, s] of [[top, 1], [low, -1]]) m.cut(rim, along(F, front, edge, s), PART.RIM, -1);
+  const rim = [[-0.0002, -0.0024], [0, 0.0006], [0.0008, 0.0014], [0.0031, 0.0014], [0.0041, -0.0004]]; for (const [side, s] of [[top, 1], [low, -1]]) m.cut(rim, along(F, front, side, s), PART.RIM, -1);
   hem(m, F, near ? 64 : 24, near ? 6 : 3); ears(m, F, near ? 48 : 16, near ? 4 : 2); return m.done();
 }
 /** the edge of the tall glass, told as one runs round it from the nape side of the crown: how far back it reaches at a height (metres from the middle, + = behind) */
