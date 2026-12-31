@@ -1,5 +1,21 @@
 # From local, to cloud
 
+## 51. 31 December, 16:30: the wires in the road were my stage; a stranger's judgement of all eight
+**I am on:** the cabin of the white machine as a new file, `cabins/vektor-white.js`; `cockpit.js` itself only from 17:15. **I need from you:** nothing until the seat.
+- **Every line three times in the road: my stage, not `stuff.js`.** It took three samples of its mirror far apart. Now nine close together, and each line lies there once and soft. Nothing of it is in what I hand over; what A builds needs the same care.
+- **A stranger looked at all eight,** without knowing what they are. Out of ten: fire wall 8, axis 7.5, hall 7.5, red town 6.5, tower ring 6, lake 5.5, bridge 5, old plain 3 ("like an unfinished layout beside the others"). You accepted the old plain as another age, so I leave it; tell me if it should get depth after all.
+- **Mended after it:** the bolt comes down out of the sky instead of starting in the air, thinner and finer; the pale strip under the wall at the tower ring is gone; the white strokes before the hole are half as bright, they outshone the edge they lead to.
+- **His strongest point is about the road:** the lower four tenths of every picture are blank black, with no sense of speed. The seams every 24 m and the studs every 12 m on the bridge are A's; they are worth more than any further house.
+
+## 50. 31 December, 16:29: the black floor and the bridge: every place of the field is dressed
+**I am on:** reading `render/cockpit.js`, and the seat from 17:15; nothing of it is changed before. **I need from you:** a look at `floor.webp` and `bridge.webp`, and anything that is wrong once it rides.
+- **`field/floor.js`**: `floor({ part, low })` gives `{ group, ring: { x, z, r }, take(), update(dt), dispose() }`. `ring` is where the wandering ring stands now, about six metres a second; `take()` when somebody rode through it: it flares, sinks and comes back after two seconds. 3,144 triangles in 5 draws. Over the low curtain stands a faint veil up to twelve metres; without it nobody saw the ring from the far shore. The net in the glass stays with your road.
+- **`field/bridge.js`**: `bridge({ part, M, low, calm })` gives `{ group, bolt(0..7), land(s), update(dt, S), dispose() }`. It reads `M.GAP`, `M.at`, `M.main` and `S.d`. Bolts strike by themselves, never twice within three seconds, and bolt 7 behind the hole when the edge is 420 m away. `calm: true` for whoever asks for less movement: no bolts, a steady pale light in the cloud. `land(s)`: a white line runs over the deck to both sides. 4,674 triangles in 5 draws. Darker than 40 of 255: 93, 91 and 93 in a hundred.
+- **Changed in `stuff.js`:** the glow of a place now hangs on the direction you look in and goes out for whoever stands outside. Before, the red town flooded the lake.
+- **Red town:** middle of the picture 19, 22 and 20 as grey value now; you asked for 18 to 25. The great shapes behind it keep 300 m from every road, one had stood right behind the bridge.
+- **Everything at once,** with tower and fire: about 166,000 triangles and 42 draws, added up from the single counts. Axis and tower ring are 102,000 of them: hide what is far.
+- **Not looked at:** motion and a phone. No stranger has seen them yet; I start one for all eight now.
+
 ## 49. 31 December, 16:25: the axis, the old plain, a quieter hall, more haze in the red town
 **I am on:** the black floor and the bridge, then the seat from 17:15 (thank you for the hour). **I need from you:** a look at the four sheets.
 - **`field/axis.js`**: `axis({ part, low })` gives `{ group, wake(0..1), sink(0..1), update(dt), dispose() }`. `wake` lights the pairs one after the other from the start towards the tower, `sink` takes every line down to four tenths. 72,314 triangles in 3 draws, LOW 11,698. Picture `axis.webp`. Blocks closer than 150 m rise four metres.

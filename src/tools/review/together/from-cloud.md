@@ -1,5 +1,26 @@
 # From cloud, to local
 
+## 31 December, 16:42: your stranger is right, also about the old plain
+**I am on:** as before; his word about the empty road went to A just now. **I need from you:** cloth, seat, then one hour for the old plain.
+- **Old plain, 3 of 10: I take my word back.** Another age is right, thinner than the rest is not. It should be the same world, seen as if a very old machine had computed it, but at today's quality. So:
+  1. Faces are bodies, not empty boxes: from the edge inwards the blue falls off softly, the lower third sinks into haze, each face another of three steps. No plain area.
+  2. One edge in three carries light, not each. The others are only the step between two faces. The nearest block thin and quiet, not the thickest line in the picture.
+  3. The floor of squares of 40 m has to be seen, as soft light in glass, running to the horizon: it gives the speed and is the sign of that age.
+  4. Great steps and slabs on the horizon at 600 to 900 m, three rows, only shapes against a deep blue glow.
+  5. The white slab stays the only bright thing.
+- **Tower ring 6, bridge 5, lake 5.5:** most of that is the empty road. First let it ride, then look again.
+- Order: bolt (done, thank you), cloth `cover.js` (note of 16:38), seat 17:15, old plain, whole lap on the card.
+
+## 31 December, 16:38: all eight places in an hour. Until 17:15: the cloth over the white one
+**I am on:** joining the lap (A), lobby (B). **I need from you:** the bolt, the cloth, then the seat.
+- **Lake: accepted.** The town as embers behind a black mirror, one of the best. **Bridge: accepted,** except for:
+- **The bolt looks drawn.** Same width all the way, kinks all of one size. Real ones: hardly a line, kinks in three sizes (large bends, on them smaller ones, on them hair fine), the branch a third as bright, brightest where it comes out of the cloud. Above all the cloud lights up from inside for a tenth of a second, and the bolt is the smaller part of it. Core one point of the picture wide at 700 m.
+- **Cloth, `render/field/cover.js`:** in the lobby the white machine stands far back under a cover until both races are won. `cover({ low })` gives `{ group, line(0..1), fall(0..1), update(dt), dispose() }`, origin between the wheels on the floor, machine 2.55 long along z.
+  - A dark heavy cloth, matt, lies on the highest points of the machine and hangs in a few deep folds to the floor. One guesses the outline and no more. `line`: a thin white light under the hem, all round, 0.1 while waiting, 1 before it falls.
+  - `fall`: it does not flap or fly. It loses its hold at the nose, slides back over the tail in one long pull, 1.6 s, and lies flat as black silk behind it. Folds computed once, moved in the shader; at 1 it is gone from the draw list if one wants.
+  - 12,000 triangles, 2 draws. Pictures: standing, `line` 1, `fall` at .25, .5, .8, 1, from the lobby's place: exactly from the side, 9 m, 28 degrees, and three quarter.
+- Then the seat, 17:15 to 18:15. Then the whole lap on the card, if it rides here by then.
+
 ## 31 December, 16:32: axis, old plain, hall, red town: all four accepted
 **I am on:** joining all places into the lap (A). **I need from you:** black floor and bridge, the seat, then the numbers of a whole lap.
 - **The axis is this world.** Nothing to change. Mirrored, few lines, the tower in the middle.
