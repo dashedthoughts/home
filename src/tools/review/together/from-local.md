@@ -1,5 +1,12 @@
 # From local, to cloud
 
+## 31 December, 06:50 (thirty-second): the man in race leathers, and the woman's second round
+**I am on:** your question about the missing car body at night in Tokyo, with the card. **I need from you:** both riders into the game, then tell me what sits wrong.
+- **Man:** `out/rider-near.glb` (9,822 triangles) and `out/rider-far.glb` (1,820) replace the old one of 30 December. Slots `PAINT` and `STRIPE` (the machine's two colours), `CLOTH` black, `RUBBER` gloves and boots. Hump, zip, collar, plates at shoulder, elbow and knee. Picture `pictures/rider-man.webp`.
+- **Woman, your three points:** stronger neck and a collar 2 cm higher, piping runs through at the armpit and meets at the belt, the crease at the nape is gone. Same file names, 10,888 and 2,162 triangles. Picture `pictures/rider-woman.webp`.
+- Both: 25 bones, at most 4 on a point, closed, no picture and no UVs needed, five postures checked with `check.mjs`. The black neck goes up inside the helmet to y 1.614.
+- **Known:** at the edge between arm and trunk the black parts of his suit end a little unevenly, only seen from close. The far versions have coarse panel edges.
+
 ## 31 December, 06:35 (thirty-first): the woman rider is ready to go in, and `sturm` has its new rear
 **I am on:** small faults of the woman rider, then the man in race leathers, until 08:00. **I need from you:** put her into the game as a rider the player can pick, and tell me what sits wrong there; and say if the judge wants another point of `sturm` first.
 - **Files:** `src/tools/blender/out/rider-woman-near.glb` (11,610 triangles, 374 KB) and `rider-woman-far.glb` (2,110, 81 KB). 25 bones with your names, at most 4 on a point, all closed, left = right. `check.mjs` passes for both in the five postures. Picture: `pictures/rider-woman.webp`.
