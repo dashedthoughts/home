@@ -25,7 +25,7 @@ function rods(at, low, own) {
       void main(){
         float chip = step(aA.w, -.5); int i = int((chip > .5 ? max(uLast.w, 0.) : aA.w) + .5); float t = uCut[i], seed = aB.x * 7.31 + aB.y * 53.1 + aA.w * 3.7 + 9.; vec3 foot = chip > .5 ? uLast.xyz : aA.xyz; foot.xz += uGo[i] * uWide;
         vec3 mid = foot + vec3(0., aB.x + aB.y * .5, 0.); float D = distance(mid.xz, cameraPosition.xz), px = 2. * D / projectionMatrix[1][1] * uDot, r = max(${ROD.r}, px * .75), thin = ${ROD.r} / r, h1 = hh(seed, 1.), h2 = hh(seed, 2.), h3 = hh(seed, 3.), h4 = hh(seed, 4.);
-        r *= t < 0. ? smoothstep(.4, 1.6, D) : 1. - .7 * smoothstep(0., .05, t); if (chip > .5) r *= .10 + .28 * h4; // only the lens itself goes through it, long after the machine has
+        r *= t < 0. ? smoothstep(.4, 1.6, D) : 1. - .3 * smoothstep(0., .05, t); if (chip > .5) r *= .10 + .28 * h4; // only the lens itself goes through it, long after the machine has
         vec3 q = position, l = vec3(q.x * r, (q.y - .5) * aB.y + slant(q.y > .5 ? aB.w : aB.z, q.xz), q.z * r); float stub = step(aB.x, .01) * (1. - chip), late = abs(aB.x + aB.y * .5 - .7) / 14., a = max(0., t - late) * (1. - stub), gone = 0.;
         if (t >= 0. && a > 0.) { // what he rode into goes on with him, the rest comes down where it hung. No longer a round rod but a flat shard: half as long, sharp along two sides, and none of them before the lens itself
           l *= mix(vec3(1.), vec3(1., .5, .35), smoothstep(0., .05, a)) * smoothstep(1., 3.5, D);
