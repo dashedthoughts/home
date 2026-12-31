@@ -6,7 +6,7 @@
 //   field/ends.js   won and lost: the light running back into the city, the door
 // Each of them is made once, with ctx, the first time it is wanted, and gives back an object. It may leave out whatever it does not need:
 //   enter(S, see)      the race is on (also after every restart) · step(S, dt, see) every picture while it is · leave() it is over: everything as it was before · on(e, S) something has happened (the events of light-race.js, and 'go', 'complete', 'overtake')
-// ctx = { scene, add, U, road, camera, glows, pools, sparks, smoke, me(), rivals(), place(), phone }: road = roadUniforms, me() = the player's vehicle, rivals()[i] belongs to S.rivals[i] and to S.light.others[i]
+// ctx = { scene, add, U, road, camera, glows, pools, sparks, smoke, me(), rivals(), place(), ripple(i), phone }: road = roadUniforms, me() = the player's vehicle, rivals()[i] belongs to S.rivals[i] and to S.light.others[i], ripple(i) = you have gone through the wall of that one, where you are
 // see = { full: nobody has asked for less movement, mode: which view, clock: seconds }
 import { lowLens, LOW } from './lens.js';
 import { lightOf, othersOf, mineOf, shineOf, coatOf, leanFor, LIGHT, WALLS } from '../light.js';
@@ -37,7 +37,7 @@ export function createLightView(ctx) {
     },
     /** the race is gone, whatever the rules say: another map, or the garage */
     stop() { if (on) each('leave'); on = null; },
-    on(e, S) { if (on) each('on', e, S); },
+    on(e, S) { if (!on) return; if (e.type === 'cross' && see.full) ctx.ripple(e.idx); each('on', e, S); },
     /** the change in the garage: t = milliseconds since the tap, null = nothing of it (any more). way = 1 into the race of light, -1 out of it */
     change(t, way, full) { if (t === null && !change) return; (change ||= createSwitch(ctx)).step(t, way, full); },
     /** where the lens stands. cam = the lens as world.js remembers it: yaw, pitch and look are eased there, nothing here is thrown or swung. o = the road where you are, side = which way there is more room, 1 = left */
