@@ -87,7 +87,7 @@ function beamMaterial({ ribbon = false, soft = false, pattern = '', head = '', l
       void main(){
         vec3 n = normalize(vNn); vec3 col;
         if (vC.a < 0.) { vec3 glowC = vC.rgb * -vC.a; ${pattern} col = glowC; }
-        else { float d = length(vWp - cameraPosition); float g = 1. + (vn(vWp.xz * 1.7 + vWp.y * 2.3) - .5) * .14 * smoothstep(120., 20., d); col = lit(vC.rgb * g, n, vWp, vC.a); }
+        else { float d = length(vWp - cameraPosition); float g = 1. + (vn(vWp.xz * 1.7 + vWp.y * 2.3) - .5) * .14 * smoothstep(120., 20., d); col = lit(warned(vC.rgb, vWp) * g, n, vWp, vC.a); }
         vec3 v = vWp - cameraPosition; col = hazed(col, vWp);
         ${soft ? 'col = mix(hazeC(v, length(v)), col, .25 + .75 * vCov);' : ''}
         gl_FragColor = vec4(col, max(vCov, .3));
@@ -124,7 +124,7 @@ function solidMaterial({ look = '', head = '', vert = '', instanced = false, gri
       void main(){
         vec3 n = normalize(vNn), V = normalize(cameraPosition - vWp); vec3 col; float mode = floor(vU.z + .5);
         if (vC.a < 0.) col = vC.rgb * -vC.a;
-        else { float d = length(vWp - cameraPosition); float g = .92 + .16 * vn(vWp.xz * .8 + vWp.y * 1.1) + (vn(vWp.xz * 5. + vWp.y * 6.) - .5) * .12 * smoothstep(60., 10., d); g *= 1. - uGrime * smoothstep(.5, .85, vn(vec2(dot(vWp.xz, vec2(-n.z, n.x)) * 2.6, vWp.y * .22)) * .75 + .3 * vn(vWp.xz * .3 + 7.)) * (1. - abs(n.y)) * smoothstep(160., 40., d); col = lit(vC.rgb * g, n, vWp, vC.a); }
+        else { float d = length(vWp - cameraPosition); float g = .92 + .16 * vn(vWp.xz * .8 + vWp.y * 1.1) + (vn(vWp.xz * 5. + vWp.y * 6.) - .5) * .12 * smoothstep(60., 10., d); g *= 1. - uGrime * smoothstep(.5, .85, vn(vec2(dot(vWp.xz, vec2(-n.z, n.x)) * 2.6, vWp.y * .22)) * .75 + .3 * vn(vWp.xz * .3 + 7.)) * (1. - abs(n.y)) * smoothstep(160., 40., d); col = lit(warned(vC.rgb, vWp) * g, n, vWp, vC.a); }
         if (mode > .5 && mode < 1.5) { // a band of glass: u in metres, v 0..1 up the storey, ceiling lights inside, people at the rail
           vec2 fw = fwidth(vU.xy); float a = clamp(max(fw.x / 1.5, fw.y * 1.4) * 1.5 - .2, 0., 1.);
           float sd = floor(vU.w + .5), mull = bar(fract(vU.x / 1.5) - .5, .46, fw.x / 1.5) * step(.07, vU.y) * step(vU.y, .93), id = floor(vU.x / 1.5);

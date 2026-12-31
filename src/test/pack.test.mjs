@@ -4,6 +4,7 @@ import { race, T } from './light-ride.mjs';
 import { ROW, burning, startShot } from '../src/game/render/field/row.js';
 import { bright } from '../src/game/render/field/count.js';
 import { LOW } from '../src/game/render/lens.js';
+import { NIGHT, strokes, spent } from '../src/game/render/tokyo/night.js';
 import { place, PLAN, HOLD } from '../src/game/pack.js';
 let n = 0; const check = (name, f) => { const out = f(); n++; console.log(`ok  ${name}${out ? ` (${out})` : ''}`); };
 /** one race, and what was seen of it from his saddle */
@@ -39,4 +40,8 @@ check('the start: one after the other comes on, he last, and the lens ends where
   assert.deepEqual([0, 1, 2, 3, 4].map((i) => bright(i, 3.4)), [0, 0, 0, 0, 0]); assert.ok([0, 1, 2, 3, 4].every((i) => bright(i, 0.5) === 1 && bright(i, -2, 1) === 0));
 });
 check('somebody very strong, ten seconds quicker a race and without any help: nobody loses touch with him, he is in the pack on the black floor, and he has to win it at the end', () => { const o = told('field', 1, 1, { assist: false, keys: false }); assert.equal(o.pos, 1, line(o)); assert.ok(o.t < 166, `${o.t}`); assert.ok(o.ahead / o.steps > 0.75, `${o.ahead / o.steps}`); for (const f of o.floor) assert.ok(f < 70, `${f}`); const by = Math.min(...o.gaps); assert.ok(by < 0.8, `${by}`); return `${o.t.toFixed(0)} s, +${by.toFixed(2)}, floor ${o.floor.map((v) => v.toFixed(0)).join(' and ')} m`; });
+check('the dark city: the strokes stand on the road and near the line he rides, each goes out once he has it, and no two stretches of light lie over each other', () => {
+  T.useMap('tokyo'); const S = strokes(); assert.equal(S.length, NIGHT.strokes.n); for (const { s, x } of S) { const o = T.sample(T.main, s, {}); assert.ok(x > -o.wl + 1 && x < o.wr - 1, `${s}: ${x}`); } assert.equal(spent(-1), 1); assert.ok(spent(0.06) > 1.5); assert.equal(spent(9), 0);
+  const all = [...NIGHT.posts.at, NIGHT.wire.at, NIGHT.beat.at, [S[0].s, S.at(-1).s], ...T.TUNNELS].sort((a, b) => a[0] - b[0]); for (let i = 1; i < all.length; i++) assert.ok(all[i][0] > all[i - 1][1], `${all[i]}`);
+});
 console.log(`pack: ${n} checks passed`);
