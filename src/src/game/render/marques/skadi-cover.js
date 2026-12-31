@@ -37,7 +37,7 @@ export function cover(c, off, DOOR, BACK) {
 
 /** black down the middle of the roof: a long strip that begins as a mouth in the front of it. off = the painted dome, lifted */
 export function spine(c, off) {
-  const { m, hi, mid, lin } = c, { TRIM, RUBBER } = c, l = hi ? 0.0115 : 0.017, W = 0.145;
+  const { m, hi, mid, lin } = c, { TRIM, RUBBER } = c, l = hi ? 0.0115 : mid ? 0.02 : 0.03, W = 0.145;
   const on = (z, x, d) => { let a = 0, b = PI / 2; const X = Math.abs(x); for (let i = 0; i < 14; i++) { const h = (a + b) / 2; if (off(z, h, 0)[0] > X) a = h; else b = h; } const p = off(z, (a + b) / 2, d); return [x, p[1], p[2]]; };
   m.mirrorX(() => { m.surf((t, u) => on(mix(-0.463 + 0.07 * u ** 4, 0.172, t), u * W, l), lin(0, 1, hi ? 15 : 5), hi ? [0, 0.3, 0.6, 0.8, 0.92, 1] : [0, 0.6, 1], RUBBER); if (hi) m.surf((t, u) => on(mix(-0.41 + 0.03 * u ** 4, 0.12, t), u * 0.11, l + 0.002), lin(0, 1, 11), [0, 0.5, 0.85, 1], TRIM); });
 }

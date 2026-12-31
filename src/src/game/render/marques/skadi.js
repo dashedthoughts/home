@@ -47,10 +47,10 @@ export const skadi = {
     // the dome: the same section as the glass, but it runs on to the tail (BACK), where the glass stops behind the door
     const cab = c.curve(S.cab), BACK = 1.88, canopy = (z, a) => { z = clamp(z, S.cz[0], BACK); const b = c.ys(z) - 0.05 - 0.05 * ss(1.35, 1.75, z), C = Math.cos(a), yn = Math.max(0, Math.sin(a)) ** S.crown; return [C * (1 + S.square - S.square * C * C) * cab(z) * (1 - S.tumble * yn * yn), b + (c.roof(z) - b) * yn, z]; };
     // THE GLASSHOUSE: roof and engine cover are one painted skin laid round the glass
-    const off = (z, a, l) => { const p = canopy(z, a), n = Math.max(0, Math.sin(a)); return [p[0] * (1 + l * 0.8), p[1] + l * n, p[2]]; }, row = hi ? [0, 0.012, 0.03, 0.06, 0.1, 0.16, 0.23, 0.31, 0.4, 0.5] : mid ? [0, 0.03, 0.1, 0.25, 0.5] : [0, 0.08, 0.5], ra = [...row, ...row.slice(0, -1).reverse().map((v) => 1 - v)], A = (z, s) => mix(RA(z), PI - RA(z), s), lip = (s) => { let z = -0.6; for (let i = 0; i < 6; i++) z = brow(A(z, s)); return z; };
-    m.surf((t, s) => { const z = mix(lip(s), 0.366, t); return off(z, A(z, s), 0.009); }, lin(0, 1, hi ? 18 : mid ? 7 : 4), ra, PAINT);
-    m.surf((s, k) => { const z = lip(s) - 0.03 * (1 - k); return off(z, A(z, s), 0.004 + 0.005 * k); }, ra, [0, 1], TRIM); // the black line round the front of the roof
-    if (mid) m.surf((s, k) => { const z = 0.362 + 0.007 * k; return off(z, A(z, s), 0.0105); }, ra, [0, 1], TRIM); // where the roof panel ends
+    const off = (z, a, l) => { const p = canopy(z, a), n = Math.max(0, Math.sin(a)); return [p[0] * (1 + l * 0.8), p[1] + l * n, p[2]]; }, row = hi ? [0, 0.012, 0.03, 0.06, 0.1, 0.16, 0.23, 0.31, 0.4, 0.5] : mid ? [0, 0.03, 0.1, 0.25, 0.5] : [0, 0.08, 0.25, 0.5], ra = [...row, ...row.slice(0, -1).reverse().map((v) => 1 - v)], A = (z, s) => mix(RA(z), PI - RA(z), s), lip = (s) => { let z = -0.6; for (let i = 0; i < 6; i++) z = brow(A(z, s)); return z; };
+    const up = hi ? 0.009 : mid ? 0.014 : 0.024; m.surf((t, s) => { const z = mix(lip(s), 0.366, t); return off(z, A(z, s), up); }, lin(0, 1, hi ? 18 : mid ? 11 : 7), ra, PAINT); // from afar it is drawn with fewer points and lies a little higher, so the glass stays under it
+    m.surf((s, k) => { const z = lip(s) - 0.03 * (1 - k); return off(z, A(z, s), 0.004 + (up - 0.004) * k); }, ra, [0, 1], TRIM); // the black line round the front of the roof
+    if (mid) m.surf((s, k) => { const z = 0.362 + 0.007 * k; return off(z, A(z, s), up + 0.0015); }, ra, [0, 1], TRIM); // where the roof panel ends
     cover(c, off, DOOR, BACK); // behind the doors: two humps with the window over the engine in the valley between them, skadi-cover.js
     side(c, { line, crest, off, RA, DOOR, END, S, hollow }); // the flank, the paint and the lines round the door glass, the mirrors: skadi-side.js
     // THE FOOT OF THE SCREEN, a thin black line where the glass meets the bonnet: r = how far out from a point under the roof, found by hand for every direction

@@ -15,7 +15,7 @@ export function side(c, { line, crest, off, RA, DOOR, END, S, hollow }) {
     // THE SCOOP, dark all the way: its skin lies on the hollow of the door
     const za = [TIP, -0.517, -0.502, -0.475, ...(hi ? lin(-0.43, 0.76, 17) : mid ? lin(-0.35, 0.76, 7) : lin(-0.35, 0.76, 6)), END[0] - 0.002];
     const deep = [TIP, 0.05, 0.2, 0.32, 0.43, 0.54, 0.65, END[0] - 0.002], dark = [0.362, 0.354, 0.346, 0.338, 0.33, 0.2, 0.22]; // it goes darker to its end
-    for (let i = 0; i < 7; i++) m.surf((z, t) => into(z, lo(z) + wide(z) * t, hi ? 0.005 : 0.022), [deep[i], ...za.filter((z) => z > deep[i] + 0.004 && z < deep[i + 1] - 0.004), deep[i + 1]], hi ? [0, 0.05, 0.14, 0.28, 0.46, 0.64, 0.78, 0.86, 0.91, 0.96, 1] : mid ? [0, 0.12, 0.4, 0.88, 0.95, 1] : [0, 0.3, 0.75, 1], RUBBER + dark[i]);
+    for (let i = 0; i < 7; i++) m.surf((z, t) => into(z, lo(z) + wide(z) * t, hi ? 0.005 : mid ? 0.022 : 0.022 + 0.6 * hollow(z, lo(z) + wide(z) * t)), [deep[i], ...za.filter((z) => z > deep[i] + 0.004 && z < deep[i + 1] - 0.004), deep[i + 1]], hi ? [0, 0.05, 0.14, 0.28, 0.46, 0.64, 0.78, 0.86, 0.91, 0.96, 1] : mid ? [0, 0.12, 0.4, 0.88, 0.95, 1] : [0, 0.3, 0.75, 1], RUBBER + dark[i]);
     m.surf((y, k) => { const x = c.skin(0.797, c.hAt(0.797, y))[0]; return [mix(x - 0.012, x - hollow(0.797, y) - 0.01, k), y, 0.797]; }, lin(0.25, 0.572, hi ? 12 : 4), [0, 1], RUBBER); // and a dark wall where it ends
     if (hi) for (let i = 0; i < 12; i++) { const y = 0.36 + i * 0.0155, z1 = edge(y) + 0.02, z0 = z1 - 0.11; m.surf((z, k) => into(z, y + 0.006 * k, 0.006 + 0.012 * k * clamp((z - z0) / 0.05, 0, 1)), lin(z0, z1, 5), [0, 1], CARBON); } // slats at its end
     // THE BACK WING over the end of it: a dark panel as far as the wheel, its front edge rolled in
