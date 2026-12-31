@@ -3,7 +3,8 @@
 // One shader paints everything: a vertex carries a slot number, a slot is a colour plus how it shines (or glows).
 import { fight, fighter, ware, WARES, createRope, linked, lowWay, markOf, jointsOf } from './fight.js';
 import { REST, buildMan, createBody, dressed, liftFor, lieOn, patrolWord, plain, shellPoints } from './afoot.js';
-import { sitDown, hangOn, wear as wearRide, CALM, twoHelmets, limbs } from './saddle.js';
+import { hullOf } from './suit/press.js'; import { SUIT_U, SUIT_VERT, SUIT_SET, SUIT_FRAG, clothed } from './suit/cloth.js';
+import { ownOf, sitDown, hangOn, wear as wearRide, CALM, twoHelmets, limbs } from './saddle.js';
 import { createRide, alive } from '../ride.js';
 import * as THREE from 'three';
 import { U, COMMON, LAMP_H, TUBE_H } from './lib.js';
@@ -120,7 +121,7 @@ const fl = (v) => v.toFixed(3), FILM = /* glsl */ `
         if (w.x < 1. && w.y > 0.) c += (1. - w.x) * w.y * lay(vec2((${fl(ATLAS.HL)} - s * p.z) * K, (s > 0. ? ${fl(ATLAS.right)} : ${fl(ATLAS.left)}) + (${fl(ATLAS.HS)} - clamp(p.y, .01, ${fl(ATLAS.HS - 0.01)})) * K), vec2(-s * dx.z, -dx.y) * K, vec2(-s * dy.z, -dy.y) * K);
         if (w.x < 1. && w.y < 1.) { float y = ${fl(ATLAS.HF)} - clamp(p.y, .01, ${fl(ATLAS.HF - 0.01)}), x = clamp(p.x, -${fl(ATLAS.HW - 0.01)}, ${fl(ATLAS.HW - 0.01)}); c += (1. - w.x) * (1. - w.y) * (p.z < 0. ? lay(vec2((${fl(ATLAS.HW)} - x) * F, ${fl(ATLAS.face)} + y * F), -dx.xy * F, -dy.xy * F) : lay(vec2(${fl(ATLAS.rear)} + (${fl(ATLAS.HW)} + x) * B, ${fl(ATLAS.face)} + y * B), vec2(dx.x, -dx.y) * B, vec2(dy.x, -dy.y) * B)); }
         return c; }`;
-export function vehicleMaterial({ glass = false, instanced = false } = {}) {
+export function vehicleMaterial({ glass = false, instanced = false, suit = false } = {}) { // suit: the rider of a finished body, with maps (suit/cloth.js)
   const u = {
     ...U,
     uCol: { value: Array.from({ length: PAL }, () => new THREE.Color()) },
@@ -137,6 +138,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
   };
   if (instanced) u.uEnd = { value: 2.3 }; else Object.assign(u, damageUniforms(), { uSee: { value: 1 } }); // uSee: how much of it is there. A car between the lens and yours steps out of the picture (world.js, aside). // traffic: from its middle to its ends. Everybody else: what a crash has done to it (damage.js)
   if (!glass && !instanced) { u.tWrap = { value: BLANK }; u.uWrap = { value: new THREE.Vector4(0, 0.06, 0, -9) }; u.uNose = { value: [0, 0, 0, 0, 0, 0] }; }
+  if (suit) Object.assign(u, SUIT_U());
   return new THREE.ShaderMaterial({
     uniforms: u, side: THREE.DoubleSide, transparent: glass, depthWrite: !glass, defines: instanced ? { FLEET: 1 } : {},
     vertexShader: /* glsl */ `
@@ -147,7 +149,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         uniform vec4 uWrap; varying vec4 vW; varying vec3 vE; // vE = where the eye is, in the car's own metres. vW = the way the panel looks, and whether a film sticks to it: 1 = paint, 0.5 = a dark part
         ${instanced ? '' : DAMAGE_DECL + DAMAGE_VERT}
       #endif
-      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL, vT; varying float vK; uniform float uHigh;
+      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL, vT; varying float vK; uniform float uHigh;${suit ? SUIT_VERT : ''}
       void main(){
         float slot = aS, piece = floor((aS + .5) / 16.); slot -= piece * 16.; int k = int(slot + .5); // the cut form of a body says which piece a point belongs to, in sixteens (damage.js)
         #ifndef FLEET
@@ -170,14 +172,14 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         #ifndef FLEET
           vT = uHigh * uCol[${TAIL}] * min(uMt[${TAIL}].w, 2.4) * smoothstep(.1, .7, normal.z) * smoothstep(1.2, 1.9, position.z) * exp(-(position.y - .62) * (position.y - .62) * 14.);
         #endif
-        gl_Position = projectionMatrix * viewMatrix * w; }`,
+        ${suit ? SUIT_SET(CLOTH) : ''}gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
       #define STEADY
       ${COMMON}
       ${ENV}
       ${THIN}
       uniform vec3 uRp, uRc; uniform vec2 uRd; uniform vec4 uRs, uEnv, uSg[4]; uniform vec3 uSgC[4]; uniform float uLamp, uSt, uFuzz, uBend; float gBend = 0., gSeen = 1.; // gSeen: does the sun reach this point
-      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL, vT; varying float vK;${glass || instanced ? '' : FILM}${instanced ? '' : DAMAGE_DECL + DAMAGE_FRAG}
+      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL, vT; varying float vK;${suit ? SUIT_FRAG : ''}${glass || instanced || suit ? '' : FILM}${instanced ? '' : DAMAGE_DECL + DAMAGE_FRAG}
       float soft(float a, float w, float b){ return smoothstep(w + b, max(0., w - b), abs(a)); }
       float hill(float q){ q = max(0., 1. - q * .27); q *= q; return q * q; } // a soft round light, q = how far from its middle, squared
       // what a polished panel sees: the lamps overhead, the lit walls going by, the sky, the road
@@ -261,8 +263,8 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
       ${instanced ? 'varying float vSee;' : 'uniform float uSee;'}
       vec4 gOut; void shade(){ // the haze is laid over it at one place, in main(): Windows writes it out again for every way that leads there
         ${`if (${instanced ? 'vSee' : 'uSee'} < .98 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= ${instanced ? 'vSee' : 'uSee'}) discard;`}
-        vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n; vec4 mt = vM; vec3 alb = vC;
-        ${glass || instanced ? '' : /* glsl */ `vec3 ab = abs(vW.xyz), dx = dFdx(vL), dy = dFdy(vL); vec2 fw = fwidth(vec2(ab.y - max(ab.x, ab.z), ab.x - ab.z));
+        vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n; vec4 mt = vM; vec3 alb = vC;${suit ? ' vec3 lit = vec3(0.); wearing(n, alb, mt, lit);' : ''}
+        ${glass || instanced || suit ? '' : /* glsl */ `vec3 ab = abs(vW.xyz), dx = dFdx(vL), dy = dFdy(vL); vec2 fw = fwidth(vec2(ab.y - max(ab.x, ab.z), ab.x - ab.z));
         vec3 fp = vL; float hole = 0.; if (uWrap.z > 0. && vW.w < .9) { vec2 g; vec3 d = normalize(vL - vE); hole = smoothstep(-.05, -.02, shell(vL, g)) * step(vL.z, uWrap.w) * step(uNose[5], vL.y); for (int i = 0; i < 4; i++) { float f = shell(fp, g); fp -= d * clamp(f / max(d.z - g.x * d.x - g.y * d.y, .22), -.5, .5); } ab = vec3(step(1., abs(g.x)), 0., 1. - step(1., abs(g.x))); fw = vec2(1e-4); dx = dFdx(fp); dy = dFdy(fp); }
         if (uWrap.x > 0. && vW.w > .4) { // the livery: its colour, and gloss or matt from the same picture. Where it is cut away the paint is the paint
           float up; vec4 q = film(fp, ab, dx, dy, fw, up); vec3 e = q.rgb / max(q.a, .004);
@@ -314,7 +316,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         c += open * (alb * .75 + .012) * vec3(.62, .74, 1.) * mix(.35, 1., under) * (.045 + .16 * max(0., dot(n, uSunD)) + .07 * up * up + .42 * (.2 + .8 * up) * spow(1. - nv, 3.5));
         c += (alb + .02) * vT * .055 * step(uEnv.w, .5) * (1. - uDay);
         c = coat(c, base, refl, nc, V, F, rough, lacquer);           // COAT
-        gOut = vec4(c, 1.);`}
+        gOut = vec4(c${suit ? ' + lit' : ''}, 1.);`}
       }
       void main(){ shade(); gl_FragColor = vec4(fogged(gOut.rgb, vP), gOut.a); }`,
   });
@@ -676,18 +678,21 @@ function sitBack(geo, G, up, brake = 0) {
 }
 
 /** one of the six of the race of light asks for his own suit and helmet with a lid called six-red, six-ice ... (light.js, sixOf). A machine that has them says so with `six: true` (bikes/vektor.js): it is then built once for each of them, and finds in its tools who it is for: six = 'red', '' in the ordinary game. Until then all of them wear the same */
-const ofSix = (kind, lid) => (lid?.startsWith('six-') && !BIKES[kind].six ? '' : lid), sixth = (lid) => (lid?.startsWith('six-') ? lid.slice(4) : '');
+const ofSix = (kind, lid, near = false) => (BIKES[kind].sits?.worn ? BIKES[kind].sits.worn.name(lid, near) : lid?.startsWith('six-') && !BIKES[kind].six ? '' : lid), sixth = (lid) => (lid?.startsWith('six-') ? lid.slice(4) : '');
+/** the name of the clothes he gets with this lid just now, '' = those that are drawn with the machine */
+export const dressedAs = (kind, lid, q = 1) => (isBike(kind) ? ofSix(kind, lid, q > 0.6) : '');
 /** any bike, made once for each fineness */
-const tools = (q, shell = helmet, lid = '') => kitOf({ THREE, Mesh, SLOT, lin, ss, curve, helmet: shell, plain, patrolWord, SKIN, six: sixth(lid), lid: sixth(lid) ? '' : lid /* the helmet he has picked, '' = the one that comes with the machine */ }, q), bikeKey = (kind, q, police, lid = '', her = false) => `${kind}${q}${police && BIKES[kind].force ? 'patrol' : ofSix(kind, lid)}${her ? ' her' : ''}`; // force: it has a form for the patrol
+const tools = (q, shell = helmet, lid = '') => kitOf({ THREE, Mesh, SLOT, lin, ss, curve, helmet: shell, plain, patrolWord, SKIN, six: sixth(lid), lid: sixth(lid) ? '' : lid /* the helmet he has picked, '' = the one that comes with the machine */ }, q), bikeKey = (kind, q, police, lid = '', her = false) => `${kind}${q}${police && BIKES[kind].force ? 'patrol' : ofSix(kind, lid, q > 0.6)}${her ? ' her' : ''}`; // force: it has a form for the patrol
 /** the suit that belongs to one machine alone (its sits.man), standing, worn in the saddle and on foot */
 const glowing = (man, q, police) => (police ? man : lined(man, SLOT.LINE, q > 0.6)); // the lines in the colour of the machine, for racers only
-const suited = (kind, q, six = '') => once(`suit${kind}${q > 0.6 ? 1 : 0.5}${six}`, () => BIKES[kind].sits.man(tools(q > 0.6 ? 1 : 0.5, helmet, six)));
+const suited = (kind, q, six = '') => once(`suit${kind}${q > 0.6 ? 1 : 0.5}${six}`, () => BIKES[kind].sits.man(tools(q > 0.6 ? 1 : 0.5, helmet, six), six));
 const ROAD = (m, at, look, q) => helmet(m, at, look, Math.min(q, 0.85)); // on the road he wears the plainer helmet. Up close the full one is drawn in its place (saddle.js, twoHelmets)
-const bikeOf = (kind, q, police = false, lid = '', her = false) => once(bikeKey(kind, q, police, lid, her), () => { lid = ofSix(kind, lid);
+const bikeOf_ = (kind, q, lid = '', police = false) => { const G = BIKES[kind].build(q, tools(q, BIKES[kind].sits ? ROAD : helmet, lid), police); for (const g of G.wheelGeos) { const S = g.attributes.aS; for (let i = 0; i < S.count; i++) if (S.getX(i) < 0.0002) S.setX(i, 0.0005); } /* a hair over PAINT: a livery stays off a disc that turns with the wheel, it goes dark */ return G; };
+const bikeOf = (kind, q, police = false, lid = '', her = false) => once(bikeKey(kind, q, police, lid, her), () => { lid = ofSix(kind, lid, q > 0.6); if (BIKES[kind].sits?.worn && lid) { const G = once(`bare${kind}${q}`, () => bikeOf_(kind, q)), sat = sitDown(suited(kind, q, lid), G.joints, BIKES[kind].sits, once(`hull${kind}${q}`, () => hullOf(G.body, [SLOT.PAINT, SLOT.RUBBER]))); return { ...G, sat, rider: sat.rider, parts: sat.parts, joints0: G.joints, joints: sat.joints }; } // one machine for all who ride it, each in his own clothes
   if (her) { // the same machine, somebody else on it
     const G = bikeOf(kind, q, police, lid), fit = BIKES[kind].sits; if (!fit || fit.own || fit.man) return G; const sat = sitDown(manOf(q, false, lid, true), G.joints0, { ...fit, sink: 0.016, trunk: fit.trunk && [fit.trunk[0] - 0.024, fit.trunk[1] - 0.026, fit.trunk[2], fit.trunk[3]] }); if (q > 0.6) twoHelmets(sat, new Mesh(), (m) => helmet(m, HERS, lid || 'bike', 1)); return { ...G, sat, rider: sat.rider, parts: sat.parts, joints: sat.joints, fighter: undefined };
   }
-  const fit = BIKES[kind].sits, G = BIKES[kind].build(q, tools(q, fit ? ROAD : helmet, lid), police); for (const g of G.wheelGeos) { const S = g.attributes.aS; for (let i = 0; i < S.count; i++) if (S.getX(i) < 0.0002) S.setX(i, 0.0005); } /* a hair over PAINT: a livery stays off a disc that turns with the wheel, it goes dark */
+  const fit = BIKES[kind].sits, G = bikeOf_(kind, q, lid, police);
   if (!fit) return G; // sits: the man of afoot.js rides it, and saddle.js moves him
   const sat = fit.own ? hangOn(G, fit) : sitDown(fit.man ? suited(kind, q, sixth(lid) && lid) : once(`sat${q > 0.6 ? 1 : 0.5}${police}${!!fit.trunk}${police ? '' : lid}`, () => glowing(buildMan({ ...tools(q > 0.6 ? 1 : 0.5, helmet, lid), flat: !!fit.trunk }, police, patrolWord, 0.72), q, police)), G.joints, fit);
   if (q > 0.6 && !fit.man) twoHelmets(sat, new Mesh(), (m) => { helmet(m, fit.own ? G.joints.head : { x: 0, y: REST.head[1], z: REST.head[2] }, (!police && lid) || 'bike', 1); if (police) plain(m.s, 0, SLOT); }, fit.own);
@@ -755,9 +760,10 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const add = (geo, mt, parent = body) => { const o = new THREE.Mesh(geo, mt); parent.add(o); return o; };
   const skin = add(G.body, mat);
   const rider = bike ? new THREE.Group() : null;
-  const rideGeo = bike ? G.rider.clone() : null; let hung = 0, rose = 0, sat = 0, fought = false, still = null, sprung = null, idle = null, downs = null, worn = null, prop = 0, rests = 0; const breath = {}; const foot_ = (++riders * 7) % 5 < 2 ? 1 : -1 /* the foot he puts down when he waits */, eye = { drawn: false, unseen: 0, far: 0, close: 0, full: true, tick: riders }; // eye: how the lens sees him: riders far away or behind it are not worked out in every picture
+  let suitMat = null, v_due = false; const fitted = bike && BIKES[kind].sits?.worn; // v_due: his clothes are on their way (suit/read.js), and he is not seen in others
+  const rideGeo = bike ? (G.sat?.hands ? ownOf(G.rider) : G.rider.clone()) : null; let hung = 0, rose = 0, sat = 0, fought = false, still = null, sprung = null, idle = null, downs = null, worn = null, prop = 0, rests = 0; const breath = {}; const foot_ = (++riders * 7) % 5 < 2 ? 1 : -1 /* the foot he puts down when he waits */, eye = { drawn: false, unseen: 0, far: 0, close: 0, full: true, tick: riders }; // eye: how the lens sees him: riders far away or behind it are not worked out in every picture
   if (bike) {
-    body.add(rider); const o = add(rideGeo, mat, rider), T = G.sat?.tris; if (T) rideGeo.setDrawRange(...T.road); if (BIKES[kind].closed) o.visible = false; // he lies inside, behind black glass. Off it (afoot) he is somebody again
+    body.add(rider); const o = add(rideGeo, mat, rider), T = G.sat?.tris; if (T) rideGeo.setDrawRange(...T.road); if (G.sat?.hands) { o.material = suitMat = clothed(vehicleMaterial({ suit: true }), mat, G.sat.look, LINE); suitMat.name = 'suit'; } if (BIKES[kind].closed || (v_due = !!fitted?.due(lid, q > 0.6) && !G.sat?.hands)) o.visible = false; // he lies inside, behind black glass. Off it (afoot) he is somebody again
     if (G.sat) o.onBeforeRender = (_, scene, lens) => { if (!lens.isPerspectiveCamera) return; const e = o.matrixWorld.elements, c = lens.matrixWorld.elements, h = J.head, d = Math.hypot(e[4] * h.y + e[8] * h.z + e[12] - c[12], e[5] * h.y + e[9] * h.z + e[13] - c[13], e[6] * h.y + e[10] * h.z + e[14] - c[14]); eye.drawn = true; eye.unseen = 0; eye.far = d; if (T) { if (d * Math.tan(lens.fov * 0.00873) < 1.2) eye.close = 20; const t = eye.close > 0 && eye.full ? T.close : T.road; rideGeo.setDrawRange(t[0], t[1]); } };
   }
   const gl = add(G.glass, glass); gl.renderOrder = 6; let band = null; const banner = (p) => { const on = !!p.wrap && !bike && q > 0.7 && !police && !ghost; if (on && !band) { const g = (G.band ??= bannerOf(G.glass, PAINT) || false); if (g) { band = add(g, mat); band.name = 'band'; } } if (band) band.visible = on; }; banner(paint); // a livery with a name has it on the windscreen too
@@ -793,7 +799,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     frame.rotation.set(tip + nod, 0, -prop); frame.position.set(-Math.sin(hung - prop) * h, zt * Math.sin(tip) + up * (1 - Math.cos(tip)) + (tip > 0 ? (G.heel || 0) * Math.min(1, tip / 0.8) : 0) + h * c, zt * (1 - Math.cos(tip)) - up * Math.sin(tip));
   }
   v = {
-    root, body, mat, joints: J, glass, wheels, rider, kind, lid: bike ? lid : '', spec, bike, view: bike ? { ...VIEW, ...G.view } : null, trail: G.trail, lamps: hurt ? hurt.lamps : G.lamps, broad: G.broad, man: bike ? { geo: rideGeo, rest: G.rider, parts: G.sat?.all || G.parts, J: G.joints } : null /* its rider, for whoever wants to move him (entrance.js) */, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0, rise: bike ? (lean) => (edgeOf(0, lean) + edgeOf(1, lean)) / 2 : null,
+    root, body, mat, joints: J, glass, wheels, rider, kind, lid: bike ? lid : '', look: bike ? ofSix(kind, lid, q > 0.6) : '', due: v_due, spec, bike, view: bike ? { ...VIEW, ...G.view } : null, trail: G.trail, lamps: hurt ? hurt.lamps : G.lamps, broad: G.broad, man: bike ? { geo: rideGeo, rest: G.rider, parts: G.sat?.all || G.parts, J: G.joints } : null /* its rider, for whoever wants to move him (entrance.js) */, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0, rise: bike ? (lean) => (edgeOf(0, lean) + edgeOf(1, lean)) / 2 : null,
     paint(p) { banner(p); wear(mat, p, kind, G); amber(dress(mat, own(p), { ...O, ...v.opts })); dress(glass, own(p), { ...O, ...v.opts }); shoe(p); fit?.set(p); }, fit,
     /** for the pictures on the livery buttons (portrait.js): the sheet of p for this car at the size k, and the colours of p in the material m */
     sheet(p, k) { const on = !!band?.visible; banner(p); if (band) band.visible = on; const S = sheetOf(p, kind, G, k); return S && { ...S, panel: BIKES[kind]?.measure?.faired ? SKIN : 0 }; }, tone: (m, p, wheel) => { amber(dress(m, own(p), { ...O, ...v.opts })); return wheel ? rimmed(m, p) : m; }, near: q > 0.7,
@@ -853,8 +859,8 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     afoot_: () => legs_,
     /** the man on his own feet: { root: stands on the road where he is, step(f, dt, bike) }. One drawing, for which the one in the saddle goes away */
     afoot() {
-      if (legs_) return legs_; const man = BIKES[kind]?.sits?.man && !police ? suited(kind, q) : manOf(q, force, lid, her && !BIKES[kind].sits?.own), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(man.geo.attributes.position.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('normal', new THREE.BufferAttribute(man.geo.attributes.normal.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aS', man.geo.attributes.aS); geo.setIndex(man.geo.index); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
-      const m = vehicleMaterial(); m.uniforms.uCol.value = mat.uniforms.uCol.value; m.uniforms.uMt.value = mat.uniforms.uMt.value; const o = new THREE.Mesh(geo, m), at = new THREE.Group(), who = createBody(); at.add(o); at.name = 'afoot'; o.userData.now = true; at.visible = false;
+      if (legs_) return legs_; const man = BIKES[kind]?.sits?.man && !police ? suited(kind, v.look ? 0.5 : q, v.look) : manOf(q, force, lid, her && !BIKES[kind].sits?.own), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(man.geo.attributes.position.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('normal', new THREE.BufferAttribute(man.geo.attributes.normal.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aS', man.geo.attributes.aS); if (man.hands) geo.setAttribute('aU', man.geo.attributes.aU); geo.setIndex(man.geo.index); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
+      const m = vehicleMaterial({ suit: !!man.hands }); m.uniforms.uCol.value = mat.uniforms.uCol.value; m.uniforms.uMt.value = mat.uniforms.uMt.value; if (man.hands) clothed(m, null, man.look, LINE); const o = new THREE.Mesh(geo, m), at = new THREE.Group(), who = createBody(); at.add(o); at.name = 'afoot'; o.userData.now = true; at.visible = false;
       const B = bike ? { J, side: 1, at: (p) => v.onRoad(p) } : null;
       return (legs_ = { root: at, mesh: o, mat: m, W: 0.3, L: 0.6, bike: true, wheels: [], body: who, bones: null, reset: () => who.reset(), step(f, dt, side) { at.updateMatrixWorld(); if (B) { B.side = side || 1; B.sat = null; if (!who.pose && f.phase === 'fly') { const K = jointsOf((G.fighter ||= fighter(G.rider.attributes.position.array, G.parts, J)), rideGeo.attributes.position.array), mid = (a, b) => a.map((x, i) => (x + b[i]) / 2); B.sat = { hands: [K['arm-1'][2], K.arm1[2]], shoulders: mid(K['arm-1'][0], K.arm1[0]), hips: mid(K['leg-1'][0], K.leg1[0]) }; { const [x, y] = hung ? [frame.position.x, frame.position.y] : v.edge_ || [0, 0]; for (const q of [...B.sat.hands, B.sat.shoulders, B.sat.hips]) { q[0] += x; q[1] += y; } } /* leaning it had come up on the edge of its tyres, and he with it */ } } this.bones = who.step(f, dt, at.matrixWorld, B); dressed(man, this.bones, geo); } });
     },
@@ -893,7 +899,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
       if (!leg) { const at_ = L.la / (L.la + L.lb), ln = g.userData.line, eye = [E.x, E.y, E.z]; for (let c = 0; c + 4 < ln.length; c += 5) { const w = near[ln[c]], up = 1 - w < at_, u = up ? (1 - w) / at_ : (1 - w - at_) / (1 - at_), a = K[up ? 0 : 1], b = K[up ? 1 : 2]; let m = 0, h = 0, off = 0; const mid = [0, 0, 0], ax = [0, 0, 0], seg = b.map((x, e) => x - a[e]), way = Math.abs(1 - w - at_) < 0.12 ? K[2].map((x, e) => x - K[0][e]) : seg, len = Math.hypot(...way) || 1, to = [0, 0, 0], thin = 0.75 - 0.45 * w; for (let e = 0; e < 3; e++) { for (let k = 0; k < 4; k++) mid[e] += A[ln[c + k] * 3 + e] / 4; ax[e] = a[e] + seg[e] * u + d[e] * w; to[e] = eye[e] - ax[e]; m += (to[e] * way[e]) / len; off += (mid[e] - ax[e]) ** 2; }
         for (let e = 0; e < 3; e++) { to[e] -= (way[e] / len) * m; h += to[e] ** 2; } h = Math.sqrt(h) || 1; off = Math.min(0.09, Math.sqrt(off) + 0.004); for (let k = 0; k < 5; k++) for (let e = 0; e < 3; e++) A[ln[c + k] * 3 + e] = ax[e] + (to[e] / h) * off + (A[ln[c + k] * 3 + e] - mid[e]) * thin; } } /* the light line of the suit runs on the outside, where he does not see it himself: here it lies on the side towards him, or his arm is black on black */
       g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; const { limb, ware } = own1; limb.geometry = g; limb.visible = true; limb.matrix.copy(body.matrixWorld); limb.matrixWorldNeedsUpdate = true; const o = leg ? null : v.weapon; if ((ware.visible = !!o)) { ware.geometry = o.geometry; ware.material = arms.mat; o.updateMatrix(); ware.matrix.multiplyMatrices(body.matrixWorld, o.matrix); ware.matrixWorldNeedsUpdate = true; } return own1; },
-    dispose() { if (own1) { for (const o of [own1.limb, own1.ware]) o.removeFromParent(); for (const k in own1.geo) own1.geo[k].dispose(); } undress(mat); mat.dispose(); hoop?.dispose(); fit?.dispose(); glass.dispose(); rideGeo?.dispose(); wipers?.geometry.dispose(); hurt?.dispose(); if (legs_) { legs_.root.removeFromParent(); legs_.mesh.geometry.dispose(); legs_.mat.dispose(); } arms?.all.chain?.geometry.dispose(); arms?.mat.dispose(); },
+    dispose() { if (own1) { for (const o of [own1.limb, own1.ware]) o.removeFromParent(); for (const k in own1.geo) own1.geo[k].dispose(); } undress(mat); mat.dispose(); suitMat?.dispose(); hoop?.dispose(); fit?.dispose(); glass.dispose(); rideGeo?.dispose(); wipers?.geometry.dispose(); hurt?.dispose(); if (legs_) { legs_.root.removeFromParent(); legs_.mesh.geometry.dispose(); legs_.mat.dispose(); } arms?.all.chain?.geometry.dispose(); arms?.mat.dispose(); },
   };
   wear(mat, paint, kind, G);
   v.roof(false);

@@ -243,11 +243,12 @@ export function patrolWord(m, f, slot, lift = 0.0035) {
   const text = 'PATROL', W_ = 1 / (text.length * 1.28 - 0.28), I = [0, 0.5, 1]; [...text].forEach((c, k) => { const x = k * 1.28 * W_; for (const q of LETTERS[c]) { const [a, b, d, e] = q.length === 4 && typeof q[0] === 'number' ? [[q[0], q[3]], [q[2], q[3]], [q[2], q[1]], [q[0], q[1]]] : q; const at = (s, t) => { const u = mix(mix(a[0], b[0], s), mix(e[0], d[0], s), t), v = mix(mix(a[1], b[1], s), mix(e[1], d[1], s), t); return f(x + u * W_, v); }; m.surf(at, I, I, slot, -lift); } });
 }
 
-const MAT = new Float64Array(23 * 12);
+const MAT = new Float64Array(25 * 12);
 /** put the skin on the skeleton: points and which way they look. n = only the first n points. This runs for every rider in every picture: one flat loop, nothing made anew */
 export function dressed(man, K, geo, n = man.share.length) {
   const PA = geo.attributes.position, NA = geo.attributes.normal, P = PA.array, N = NA.array, P0 = man.geo.attributes.position.array, N0 = man.geo.attributes.normal.array, on_ = man.bones, share = man.share, M = MAT;
   for (let i = 0; i < 23; i++) { const b = K.bones[i], e = MM.makeRotationFromQuaternion(b.q).elements, f = b.from, j = i * 12; for (let r = 0; r < 3; r++) { const k = j + r * 4; M[k] = e[r]; M[k + 1] = e[4 + r]; M[k + 2] = e[8 + r]; M[k + 3] = b.at[r] - e[r] * f[0] - e[4 + r] * f[1] - e[8 + r] * f[2]; } }
+  if (man.hands) { M.copyWithin(23 * 12, 13 * 12, 14 * 12); M.copyWithin(24 * 12, 22 * 12, 23 * 12); } // a finished body has hands of its own: they go with the forearms
   let m0 = 0, m1 = 0, m2 = 0, m3 = 0, m4 = 0, m5 = 0, m6 = 0, m7 = 0, m8 = 0, m9 = 0, mA = 0, mB = 0, wasA = -1, wasB = -1, wasW = -1; // most points hang on the same bone as the one before: then nothing has to be mixed again
   for (let i = 0, q = 0; i < n; i++, q += 3) {
     let w = share[i], a = on_[i * 2] * 12, b = on_[i * 2 + 1] * 12; if (w >= 1) { a = b; w = 0; } if (w <= 0) b = a; const x = P0[q], y = P0[q + 1], z = P0[q + 2], u = N0[q], s = N0[q + 1], t = N0[q + 2];

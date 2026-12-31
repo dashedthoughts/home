@@ -1,0 +1,20 @@
+// The cloth of a finished body (read.js) in the light of the game: a part of the shader of vehicles.js that nobody else has. Relief, seams and gloss come from one map, and the glow that a stroke of light throws on the black
+// beside it from a second one, which knows how far the next stroke is. No loop reads a map, and no power is taken of anything that may be below nought.
+import * as THREE from 'three';
+import { mapsOf } from './read.js';
+
+/** uSuitL, uSuitM: the colour of his light and how it shines (the slot of the lines, shared with the machine). uSuitK: how strong the glow is, how dark a seam, how deep the relief */
+export const SUIT_U = () => ({ tSuit: { value: null }, tGlow: { value: null }, uSuitL: { value: new THREE.Color() }, uSuitM: { value: new THREE.Vector4() }, uSuitK: { value: new THREE.Vector3(0.05, 0.09, 1) } });
+export const SUIT_VERT = ' attribute vec3 aU; varying vec3 vU, vQ; varying float vSuit;';
+export const SUIT_SET = (cloth) => `vU = aU; vQ = mat3(m) * pos; vSuit = k == ${cloth} ? 1. : 0.; `;
+export const SUIT_FRAG = /* glsl */ `
+      uniform sampler2D tSuit, tGlow; uniform vec3 uSuitL, uSuitK; uniform vec4 uSuitM; varying vec3 vU, vQ; varying float vSuit;
+      void wearing(inout vec3 n, inout vec3 alb, inout vec4 mt, inout vec3 lit){
+        vec4 t = texture2D(tSuit, vU.xy); vec2 g = texture2D(tGlow, vU.xy).rg; vec3 px = dFdx(vQ), py = dFdy(vQ); vec2 ux = dFdx(vU.xy), uy = dFdy(vU.xy); if (vSuit < .5) return;
+        float det = ux.x * uy.y - uy.x * ux.y, s = det < 0. ? -1. : 1.; vec3 a = (px * uy.y - py * ux.y) * s, b = (py * ux.x - px * uy.x) * s; float la = dot(a, a), lb = dot(b, b); // which way u and v run on him
+        if (la > 0. && lb > 0.) { vec2 h = (t.xy * 255. - 127.5) / 127.5; float z = sqrt(max(.04, 1. - dot(h, h))); vec3 q = n + (a * inversesqrt(la) * h.x + b * inversesqrt(lb) * h.y) * uSuitK.z / z; float l = dot(q, q); if (l > .0001) n = q * inversesqrt(l); }
+        float seam = clamp((1. - t.z) / .85, 0., 1.); alb *= 1. - (1. - uSuitK.y) * seam; mt.x *= 1. - .7 * seam; mt.y *= t.w * 2.;
+        float d = clamp((mix(g.y, g.x, vU.z) - .17) / .45, 0., 1.), f = 1. - d * d * d * (d * (d * 6. - 15.) + 10.); lit = uSuitL * uSuitM.w * uSuitK.x * f * f * sqrt(max(f, 0.));
+      }`;
+/** the material of the machine's own rider: everything the machine has, and his maps */
+export function clothed(m, mat, look, LINE) { const U = m.uniforms; if (mat) for (const k in mat.uniforms) U[k] = mat.uniforms[k]; Object.assign(U, mapsOf(look)); U.uSuitL.value = U.uCol.value[LINE]; U.uSuitM.value = U.uMt.value[LINE]; return m; }

@@ -6,9 +6,9 @@ import { paths, main, sample, wrap, roofAt, LAP_LENGTH, LOOKOUT, FILE_SPOTS, BLO
 import { ridesOf, coatsOf } from '../field.js';
 import { foesOf } from '../last.js';
 import { heavy } from '../ride.js';
-import { createLightView, lightOf, othersOf, mineOf, coatOf as coatFor, sixOf, LIGHT_WEIGHT, SEEN } from './light-view.js'; // the race of light
+import { createLightView, lightOf, othersOf, mineOf, coatOf as coatFor, LIGHT_WEIGHT, SEEN } from './light-view.js'; // the race of light
 import { CARS, TRAIL, paintFor, GLOWS, TIMES, WEATHER, RIVALS, BRAWLERS, MODES, isPhone } from '../config.js';
-import { helmetOf } from '../custom.js'; import { fetchHer, herHere } from './her.js';
+import { helmetOf } from '../custom.js'; import { fetchHer, herHere } from './her.js'; import { fetchSuit, spare } from './suit/read.js'; import { mineWears, theirWears } from './suit/who.js';
 import { U, skyMaterial, roadUniforms, LAMP_H } from './lib.js';
 import { airLies } from './air.js';
 import { structBatch, box, mat as boxMat } from './batch.js';
@@ -18,7 +18,7 @@ import { stand, tilt } from './stand.js';
 import { BLOWS, LATE } from '../brawl.js';
 import { shareOf, apart, over, meet, BACK } from './fight.js';
 import { createPlace } from './place.js';
-import { createVehicle, vehicleMaterial, dress, buildTow, shapes, made, manOf, PATROL, SLOT } from './vehicles.js';
+import { createVehicle, dressedAs, vehicleMaterial, dress, buildTow, shapes, made, manOf, PATROL, SLOT } from './vehicles.js';
 import { TIMES as SPELL, liftOf } from './afoot.js';
 const FAR_Q = 0.5; // the far form: the one the rivals wear
 import { cockpitOf, neonAt, seats } from './seats.js';
@@ -89,10 +89,11 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   let asked = 0; const sit = () => { if (inside()) return true; if (!cabin) return false; asked ||= performance.now(); if (performance.now() - asked < 450) return false; cabinM = []; return true; }; // some cards say they are ready very late, or never: whoever asks for the seat has it in half a second
   // The car in the garage: its far form at once, so the first picture waits for no body. The near form is made in slices behind the picture (sharpen) and takes its place in one frame, where it stands
   let fine = null;
-  const lidOf = () => (litOf(cfg) ? sixOf(mineOf(cfg)) : helmetOf(cfg, CARS[cfg.car]?.bike)); // the helmet you have picked for your rider
+  const lidOf = (c = cfg) => (litOf(c) ? mineWears(c) : helmetOf(c, CARS[c.car]?.bike)); // the helmet you have picked for your rider
+  spare(lite || isPhone()); const suited = new Set(), suitFor = (car, lid, near, then) => { const k = car + lid + near; if ((car !== 'vektor' && car !== 'white') || suited.has(k)) return; suited.add(k); fetchSuit(lid, near).then((ok) => { suited.delete(k); if (!gone) then(ok); }); }; // the riders of the machines of light come as files (suit/read.js). then: he is dressed anew, when they are here or did not come
   let herWay = false; const wantsHer = (c) => c.rider === 'woman' && !!CARS[c.car]?.bike && c.car !== 'vektor' && c.car !== 'white' /* its rider belongs to the machine */, herOn = () => { if (!wantsHer(cfg)) return false; if (herHere()) return true; if (!herWay) { herWay = true; fetchHer().then((ok) => { herWay = false; if (ok && !gone && wantsHer(cfg)) makePlayer(); }); } return false; }; // the woman rides as soon as she is here, till then he does
   function seat1(q) { const old = me; me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q, lid: lidOf(), her: herOn() }); me.root.traverse((o) => { o.userData.now = true; }); if (old) { me.root.position.copy(old.root.position); me.root.quaternion.copy(old.root.quaternion); me.root.visible = old.root.visible; scene.remove(old.root); old.dispose(); wipeBands(); } add(me.root); } // now: its shader does not queue (warm.js). It is the one the last car had, so a car picked in the garage is there in the next picture
-  function makePlayer() { const kind = CARS[cfg.car] ? cfg.car : 'wedge', lid = lidOf(), her = herOn(), near = made(kind, 1, false, lid, her); seat1(near ? 1 : FAR_Q); if (near) { fine = null; return; } const work = slices(shapes(kind, 1, false, lid, her)), car = cfg.car; fine = (ms) => { if (work(ms)) { if (car === cfg.car && lid === lidOf() && her === herOn()) { seat1(1); me.roof(!!(WEATHER[cfg.weather] || WEATHER.clear).rain); } return true; } return false; }; }
+  function makePlayer() { const kind = CARS[cfg.car] ? cfg.car : 'wedge', lid = lidOf(), her = herOn(); if (!dressedAs(kind, lid, 1)) suitFor(kind, lid, true, (ok) => { if (cfg.car === kind && lidOf() === lid && (ok || me.due)) makePlayer(); }); const near = made(kind, 1, false, lid, her); seat1(near ? 1 : FAR_Q); if (near) { fine = null; return; } const work = slices(shapes(kind, 1, false, lid, her)), car = cfg.car; fine = (ms) => { if (work(ms)) { if (car === cfg.car && lid === lidOf() && her === herOn()) { seat1(1); me.roof(!!(WEATHER[cfg.weather] || WEATHER.clear).rain); } return true; } return false; }; }
   /** the near form of the car you sit in, so many milliseconds at a time. True when it stands */
   const sharpen = (ms) => { if (!fine) return true; const f = fine; if (!f(ms)) return false; if (fine === f) fine = null; return true; };
   makePlayer();
@@ -109,7 +110,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const rivals = []; let swap = false;
   const units = []; const field = (c = cfg) => (MODES[c.mode]?.brawl ? foesOf(c) : lightOf(c) ? othersOf(c) : RIVALS), rides = (r, c = cfg) => (MODES[c.mode]?.brawl ? r.car || '' : lightOf(c) ? (othersOf(c).includes(r) ? r.car : '') : ridesOf(c)[RIVALS.indexOf(r)] /* field.js: their own, or what you picked for them */); // a street fight has a field of its own, six of them, each on his bike. The last three are only built for it
   const wears = (r, c = cfg) => (lightOf(c) ? coatFor(r) : { ...(MODES[c.mode]?.brawl ? { body: r.body, stripe: r.stripe } : coatsOf(c)[RIVALS.indexOf(r)] /* another colour beside the same car in nearly the same one */), trim: '#111', flake: 0.5 }), ofSix = (c) => !!lightOf(c); // of the six in the race of light only the line is another
-  const hire = (r, i) => { const car = rides(r), lid = lightOf(cfg) ? sixOf(r) : ''; if (rivals[i]?.kind !== car) ask('car', car, 0.5, false); later.push(sliced(shapes(car, 0.5, false, lid)), all(() => { if (car !== rides(r) || (rivals[i]?.kind === car && rivals[i].lid === lid)) return; const v = createVehicle(car, wears(r), { q: 0.5, lid }), old = rivals[i]; if (old) { scene.remove(old.root); old.dispose(); } v.root.visible = false; add(v.root); rivals[i] = v; })); };
+  const hire = (r, i) => { const car = rides(r), lid = lightOf(cfg) ? theirWears(cfg, r) : ''; if (car && !dressedAs(car, lid, 0.5)) suitFor(car, lid, false, () => { if (car === rides(r) && rivals[i]?.kind === car && lid === (lightOf(cfg) ? theirWears(cfg, r) : '')) hire(r, i); }); if (rivals[i]?.kind !== car) ask('car', car, 0.5, false); later.push(sliced(shapes(car, 0.5, false, lid)), all(() => { if (car !== rides(r) || (rivals[i]?.kind === car && rivals[i].lid === lid && !rivals[i].due && rivals[i].look === dressedAs(car, lid, 0.5))) return; const v = createVehicle(car, wears(r), { q: 0.5, lid }), old = rivals[i]; if (old) { scene.remove(old.root); old.dispose(); } v.root.visible = false; add(v.root); rivals[i] = v; })); };
   /** the patrol's riders (S.patrol): their machines are made with the field of a street fight, as many as come */
   const unit_ = (i) => { while (units.length <= i) { const v = createVehicle('bike', PATROL, { q: 0.5, police: true }); v.root.visible = false; add(v.root); units.push(v); } return units[i]; }, enlist = () => { if (!MODES[cfg.mode]?.brawl) return; later.push(sliced(shapes('bike', 0.5, true)), all(() => unit_(1)), all(() => manOf(0.5)), all(() => manOf(0.5, true)), all(() => manOf(1)), all(() => { if (me.bike) { me.lies(1); me.lies(-1); me.afoot(); } }), ...Array.from({ length: 8 }, (_, i) => all(() => { const v = i < 6 ? rivals[i] : units[i - 6]; if (v?.bike) { v.lies(1); v.lies(-1); } }))); }; /* how each of them lies on the road is worked out here, and not in the picture in which it falls */
   if (!bare) { field().forEach(hire); enlist(); }
@@ -143,9 +144,9 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   }
   function applyConfig(next) {
     const p = cfg, was = paintOf(); cfg = next; if (cfg.inked === true) ink?.fetch();
-    if (!bare && (!!MODES[next.mode]?.brawl !== !!MODES[p.mode]?.brawl || field(next)[0] !== field(p)[0] || field().some((r) => rides(r, next) !== rides(r, p)))) { field().forEach(hire); enlist(); swap = later.length > 0; }
+    if (!bare && (!!MODES[next.mode]?.brawl !== !!MODES[p.mode]?.brawl || field(next)[0] !== field(p)[0] || field().some((r) => rides(r, next) !== rides(r, p)) || (lightOf(next) && lightOf(p) && field(next).some((r) => theirWears(next, r) !== theirWears(p, r))))) { field().forEach(hire); enlist(); swap = later.length > 0; }
     if (!bare) field().forEach((r, i) => { const w = wears(r); if (rivals[i] && rivals[i].kind === rides(r) && (w.body !== (ofSix(p) && !ofSix(cfg) ? '' : wears(r, p).body) || (ofSix(cfg) && (!ofSix(p) || w.line !== wears(r, p).line)))) rivals[i].paint(w); });
-    if (next.car !== p.car || (helmetOf(next, CARS[next.car]?.bike) !== helmetOf(p, CARS[p.car]?.bike)) || wantsHer(next) !== wantsHer(p) || (litOf(next) && mineOf(next).id) !== (litOf(p) && mineOf(p).id)) makePlayer(); else if (paintOf() !== was) me.paint(paintOf());
+    if (next.car !== p.car || lidOf(next) !== lidOf(p) || wantsHer(next) !== wantsHer(p) || (litOf(next) && mineOf(next).id) !== (litOf(p) && mineOf(p).id)) makePlayer(); else if (paintOf() !== was) me.paint(paintOf());
     setTime(next.time); const W = WEATHER[next.weather] || WEATHER.clear; unit = next.units || 'kmh'; U.uWet.value = W.wet; rain.mesh.visible = !!W.rain; me.roof(!!W.rain); // the open car puts its hard roof on
   }
   applyConfig(cfg);

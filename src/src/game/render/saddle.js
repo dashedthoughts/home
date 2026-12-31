@@ -1,5 +1,6 @@
 // The rider in the saddle: from how he moves (../ride.js) to the joints of the man of afoot.js. What touches the machine is held: hands on the grips, feet on the pegs, hips on the seat, knees on the tank.
 // Everything between is worked out, so no bone gets longer. No GL in here: test/ride.test.mjs runs all of it.
+import { press, eased } from './suit/press.js';
 import * as THREE from 'three';
 import { REST, BONES, dressed } from './afoot.js';
 import { createRide } from '../ride.js';
@@ -24,7 +25,7 @@ const HEEL = -0.35;
 /**
  * How he fits one machine, worked out once. J = the joints of its rider (bikes/*.js), tank = half as wide as the tank is between his knees, top = [z, y] how high seat and tank are on the middle line, as drawn,
  * G = how far he goes off at most, metres { hip, chest, head, drop, knee }, deep = he sits or lies in the machine and not on it: his boots stay on their rests however far it leans. trunk = [y and z of his hips, how far hips and chest lean back] for who has a back rest, road = [x, z] of the ankle when he has a foot down, back = how far he can push himself back before the step of the seat stops him, peg = the middle of the drawn peg, on top: there the ball of his foot stands
- * lies = he lies in it on his belly: { mood(s, out) = what of the state of ride.js he can do there, give = the share of his pelvis when the chest comes up, rest = where his hands lie while he waits }
+ * lies = he lies in it on his belly: { mood(s, out) = what of the state of ride.js he can do there, give = the share of his pelvis when the chest comes up, rest = where his hands lie while he waits, face (beside lies, for a finished body) = [up, ahead, radians, least, low]: how much higher and further out he holds his head, how much more he looks up, how far up he looks at least, and how low his neck may come (metres): with a whole helmet on his chin would lie in the hood }
  */
 export function fitOf(J, { tank = 0.15, top = null, G = {}, own = false, deep = own, trunk = null, road = null, peg = null, back = 0.09, lies = null, sink = 0 } = {}) {
   const F = { J, tank, sink, top: top && heightOf(top), deep, lies, give: lies ? lies.give : 0.8, G: { hip: 0.14, chest: 0.26, head: 0.33, drop: 0.1, knee: 0.27, ...G }, hip: [0, J.hip[0], J.hip[1]], pelvis: 0, chest: 0, foot: 0 };
@@ -38,10 +39,10 @@ export function fitOf(J, { tank = 0.15, top = null, G = {}, own = false, deep = 
 const heightOf = (L) => (z) => { let i = 0; while (i < L.length - 2 && z > L[i + 1][0]) i++; const [a, b] = [L[i], L[i + 1]]; return mix(a[1], b[1], clamp((z - a[0]) / (b[0] - a[0]), 0, 1)); };
 const neckOf = (p, pelvis, chest) => { return add(add(p, spun(turned(pelvis), WAIST)), spun(turned(chest), NECK)); };
 
-const MOOD = {}, HOLD = [0.5, 0.5, 0.5], T = { p: [0.5, 0.5, 0.5], q: new THREE.Quaternion(), c: new THREE.Quaternion(), h: new THREE.Quaternion(), a: [null, null], k: [null, null], f: [null, null], w: [null, null], e: [null, null] };
+const MOOD = {}, HOLD = [0.5, 0.5, 0.5], T = { up: 0, p: [0.5, 0.5, 0.5], q: new THREE.Quaternion(), c: new THREE.Quaternion(), h: new THREE.Quaternion(), a: [null, null], k: [null, null], f: [null, null], w: [null, null], e: [null, null] };
 /** a pose: s = the state of ride.js, lean = how far the machine lies over just now, m and q = how much of his body and of his knees he may put out to the side. Lent: it lasts till the next one */
 function poseOf(F, s, lean, m, q, lift = 0) {
-  if (F.lies) s = F.lies.mood(s, MOOD); const hold = F.lies ? HOLD : F.J.hand; if (F.lies) for (let n = 0; n < 3; n++) HOLD[n] = mix(F.J.hand[n], F.lies.rest[n], s.stand);
+  if (F.lies) s = F.lies.mood(s, MOOD); T.up = F.lies?.face ? 1 - s.stand : 0; const hold = F.lies ? HOLD : F.J.hand; if (F.lies) for (let n = 0; n < 3; n++) HOLD[n] = mix(F.J.hand[n], F.lies.rest[n], s.stand);
   const { J, G } = F, cl = Math.cos(lean), sl = Math.sin(lean), bow = clamp(-F.chest / 1.3, 0, 1) * (0.45 + 0.55 * clamp(s.crane, -0.8, 1)), back = J.neck[1] > J.hip[1], free = back ? 0 : 1, m_ = back ? 0.3 : 1; // who leans against a seat stays in it: only his shoulders come forward a little, and his head turns
   fresh(); const hipX = s.hipX * m, chestX = s.chestX * m, elbow = s.elbow * m; T.p[0] = hipX * G.hip; T.p[1] = F.hip[1] + s.hipY * free + (F.top ? 0.02 : -0.3 * G.drop) * Math.min(1, Math.abs(hipX)); T.p[2] = F.hip[2] + (s.hipZ > 0 ? F.back * (1 - Math.exp(-s.hipZ / F.back)) : Math.max(s.hipZ, F.front)) * free + (F.top ? 0.033 : 0) * Math.min(1, Math.abs(hipX)); const sit = T.p[1];
   // waiting he leans over to the foot he has on the road. At ease the hand on that side lies on his thigh and the other one on the tank, so he can sit up
@@ -97,12 +98,12 @@ const TRUNK = ['root', 'waist', 'waist', 'neck', 'head'], LIMB = ['hip', 'knee',
 const put = (i, q, at) => { const b = K_.bones[i]; b.q = q; b.at = at; };
 /** the joints of a pose, all that the road asks about. The turns of the bones come after (turns) */
 function solve(F, s, lean, m, q, lift) {
-  const w = poseOf(F, s, lean, m, q, lift), K = K_; K.waist = w; K.neck = add(w, spun(T.c, NECK)); K.head = add(K.neck, spun(half(T.c, T.h, 0.45), HEAD));
+  const w = poseOf(F, s, lean, m, q, lift), K = K_; K.waist = w; K.neck = add(w, spun(T.c, NECK)); K.head = add(K.neck, spun(half(T.c, T.h, 0.45), HEAD)); if (T.up) { const f = F.lies.face; K.head[1] += Math.max(f[0], f[4] - K.head[1]) * T.up; K.head[2] -= f[1] * T.up; }
   for (let i = 0; i < 2; i++) { const L = K.leg[i], A = K.arm[i]; L.hip = add(T.p, spun(T.q, HIP[i])); L.way = kneeOf(i, L.hip, T.a[i]); L.knee = bent(L.hip, T.a[i], BONES.thigh, BONES.shin, L.way); L.ankle = END.at; L.u = END.u; L.foot = T.f[i]; A.shoulder = add(w, spun(T.c, SHOULDER[i])); A.elbow = bent(A.shoulder, T.w[i], BONES.upper, BONES.fore, T.e[i]); A.wrist = END.at; A.u = END.u; }
   return K;
 }
-function turns() {
-  const K = K_; put(0, T.q, T.p); put(1, half(T.q, T.c), K.waist); put(2, T.c, K.waist); put(3, half(T.c, T.h, 0.45), K.neck); put(4, T.h, K.head);
+function turns(F) {
+  const K = K_, f = F.lies?.face; if (T.up) T.h.multiply(turned(Math.max(f[2], f[3] - Math.asin(Math.max(-1, Math.min(1, -2 * (T.h.y * T.h.z - T.h.w * T.h.x))))) * T.up)); put(0, T.q, T.p); put(1, half(T.q, T.c), K.waist); put(2, T.c, K.waist); put(3, half(T.c, T.h, 0.45), K.neck); put(4, T.h, K.head);
   for (let i = 0; i < 2; i++) {
     const b = 5 + i * 9, L = K.leg[i], A = K.arm[i], x = unit(cross(L.u, L.way)), th = bone(L.hip, L.knee, x, HOME[i].thigh), sh = bone(L.knee, L.ankle, x, HOME[i].shin), y = unit(cross(T.e[i], A.u)), up = bone(A.shoulder, A.elbow, y, HOME[i].upper), fo = bone(A.elbow, A.wrist, y, HOME[i].fore);
     put(b, th, L.hip); put(b + 1, half(th, sh), L.knee); put(b + 2, sh, L.knee); put(b + 3, half(sh, L.foot), L.ankle); put(b + 4, L.foot, L.ankle); put(b + 5, L.foot, add(L.ankle, spun(L.foot, BALLS[i]))); put(b + 6, up, A.shoulder); put(b + 7, half(up, fo), A.elbow); put(b + 8, fo, A.elbow); A.fist = add(A.wrist, spun(fo, FISTS[i]));
@@ -118,9 +119,9 @@ function share(f, limit, f1) { let a = 0, fa = f(0) - limit, b = 1, fb = f1 - li
  * The less room there is the less he goes off, without a step: the share is found anew from where he is, and it only depends on that
  */
 function sits(F, s, lean, up) {
-  let K = solve(F, s, lean, 1, 1, up); if (Math.abs(lean) < 0.25) return turns(); const c = Math.cos(lean), n = Math.sin(lean), b = bodyOver(K, c, n, up); let m = 1;
+  let K = solve(F, s, lean, 1, 1, up); if (Math.abs(lean) < 0.25) return turns(F); const c = Math.cos(lean), n = Math.sin(lean), b = bodyOver(K, c, n, up); let m = 1;
   if (b < 0.1) { m = share((x) => bodyOver(solve(F, s, lean, x, 1), c, n, up), 0.1, b); K = solve(F, s, lean, m, 1); }
-  const k = kneeOver(K, c, n, up); if (k < 0.004) solve(F, s, lean, m, share((x) => kneeOver(solve(F, s, lean, m, x), c, n, up), 0.004, k)); return turns();
+  const k = kneeOver(K, c, n, up); if (k < 0.004) solve(F, s, lean, m, share((x) => kneeOver(solve(F, s, lean, m, x), c, n, up), 0.004, k)); return turns(F);
 }
 const kept = (K) => ({ root: [...K.root], waist: [...K.waist], neck: [...K.neck], head: [...K.head], leg: K.leg.map((l) => ({ hip: [...l.hip], knee: [...l.knee], ankle: [...l.ankle], foot: l.foot.clone() })), arm: K.arm.map((a) => ({ shoulder: [...a.shoulder], elbow: [...a.elbow], wrist: [...a.wrist], fist: [...a.fist] })), bones: K.bones.map((b) => ({ q: b.q.clone(), at: [...b.at], from: b.from })) });
 /** the same to keep */
@@ -133,9 +134,10 @@ const FREE = { bones: Array.from({ length: 23 }, () => ({ q: new THREE.Quaternio
 /** the bones of a pose, told from another pose instead of from how he stands */
 const since = (K, home) => { for (let i = 0; i < 23; i++) { const b = FREE.bones[i]; b.q.copy(K.bones[i].q).multiply(Q0.copy(home.bones[i].q).invert()); b.from = home.bones[i].at; b.at = K.bones[i].at; } return FREE; };
 /** the man of afoot.js sat down on one machine: { rider, parts, joints, bones, share, F, home }. The parts have the names every rider has (fight.js, entrance.js), and the joints are where they truly are */
-export function sitDown(man, J0, fit) {
+export function sitDown(man, J0, fit, hull = null) {
+  if (man.hands) return laidDown(man, J0, fit, hull);
   const F = fitOf(J0, fit), home = seated(F, createRide().rest(CALM), 0), g = man.geo, n = man.share.length, name = new Uint8Array(n), NAMES = ['back', 'head', 'arm', 'thigh', 'shin', 'foot'];
-  for (let i = 0; i < n; i++) { const a = man.bones[i * 2], b = man.bones[i * 2 + 1], k = a < 5 ? -1 : (a - 5) % 9, t = b < 5 ? -1 : (b - 5) % 9; name[i] = k < 0 ? (a === 4 ? 1 : 0) : k >= 6 ? 2 : k === 0 || (k === 1 && t === 1) ? 3 : k === 4 || t === 5 ? 5 : 4; }
+  for (let i = 0; i < n; i++) { const a = man.bones[i * 2], b = man.bones[i * 2 + 1], k = a < 5 ? -1 : a > 22 ? 8 : (a - 5) % 9, t = b < 5 ? -1 : b > 22 ? 8 : (b - 5) % 9; name[i] = k < 0 ? (a === 4 ? 1 : 0) : k >= 6 ? 2 : k === 0 || (k === 1 && t === 1) ? 3 : k === 4 || t === 5 ? 5 : 4; }
   const to = new Uint32Array(n), order = [], parts = []; for (let k = 0; k < 6; k++) { const a = order.length; for (let i = 0; i < n; i++) if (name[i] === k) { to[i] = order.length; order.push(i); } parts.push([NAMES[k], a, order.length]); }
   const geo = new THREE.BufferGeometry(), pick = (A, w) => { const o = new A.constructor(A.length); order.forEach((i, j) => { for (let e = 0; e < w; e++) o[j * w + e] = A[i * w + e]; }); return o; };
   for (const [k, w] of [['position', 3], ['normal', 3], ['aS', 1]]) geo.setAttribute(k, new THREE.BufferAttribute(pick(g.attributes[k].array, w), w)); const I = g.index.array, O = new I.constructor(I.length); for (let i = 0; i < I.length; i++) O[i] = to[I[i]]; geo.setIndex(new THREE.BufferAttribute(O, 1));
@@ -160,8 +162,37 @@ export function limbs(F, s, lean, up, out = new Float32Array(LIMBS * 16)) {
   }
   return out;
 }
+const LM = new Float32Array(LIMBS * 16);
+/** the points of a finished body on its 25 bones, straight from how he stands: M as limbs() writes it. n = how many of them, all if it is left out */
+export function hung(man, M, geo, n = man.share.length) {
+  const PA = geo.attributes.position, NA = geo.attributes.normal, P = PA.array, N = NA.array, P0 = man.geo.attributes.position.array, N0 = man.geo.attributes.normal.array, on_ = man.bones, share = man.share;
+  let m0 = 0, m1 = 0, m2 = 0, m4 = 0, m5 = 0, m6 = 0, m8 = 0, m9 = 0, mA = 0, mC = 0, mD = 0, mE = 0, wasA = -1, wasB = -1, wasW = -1;
+  for (let i = 0, q = 0; i < n; i++, q += 3) {
+    const a = on_[i * 2] * 16, b = on_[i * 2 + 1] * 16, w = share[i], x = P0[q], y = P0[q + 1], z = P0[q + 2], u = N0[q], s = N0[q + 1], t = N0[q + 2];
+    if (a !== wasA || b !== wasB || w !== wasW) { wasA = a; wasB = b; wasW = w; const k = 1 - w; m0 = M[a] * k + M[b] * w; m1 = M[a + 1] * k + M[b + 1] * w; m2 = M[a + 2] * k + M[b + 2] * w; m4 = M[a + 4] * k + M[b + 4] * w; m5 = M[a + 5] * k + M[b + 5] * w; m6 = M[a + 6] * k + M[b + 6] * w; m8 = M[a + 8] * k + M[b + 8] * w; m9 = M[a + 9] * k + M[b + 9] * w; mA = M[a + 10] * k + M[b + 10] * w; mC = M[a + 12] * k + M[b + 12] * w; mD = M[a + 13] * k + M[b + 13] * w; mE = M[a + 14] * k + M[b + 14] * w; }
+    P[q] = m0 * x + m4 * y + m8 * z + mC; P[q + 1] = m1 * x + m5 * y + m9 * z + mD; P[q + 2] = m2 * x + m6 * y + mA * z + mE; N[q] = m0 * u + m4 * s + m8 * t; N[q + 1] = m1 * u + m5 * s + m9 * t; N[q + 2] = m2 * u + m6 * s + mA * t;
+  }
+  PA.clearUpdateRanges(); NA.clearUpdateRanges(); if (n < share.length) { PA.addUpdateRange(0, n * 3); NA.addUpdateRange(0, n * 3); } PA.needsUpdate = NA.needsUpdate = true;
+}
+/** how much of what gives way under him does so just now: k 1 lying, 0 sitting up. D = [lying, sitting up]: point -> how far (suit/press.js) */
+const NONE = [0, 0, 0];
+function gave(man, D, k) { const P = man.geo.attributes.position.array, F = (man.flat ||= new Map()); for (const m of D) for (const i of m.keys()) if (!F.has(i)) F.set(i, [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]); for (const [i, f] of F) { const a = D[0].get(i) || NONE, b = D[1].get(i) || NONE; for (let e = 0; e < 3; e++) P[i * 3 + e] = f[e] + a[e] * k + b[e] * (1 - k); } man.gave = k; man.D = D; }
+/** the same as sitDown for a finished body (suit/read.js). Nothing of him is kept bent: every pose is told from how he stands. What he shares with everybody who wears the same (his slots, his maps, his triangles) is there once */
+function laidDown(man, J0, fit, hull) {
+  const F = fitOf(J0, { ...fit, lies: fit.lies && { ...fit.lies, face: fit.face } }), home = seated(F, createRide().rest(CALM), 0), g = man.geo, n = man.share.length, [far, cut] = man.road, NAMES = ['back', 'head', 'arm', 'thigh', 'shin', 'foot'], name = (i) => { const a = man.bones[i * 2], b = man.bones[i * 2 + 1], k = a < 5 ? -1 : a > 22 ? 8 : (a - 5) % 9, t = b < 5 ? -1 : b > 22 ? 8 : (b - 5) % 9; return k < 0 ? (a === 4 || (a === 3 && b === 4 && man.share[i] > 0.5) ? 1 : t >= 6 && man.share[i] > 0.5 ? 2 : t === 0 && man.share[i] > 0.5 ? 3 : 0) : k >= 6 ? 2 : k === 0 || (k === 1 && t === 1) ? 3 : k === 4 || t === 5 ? 5 : 4; };
+  const to = new Uint32Array(n), order = [], sorts = (a, b) => { const o = []; for (let k = 0; k < 6; k++) { const s = order.length; for (let i = a; i < b; i++) if (name(i) === k) { to[i] = order.length; order.push(i); } o.push([NAMES[k], s, order.length]); } return o; }, parts = sorts(0, far), all = far < n ? [...parts, ...sorts(far, n)] : parts;
+  const pick = (A, w) => { const o = new A.constructor(A.length); order.forEach((i, j) => { for (let e = 0; e < w; e++) o[j * w + e] = A[i * w + e]; }); return o; }, stand = new THREE.BufferGeometry(); for (const k in g.attributes) { const q = g.attributes[k]; stand.setAttribute(k, new THREE.BufferAttribute(pick(q.array, q.itemSize), q.itemSize)); } stand.setIndex(new THREE.BufferAttribute(g.index.array.map((i) => to[i]), 1)); stand.computeBoundingSphere();
+  const stood = { geo: stand, bones: pick(man.bones, 2), share: pick(man.share, 1) }, geo = ownOf(stand);
+  { const P = stand.attributes.position.array, N = stand.attributes.normal.array; for (let i = 0; i < n; i++) { const w_ = 1 - ss(0.07, 0.15, P[i * 3 + 1]); if (!w_) continue; const e = P[i * 3] < 0 ? -1 : 1, t = -e * (fit.toes || 0) * w_, c = Math.cos(t), q = Math.sin(t), x = P[i * 3] - REST.ankle[0] * e, z = P[i * 3 + 2] - REST.ankle[2], u = N[i * 3], w = N[i * 3 + 2]; P[i * 3] = REST.ankle[0] * e + x * c - z * q; P[i * 3 + 2] = REST.ankle[2] + x * q + z * c; N[i * 3] = u * c - w * q; N[i * 3 + 2] = u * q + w * c; } } // his boots point outwards as he stands; on their rests they lie along the machine
+  const D = [new Map(), new Map()], ride = createRide(); limbs(F, ride.rest({ V: 60, throttle: 1 }), 0, 0, LM); hung(stood, LM, geo); { const line = stand.attributes.aS.array; eased(geo.attributes.position.array, LM, stood, D[0], (i) => Math.floor(line[i]) === 7 && stand.attributes.position.array[i * 3 + 1] > 1.05); } if (hull) for (const [i, lean] of [[{ V: 0, side: -1 }, 0], [{ V: 0, side: -1 }, 0], [CALM, 0], [{ V: 65, throttle: 1 }, 0], [{ V: 40, brake: 1 }, 0], [{ V: 35, lean: 0.95 }, 0.95], [{ V: 35, lean: -0.95 }, -0.95], [{ V: 25, throttle: 1, up: 0.7 }, 0], [{ V: 65, throttle: 1 }, 0]]) { const t = ride.rest(i), up = t.stand > 0.5 ? 1 : 0; gave(stood, D, 1 - up); limbs(F, t, lean, 0, LM); hung(stood, LM, geo); press(hull, geo.attributes.position.array, LM, stood, D[up]); } gave(stood, D, 1);
+  limbs(F, createRide().rest(CALM), 0, 0, LM); hung(stood, LM, geo); geo.computeBoundingSphere(); const L = home.leg[1], A = home.arm[1], yz = (p) => [p[1], p[2]];
+  const joints = { ...J0, hip: yz(home.root), neck: yz(home.neck), chest: yz([0, 1, 2].map((e) => (home.root[e] + home.neck[e]) / 2)), head: { ...J0.head, y: home.head[1], z: home.head[2] }, shoulder: A.shoulder, elbow: A.elbow, wrist: A.wrist, hand: A.fist, knee: L.knee, ankle: L.ankle, toe: L.ankle.map((v, e) => v + spun(L.foot, off_(REST.toe, REST.ankle))[e]), hips: L.hip[0] };
+  return { rider: geo, parts, joints, bones: stood.bones, share: stood.share, F, home, hands: true, look: man.look, stood, all, points: far, tris: far < n ? { road: [0, cut], close: [cut, g.index.count - cut] } : null };
+}
+/** a rider's drawing of his own: only his points and which way they look are his, all else is the one it was made from */
+export const ownOf = (g) => { const o = new THREE.BufferGeometry(); for (const k in g.attributes) { const q = g.attributes[k]; o.setAttribute(k, k === 'position' || k === 'normal' ? new THREE.BufferAttribute(q.array.slice(), 3).setUsage(THREE.DynamicDrawUsage) : q); } o.setIndex(g.index); o.boundingSphere = g.boundingSphere?.clone() || null; return o; };
 /** wear a state of ride.js: points and which way they look. sat = what sitDown handed back. n = how many of his points, all if it is left out */
-export function wear(sat, s, lean, up, geo, n) { dressed(sat.skin ||= { geo: sat.rider, bones: sat.bones, share: sat.share }, since(sits(sat.F, s, lean, up), sat.home), geo, n); }
+export function wear(sat, s, lean, up, geo, n) { if (sat.hands) { const k = 1 - s.stand; if (sat.stood.gave !== k) gave(sat.stood, sat.stood.D, k); limbs(sat.F, s, lean, up, LM); hung(sat.stood, LM, geo, n); } else dressed(sat.skin ||= { geo: sat.rider, bones: sat.bones, share: sat.share }, since(sits(sat.F, s, lean, up), sat.home), geo, n); }
 
 /**
  * Two helmets in one rider: the plainer one for the road, and the full one, whose points and triangles lie at the end of the list, for when the lens is close. Which one is drawn is only a matter of where the list begins and ends.
