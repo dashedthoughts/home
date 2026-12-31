@@ -29,9 +29,9 @@ export function createWayOut(h) {
     cut = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { uK: { value: 1 } }, vertexShader: SEEN, // white in the middle, a line of cold light round it
       fragmentShader: 'uniform float uK; varying vec2 vUv; void main(){ float e = min(min(vUv.x, 1. - vUv.x), (1. - vUv.y) * 2.2), a = smoothstep(0., .04, e); gl_FragColor = vec4(mix(vec3(.35, 1.5, 1.8), vec3(1.5, 1.65, 1.7), smoothstep(.03, .12, e)), a * uK); }' })); cut.visible = false; cut.name = 'cut'; h.scene.add(room, cut); room.visible = false;
   };
-  const stop = () => { t = waits = -1; late = 0; seen.now = 0; if (room) room.visible = cut.visible = false; h.lens(null); };
+  const stop = () => { t = waits = -1; late = 0; seen.on = false; if (room) room.visible = cut.visible = false; h.lens(null); };
   /** in the white: from wherever the lens was when it had become white, one slow way nearer to him that never stops, on both sides of the change of worlds. It hangs on his machine, so nothing sways */
-  const near = new THREE.Vector3(), seen = { t: 0, fov: 60, now: 0 }, within = (c) => { const R = h.player().root, now = performance.now(), W = RIDE_OUT.within; if (!seen.now) { seen.fov = c.fov; near.copy(c.position).sub(R.position).applyAxisAngle(UP, -R.rotation.y); seen.t = 0; } else seen.t += Math.min(0.05, (now - seen.now) / 1000); seen.now = now;
+  const near = new THREE.Vector3(), seen = { t: 0, fov: 60, on: false }, within = (c) => { const R = h.player().root, W = RIDE_OUT.within; if (!seen.on) { seen.on = true; seen.fov = c.fov; near.copy(c.position).sub(R.position).applyAxisAngle(UP, -R.rotation.y); seen.t = 0; }
     const k = 1 - Math.exp(-seen.t / W.ease), z = W.back[1] + (W.back[0] - W.back[1]) * Math.exp(-seen.t / W.time); P.set(near.x * (1 - k), near.y + (W.high - near.y) * k, near.z + (z - near.z) * k).applyAxisAngle(UP, R.rotation.y); c.position.copy(R.position).add(P); c.up.set(0, 1, 0); c.lookAt(R.position.x, R.position.y + W.look, R.position.z); c.fov = seen.fov + (W.fov - seen.fov) * k; c.updateProjectionMatrix(); };
   const lens = (c) => { const p = h.player().root.position, k = Math.min(1, Math.max(0, t) / RIDE_OUT.front), d = RIDE_OUT.from + (RIDE_OUT.to - RIDE_OUT.from) * k * k * (3 - 2 * k), n = Math.sin(at.h), q = Math.cos(at.h); c.position.set(p.x + n * d + q * 0.9, p.y + RIDE_OUT.low, p.z - q * d + n * 0.9); c.up.set(0, 1, 0); c.lookAt(p.x, p.y + 1.15, p.z); c.fov = RIDE_OUT.fov; c.updateProjectionMatrix(); };
   const still = (c) => { sample(main, wrap(c0), at); const n = Math.sin(at.h), q = Math.cos(at.h); c.position.set(at.x, at.y + TOO_LATE.low, at.z); c.up.set(0, 1, 0); c.lookAt(at.x + n * 330, at.y + TOO_LATE.up, at.z - q * 330); c.fov = TOO_LATE.fov; c.updateProjectionMatrix(); }; let c0 = 0;
@@ -40,6 +40,7 @@ export function createWayOut(h) {
     stop, get t() { return t; },
     /** once a picture */
     step(S, dt, small, calm) {
+      if (seen.on) seen.t += Math.min(dt, 0.05);
       if (t >= 0) { // through
         const was = t; t += dt; const shut = Math.min(1, Math.max(0, t - RIDE_OUT.front) / RIDE_OUT.close); if (was < RIDE_OUT.front && t >= RIDE_OUT.front) h.lens(null);
         cut.visible = shut < 1; cut.scale.x = RIDE_OUT.wide * (1 - shut * shut); if (was < RIDE_OUT.front + RIDE_OUT.word && t >= RIDE_OUT.front + RIDE_OUT.word) h.said(); return;
