@@ -265,7 +265,7 @@ export function createCockpit(renderer) {
       // light: the lamps ahead in car space, and the signs on either side
       const L = M.uL.value; for (let i = 0; i < LIGHTS; i++) { const p = info.lamps[i]; if (!p) { L[i].set(0, 50, 0, 0); continue; } v.set(p[0], p[1], p[2]).applyMatrix4(inv); L[i].set(v.x, v.y, v.z, p[3]); } M.uLc.value.copy(info.lampC);
       if (!rear.on) { mirM.uniforms.uWay.value.set(info.s % 7980, info.half || 7, info.tunnel ? 1 : 0, clamp(info.neon, 0.2, 1.2)); mirM.uniforms.uLampC.value.copy(info.lampC); }
-      M.uSideL.value.copy(info.neonL); M.uSideR.value.copy(info.neonR);
+      M.uSideL.value.copy(info.neonL); M.uSideR.value.copy(info.neonR); if (D.lit) for (const q of [M.uSideL.value, M.uSideR.value, M.uLc.value]) { const l = 0.3 * q.r + 0.5 * q.g + 0.2 * q.b, w = clamp((q.r - q.b) / Math.max(q.r, q.g, q.b, 1e-4) / 0.3, 0, 1); q.r += (l * 0.86 - q.r) * w; q.g += (l * 0.97 - q.g) * w; q.b += (l * 1.14 - q.b) * w; } // his machine is black: under a red light black would be brown (satin.js does the same outside)
       flash += ((B.boosting || B.nosOn ? 1 : 0) - flash) * (1 - Math.exp(-dt * 8)); M.uFlash.value = flash;
       // rain on the glass
       wet += ((info.rain && !info.tunnel ? 1 : 0) - wet) * (1 - Math.exp(-dt * (info.tunnel ? 0.7 : 1.6))); const V = Math.abs(B.V), wind = clamp((V - 9) / 26, -0.35, 1.5); flow += wind * dt * 0.55; if (flow > 400) flow -= 400;
