@@ -73,6 +73,7 @@ The 3.6 s of the grand tourer is the maker's: https://www.adac.de/rund-ums-fahrz
 - Published by its maker: 1,140 PS at 7,100, 1,200 Nm at 4,100, 1,330 kg dry, 1,435 kg on the road, 44/56, 7 speeds, 0-100 in 2.8 s, 0-200 in 7.8 s, 100-0 in 30.5 m, 1.6 g, 300 kg of downforce at 250 km/h, drag 0.33 to 0.37 on 1.873 m2, tyres 265/35-19 and 345/30-20, wheelbase 2,662 mm: https://www.koenigsegg.com/technical-specifications-agera-r
 - How we read it: 1.6 g is with the air pressing down, so ours pulls the more the faster it goes: 1.66 at 100 km/h and 2.30 at 250, on arcade tyres.
 - 0-300 is claimed in 14.5 s. Ours takes 10.6, on 94 percent of its engine and 0.87 m² of air.
+- Shape, published on the same page: 4,293 long, 1,996 wide, 1,120 high, overhangs 885 and 752 mm. Ours: 4,305, 2,006 and 1,131, wheelbase and tyres exact. The rest was read off photographs with solved cameras: bonnet within 12 mm on average, flank mostly within 10, the two lowest corners behind (34 and 54 mm off) not reached.
 
 ## FALCE V4: the winged Italian superbike with the narrow V4, 2021 on
 - The owner asked for "an Aprilia F4". There is no such model (the F4 is a four of MV Agusta); it was read as Aprilia's V4 superbike, the RSV4 and RSV4 Factory in the shape of 2021. It stands where TSUBAME stood and keeps that one's id (`bike`), so old saves and records open it. It carries no name and no badge.

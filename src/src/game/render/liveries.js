@@ -205,7 +205,7 @@ ART.kamaitachi = { shine: 0.07, draw(P, M) {
   const G = { left: [HOT, INK], right: [INK, HOT] }, v = (k) => (z) => mix(low(z) + gap, high(z), k); // k = how high between the scoop and the shoulder
   // a blade: k0..k1 at the hook, a needle at its far end; it leans on its lower edge, so that all three run together
   const blade = (c, k0, k1, end, col) => { const at = v(k0), top = v(k1), z0 = Q.hook[0][1], thin = (z) => clamp((end - z) / (end - z0 + 0.25), 0, 1) ** 0.8, up = (z) => at(z) + (top(z) - at(z)) * thin(z); ribbon(c, at, up, z0, end, col, { nib: (k) => { let y = mix(at(z0), top(z0), k); for (let i = 0; i < 4; i++) { const z = hook(y); y = mix(at(z), top(z), k); } return hook(y) + (M.bike ? 0.01 : 0.032); }, n: 60 }); };
-  P.side((c, s) => { const [g, k] = G[s]; box(c, -3, -1, 3, 2, g); blade(c, 0, 0.46, e1, k); blade(c, 0.53, 0.63, e2, ICE); blade(c, 0.7, 1, e3, k); });
+  P.side((c, s) => { const [g, k] = G[s]; box(c, -3, -1, 3, 2, g); if (Q.name || M.bike) { blade(c, 0, 0.46, e1, k); blade(c, 0.53, 0.63, e2, ICE); blade(c, 0.7, 1, e3, k); } else { blade(c, 0, 0.82, e1, k); blade(c, 0.89, 1, e2, ICE); } /* on other cars the name takes the door: one broad blade for it to stand on */ });
   P.top((c) => {
     box(c, -3, -1.3, 3, 1.3, INK); ribbon(c, () => -1.3, part, -3, 3, HOT, { n: 160 });
     // the pale sickle on the line where they meet: a needle at the nose, broad at the foot of the glass, a hair between the humps
@@ -216,7 +216,7 @@ ART.kamaitachi = { shine: 0.07, draw(P, M) {
   const x0 = part(M.Z0); P.front((c) => { box(c, -1.3, -1, 1.3, 1.4, HOT); poly(c, [[x0, 1.4], [x0, M.ys(M.Z0)], [x0 + 0.13, M.low(M.Z0)], [x0 + 0.13, -1], [1.3, -1], [1.3, 1.4]], INK); if (!M.bike) poly(c, [[x0 - 0.004, M.ys(M.Z0) + 0.05], [x0 + 0.004, M.ys(M.Z0) + 0.05], [x0 + 0.145, M.low(M.Z0) - 0.05], [x0 + 0.085, M.low(M.Z0) - 0.05]], ICE); });
   P.back((c) => { box(c, -1.3, -1, 0, 1.4, HOT); box(c, 0, -1, 1.3, 1.4, INK); });
   const N = Q.name || R.name; P.side((c) => P.logo(c, 'kamaitachi', N[0], N[1], N[3] * (Q.name ? 1 : 0.8), ICE, { max: N[2] }));
-  P.top((c) => { hump(P, c, R, '33', ICE); if (M.bike) return; if (R.hood) P.say(c, 'race', '33', R.hood[0] + 0.05, 0.36, 0.25, ICE, { turn: FORE }); if (R.roof) P.logo(c, 'kama', R.roof[0], 0, R.roof[1], ICE, { turn: AFT }); });
+  P.top((c) => { hump(P, c, R, '33', ICE); if (M.bike) return; if (R.hood && M.kind !== 'ryusei' /* its bonnet is bare carbon */) P.say(c, 'race', '33', R.hood[0] + 0.05, Q.name ? 0.36 : 0.42, 0.25, ICE, { turn: FORE }); if (R.roof) P.logo(c, 'kama', R.roof[0], 0, R.roof[1], ICE, { turn: AFT }); });
   banner(P, M, INK, 'kamaitachi', ICE);
   P.front((c) => { if (R.face) P.say(c, 'race', '33', 0, R.face[0], R.face[1], ICE); if (R.chin) { const [x, y, w] = Q.chin || [0.2, R.chin[0], R.chin[1] * 0.6]; P.logo(c, 'kamaitachi', x, y, R.chin[2] * 0.8, ICE, { max: w }); } });
   P.back((c) => rear(P, c, R, 'kamaitachi', 'kama', ICE));
