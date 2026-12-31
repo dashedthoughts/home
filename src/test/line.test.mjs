@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { COLOURS, PLACES, FIELD, places, LOOKS, offer, offered, FRESH, cleanLine, lined, merge, thrown, wins, win, due, IN, OUT, stageOf, runningOrder, togo, placed } from '../src/game/line.js';
 import { race as race2 } from './light-ride.mjs';
 import { DOOR, SHUT, shutting, soon, doorAt } from '../src/game/render/field/ends.js';
-import { REST } from '../src/game/light.js';
+import { REST, OUT as WHITE } from '../src/game/light.js';
+import { begins, ARRIVES, RIDE_OUT } from '../src/game/way-out.js';
 import { sew, cover } from '../src/game/render/field/cover.js';
 import { dulled } from '../src/game/render/dress.js';
 import { GLYPHS, line, frame } from '../src/game/letters.js';
@@ -69,5 +70,9 @@ await ok('the door: it only ever closes, waits half shut, and is shut before you
 await ok('no copper in the tunnel, and without the dark every lamp keeps its colour to the dot', () => { const c = { r: 1, g: 0.6, b: 0.25, multiplyScalar(k) { this.r *= k; this.g *= k; this.b *= k; return this; } }; dulled(c, 0); assert.deepEqual([c.r, c.g, c.b], [1, 0.6, 0.25]); dulled(c, 1); assert.ok(c.r < 0.2 && c.b > c.r); });
 await ok('the cloth is cut in small slices, and what comes out can be worn', () => { const w = sew(true); let r = w.next(), n = 1; while (!r.done) { r = w.next(); n++; } assert.ok(n > 150, `${n}`); const c = cover({ low: true, sewn: r.value }); c.line(0.1); for (const k of [0, 0.5, 1]) c.fall(k); assert.equal(c.group.children.length, 2); c.dispose(); });
 await ok('back in the street the veil is there before the city, and knob, colour and word of the switch change in one picture', () => { const css = readFileSync(new URL('../src/styles/games/redline-line.css', import.meta.url), 'utf8'); assert.ok(!/sw-back \.rl-garage \{/.test(css) && !/sw-out \.rl-garage \{/.test(css)); assert.ok(!/rlv-tube \.(k|knob) \{[^}]*transition: (stroke|transform)/.test(css)); });
+await ok('home first in the other world: Tokyo is laid in the last half lap for whoever is well in front, on a phone only after the flag, and never for whoever has lost', () => {
+  const S = (o) => ({ light: { won: false }, laps: 2, lap: 2, len: 6000, end: 12000, d: 9500, pos: 1, done: false, over: false, ...o }); assert.ok(begins(S(), false)); assert.ok(!begins(S(), true)); assert.ok(!begins(S({ d: 8000 }), false)); assert.ok(!begins(S({ pos: 5 }), false)); assert.ok(!begins(S({ lap: 1, d: 5900 }), false));
+  assert.ok(begins(S({ done: true, d: 12010, light: { won: true } }), true)); assert.ok(!begins(S({ done: true, d: 12010, pos: 2 }), false)); assert.ok(!begins({ light: null }, false)); assert.equal(ARRIVES.mode, 'roam'); assert.equal(ARRIVES.start.s, WHITE.to.s); assert.ok(RIDE_OUT.round[0] < WHITE.white && RIDE_OUT.word >= 2);
+});
 await ok('its words: no long dashes, nothing smaller than it may be', () => { const s = ['Line.jsx', 'LineRace.jsx', 'line.js', 'useLine.js'].map((f) => readFileSync(new URL(`../src/game/${f}`, import.meta.url), 'utf8')).join(''); assert.ok(!/[\u2013\u2014]/.test(s)); assert.ok(ARTISTS.length); });
 console.log(`${n} checks passed`);

@@ -34,11 +34,15 @@ export const HINTS = [
   { id: 'burn', word: 'Burn', keys: 'Shift', pad: 'A', when: (S) => S.raceT > 1 && (S.boost ?? 0) > 0.1, done: (S, t) => t.nosOn },
   { id: 'snap', word: 'Snap', touch: 'Slide' /* what the button under the thumb is called */, keys: 'Space', pad: 'X', when: (S) => S.light.slab?.far < 260 && !S.light.turn, done: (S) => !!S.light.turn && S.light.turn.how !== 'caught' },
 ];
+/** what stands in the picture all the time is his place, his speed and his tank. The rest comes with news and goes again: SAYS seconds after the start, another place, another lap, the last kilometre. The song's name: when another begins */
+export const SAYS = 4, newsOf = (S, pos) => `${pos} ${S.lap} ${S.end > 0 && S.end - S.d < 1000}`;
 const STAYS = 5; // seconds one is shown at most, each time it is wanted
 export const WorldHud = forwardRef(function WorldHud({ metric, state, touch, pad, song, known, onKnown }, ref) {
-  const pos = useRef(null), speed = useRef(null), way = useRef(null), el = useRef({}), r = (k) => (n) => { el.current[k] = n; }, was = useRef({ t: 0 }), six = useRef([]), told = useRef({ ...known, left: STAYS });
+  const pos = useRef(null), speed = useRef(null), way = useRef(null), el = useRef({}), r = (k) => (n) => { el.current[k] = n; }, was = useRef({ t: 0 }), six = useRef([]), told = useRef({ ...known, left: STAYS }), songNow = useRef(song); songNow.current = song;
   useImperativeHandle(ref, () => ({ tick(t) {
     const e = el.current, w = was.current, S = state(), now = performance.now(); if (!S?.light || !e.box) return; const mine = S.light.me.id, put = (k, v) => { if (w[k] !== v) { w[k] = v; e[k].textContent = v; } }, cls = (k, c, on) => { const q = `${k} ${c}`; if (w[q] !== on) { w[q] = on; e[k].classList.toggle(c, on); } };
+    const news = newsOf(S, t.pos); if (w.news !== news || t.count > 0) { w.news = news; w.till = now + SAYS * 1000; } if (w.song !== songNow.current) { w.song = songNow.current; w.sung = now + SAYS * 1000; }
+    cls('box', 'quiet', now > w.till); cls('box', 'sings', now < w.sung);
     pos.current.set(t.pos); if (now - w.t > 100 || t.count > 0) { const dt = Math.min(0.3, (now - w.t) / 1000); w.t = now; speed.current.set(metric ? t.kmh : Math.round(t.kmh * 0.6214)); put('left', togo(S, metric)); way.current.set(S, mine); hint(S, t, dt); }
     const O = runningOrder(S, mine), key = O.join(); if (w.key !== key) { w.key = key; O.forEach((id, i) => { const n = six.current[i]; if (!n) return; n.style.setProperty('--c', COLOURS.find((c) => c.id === id)?.hex || '#8ff2ff'); n.classList.toggle('me', id === mine); }); }
     if (w.mine !== mine) { w.mine = mine; e.box.style.setProperty('--me', COLOURS.find((c) => c.id === mine)?.hex); }
@@ -75,3 +79,5 @@ export function WorldEnd({ main, e, mine, clock, onAgain, onLobby }) {
       <p className="rlv-said"><b>{e.gap > 0 && e.gap < 60 ? `${e.gap.toFixed(2)} s behind ${cap(first?.name || 'the first')}` : `${cap(first?.name || 'The first')} was far ahead`}</b><span>Your time {clock(e.time)}</span></p></>}
       <div className="rlv-btns"><Big ref={main} text="START AGAIN" on onClick={onAgain} /><Big text="LOBBY" onClick={onLobby} /></div></div></div></div>;
 }
+/** out in the real city, home first: small, high, and he rides on under it */
+export const WorldOut = ({ e, clock, onLobby }) => <div className="rlv-out" role="status"><Letters text={TH[e.pos] || '1ST'} h={26} w={3} /><span>{clock(e.time)}</span><button type="button" onClick={onLobby}>Lobby</button></div>;
