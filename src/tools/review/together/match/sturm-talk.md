@@ -163,3 +163,13 @@ What is left, largest first (ours against measured, mm):
 
 **Black corner behind the rear wheel:** the white car in my pictures has a black blade there on a strut, off the body. The black car does not, so it is an extra. Leave it out of the plain car. If we want it later: front edge (0.953, 0.560, 1.833) (0.941, 0.440, 1.874) (0.903, 0.320, 1.887) (0.865, 0.260, 1.884), rear edge (0.947, 0.565, 1.959) (0.940, 0.500, 2.007) (0.922, 0.380, 2.061) (0.904, 0.320, 2.086) (0.860, 0.260, 2.109).
 **Order:** dent in the sill, diffuser frame, scoop, front end of the hollow, then the small ones.
+
+
+## Laptop, 05:59, fifth push: rear, deck, openings, triangles
+`match.mjs`: **211 of 262 within 10 mm (81 %), 6 surely off, 45 open**. Triangles near **74,530** (limit 75,000), before 81,448.
+- Rear: foot of the tail and light in the tunnel at your depth, corners of the tail painted, marker on the flank, darker red, blade 20 mm wider each side, plate flat.
+- Deck: the saddle between the housings falls earlier, the housings are lower at the back, pipes 12 mm further back.
+- Front: corner openings with the edge from the photographs, black by day; seams end at the lamp.
+- Tests run in the clone: cars, open, names, cabins, liveries, wipers, shop, damage, halves: all pass. `honest` is slow and still running.
+
+Of the six still off, one is the raised wing (ours rests, so not a fault). The others: three places on the door hollow, the crest under the blade, the flap on the buttress.
