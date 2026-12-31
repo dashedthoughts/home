@@ -126,8 +126,8 @@ function post(k, { sign = { kind: 'distance', rows: [{ to: 'shibuya', dist: 3 }]
 }
 
 const LOOK = `if (mode > 4.5 && mode < 5.5) { // a painted sheet: its own lamps from below, and it throws headlights straight back
-  vec4 t = texture2D(map, vU.xy); float up = fract(vU.w) * 1.0; vec3 l = uAmb * .8 + vec3(1., .97, .9) * (floor(vU.w) > .5 ? .34 + .5 * spow(1. - up, 2.) : .3) + vec3(1., .98, .92) * headlight(vWp, n) * 2.2; col = t.rgb * l; }
-if (mode > 5.5 && mode < 6.5) { vec4 t = texture2D(map, vU.xy); col = t.rgb * 2.6 + vec3(.004); }`;
+  vec4 t = texture2D(map, vU.xy); float up = fract(vU.w) * 1.0; vec3 l = uAmb * .8 + vec3(1., .97, .9) * uGain * (floor(vU.w) > .5 ? .34 + .5 * spow(1. - up, 2.) : .3) + vec3(1., .98, .92) * headlight(vWp, n) * 2.2 * uGain; col = t.rgb * l; }
+if (mode > 5.5 && mode < 6.5) { vec4 t = texture2D(map, vU.xy); col = t.rgb * 2.6 * uGain + vec3(.004); }`;
 function letter(k) {
   const sheet = sheetFor(k.signs); // now that the sheet is known, point the boards at their cells
   for (const o of k.signs) { const [u0, v0, u1, v1] = o.uv, U = o.k.S.u; [[u0, v0, 0], [u1, v0, 0], [u1, v1, 0.98], [u0, v1, 0.98]].forEach(([u, v, up], i) => { const a = (o.at + i) * 4; U[a] = u; U[a + 1] = v; U[a + 3] = (U[a + 3] >= 0.99 ? 1 : 0) + up; }); }
@@ -146,7 +146,7 @@ export function* signsSteps({ list = [], quality = 'high', light = 1, haze = 1 }
   const q = quality === 'high' ? 3 : quality === 'mid' ? 2 : 1, parts = []; for (const o of list) { const k = kit(); (o.type === 'post' ? post : gantry)(k, o, q); parts.push([k, new THREE.Matrix4().makeRotationY(o.ry || 0).setPosition(...(o.at || [0, 0, 0]))]); if (parts.length % 4 === 0) yield; } yield;
   const all = { signs: parts.flatMap(([k]) => k.signs) }, sheet = letter(all), S = new Solids(), B = new Beams(), L = new Lamps(); yield; for (const [k, M] of parts) { S.append(k.S, M); B.append(k.B, M); L.append(k.L, M); } yield;
   const m = { haze, flood: [0.62 * light, 0.62 * light, 0.6 * light], floodDir: [0.2, -0.6, 0.7] };
-  const p = part('road-signs', [S.mesh({ ...m, uniforms: { map: sheet.uniform }, key: 'signs' + sheet.tex.id, head: 'uniform sampler2D map;', look: LOOK }), B.mesh({ ...m, soft: q === 1 }), L.n ? L.mesh({ haze, gain: light }) : null], {}), free = p.dispose;
+  const p = part('road-signs', [S.mesh({ ...m, uniforms: { map: sheet.uniform, uGain: { value: 1 } /* dress.js puts them out */ }, key: 'signs' + sheet.tex.id, head: 'uniform sampler2D map; uniform float uGain;', look: LOOK }), B.mesh({ ...m, soft: q === 1 }), L.n ? L.mesh({ haze, gain: light }) : null], {}), free = p.dispose;
   p.dispose = () => { free(); sheet.free(); }; return p;
 }
 /** one gantry over the road, the middle of the road at the origin */

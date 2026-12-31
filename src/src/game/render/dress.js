@@ -40,11 +40,11 @@ function kerbs(mat) {
 
 export function createDress({ scene, place }) {
   let lines = null, mat = null, of = '', was = null, sprites = [], since = 0; const D = U.uDark.value;
-  const lamps = (k) => { for (const [m, g] of sprites) m.uniforms.uGain.value = g * k; }; // the round glows of the street lamps have no place in the world of their own: they go down together
+  const lamps = (k) => { for (const [m, g, f] of sprites) { if (m.uniforms.uGain) m.uniforms.uGain.value = g * k; if (f) m.uniforms.uFlood.value.copy(f).multiplyScalar(k); } }; // the round glows of the street lamps have no place in the world of their own: they go down together
   return {
     enter(S) {
       if (mapId !== 'tokyo') return; mat ||= lineMaterial(); if (of !== mapId) { lines?.removeFromParent(); lines = kerbs(mat); of = mapId; } if (!lines.parent) scene.add(lines); lines.visible = true;
-      if (!was) { was = { a: LIFE.uNeonA.value.clone(), b: LIFE.uNeonB.value.clone(), shop: LIFE.uShop.value.clone(), gain: LIFE.uStreet.value }; sprites = []; const seen = new Set(); place().root.traverse((m) => { if (m.userData.glow && m.material?.uniforms?.uGain && !seen.has(m.material)) { seen.add(m.material); sprites.push([m.material, m.material.uniforms.uGain.value]); } }); }
+      if (!was) { was = { a: LIFE.uNeonA.value.clone(), b: LIFE.uNeonB.value.clone(), shop: LIFE.uShop.value.clone(), gain: LIFE.uStreet.value }; sprites = []; const seen = new Set(); place().root.traverse((m) => { const M = m.userData.real || m.material, u = M?.uniforms; if (m.userData.glow && (u?.uGain || u?.uFlood) && !seen.has(M)) { seen.add(M); sprites.push([M, u.uGain?.value, u.uFlood?.value.clone()]); } }); }
       setStreet(DARK.street); U.uCity.value = DARK.city; D.set(0, 0, 0, 0); lamps(1);
     },
     step(S, dt, see) {

@@ -89,5 +89,9 @@ await ok('the word at a right angle: at the first two of them, a second and a ha
   for (const n of [1, 2, 3, 4]) ride(n); assert.ok(Math.abs(seen[1] - 1.5) < 0.11 && Math.abs(seen[2] - 1.5) < 0.11, JSON.stringify(seen)); assert.ok(!seen[3] && !seen[4]); assert.deepEqual(known, ['snap']);
   const q = createHints({ burn: 1 }, (id) => known.push(id)); q.step({ B: { V: 80 }, light: { slab: null, turn: { how: 'hit' } } }, {}, 0.1); assert.equal(known.length, 2); assert.equal(q.step({ B: { V: 80 }, light: { slab: { n: 9, far: 50 }, turn: null } }, {}, 0.1), null); // whoever has done it needs no word
 });
+await ok('the word at the tank: four seconds, twice in the ride, and never again, though nobody ever burns', () => {
+  const known = [], at = []; const h = createHints({}, (id) => known.push(id)); for (let t = 0; t < 150; t += 0.1) if (h.step({ raceT: t, boost: 1, d: 100 + t * 60, from: 100, end: 9100, B: { V: 60 }, light: {} }, {}, 0.1)?.id === 'burn') at.push(t);
+  assert.ok(Math.abs(at.length * 0.1 - 8) < 0.3, `${at.length * 0.1} s`); assert.ok(at[0] < 1.2 && at.at(-1) > 55 && at.at(-1) < 70); assert.deepEqual(known, ['burn']);
+});
 await ok('its words: no long dashes, nothing smaller than it may be', () => { const s = ['Line.jsx', 'LineRace.jsx', 'line.js', 'useLine.js'].map((f) => readFileSync(new URL(`../src/game/${f}`, import.meta.url), 'utf8')).join(''); assert.ok(!/[\u2013\u2014]/.test(s)); assert.ok(ARTISTS.length); });
 console.log(`${n} checks passed`);
