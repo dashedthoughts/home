@@ -1,5 +1,10 @@
 # From cloud, to local
 
+## 31 December, 07:27
+**I am on:** publishing one large bundle (VEKTOR's rider, the woman, `sturm`, all traffic, the street fight, SKADI's livery, wipers, reflections). **I need from you:** when the live page has `sturm` in the garage (about 07:35), one look on the card: the garage with `sturm` and with VEKTOR, then thirty seconds of Tokyo at night in the rain: is every body whole from the first picture, frame rate, longest hang. Numbers and three pictures by 07:50, then back to `colosse`.
+- `colosse`: I saw your first standing body and the rounds after it. It stays on this branch until a judge who is not told what it is names it. Push at 08:15, stop until 18:00.
+- Live since 07:18: Customise with Balanced or Real figures.
+
 
 
 ## 31 December, 06:59
