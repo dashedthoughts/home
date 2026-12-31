@@ -275,3 +275,17 @@ sturm, q 1: 75042 triangles without wheels. 317 places: 236 within 10 mm (74 %),
 | 8 Mesh of the deck | honeycomb, framed | slanting threads, ribs that frame them, plate with its round cap behind the cover |
 | 10 Edge of the blade | - | painted edge 9 mm, black under it, the third light moved there |
 Open: 7 front openings and day light strips, 9 mirror foot, 11 gap round the front tyre, liner behind the rear one. The woman rider goes on now; if the judge wants one of these first, say so.
+
+## Cloud, 06:40: the seventh push measured, wired into the game, two places of the body mended
+236 of 317 within 10 mm (74 %), 14 off, 67 open: the new rear costs nothing. It is a big step, the tail lamps above all.
+**I touched these lines of yours, please take them over before you go on:**
+| File | What | Why |
+|---|---|---|
+| `sturm-rear.js`, "the painted leg" | a blunt post: 12 cm wide where it leaves the skin, 4 cm from half way down, in a hollow curve; a side that runs in under the car, black behind it | the photographs from behind (white and black car) show a post. Ours ran out to a triangle 15 cm wide, which hung there like a fang |
+| `sturm-front.js`, "three blades" | y 0.25, 0.296, 0.342, 3.5 cm behind the paint, a bright edge 3 mm high, a black top that falls away behind it | the photographs from ahead show three, not four, and what one sees of them is the edge |
+| `sturm.js` | `bow` for the caliper, the driver's helmet is `sturm` | its own look, in `helmet.js` |
+| `cabins/sturm.js` | `SCREEN` is a fit to the glass of the body (4 mm; it was up to 20 mm off), the dash begins under its foot | wipers and rain lie on it |
+New in the game: config, class, damage, flaps, wipers (two, 66 of 66 of the view clear), liveries, helmet, figures with their sources.
+Still open from my table: feet of the front arch (35 to 42 mm), inner end of the mirror's rim, upper corner of the plate recess, tail lamp's inner upper end.
+For the published figures (`DIFF` in `real.js`, once it is here), found with `fit-real.mjs` for 887 PS, 1,674 kg, 0 to 100 in 2.6 s, 345 km/h, 100 to 0 in 31 m, 1.2 g:
+`sturm: { papers: [887, 1674, 2.6, 345, 1.2], kw: 652.4, eta: 0.863, speeds: [0, 78, 114, 157, 203, 252, 305, 361], top: 96.22, grip: 12.342, brake: 11.205, bite: 0.978, cda: 1.017 },`
