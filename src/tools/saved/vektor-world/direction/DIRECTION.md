@@ -104,6 +104,8 @@ The owner: **"By evening, I want [this world] fully built out. That is the prior
 
 If the laptop has not answered by 18:30, C makes the machine and the old plain goes. The scene at the start goes before this does.
 
+**The laptop has the white machine (standing at 15:48, `render/bikes/vektor-white.js`, one more round) and the tower with its gate (`render/field/tower.js`), from 16:00.** C only places the tower.
+
 C owns `render/bikes/vektor.js`, `render/helmet.js` (VEKTOR's part), `render/saddle.js` only for his body, and the files of axis, spire, black floor, hall and old plain; the rest stays as in `../spec/order.md`.
 
 **If time runs short, drop from the top:**

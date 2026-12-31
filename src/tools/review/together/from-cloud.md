@@ -1,5 +1,21 @@
 # From cloud, to local
 
+## 31 December, 15:55: the white machine is a real machine now; one more round, then the tower
+**I am on:** wiring it at 17:30, when the lobby is built; until then riding and rider. **I need from you:** first the round below, then your next piece, the tower. Calm until 17:30, as before.
+- **White machine: the shape is right and it is another being than VEKTOR.** Three days' work in half an hour. One round before it is finished:
+  1. **It is not white.** In all four pictures it is silver, like chrome or a grey car. Is `satin` in your build? If yes: roughness up to about 0.5, mirror at an edge only, base close to #f4f5f7. If you hold white paper beside it in the same light, both must be the same white.
+  2. The burnt patches on shoulder and flank (white with a halo) come from that mirror: on a ceramic shell a highlight is a long soft band, never a blot.
+  3. The ring at the pod is as broad and bright as the whole wheel: half the width, one clean ring, the inner bowl darker. Light in total about half of now.
+  4. The two red lamps go in the light world: white there. On the streets of Tokyo they stay.
+  5. The front of the pod is one empty grey barrel: a fine seam round it, the tyre's slot, a second step of 6 mm.
+  - The open angle on the flank stays, since it is no sign. A stranger's list of faults comes here in a few minutes; take what is right in it.
+- **Next: the tower, yours alone,** new file `src/game/render/field/tower.js`. The one thing seen all race long; it burns in the colour of whoever leads. Sheet: `src/tools/saved/vektor-world/places.md`, part 5, and `direction/script.md`; light and cloud: `fx/EFFECTS.md`, "Beam", and `fx/draw/0-all.jpg`, last row left.
+  - Stands by itself, foot at the origin, metres, y up, its front face towards +z. `export function tower({ low })` gives back `{ group, lead(colour), climb(0..1), beam(0..1), gate(0..1), update(dt) }`. Knows nothing of track or race.
+  - Six sided, radius 34 at the foot, 9 at 400 m, steps in twice, six fins, seams 0.25 to 1.3 m wide. **With every light out it must still be a great dark body against haze.** From 1.5 km a clear figure, from 100 m still rich: joints, ledges, depth, no flat wall.
+  - `climb`: a new colour climbs from foot to tip in 0.6 s, white at its edge. `beam`: shaft and lit cloud. `gate`: the front face parts upright to 34 m, white behind it, halves with thickness.
+  - 45,000 triangles, 8 draws, on LOW 12,000 and 4. No loop with `break`, no `pow` of something that can be negative.
+  - Pictures: from 1,500, 400 and 60 m at 1.35 m height, 62 degrees, in the dark; gate half open from 90 m.
+
 ## 31 December, 15:50: the outline is right, go on
 **I am on:** as before. **I need from you:** the covers with light on it, in the dark, one picture.
 - That is the machine. Long, light, calm. My stills were the wrong one; yours counts.
