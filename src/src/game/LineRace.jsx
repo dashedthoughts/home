@@ -16,7 +16,7 @@ const Fig = forwardRef(function Fig({ n = 1, h = 64, back = false, fresh = false
     for (let i = 0; i < n; i++) el.current[i]?.forEach((p) => p?.setAttribute('d', t[i] === ' ' ? '' : GLYPHS[t[i]]?.[1] || ''));
     if (fresh && !first) { const a = all.current; a.classList.remove('new'); void a.getBoundingClientRect(); a.classList.add('new'); } // the new one draws itself
   } }), [n, back, fresh]);
-  const w = n * 10.5 - 2.5; return <svg ref={all} className="rlv-fig" viewBox={`-1 -1 ${w + 2} 10`} style={{ '--w': (w + 2) / 10, '--h': `${(h * 10) / 8}px` }} fill="none" aria-hidden="true">{Array.from({ length: n }, (_, i) => <g key={i} transform={`translate(${i * 10.5} 0)`} ref={(g) => { el.current[i] = g && [...g.children]; }}><path className="glow" pathLength="1" /><path pathLength="1" /></g>)}</svg>;
+  const w = n * 10.5 - 2.5; return <svg ref={all} className="rlv-fig" viewBox={`-1 -1 ${w + 2} 10`} style={{ '--w': (w + 2) / 10, '--h': `${(h * 10) / 8}px` }} fill="none" aria-hidden="true">{Array.from({ length: n }, (_, i) => <g key={i} transform={`translate(${i * 10.5} 0)`} ref={(g) => { el.current[i] = g && [...g.children]; }}><path className="edge" pathLength="1" /><path className="glow" pathLength="1" /><path pathLength="1" /></g>)}</svg>;
 });
 
 /** the lap as one thin line, and where the six are on it */

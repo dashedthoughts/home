@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { COLOURS, PLACES, FIELD, places, LOOKS, offer, offered, FRESH, cleanLine, lined, merge, thrown, wins, win, due, IN, OUT, stageOf, runningOrder, togo, placed } from '../src/game/line.js';
 import { race as race2 } from './light-ride.mjs';
 import { DOOR, SHUT, shutting, soon, doorAt } from '../src/game/render/field/ends.js';
-import { REST, OUT as WHITE } from '../src/game/light.js';
-import { begins, ARRIVES, RIDE_OUT, lateLens, floorOf } from '../src/game/way-out.js';
+import { REST, OUT as WHITE, stopsBy } from '../src/game/light.js';
+import { begins, ARRIVES, RIDE_OUT, lateLens, floorOf, TOO_LATE } from '../src/game/way-out.js';
 import { createHints } from '../src/game/hints.js';
 import { sew, cover } from '../src/game/render/field/cover.js';
 import { dulled } from '../src/game/render/dress.js';
@@ -76,6 +76,7 @@ await ok('home first in the other world: Tokyo is laid in the last half lap for 
   assert.ok(begins(S({ done: true, d: 12010, light: { won: true } }), true)); assert.ok(!begins(S({ done: true, d: 12010, pos: 2 }), false)); assert.ok(!begins({ light: null }, false)); assert.equal(ARRIVES.mode, 'roam'); assert.equal(ARRIVES.start.s, WHITE.to.s); assert.ok(RIDE_OUT.round[0] < WHITE.white && RIDE_OUT.word >= 2);
 });
 await ok('not first: his own lens, then the door from the moment it moves until it is shut, then the one beside him', () => assert.deepEqual([3, 2.3, 2.1, 1, 0.3, 0.2, 0].map(lateLens), [0, 0, 1, 1, 1, 2, 2]));
+await ok('not first: the still lens stands at least 4 m from every place where one of the six comes to rest', () => { const rest = (place) => { let lo = 0, hi = 400; for (let i = 0; i < 50; i++) { const d = (lo + hi) / 2; if (stopsBy(d, place) > 0) lo = d; else hi = d; } return lo; }; for (let place = 0; place < 6; place++) assert.ok(Math.abs(rest(place) - TOO_LATE.at) >= 4 + 1.3 /* half a machine */, `place ${place + 1} rests at ${rest(place)}`); assert.ok(Math.abs(REST.at - TOO_LATE.at) >= 5.3); });
 await ok('in the white no road looks out of the floor: level behind him and climbing ahead, or the other way round', () => { for (const road of [(q) => Math.max(0, q) ** 2 * 1.2e-4, (q) => -(Math.max(0, q) ** 2) * 1e-4, (q) => q * 0.05]) for (const far of [22, 31]) { const f = floorOf(road, far); for (let q = -far; q <= far; q++) assert.ok(f.lift + f.slope * q > road(q) - road(0), `${far} ${q}`); assert.ok(f.lift <= 0.14); } });
 await ok('the word at a right angle: at the first two of them, a second and a half each, and never again', () => {
   const known = []; const h = createHints({ burn: 1 }, (id) => known.push(id)); let seen = {}; const ride = (n, on = true) => { for (let far = 400; far > 0; far -= 8) { const S = { B: { V: 80 }, light: { slab: on ? { n, far } : null, turn: null } }; if (h.step(S, {}, 0.1)) seen[n] = (seen[n] || 0) + 0.1; } h.step({ B: { V: 80 }, light: {} }, {}, 0.1); };

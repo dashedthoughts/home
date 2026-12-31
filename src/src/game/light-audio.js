@@ -45,7 +45,7 @@ export function recipe(e, chain = 0) {
 export function createTones({ now, tone, noise, bus }) {
   const last = {};
   return (e, chain = 0) => {
-    const t = now(), key = e.type + (e.type === 'gate' || e.type === 'block' ? e.how : ''); if (t - (last[key] ?? -9) < (OFTEN[e.type] ?? AGAIN)) return; const R = recipe(e, chain); if (!R) return; last[key] = t; const at = bus(e.side || 0);
+    const t = now(), key = e.type + (e.type === 'gate' || e.type === 'block' ? e.how : ''); if (t - (last[key] ?? -9) < (OFTEN[e.type] ?? AGAIN)) return; const R = e.list || recipe(e, chain); if (!R) return; last[key] = t; const at = bus(e.side || 0, e);
     for (const [kind, type, f0, f1, ms, a, d, dB, q] of R) { const peak = 10 ** (dB / 20); if (kind === 'T') tone(type, f0, f1, d / 1000, peak, ms / 1000, at, a / 1000); else noise(d / 1000, peak, f0, f1, type, ms / 1000, at, a / 1000, q); }
   };
 }

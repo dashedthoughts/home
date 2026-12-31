@@ -11,7 +11,7 @@ import { SHUT } from './render/field/gate.js';
  *  close = seconds in which the cut behind him shuts after that, word = seconds after that cut before anything is written · wide, high = the cut, metres */
 export const RIDE_OUT = { lay: 0.5, place: 3, front: 1.2, from: 12, to: 7, low: 0.45, fov: 40, close: 0.9, word: 2, wide: 3.4, high: 7.5, round: [578, 28], patience: 5, clear: 190 };
 /** not first: two cuts. A lens that stands still, at metres past the flag, on the door as it closes, from before = seconds ahead of its first move; then, as it is shut, one low beside him: back, side, look = metres. left = he stands in the right half, the words are on the left */
-export const TOO_LATE = { at: 260, low: 0.45, up: 17, fov: 8, before: 0.1, back: 4.6, side: 1.5, over: 2.3, left: 3.1, near: 40 };
+export const TOO_LATE = { at: 306 /* in front of all six and of him, wherever they come to rest (stopsBy, REST, light.js) */, low: 0.45, up: 17, fov: 8, before: 0.1, back: 4.6, side: 1.5, over: 2.3, left: 3.1, near: 40 };
 /** the same on a phone that is held upright: more round the door, and he stands in the middle, above the words */
 const UPRIGHT = { ...TOO_LATE, up: 12, fov: 17, back: 6.2, over: 1.35, left: 1, near: 50 }, late1 = (c) => (c.aspect > 1 ? TOO_LATE : UPRIGHT);
 /** which of the two it is, u = seconds until he stands: 0 his own, 1 the door, 2 beside him */
@@ -37,6 +37,9 @@ export function createWayOut(h) {
   };
   const stop = () => { t = waits = -1; late = 0; if (room) room.visible = cut.visible = false; h.lens(null); };
   const lens = (c) => { const p = h.player().root.position, k = Math.min(1, Math.max(0, t) / RIDE_OUT.front), d = RIDE_OUT.from + (RIDE_OUT.to - RIDE_OUT.from) * k * k * (3 - 2 * k), n = Math.sin(at.h), q = Math.cos(at.h); c.position.set(p.x + n * d + q * 0.9, p.y + RIDE_OUT.low, p.z - q * d + n * 0.9); c.up.set(0, 1, 0); c.lookAt(p.x, p.y + 1.15, p.z); c.fov = RIDE_OUT.fov; c.updateProjectionMatrix(); };
+  const turn = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), rel = { p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 50 }, face = (s) => turn.setFromAxisAngle(UP, s * h.player().root.rotation.y);
+  const keep = () => { const c = h.camera; rel.p.copy(c.position).sub(h.player().root.position).applyQuaternion(face(-1)); rel.q.copy(turn).multiply(c.quaternion); rel.fov = c.fov; if (rel.p.length() > 16) rel.p.setLength(16); };
+  const same = (c) => { const p = h.player().root.position; c.position.copy(rel.p).applyQuaternion(face(1)).add(p); c.quaternion.copy(turn).multiply(rel.q); c.fov = rel.fov; c.updateProjectionMatrix(); }; // in the white over there: he may not jump in the picture
   const still = (c) => { const L = late1(c); sample(main, wrap(c0), at); const n = Math.sin(at.h), q = Math.cos(at.h); c.position.set(at.x, at.y + L.low, at.z); c.up.set(0, 1, 0); c.lookAt(at.x + n * 330, at.y + L.up, at.z - q * 330); c.fov = L.fov; c.updateProjectionMatrix(); }; let c0 = 0;
   const beside = (c) => { const p = h.player().root.position, n = Math.sin(at.h), q = Math.cos(at.h), L = late1(c); c.position.set(p.x - n * L.back + q * L.side, p.y + L.low, p.z + q * L.back + n * L.side); c.up.set(0, 1, 0); c.lookAt(p.x + n * 5 - q * L.left, p.y + L.over, p.z - q * 5 - n * L.left); c.fov = L.near; c.updateProjectionMatrix(); };
   return {
@@ -56,7 +59,7 @@ export function createWayOut(h) {
       const O = S.light.out; if (!O) { if (room) room.visible = false; return; } if (!room) make();
       room.visible = true; room.scale.x = 11; room.material.uniforms.uK.value = O.white; room.material.depthWrite = O.white >= 1; /* full white: nothing beyond it is drawn over it */ if (O.white >= 1) upright(S.B, dt, O.since > 0.3); if (O.white >= 1 && O.past > RIDE_OUT.round[0]) S.d -= RIDE_OUT.round[1]; here(S);
       if (O.since < OUT.hold || !h.ready()) return;
-      h.cross({ ...ARRIVES, light: S.light.me.id }); waits = 0; sample(main, wrap(OUT.to.s), at); room.position.set(at.x + Math.cos(at.h) * S.x, at.y + 0.02, at.z + Math.sin(at.h) * S.x); room.rotation.y = -at.h; room.scale.x = 4.4; // the white is over there before he is
+      keep(); h.cross({ ...ARRIVES, light: S.light.me.id }); h.lens(same); waits = 0; sample(main, wrap(OUT.to.s), at); room.position.set(at.x + Math.cos(at.h) * S.x, at.y + 0.02, at.z + Math.sin(at.h) * S.x); room.rotation.y = -at.h; room.scale.x = 4.4; // the white is over there before he is
     },
     dispose() { if (!room) return; for (const m of [room, cut]) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } room = cut = null; },
   };
