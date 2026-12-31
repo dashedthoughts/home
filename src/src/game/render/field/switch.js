@@ -41,7 +41,7 @@ export function createSwitch(ctx) {
     /** the garage, while it goes out or comes back */
     street(me) { if (!R && !at && quiet-- > 0) return; const m = made(); m.ready(me); if (!at || at.t >= HIT) { all(); m.dark(null, null); return; } const c = city(at.t, at.way); if (c.far == null) all(); else rows.set(me.root.position.x, me.root.position.z, c.far + 6); m.dark(me.root.position, c.far == null ? null : c.far + 8); },
     /** the room, one picture. K: see room.js */
-    show(me, K, clock) { const m = made(); all(); m.dark(null, null); if (at && at.way === 1 && !struck && at.t < HIT) { struck = true; m.strike(0.5, 0.7, (s) => tipAt(s * 1000)); } m.show(me, at?.way === 2 && at.t < T.end ? reveal(at.t) : at && at.way !== 2 ? room(at.t, at.way) : room(1e6, 1), K, clock); },
+    show(me, K, clock) { const m = made(); all(); m.dark(null, null); if (!at && (quiet-- <= 0 || m.staged)) m.ready(me); /* whoever opens the game in here never came past the garage: what cuts the machine open has to be there before it is asked for */ if (at && at.way === 1 && !struck && at.t < HIT) { struck = true; m.strike(0.5, 0.7, (s) => tipAt(s * 1000)); } m.show(me, at?.way === 2 && at.t < T.end ? reveal(at.t) : at && at.way !== 2 ? room(at.t, at.way) : room(1e6, 1), K, clock); },
     /** a drive begins: nothing of it stays */
     away() { if (R) R.leave(); if (rows.z < 1e8) all(); },
     /** behind the picture: what the room will want. True when there is nothing left */

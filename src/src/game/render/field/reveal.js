@@ -14,7 +14,6 @@ const DEG = Math.PI / 180;
 export function lensAt(t, far, rest, wide) {
   const from = [-far.x, rest.p[1], rest.p[2] - far.z], k = softer(...T.fly, t), e = softer(T.draw[0] - 200, T.end, t), creep = part(T.fly[0] + 1200, T.end, t);
   const a = 64 * DEG * (1 - 0.14 * (1 - (1 - creep) ** 2)) * (1 - e), d = mix(4.3 * wide, rest.p[2], e) - 0.5 * wide * Math.sin(Math.PI * e), h = mix(0.42, rest.p[1], e), near = [Math.sin(a) * d, h, Math.cos(a) * d], eye = mix(0.46, rest.p[1], e), aim = softer(T.fly[0] - 250, T.fly[0] + 1300, t); // it turns to what it goes to before it is half way
- 
   return { p: near.map((v, i) => mix(from[i], v, k)), look: [mix(from[0], 0, aim), mix(from[1], eye, k), 0], fov: mix(mix(rest.fov, rest.fov * 1.16, k), rest.fov, e), shift: Math.max(1 - k, e) };
 }
 
@@ -37,17 +36,17 @@ export function createSix(low) {
   const n = low ? 48 : 96, P = [], I = [], L = COLOURS.map((c) => new THREE.Color(c.hex)); // [how far along, which side, which line]
   for (let l = 0; l < 6; l++) for (let i = 0; i <= n; i++) { const s = (i / n) ** 1.0; for (const side of [-1, 1]) P.push(s, side, l); if (i < n) { const a = (l * (n + 1) + i) * 2; I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
-  const u = { uFrom: { value: new THREE.Vector2(0, 40) }, uTo: { value: new THREE.Vector2(0, 0.66) }, uGo: { value: new THREE.Vector3(0, 0, 0) }, uCol: { value: L } };
+  const u = { uFrom: { value: new THREE.Vector2(0, 40) }, uTo: { value: new THREE.Vector2(0, 0.66) }, uGo: { value: new THREE.Vector3(0, 0, 0) }, uCol: { value: L }, uGap: { value: 0.34 } };
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    vertexShader: `uniform vec2 uFrom, uTo; uniform vec3 uCol[6]; varying vec3 vC; varying vec4 vS;
-      void main(){ float s = position.x, l = position.z, one = smoothstep(.50, .88, s); vec2 d = uTo - uFrom; float far = length(d); d /= far; vec2 n = vec2(-d.y, d.x); float half_ = .42, o = (l - 2.5) * .34 * (1. - one);
+    vertexShader: `uniform float uGap; uniform vec2 uFrom, uTo; uniform vec3 uCol[6]; varying vec3 vC; varying vec4 vS;
+      void main(){ float s = position.x, l = position.z, one = smoothstep(.50, .88, s); vec2 d = uTo - uFrom; float far = length(d); d /= far; vec2 n = vec2(-d.y, d.x); float half_ = .42, o = (l - 2.5) * uGap * (1. - one);
         vec2 q = uFrom + d * far * s + n * (o + position.y * half_); vS = vec4(s, position.y * half_, far, one); vC = mix(uCol[int(l + .5)], vec3(.17), smoothstep(.76, .90, s)); gl_Position = projectionMatrix * modelViewMatrix * vec4(q.x, .006, q.y, 1.); }`,
     fragmentShader: `precision highp float; varying vec3 vC; varying vec4 vS; uniform vec3 uGo; // uGo: the tip, the end that runs after it, how bright
       void main(){ float s = vS.x, v = abs(vS.y), px = max(fwidth(vS.y), 1e-5), w = max(.0055, px * .75), back = (uGo.x - s) * vS.z; if (back < 0. || s < uGo.y) discard;
         float core = (1. - smoothstep(w - px * .5, w + px * .5, v)) * min(1., .0055 / w + .3), tip = exp(-back / 1.6), k = (.75 + 2.6 * tip) * uGo.z, fade = smoothstep(.42, .16, v);
         gl_FragColor = vec4((vC * (core * 1.5 + (.05 * exp(-v / .03) + .006 * exp(-v / .14)) * fade) + vec3(.5) * core * tip * .35) * k, 1.); }` }));
   m.frustumCulled = false; m.renderOrder = 6; m.visible = false; m.userData.now = true;
-  return { mesh: m, show(M, from) { m.visible = !!M && M.near && M.head > 0 && M.tail < 1; if (!m.visible) return; u.uFrom.value.set(from[0], from[2] + 1.5); u.uGo.value.set(M.head, M.tail, 1); }, dispose() { g.dispose(); m.material.dispose(); } };
+  return { mesh: m, show(M, from, tall) { m.visible = !!M && M.near && M.head > 0 && M.tail < 1; if (!m.visible) return; u.uFrom.value.set(from[0] + (tall ? 0.9 : -0.55), from[2] + 1.5); u.uGap.value = tall ? 0.2 : 0.34; /* all six in an upright picture */ u.uGo.value.set(M.head, M.tail, 1); }, dispose() { g.dispose(); m.material.dispose(); } };
 }
 
 /** the few long lines that say what the light finds, drawn just ahead of it: the back from nose to tail, read off the skin itself, the lower edge of the shell, and the two wheels. put(points): a line, metres, x to the side you look at */

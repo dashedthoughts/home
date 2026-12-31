@@ -564,10 +564,12 @@ export function createRedline(canvas, opts = {}) {
     lens(f) { if (fx.photo === f) return; fx.photo = f; world.recut(); }, said: () => onEvent({ type: 'through', word: true }) });
 
   const stillNow = () => reduced && sim.mode === 'attract';
+  /** the lobby of the race of light without a loop: what stands far back under its cloth is made in small pieces after the settled frame, and then that frame is drawn once more */
+  let sewing = 0, sewn = ''; const sew = () => { if (sewing || !world.light?.stage?.root.visible) return; sewing = setTimeout(() => { sewing = 0; if (gone || !stillNow()) return; const w = fx.wins || []; if (!world.other(8, !!(w[0] && w[1]))) sew(); else if (sewn !== (sewn = `${cfg.car}${w}`)) still(); }, 30); };
   function still() {
     if (fx.view !== 'showroom') for (let i = 0; i < 60; i++) sim.step(STEP);
     const was = fx.orbit; if (fx.view === 'showroom' && was == null) fx.orbit = 0.6;
-    fx.full = false; for (let i = 0; i < 30; i++) world.update(sim, 0.05, fx); draw(0); fx.orbit = was; emitTick();
+    fx.full = false; for (let i = 0; i < 30; i++) world.update(sim, 0.05, fx); draw(0); fx.orbit = was; emitTick(); sew();
   }
   const clearInput = () => Object.keys(input).forEach((k) => { input[k] = typeof input[k] === 'boolean' ? false : 0; });
   const music = () => cfg.music && (!cfg.radio || cfg.radio === 'synth');
