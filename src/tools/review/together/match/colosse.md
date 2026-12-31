@@ -47,3 +47,4 @@ Paint gloss blue; body black gloss, not carbon; carbon weave only on quarter pan
 - Over 15 mm: wing tip, stays, mirror shell and foot, outer light, outer corner of the front opening, fin feet, x of the rear arch edge. Depths in the table are read by eye except the vent, the tail and the lamp.
 - The solved nose and tail had to be drawn out by about 20 mm in all to reach the published length; z of the outermost points may be 10 mm off for that reason.
 - The side line at the sill between its two tips: 15 mm.
+- Leaving out one picture at a time (worked out in one linear step) moves a typical point 1 to 3 mm, its worst case is 6 mm. Four points hang on a single picture and have no second witness for their depth: head lamp rear upper tip, cross seam of the roof groove, outer end of the mirror strip, outer corner of the exhaust frame. Tail lamp lower corner: 26 mm.

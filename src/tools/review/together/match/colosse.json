@@ -3,7 +3,7 @@
  "unit": "metre",
  "axes": "as in sturm.json: x to the car's right, y up, z to the back, nose at minus z, ground y 0. Right half; the left is its mirror.",
  "scale": "wheel middles held at z -1.3555 and 1.3555 (wheelbase 2711), y 0.3395 and 0.3555 (tyres not pressed flat, so the body stands about 6 mm higher than the real one). Length 4544 and width 2038 held too; roof 1.212 came out by itself within 7 mm.",
- "u": "one standard deviation of the weakest direction; uxyz per axis. Curves: from how far two or three pairs of pictures disagree.",
+ "u": "one standard deviation of the weakest direction, or the move in alone if that is larger; uxyz per axis. Curves: from how far two or three pairs of pictures disagree.",
  "state": "wing at rest was not photographed: open. Everything else of the outer skin is covered. No picture from straight above: the plan comes from cameras 5 to 28 degrees high.",
  "camera": "pos in metres, turn = rotation vector of the camera (looks along its own -z, x right, y up), f and mid in picture widths, bend = k1 on radius in picture widths. sight.py shows the use.",
  "pictures": "N, O, P show a second car of the same version in dark paint; all others are one car, two colours.",
@@ -15,34 +15,38 @@
    "z": -1.355,
    "u": 0.003,
    "uxyz": [0.003, 0.002, 0.002],
-   "seen": 6
+   "seen": 6,
+   "alone": 0.003
   },
   {
    "name": "rear wheel, middle of the cap",
    "x": 0.949,
    "y": 0.355,
    "z": 1.355,
-   "u": 0.005,
+   "u": 0.006,
    "uxyz": [0.005, 0.002, 0.002],
-   "seen": 6
+   "seen": 6,
+   "alone": 0.006
   },
   {
    "name": "round cap in the black quarter panel, middle",
    "x": 0.758,
    "y": 0.961,
    "z": 0.496,
-   "u": 0.004,
+   "u": 0.005,
    "uxyz": [0.004, 0.002, 0.002],
-   "seen": 6
+   "seen": 6,
+   "alone": 0.005
   },
   {
    "name": "door, rear seam at the belt",
    "x": 0.845,
    "y": 0.84,
    "z": 0.375,
-   "u": 0.004,
+   "u": 0.006,
    "uxyz": [0.004, 0.002, 0.002],
-   "seen": 6
+   "seen": 6,
+   "alone": 0.006
   },
   {
    "name": "door, rear seam meets the arc strip",
@@ -51,7 +55,8 @@
    "z": 0.129,
    "u": 0.012,
    "uxyz": [0.005, 0.002, 0.003],
-   "seen": 6
+   "seen": 6,
+   "alone": 0.004
   },
   {
    "name": "side window, rear lower corner",
@@ -60,7 +65,8 @@
    "z": 0.265,
    "u": 0.012,
    "uxyz": [0.004, 0.002, 0.002],
-   "seen": 6
+   "seen": 6,
+   "alone": 0.008
   },
   {
    "name": "sill blade, rear tip",
@@ -69,7 +75,8 @@
    "z": 0.796,
    "u": 0.005,
    "uxyz": [0.005, 0.002, 0.002],
-   "seen": 5
+   "seen": 5,
+   "alone": 0.004
   },
   {
    "name": "tail lamp at the side, upper corner on the trim edge",
@@ -78,34 +85,38 @@
    "z": 1.945,
    "u": 0.007,
    "uxyz": [0.007, 0.002, 0.002],
-   "seen": 4
+   "seen": 4,
+   "alone": 0.007
   },
   {
    "name": "tail lamp at the side, lower corner on the trim edge",
    "x": 0.901,
    "y": 0.656,
    "z": 1.944,
-   "u": 0.007,
+   "u": 0.026,
    "uxyz": [0.007, 0.002, 0.002],
-   "seen": 4
+   "seen": 4,
+   "alone": 0.026
   },
   {
    "name": "tail trim edge, lower corner at the bumper seam",
    "x": 0.931,
    "y": 0.433,
    "z": 1.939,
-   "u": 0.004,
+   "u": 0.008,
    "uxyz": [0.004, 0.002, 0.003],
-   "seen": 6
+   "seen": 6,
+   "alone": 0.008
   },
   {
    "name": "roof spine, cross seam behind the cabin",
    "x": 0.0,
    "y": 1.202,
    "z": 0.451,
-   "u": 0.005,
+   "u": 0.008,
    "uxyz": [0.002, 0.003, 0.005],
-   "seen": 5
+   "seen": 5,
+   "alone": 0.008
   },
   {
    "name": "door, front seam at the belt",
@@ -114,25 +125,28 @@
    "z": -0.866,
    "u": 0.004,
    "uxyz": [0.004, 0.002, 0.002],
-   "seen": 4
+   "seen": 4,
+   "alone": 0.004
   },
   {
    "name": "door, front seam meets the arc strip",
    "x": 0.963,
    "y": 0.281,
    "z": -0.868,
-   "u": 0.003,
+   "u": 0.004,
    "uxyz": [0.003, 0.002, 0.002],
-   "seen": 7
+   "seen": 7,
+   "alone": 0.004
   },
   {
    "name": "arc strip, front end at the arch, upper corner",
    "x": 0.978,
    "y": 0.276,
    "z": -0.965,
-   "u": 0.004,
+   "u": 0.005,
    "uxyz": [0.004, 0.002, 0.002],
-   "seen": 6
+   "seen": 6,
+   "alone": 0.005
   },
   {
    "name": "sill wedge, low front corner at the arch",
@@ -141,7 +155,8 @@
    "z": -0.985,
    "u": 0.004,
    "uxyz": [0.004, 0.002, 0.002],
-   "seen": 7
+   "seen": 7,
+   "alone": 0.003
   },
   {
    "name": "sill wedge, rear tip",
@@ -150,7 +165,8 @@
    "z": -0.648,
    "u": 0.004,
    "uxyz": [0.004, 0.002, 0.002],
-   "seen": 6
+   "seen": 6,
+   "alone": 0.004
   },
   {
    "name": "head lamp, rear upper tip",
@@ -159,25 +175,28 @@
    "z": -1.838,
    "u": 0.005,
    "uxyz": [0.005, 0.002, 0.002],
-   "seen": 3
+   "seen": 3,
+   "alone": "hangs on one picture"
   },
   {
    "name": "head lamp, inner lower corner",
    "x": 0.522,
    "y": 0.535,
    "z": -2.003,
-   "u": 0.005,
+   "u": 0.006,
    "uxyz": [0.003, 0.002, 0.005],
-   "seen": 6
+   "seen": 6,
+   "alone": 0.006
   },
   {
    "name": "head lamp, inner upper corner",
    "x": 0.462,
    "y": 0.611,
    "z": -2.005,
-   "u": 0.004,
+   "u": 0.005,
    "uxyz": [0.002, 0.002, 0.004],
-   "seen": 7
+   "seen": 7,
+   "alone": 0.005
   },
   {
    "name": "lamp shelf, inner tip of the fold",
@@ -186,34 +205,38 @@
    "z": -2.112,
    "u": 0.005,
    "uxyz": [0.002, 0.002, 0.005],
-   "seen": 8
+   "seen": 8,
+   "alone": 0.005
   },
   {
    "name": "round sensor, outer",
    "x": 0.819,
    "y": 0.471,
    "z": -1.948,
-   "u": 0.003,
+   "u": 0.005,
    "uxyz": [0.002, 0.002, 0.002],
-   "seen": 8
+   "seen": 8,
+   "alone": 0.005
   },
   {
    "name": "round sensor, inner",
    "x": 0.247,
    "y": 0.406,
    "z": -2.244,
-   "u": 0.004,
+   "u": 0.005,
    "uxyz": [0.002, 0.002, 0.004],
-   "seen": 7
+   "seen": 7,
+   "alone": 0.005
   },
   {
    "name": "front strip bends round the corner",
    "x": 0.892,
    "y": 0.259,
    "z": -1.941,
-   "u": 0.003,
+   "u": 0.004,
    "uxyz": [0.003, 0.002, 0.003],
-   "seen": 5
+   "seen": 5,
+   "alone": 0.004
   },
   {
    "name": "front strip, end at the arch, upper corner",
@@ -222,16 +245,18 @@
    "z": -1.746,
    "u": 0.004,
    "uxyz": [0.004, 0.002, 0.002],
-   "seen": 5
+   "seen": 5,
+   "alone": 0.004
   },
   {
    "name": "roof groove meets the screen, corner",
    "x": 0.558,
    "y": 1.113,
    "z": -0.476,
-   "u": 0.004,
+   "u": 0.006,
    "uxyz": [0.002, 0.002, 0.004],
-   "seen": 8
+   "seen": 8,
+   "alone": 0.006
   },
   {
    "name": "bonnet seam meets the mouth ring",
@@ -240,7 +265,8 @@
    "z": -2.221,
    "u": 0.005,
    "uxyz": [0.002, 0.002, 0.005],
-   "seen": 10
+   "seen": 10,
+   "alone": 0.005
   },
   {
    "name": "oval in the mouth, middle (plain, no lettering)",
@@ -249,7 +275,8 @@
    "z": -2.219,
    "u": 0.005,
    "uxyz": [0.002, 0.002, 0.005],
-   "seen": 5
+   "seen": 5,
+   "alone": 0.005
   },
   {
    "name": "mouth ring, peak at the bottom",
@@ -258,7 +285,8 @@
    "z": -2.25,
    "u": 0.005,
    "uxyz": [0.002, 0.003, 0.005],
-   "seen": 5
+   "seen": 5,
+   "alone": 0.004
   },
   {
    "name": "mouth ring, lower outer corner",
@@ -267,7 +295,8 @@
    "z": -2.267,
    "u": 0.005,
    "uxyz": [0.002, 0.003, 0.005],
-   "seen": 7
+   "seen": 7,
+   "alone": 0.004
   },
   {
    "name": "front blade, inner tip",
@@ -276,7 +305,8 @@
    "z": -2.238,
    "u": 0.005,
    "uxyz": [0.002, 0.003, 0.005],
-   "seen": 8
+   "seen": 8,
+   "alone": 0.005
   },
   {
    "name": "front lip, step",
@@ -285,34 +315,38 @@
    "z": -2.161,
    "u": 0.006,
    "uxyz": [0.002, 0.003, 0.006],
-   "seen": 7
+   "seen": 7,
+   "alone": 0.006
   },
   {
    "name": "plate, upper corner",
    "x": 0.271,
    "y": 0.633,
    "z": 2.095,
-   "u": 0.006,
+   "u": 0.009,
    "uxyz": [0.002, 0.003, 0.006],
-   "seen": 7
+   "seen": 7,
+   "alone": 0.009
   },
   {
    "name": "plate, lower corner",
    "x": 0.271,
    "y": 0.48,
    "z": 2.116,
-   "u": 0.005,
+   "u": 0.007,
    "uxyz": [0.002, 0.002, 0.005],
-   "seen": 8
+   "seen": 8,
+   "alone": 0.007
   },
   {
    "name": "slot beside the wing, outer upper tip",
    "x": 0.75,
    "y": 0.904,
    "z": 1.881,
-   "u": 0.006,
+   "u": 0.008,
    "uxyz": [0.003, 0.003, 0.006],
-   "seen": 4
+   "seen": 4,
+   "alone": 0.008
   },
   {
    "name": "reflector, outer end",
@@ -321,25 +355,28 @@
    "z": 2.054,
    "u": 0.006,
    "uxyz": [0.004, 0.003, 0.006],
-   "seen": 4
+   "seen": 4,
+   "alone": 0.006
   },
   {
    "name": "reflector, inner end",
    "x": 0.511,
    "y": 0.377,
    "z": 2.138,
-   "u": 0.006,
+   "u": 0.007,
    "uxyz": [0.003, 0.003, 0.006],
-   "seen": 4
+   "seen": 4,
+   "alone": 0.007
   },
   {
    "name": "round sensor, rear bumper",
    "x": 0.817,
    "y": 0.324,
    "z": 2.052,
-   "u": 0.005,
+   "u": 0.01,
    "uxyz": [0.004, 0.002, 0.005],
-   "seen": 4
+   "seen": 4,
+   "alone": 0.01
   },
   {
    "name": "tail lamp, inner end of the red bracket, top",
@@ -348,7 +385,8 @@
    "z": 2.147,
    "u": 0.007,
    "uxyz": [0.004, 0.003, 0.007],
-   "seen": 4
+   "seen": 4,
+   "alone": 0.005
   },
   {
    "name": "roof groove, cross seam",
@@ -357,7 +395,8 @@
    "z": 0.514,
    "u": 0.012,
    "uxyz": [0.005, 0.003, 0.007],
-   "seen": 3
+   "seen": 3,
+   "alone": "hangs on one picture"
   },
   {
    "name": "mirror, outer end of the strip",
@@ -366,16 +405,18 @@
    "z": -0.572,
    "u": 0.013,
    "uxyz": [0.004, 0.003, 0.013],
-   "seen": 4
+   "seen": 4,
+   "alone": "hangs on one picture"
   },
   {
    "name": "wing raised, notch in the middle",
    "x": 0.0,
    "y": 1.056,
    "z": 1.914,
-   "u": 0.012,
+   "u": 0.013,
    "uxyz": [0.002, 0.005, 0.012],
-   "seen": 3
+   "seen": 3,
+   "alone": 0.013
   },
   {
    "name": "wing raised, outer tip",
@@ -384,25 +425,28 @@
    "z": 2.0,
    "u": 0.03,
    "uxyz": [0.013, 0.012, 0.03],
-   "seen": 10
+   "seen": 10,
+   "alone": 0.018
   },
   {
    "name": "front lip, foremost point",
    "x": 0.0,
    "y": 0.118,
    "z": -2.301,
-   "u": 0.007,
+   "u": 0.009,
    "uxyz": [0.002, 0.003, 0.007],
-   "seen": 4
+   "seen": 4,
+   "alone": 0.009
   },
   {
    "name": "tail, rearmost edge above the exhaust",
    "x": 0.0,
    "y": 0.419,
    "z": 2.242,
-   "u": 0.007,
+   "u": 0.01,
    "uxyz": [0.002, 0.003, 0.007],
-   "seen": 4
+   "seen": 4,
+   "alone": 0.01
   },
   {
    "name": "engine opening, outer upper corner",
@@ -450,7 +494,8 @@
    "y": 0.359,
    "z": 2.178,
    "u": 0.015,
-   "seen": 4
+   "seen": 4,
+   "alone": "hangs on one picture"
   },
   {
    "name": "exhaust frame, lower corner",
@@ -1105,5 +1150,6 @@
    "mid": [-0.00287, 0.00028],
    "bend": -0.01856
   }
- ]
+ ],
+ "alone": "how far the point moves at most when one of the eleven pictures is left out, worked out in one linear step from the solved state, not by solving anew. \"hangs on one picture\": without that picture it has no depth."
 }
