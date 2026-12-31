@@ -50,6 +50,9 @@ vec3 lit(vec3 alb, vec3 n, vec3 wp, float flood){
 }`;
 const BASE = ({ haze = 1, flood = [0, 0, 0], floodDir = [0, -1, 0], uniforms = {}, key, ...o }) => new THREE.ShaderMaterial({ ...o, uniforms: { ...U, uRes, uHaze: { value: haze }, uFlood: { value: new THREE.Color(...flood) }, uFloodD: { value: new THREE.Vector3(...floodDir).normalize() }, ...uniforms } });
 
+// warning yellow has no colour in the race of light (uDark)
+const WARNED = 'vec3 warned(vec3 c, vec3 p){ return uDark.w <= 0. || c.r < .3 || c.g < c.r * .5 || c.b > c.r * .2 ? c : mix(vec3(c.r * .25), c, lampOn(p)); }\n';
+
 /** instanced members. pattern: GLSL that may change `vec3 glowC` for tubes, given vK (two numbers per member) and vT (0..1 along it) */
 function beamMaterial({ ribbon = false, soft = false, pattern = '', head = '', least = 1.05, uniforms = {}, ...o }) {
   const m = BASE({
@@ -81,7 +84,7 @@ function beamMaterial({ ribbon = false, soft = false, pattern = '', head = '', l
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
       }`,
     fragmentShader: /* glsl */ `
-      ${COMMON}${HAZE}
+      ${COMMON}${HAZE}${WARNED}
       varying vec4 vC; varying vec3 vWp, vNn; varying float vCov, vT; varying vec2 vK;
       ${head}
       void main(){
@@ -116,7 +119,7 @@ function solidMaterial({ look = '', head = '', vert = '', instanced = false, gri
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
-      ${COMMON}${HAZE}
+      ${COMMON}${HAZE}${WARNED}
       uniform vec3 uWin[4]; uniform float uGrime;
       varying vec4 vC, vU; varying vec3 vWp, vNn, vLp, vLc; flat varying float vI; // flat: a number fed to a hash must be exactly the same in every pixel
       float bar(float f, float w, float a){ a = max(a, 1e-4); return smoothstep(w + a, w - a, abs(f)); }
