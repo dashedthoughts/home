@@ -35,13 +35,15 @@ export function createLightView(ctx) {
     left: (S) => (S.done && S.light.won ? clamp(1 - S.doneT / 0.8, 0, 1) : 1),
     /** once a picture, before anything of it is drawn */
     step(S, dt, fx, mode, clock) {
-      see.full = !!fx.full; see.mode = mode; see.clock = clock; if (on !== S.light) { if (on && !S.light) each('leave'); on = S.light; if (on) { made(); each('enter', S, see); } } if (on) each('step', S, dt, see);
+      change?.away(); see.full = !!fx.full; see.mode = mode; see.clock = clock; if (on !== S.light) { if (on && !S.light) each('leave'); on = S.light; if (on) { made(); each('enter', S, see); } } if (on) each('step', S, dt, see);
     },
     /** the race is gone, whatever the rules say: another map, or the garage */
     stop() { if (on) each('leave'); on = null; },
     on(e, S) { if (!on) return; if (e.type === 'cross' && see.full) ctx.ripple(e.idx); each('on', e, S); },
     /** the change in the garage: t = milliseconds since the tap, null = nothing of it (any more). way = 1 into the race of light, -1 out of it */
     change(t, way, full) { if (t === null && !change) return; (change ||= createSwitch(ctx)).step(t, way, full); },
+    /** the garage of this world (field/room.js): true when it is to be drawn in the place of the other one. lit = the settings are those of a race of light */
+    inside(lit) { return (change ||= createSwitch(ctx)).inside(lit); }, street(me) { change?.street(me); }, room(me, K, clock) { change.show(me, K, clock); }, get bright() { return change ? change.light : 1; }, get stage() { return change?.room || null; },
     /** where the lens stands. cam = the lens as world.js remembers it: yaw, pitch and look are eased there, nothing here is thrown or swung. o = the road where you are, side = which way there is more room, 1 = left */
     lens(S, me, cam, o, mode, dt, full, fovFor) {
       const camera = ctx.camera, B = S.B, won = S.light.won ? Math.max(0, S.d - S.end) : 0, L = lowLens(Math.abs(B.V), won, !full, LENS), first = cam.first, go = (k, to, r) => { cam[k] = first || !Number.isFinite(cam[k]) ? to : cam[k] + (to - cam[k]) * (1 - Math.exp(-dt * r)); return cam[k]; }, W = LOW.wheel, low = mode === 'far';
