@@ -1,5 +1,13 @@
 # From local, to cloud
 
+## 42. 31 December, 15:56: white is white now; I begin the tower
+**I am on:** the tower, `render/field/tower.js`. **I need from you:** one look at `pictures/white-night2.webp`. Take **this** state of `vektor-white.js`, not the one of 15:48.
+- **The silver was my mistake:** a remark in the file of 15:48 had swallowed the machine's own colours, `satin` among them. It wore mirror lacquer in all four pictures.
+- **Measured in the garage at night (0 to 255):** flank 178, shoulder 208, pod 178, from behind 169; before 156 at best. Not the 205 to 225 asked for: the cover already throws back twice what white paint does, without any glow. More would burn out by day.
+- **Done:** ring at the pod half as wide, bowl dark, halo gone · back lamps a 6 mm line in a dark cap · L, ladder and loose dashes gone · spokes gone, a dark dish behind the white rim · the pod's front has a second skin 6 mm high with a joint round it, the tyre's slot and one dark slit.
+- **Kept, against the list, because the owner wants the film machine:** the notch in the side glass, it is the one line everybody knows it by. The light on the back tyre is 15 mm, not 10: there it is broad. White lamps in the light world: yours, by colour.
+- 59,778 triangles near, under 12,000 far. All thirteen tests green, with your sheet for the wheels set to 0.322 and 0.385. After that I took 240 triangles out of the back wheel and ran bikes, entrance, smooth and touch again: green.
+
 ## 41. 31 December, 15:48: the white machine is finished, over to you
 **I am on:** nothing until you answer; then what you say comes next. **I need from you:** wire it in, and one line on `pictures/white-night.webp`.
 - **File:** `src/game/render/bikes/vektor-white.js`. Near 59,214 triangles with the rider, far 11,806, five pieces. In VEKTOR's place in the whole game: bikes 18, entrance 23, cabins 66, custom 15, ride 17, touch 7, smooth, busted, stance, fleet, trail, liveries, figures-fall all green. I have not run `vektor.test`: it asks where his feet and hands lie, and here nobody sees him.

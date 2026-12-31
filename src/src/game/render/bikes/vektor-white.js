@@ -31,7 +31,7 @@ const podW = (z) => { const t = clamp((z - 380) / 330, 0, 1); return mix(212, 29
 const pod = (a, k) => { const R = podR(a), e = 52, r0 = 222; let r, x; if (k <= 1) { const f = clamp((k - 0.5) / 0.5, 0, 1) * H; r = R - e * (1 - Math.cos(f)); x = (w) => (k <= 0.5 ? (w - e) * k * 2 : w - e + e * Math.sin(f)); } else { const t = k - 1, l = R - e - 15; r = t < 0.2 ? mix(R - e, l, t / 0.2) : t < 0.3 ? mix(l, l - 5, (t - 0.2) / 0.1) : mix(l - 5, r0, (t - 0.3) / 0.7); x = (w) => w - 8 * clamp((t - 0.2) / 0.1, 0, 1); } const z = AF[0] + Math.cos(a) * r; return [x(podW(z)), AF[1] + Math.sin(a) * r, z]; };
 
 function build(q, K) {
-  const { Mesh, hi, lin, TAU, tube, pair, whole, PAINT, TRIM, RUBBER, METAL, HEAD, TAIL, LENS, LINE } = K, m = new Mesh(), glass = new Mesh();
+  const { Mesh, hi, lin, TAU, tube, pair, whole, PAINT: BODY, TRIM, RUBBER, METAL, HEAD, TAIL, LENS, LINE, CALIPER } = K, PAINT = BODY + 0.341 /* throws back more light than the paint itself: the one white thing on a dark road */, m = new Mesh(), glass = new Mesh();
   /** a surface that looks away from `from`, whichever way round it is told */
   const face = (f, as, bs, slot, from, M = m, lift = 0) => { const a = as[as.length >> 1], b = bs[bs.length >> 1], e = 1e-3, g = (u, v) => mm(f(u, v)), p = g(a, b), u = g(a + e, b).map((v, i) => v - p[i]), w = g(a, b + e).map((v, i) => v - p[i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], o = mm(from); return M.surf(g, as, n.reduce((s, v, i) => s + v * (p[i] - o[i]), 0) < 0 ? [...bs].reverse() : bs, slot, lift); };
   const S = (a, b, n) => lin(a, b, hi ? n : Math.max(3, Math.round(n / 3)));
@@ -50,7 +50,7 @@ function build(q, K) {
       // the hub: a lip, a deep bright cone, and a thin ring of light in it
       const W = podW(902), R = (r0, r1, x0, x1, slot, from = -400) => face((k, a) => [mix(x0, x1, k), AF[1] + Math.cos(a) * mix(r0, r1, k), AF[0] + Math.sin(a) * mix(r0, r1, k)], [0, 1], S(0, TAU, 73), slot, [from, AF[1], AF[0]]);
       face((a, t) => { const p = pod(a, 2); return [mix(p[0], W + 1, t), mix(p[1], AF[1] + Math.sin(a) * 214, t), mix(p[2], AF[0] + Math.cos(a) * 214, t)]; }, as, [0, 1], PAINT, [-400, 330, 902]);
-      R(214, 209, W + 1, W + 4, METAL); R(209, 203, W + 4, W + 2, METAL); R(203, 198, W + 2, W - 16, TRIM); R(198, 191, W - 16, W - 17, LINE + 0.335); R(191, 186, W - 17, W - 12, TRIM); R(186, 172, W - 12, W - 20, METAL); R(172, 160, W - 20, W - 60, METAL);
+      R(214, 209, W + 1, W + 4, METAL); R(209, 203, W + 4, W + 2, METAL); R(203, 197, W + 2, W - 16, RUBBER); R(197, 193.5, W - 16, W - 16.5, LINE + 0.335); R(193.5, 186, W - 16.5, W - 12, RUBBER); R(186, 172, W - 12, W - 20, METAL + 0.3); R(172, 160, W - 20, W - 60, RUBBER);
     }
     // ---- the black body under the shell
     { const top = (z) => Math.min(LOW(z) + 90, ROOF(z) - 60), bot = at([[-518, 188], [-284, 176], [182, 156], [473, 139], [648, 82], [882, 53]]), w = at([[-560, 150], [-420, 158], [-200, 188], [0, 214], [180, 220], [300, 206], [400, 186], [620, 160]]);
@@ -66,32 +66,34 @@ function build(q, K) {
       const roof = (s, t) => { const a = t * H, y = topY(-650) - R + R * Math.cos(a), z = Z(s, y); return [x(z) - R + R * Math.sin(a), y, z]; }, wall = (a, b, d) => (s, t) => { const y = mix(a, b, t), z = Z(s, y); return [x(z) - d, y, z]; }, yR = topY(-650) - R, ss = S(0, 1, 13);
       face(roof, ss, S(0, 1, 9), RUBBER, [0, 500, -650]); face((s, t) => { const y = topY(-650); return [(x(-650) - R) * t, y, Z(s, y)]; }, ss, [0, 1], RUBBER, [0, 500, -650]); face(wall(yR, 474, 0), ss, S(0, 1, 5), RUBBER, [0, 500, -650]); face(wall(440, 262, 0), ss, S(0, 1, 7), RUBBER, [0, 400, -650]);
       face((s, t) => { const a = t * H, y = 262 - 46 * Math.sin(a), z = Z(s, y); return [x(z) - 46 * (1 - Math.cos(a)), y, z]; }, ss, S(0, 1, 7), RUBBER, [0, 500, -650]); face((s, t) => { const z = Z(s, y0); return [mix(x(z) - 46, 78, t), y0, z]; }, ss, [0, 1], RUBBER, [0, 500, -650]);
-      // the joint: a gap with a bright rail and ribs in it
-      face(wall(474, 440, 26), ss, [0, 1], TRIM, [0, 457, -650]); for (const [a, b] of [[474, 1], [440, -1]]) face((s, t) => { const z = Z(s, a); return [x(z) - 26 * t, a, z]; }, ss, [0, 1], RUBBER, [100, a + b * 200, -650]); face(wall(460, 454, 12), ss, [0, 1], METAL, [0, 457, -650]); if (hi) for (let i = 0; i < 9; i++) face((z, t) => [x(z) - 9, mix(470, 444, t), z], [-846 + i * 38, -838 + i * 38], [0, 1], METAL, [0, 457, -650]);
+      // the joint: a deep plain gap
+      face(wall(474, 440, 26), ss, [0, 1], TRIM, [0, 457, -650]); for (const [a, b] of [[474, 1], [440, -1]]) face((s, t) => { const z = Z(s, a); return [x(z) - 26 * t, a, z]; }, ss, [0, 1], RUBBER, [100, a + b * 200, -650]);
       // the back of both cheeks, and what is dark between them
       face((t, u) => { const y = mix(y0 + 6, topY(-650) - 4, t), k = y > yR ? R - Math.sqrt(Math.max(0, R * R - (y - yR) ** 2)) : y < 262 ? 46 - Math.sqrt(Math.max(0, 46 * 46 - (262 - y) ** 2)) : 0; return [mix(78, x(-862) - k, u), y, back(y)]; }, S(0, 1, 21), [0, 1], RUBBER, [100, 500, -500]); face((y, t) => [78 * t, y, back(y)], [774, 856], [0, 1], RUBBER, [0, 800, -500]); face((y, t) => [78, y, mix(back(y), -440, t)], [216, 330, 774], [0, 1], TRIM, [200, 500, -650]); }
     // what stands out of it: a long black bullet on each side with a bright eye behind, the arm that holds the wheel, and a blade over the tyre
     { const n = hi ? 20 : 8, x = 0.118, y = 0.622; tube(m, [[x - 0.01, y + 0.02, 0.44, 0.05, 0.05], [x + 0.022, y + 0.008, 0.6, 0.068, 0.066], [x + 0.026, y, 0.76, 0.066, 0.064], [x + 0.022, y, 0.875, 0.056, 0.056], [x + 0.02, y, 0.905, 0.05, 0.05]], LENS, hi ? 18 : 6, n);
-      const eye = (r0, r1, z0, z1, slot) => face((k, a) => [(x + 0.02) * 1000 + Math.cos(a) * mix(r0, r1, k), y * 1000 + Math.sin(a) * mix(r0, r1, k), mix(z0, z1, k)], [0, 1], S(0, TAU, 25), slot, [140, 622, -700]); eye(56, 52, -900, -916, METAL); eye(52, 38, -916, -914, METAL); eye(38, 34, -914, -904, TRIM); eye(34, 0.1, -904, -910, TAIL);
+      const eye = (r0, r1, z0, z1, slot) => face((k, a) => [(x + 0.02) * 1000 + Math.cos(a) * mix(r0, r1, k), y * 1000 + Math.sin(a) * mix(r0, r1, k), mix(z0, z1, k)], [0, 1], S(0, TAU, 25), slot, [140, 622, -700]); eye(50, 44, -905, -911, TRIM); eye(44, 40, -911, -905, TRIM); eye(40, 0.1, -905, -905, RUBBER); face((u, t) => [(x + 0.02) * 1000 + u, y * 1000 + t * 3, -906.5], [-37, 37], [-1, 1], TAIL, [140, 622, -700]);
       tube(m, [[0.094, 0.74, 0.8, 0.02, 0.05], [0.098, 0.66, 0.876, 0.02, 0.046], [0.098, 0.52, 0.915, 0.018, 0.044], [0.094, 0.4, 0.902, 0.02, 0.05], [0.088, 0.352, 0.9, 0.016, 0.03]], TRIM, hi ? 16 : 6, n);
       face((k, a) => [98 + 16 * Math.cos(k * H), 385 + Math.cos(a) * 66 * Math.sin(k * H), -900 + Math.sin(a) * 66 * Math.sin(k * H)], hi ? [0.03, 0.25, 0.5, 0.75, 1] : [0.03, 0.6, 1], S(0, TAU, 29), METAL, [0, 385, -900]); face((k, a) => [mix(98, 60, k), 385 + Math.cos(a) * 66, -900 + Math.sin(a) * 66], [0, 1], S(0, TAU, 29), METAL, [0, 385, -900]);
       // the blade: a tongue with a round top, hollow towards the tyre
       { const w = (t) => 74 * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.42) / 0.58) ** 2)), y = (t) => mix(775, 912, t), z = (t) => -868 - 46 * t + 60 * t * t, ts = hi ? [0, 0.2, 0.42, 0.55, 0.68, 0.79, 0.88, 0.95, 0.985, 1] : [0, 0.42, 0.7, 0.9, 1];
         face((t, u) => [w(t) * u, y(t), z(t) - 34 + 10 * u * u], ts, hi ? [0, 0.4, 0.7, 0.88] : [0, 0.88], METAL, [0, 830, -600]); face((t, u) => [w(t) * mix(0.88, 1, u), y(t) + 4 * u, z(t) - 26 - 8 * Math.sin(u * Math.PI)], ts, hi ? [0, 0.5, 1] : [0, 1], LENS, [0, 830, -600]); face((t, u) => [w(t) * mix(1, 1.05, u), y(t) + 4 + 6 * u, z(t) - 26 + 90 * u], ts, [0, 1], LENS, [0, 700, -850]); } }
-    { const wB = (z) => mix(196, 232, clamp((z + 200) / 450, 0, 1)) - 4 * clamp((z - 250) / 170, 0, 1); face((z, t) => [wB(z) + 3, 318 + t * 5, z], S(-150, 60, 5), [-1, 1], METAL, [0, 400, 0]); face((z, t) => [wB(z) + 3, 300 + t * 20, z], [48, 60], [-1, 1], METAL, [0, 400, 0]); }
     // the foot it stands on
     face((z, t) => { const u = clamp((z + 430) / 100, -1, 1); return [58 * Math.max(0, 1 - t ** 3) ** 0.33, 222 - 105 * Math.sqrt(Math.max(0, 1 - u * u)) * t, z]; }, S(-529, -331, 17), hi ? lin(0, 1, 7) : [0, 0.7, 1], METAL, [0, 230, -430]);
   });
   // the lamp: a short line where the glass ends on the pod, and a slit across the tread with the dots beside it
   { const on = (x, a, up) => { const R = podR(a) + up; return [x, AF[1] + Math.sin(a) * R, AF[0] + Math.cos(a) * R]; }, st = (x0, x1, a, w, slot, up) => face((x, t) => on(x, a + t * w, up), S(x0, x1, 9), [-1, 1], slot, [0, 322, 860]);
-    st(-104, 104, 0.95, 0.026, TRIM, 0.9); st(-98, 98, 0.95, 0.017, HEAD, 1.7); st(10, 234, -0.32, 0.011, TRIM, 0.9); st(14, 232, -0.32, 0.0065, HEAD, 1.6);
-    for (const a of [0.42]) st(-238, 238, a, 0.004, TRIM, 0.6); }
+    st(-104, 104, 0.95, 0.024, TRIM, 0.9); st(-98, 98, 0.95, 0.011, HEAD, 1.7); st(-134, 134, -0.3, 0.013, TRIM, 6.8); st(-128, 128, -0.3, 0.007, RUBBER, 7.4);
+    // a raised band runs round the tread like a second skin, with a dark joint on each side of it
+    const band = (x0, x1, u0, u1, slot, from) => face((a, t) => on(mix(x0, x1, t), a, mix(u0, u1, t)), S(-0.62, 0.86, 31), [0, 1], slot, from);
+    band(-150, 150, 6, 6, PAINT, [0, 322, 860]); for (const s of [-1, 1]) { band(s * 150, s * 156, 6, 0.8, PAINT, [0, 322, 860]); band(s * 156, s * 162, 0.8, 0.8, TRIM, [0, 322, 860]); } for (const [a, d] of [[-0.62, -0.02], [0.86, 0.02]]) face((x, t) => on(x, a + d * t, mix(6, 0.4, t)), [-150, 0, 150], [0, 1], TRIM, [0, 322, 860]);
+    face((x, a) => on(x, a, 0.8), [-196, 0, 196], S(-0.84, -0.7, 5), RUBBER, [0, 322, 860]); }
   // ---- the wheels. In front a broad tyre that only shows under the pod, with a bowl to look through; behind a thin one, white rim, a disc at the hub, light along its tread
   const wheel = (R, w, front) => { const g = new Mesh(), n = hi ? 60 : 26, h = w / 2, ring = (Q, slot) => { for (let j = 0; j < Q.length - 1; j++) g.surf((e, t) => [mix(Q[j][0], Q[j + 1][0], e), Math.cos(t) * mix(Q[j][1], Q[j + 1][1], e), Math.sin(t) * mix(Q[j][1], Q[j + 1][1], e)], [0, 1], lin(0, TAU, n + 1), slot); };
     g.surf((i, t) => { const s = Math.sin(i), c = Math.cos(i), e = 0.72, d = front ? 0.07 : 0.062, r = R - d + d * Math.abs(c) ** 0.6 * Math.sign(c); return [h * Math.sign(s) * Math.abs(s) ** e, Math.cos(t) * r, Math.sin(t) * r]; }, lin(-1.9, 1.9, hi ? (front ? 9 : 15) : 7), lin(0, TAU, n + 1), RUBBER);
-    if (front) { for (const s of [-1, 1]) g.surf((x, t) => [s * x, Math.cos(t) * (0.163 - 0.012 * (1 - x / 0.256)), Math.sin(t) * (0.163 - 0.012 * (1 - x / 0.256))], [0.256, 0.13, 0], s > 0 ? lin(0, TAU, n + 1) : lin(0, TAU, n + 1).reverse(), PAINT); }
-    else { ring([[-0.0165, R - 0.0005], [-0.0115, R + 0.0016]], LINE + 0.2); ring([[-0.0115, R + 0.0016], [0.0115, R + 0.0016]], LINE + 0.335); ring([[0.0115, R + 0.0016], [0.0165, R - 0.0005]], LINE + 0.2); for (const s of [-1, 1]) { const o = (Q) => (s > 0 ? Q : Q.map(([x, r]) => [-x, r]).reverse()); ring(o([[0.05, 0.318], [0.052, 0.3], [0.044, 0.27], [0.02, 0.262], [0, 0.262]].reverse()), PAINT); ring(o([[0.068, 0], [0.066, 0.06], [0.056, 0.1], [0.04, 0.128], [0, 0.128]].reverse()), METAL); }
-      for (const a of [0.55, 0.55 + TAU / 3, 0.55 + (2 * TAU) / 3]) for (const s of [-1, 1]) g.surf((r, u) => { const b = a + (u * 0.036) / r; return [s * 0.03, Math.cos(b) * r, Math.sin(b) * r]; }, [0.11, 0.19, 0.27], s > 0 ? [-1, 1] : [1, -1], PAINT); }
+    if (front) { for (const s of [-1, 1]) g.surf((x, t) => [s * x, Math.cos(t) * (0.163 - 0.012 * (1 - x / 0.256)), Math.sin(t) * (0.163 - 0.012 * (1 - x / 0.256))], [0.256, 0.13, 0], s > 0 ? lin(0, TAU, n + 1) : lin(0, TAU, n + 1).reverse(), CALIPER); }
+    else { ring([[-0.0135, R - 0.0002], [-0.0075, R + 0.0016]], RUBBER); ring([[-0.0075, R + 0.0016], [0.0075, R + 0.0016]], LINE + 0.12); ring([[0.0075, R + 0.0016], [0.0135, R - 0.0002]], RUBBER); for (const s of [-1, 1]) { const o = (Q) => (s > 0 ? Q : Q.map(([x, r]) => [-x, r]).reverse()); ring(o([[0.05, 0.318], [0.052, 0.3], [0.044, 0.27], [0.02, 0.262], [0, 0.262]].reverse()), PAINT); ring(o([[0.068, 0], [0.066, 0.06], [0.056, 0.1], [0.04, 0.128], [0, 0.128]].reverse()), METAL); }
+      for (const s of [-1, 1]) g.surf((r, t) => [s * (0.012 + 0.02 * ((0.262 - r) / 0.14)), Math.cos(t) * r, Math.sin(t) * r], hi ? [0.264, 0.19, 0.12] : [0.264, 0.12], s > 0 ? lin(0, TAU, n + 1).reverse() : lin(0, TAU, n + 1), RUBBER); }
     return g; };
   return whole({ m, bars: (b) => bars(b, K), glass, man: { joints: POSE }, L: 2.55, W: 0.66, turn: 0.04, broad: [0.274, 0.054], heel: 0, wheels: [{ geo: wheel(RF, 0.4, true), z: -0.902, R: RF, w: 0.4 }, { geo: wheel(RR, 0.15), z: 0.9, R: RR, w: 0.15 }],
     lamps: { halo: 0.35, head: [[0, 0.45, -1.24]], tail: [[0, 0.7, 0.9]], pipe: [[0, 0.44, 1.2]], band: [0.154, 0.13, 0.62, 1.28] }, view: { back: 0.35, up: -0.05, hood: [0.66, 1.06], show: 4.9, aim: 0.56, box: [1.2, 0.46] }, trail: 'ribbon' });
@@ -104,7 +106,6 @@ function bars(b, { Mesh, hi, lin, pair, TRIM, LENS, LINE }) {
   pair(b, () => {
     for (const [T, n] of low) { const f = under(T), zs = S(T[0][0], T[T.length - 1][0], n); out((z, t) => flank(z, mix(top(z), f(z), t), UP), zs, S(0, 1, 9), LENS, [0, 500, 300]); out((z, t) => flank(z, f(z) - 1.5 * t, mix(UP, -1, t)), zs, [0, 1], TRIM, [0, 800, 400]); }
     out((z, t) => flank(z, top(z) + 1.5 * t, mix(UP, -1, t)), S(182, 975, 31), [0, 1], TRIM, [0, 300, 400]);
-    out((z, t) => flank(z, 700 + t * 4, UP + 1.5), [402, 442], [-1, 1], LINE + 0.335, [0, 450, 0]);
     out((z, t) => [(STRIP(z) - 2) * t, ROOF(z) - 5 * t ** 4 + UP, z], S(182, 1112, 41), S(0, 1, 7), LENS, [0, 300, 300]); out((z, t) => [STRIP(z) - 2 + 1.5 * t, ROOF(z) - 5 + mix(UP, -1, t), z], S(182, 1112, 41), [0, 1], TRIM, [0, 500, 300]); out((x, t) => [x * (STRIP(182) - 2), ROOF(182) - 5 * x ** 4 + mix(UP, -1, t), 182 - t], S(0, 1, 7), [0, 1], TRIM, [0, 900, 400]);
   });
 }
@@ -118,7 +119,8 @@ export function wire() {
 }
 
 export default {
-  build, closed: true, // he lies inside, behind black glass: not drawn while he rides or waits opts: { rim: '#e6e8ec', satin: 0.4 /* ceramic, not lacquer */, metal: ['#b9bdc4', 0.4, 0.3, 0, 0], blue: ['#0c0c0f', 0.05, 0.42, 0, 0], red: ['#b4b9c2', 0.42, 0.26, 0, 0], caliper: '#141418', cloth: '#0b0b0d' },
+  build, closed: true, /* he lies inside, behind black glass: not drawn while he rides or waits */
+  opts: { rim: '#e6e8ec', satin: 0.42 /* ceramic, not lacquer */, metal: ['#b9bdc4', 0.4, 0.3, 0, 0], blue: ['#0c0c0f', 0.05, 0.42, 0, 0], red: ['#b4b9c2', 0.42, 0.26, 0, 0], caliper: '#5d6066', cloth: '#0b0b0d' },
   sits: { deep: true, tank: TANK, G: { hip: 0.005, chest: 0.069, drop: 0.012, knee: 0.4 }, lies: { mood, give: 0.12, rest: [0.132, 0.804, -0.503] }, man: suitOf },
   seat: { eye: [0, 0.86, -0.42] /* behind the glass */, tip: 0.2, base: [0.826, -0.82], head: [0.9, -0.72], wb: 0.1, wt: 0.13, style: 'bike', cut: 0.02, dark: -1.4, roof: 0, bike: true, clear: true },
   measure: { Z0: -1.25, Z1: 1.28, zf: -0.902, zr: 0.9, af: 0.32, ar: 0.32, ry: RF, rr: RR, sill: 0.13, hw: 0.26, ys: 0.62, yc: 0.8, edge: 0.12, low: 0.09, roof: 0.85, cz: [-0.42, 0.3], screen: [-0.8, -0.6], roofPanel: [0.35, 1.0], rail: 0.7 },
