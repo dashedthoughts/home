@@ -6,6 +6,7 @@ import { routesOf, raced, KINDS, FOES } from './track/routes.js';
 import { RIVALS, keyOf } from './config.js';
 import { art, routeArt } from './map.js';
 import { getBestBy, setBestBy } from '../lib/store.js';
+import { Against, Rivals } from './Rivals.jsx';
 
 const clock = (t) => { const m = Math.floor(t / 60); return `${m}:${(t - m * 60).toFixed(2).padStart(5, '0')}`; };
 export const figure = (kind, v, metric) => (kind === 'speed' ? `${Math.round(v * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}` : Math.round(v).toLocaleString('en-GB'));
@@ -46,9 +47,10 @@ export function RouteMap({ route, whole = false, className = '', children }) {
 export const about = (r) => `${KINDS[r.kind]}, ${distance(r)}, ${routeArt(r).lift}`;
 
 /** the race menu. onGo = start it now, onClose(route) = keep it and go back to the garage */
-export function RaceMenu({ cfg, metric, onGo, onClose }) {
-  const [route, setRoute] = useState(() => raceOf(cfg)), btn = useRef(null), trial = cfg.mode === 'trial';
-  useEffect(() => { btn.current?.focus({ preventScroll: true }); }, []);
+export function RaceMenu({ cfg, metric, eng, onRivals, onGo, onClose }) {
+  const [route, setRoute] = useState(() => raceOf(cfg)), [foes, setFoes] = useState(false), btn = useRef(null), trial = cfg.mode === 'trial';
+  useEffect(() => { btn.current?.focus({ preventScroll: true }); }, [foes]);
+  if (foes) return <Rivals cfg={dressed({ ...cfg, map: route.map, route: route.id })} race={route} eng={eng} onPick={(p) => onRivals(mapOf(cfg.map) === route.map ? { ...p, route: route.id } : p)} onClose={() => setFoes(false)} />;
   const list = routesOf(route.map, cfg.mode);
   const key = (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const n = list[(list.indexOf(route) + d + list.length) % list.length]; setRoute(n); e.currentTarget.querySelectorAll('button')[list.indexOf(n)]?.focus(); };
   return (
@@ -63,7 +65,7 @@ export function RaceMenu({ cfg, metric, onGo, onClose }) {
             <RouteMap route={r} /><span><b>{r.name}</b><i>{KINDS[r.kind]}</i><small>{distance(r)}</small><small>{routeArt(r).lift}</small><em className={best ? 'set' : ''}>{best || 'Not raced yet'}</em></span>
           </button>); })}
       </div>
-      <footer><p role="status"><b>{route.name}</b><span>{route.line}</span></p><button ref={btn} type="button" className="rl-btn rl-btn--go" onClick={() => onGo(route)}>{trial ? 'Drive' : 'Race'}</button></footer>
+      <footer><p role="status"><b>{route.name}</b><span>{route.line}</span></p>{!trial && <Against cfg={dressed({ ...cfg, map: route.map, route: route.id })} race={route} onOpen={() => setFoes(true)} />}<button ref={btn} type="button" className="rl-btn rl-btn--go" onClick={() => onGo(route)}>{trial ? 'Drive' : 'Race'}</button></footer>
     </div>
   );
 }
