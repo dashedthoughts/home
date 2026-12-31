@@ -5,6 +5,7 @@
 //   KITE BRIDGE nothing but cables, water and the whole skyline
 //   THE COIL    a ramp wound round one lit drum tower
 import * as THREE from 'three';
+import { buildField } from './field/index.js';
 import { paths, main, branches, sample, inWater, LOOKOUT, BLOCKS, mapId } from '../track/circuit.js';
 import { SLOGANS, TOKYO_SIGNS } from '../config.js';
 import { mulberry } from '../sim.js';
@@ -106,7 +107,7 @@ export function* atlasSteps(quiet = false, map = 'kite') {
 /** ctx (all of it is written down in tokyo/index.js) -> { lights, tick(dt, clock, S), ground(x, z) if the land is not flat }. In steps */
 export function* buildCity(ctx) {
   if (mapId !== 'pass' && RANGES[mapId]) ctx.add(buildRange(RANGES[mapId]), { mirror: false }); // Foxfire Pass on the skyline: always the way it lies
-  return yield* (mapId === 'kite' ? buildKite(ctx) : mapId === 'suzuka' ? buildSuzuka(ctx) : mapId === 'pass' ? buildPass(ctx) : buildTokyo(ctx));
+  return yield* (mapId === 'kite' ? buildKite(ctx) : mapId === 'suzuka' ? buildSuzuka(ctx) : mapId === 'pass' ? buildPass(ctx) : mapId === 'field' ? buildField(ctx) : buildTokyo(ctx));
 }
 
 function* buildKite({ S, F, G, atlas, add, detail }) {

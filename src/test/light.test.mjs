@@ -4,7 +4,11 @@ import { LIGHT, LIGHTS, RIDERS, LEAN, RIDE, leanFor, settingsFor, WALLS } from '
 import { race, grid, T, STEP } from './light-ride.mjs';
 import { freshBody, stepBody, DT, nudge } from '../src/game/physics.js';
 import { CARS, tuned, keyOf, TIMES, WEATHER, DEFAULT_CONFIG } from '../src/game/config.js';
+import * as THREE from 'three';
 import { corners } from '../src/game/snap.js';
+import { createTones } from '../src/game/light-audio.js';
+import { fieldPlan } from '../src/game/render/field/plan.js';
+import { DRESSED } from '../src/game/render/field/places.js';
 import { MAPS } from '../src/game/track/circuit.js';
 import { RUB } from '../src/game/hits.js';
 import { heavy, LIGHT_WEIGHT } from '../src/game/ride.js';
@@ -95,5 +99,22 @@ check('9b. too soon it turns without the push, dark it does nothing, and whoever
 check('9b. two laps with every right angle: hit one and the next two are open at any speed. RED takes four of four, AMBER three, the rest two, and nobody leaves the road', () => {
   let over = -9; const { S, events } = race({ map: 'field', assist: false, each: (S) => { for (const r of S.rivals) { T.sample(T.main, T.wrap(r.d), turned); over = Math.max(over, Math.abs(r.x) - Math.min(turned.wl, turned.wr)); assert.ok(Number.isFinite(r.d + r.x + r.V)); } } }), mine = events.filter((e) => e.type === 'snap'); assert.ok(S.done); assert.deepEqual(mine.map((e) => e.how), Array(8).fill('hit')); assert.ok(mine[3].V * KMH_ > 260, `the last of the chain at ${(mine[3].V * KMH_).toFixed(0)}`); assert.ok(over < 0.1);
   const took = (name) => new Set(events.filter((e) => e.type === 'snapped' && S.rivals[e.idx].name === name).map((e) => e.n)).size; assert.deepEqual(['RED', 'AMBER', 'ROSE', 'GREEN', 'BLUE'].map(took), [4, 3, 2, 2, 2]); return `${mine.slice(0, 4).map((e) => (e.V * KMH_).toFixed(0)).join(', ')} km/h, two laps in ${S.raceT.toFixed(0)} s`;
+});
+check('the wall of fire: two halves that change over every two seconds and never in your last 1.2, the bright one fills the tank, and the half that stands open in the picture is the one the rule means', () => {
+  const { sim, S, events } = grid({ map: 'field', assist: false }); while (S.count > 0 || S.raceT < 0.1) sim.step(STEP); const at = T.SCENE.fire, F = S.light.fire, seen = []; let turns = 0;
+  for (const want of [1, -1, 1, -1]) { S.rivals.forEach((r) => { r.d = at + 900; }); Object.assign(S, { d: at - 330, boost: 0.1 }); S.B.V = 100; S.B.phi = 0; const from = events.length; let tank = null; for (let k = 0; k < 240 * 5 && S.d < at + 5; k++) { const g = at - S.d, was = F.side; S.x = F.side * want * 3; tank = S.boost; sim.step(STEP); if (F.side !== was) { turns++; assert.ok(g > 1.19 * S.B.V, `changed ${(g / S.B.V).toFixed(2)} s before`); } const e = events.slice(from).find((q) => q.type === 'fire'); if (e) { assert.equal(e.bright, want > 0); assert.equal(e.side, F.side * want); seen.push(S.boost - tank); break; } } }
+  assert.equal(seen.length, 4); for (const [i, v] of seen.entries()) between(v, i % 2 ? -0.01 : 0.19, i % 2 ? 0.01 : 0.21, 'tank'); assert.ok(turns >= 2);
+  T.useMap('field'); const plan = fieldPlan(T.map), w = DRESSED.gate({ part: plan.parts.gate, low: true, plan }), o = T.sample(T.main, at, {}), p = new THREE.Vector3(); w.group.updateMatrixWorld(true); between(w.group.position.distanceTo(p.set(o.x, o.y, o.z)), 0, 0.01, 'where it stands');
+  p.set(5, 0, 0).applyMatrix4(w.group.matrixWorld); between((p.x - o.x) * Math.cos(o.h) + (p.z - o.z) * Math.sin(o.h), 4.99, 5.01, 'its right is the right of the road'); w.dispose();
+});
+check('its sounds: one for each thing that happens, never more than five of a kind a second, all of them short and none loud', () => {
+  let t = 0, heard = []; const play = createTones({ now: () => t, bus: (s) => s, noise: (dur, peak) => heard.push([dur, peak]), tone: (_, a, b, dur, peak) => { assert.ok(a > 30 && b > 30); heard.push([dur, peak]); } });
+  for (const e of [{ type: 'cross', side: 1 }, { type: 'follow' }, { type: 'snap', how: 'hit' }, { type: 'snap', how: 'caught' }, { type: 'fire', bright: true }, { type: 'shatter' }, { type: 'rebuild' }]) { t += 1; heard = []; play(e, 3); assert.ok(heard.length, e.type); for (const [d, p] of heard) assert.ok(d <= 0.6 && p <= 0.4, e.type); heard = []; play(e, 3); assert.equal(heard.length, 0, 'at once again'); } heard = []; t += 1; play({ type: 'complete' }); assert.equal(heard.length, 0);
+});
+check('the hall and the high bank: a thread for a wheel that comes near enough, more for the whole row, nothing for a miss; high on the bank the tank fills, low it does not', () => {
+  const ride = (miss) => { const { sim, S, events } = grid({ map: 'field', assist: false }), Q = T.SCENE.threads; while (S.count > 0 || S.raceT < 0.1) sim.step(STEP); S.rivals.forEach((r) => { r.d = 6000; }); Object.assign(S, { d: Q[0].s - 20, boost: 0 }); S.B.V = 90; let got = 0; for (let k = 0; k < 240 * 9 && S.d < Q[23].s + 5; k++) { const i = Q.findIndex((q) => q.s > S.d), q = Q[Math.max(0, i)]; S.x = q.x + (i === miss ? 2.2 : 0.4); S.B.phi = 0; const b = S.boost; sim.step(STEP); got += Math.max(0, S.boost - b); S.boost = 0; } return [events.filter((e) => e.type === 'thread'), got]; };
+  const [all, tank] = ride(-1), [some, less] = ride(9); assert.equal(all.length, 24); assert.ok(all[23].all); between(tank, 0.81, 0.83, 'the whole row'); assert.equal(some.length, 23); assert.ok(!some.some((e) => e.all)); between(less, 0.68, 0.7, 'one missed'); T.useMap('field'); const plan = fieldPlan(T.map); T.SCENE.threads.forEach((q, i) => { between(q.s - plan.beads[i].s, -1e-9, 1e-9, 's'); between(q.x - plan.beads[i].x, -1e-9, 1e-9, 'x'); });
+  const bank = (x) => { const { sim, S } = grid({ map: 'field', assist: false }); while (S.count > 0 || S.raceT < 0.1) sim.step(STEP); S.rivals.forEach((r) => { r.d = 6000; }); Object.assign(S, { d: T.SCENE.bank[0] + 60, x, boost: 0 }); S.B.V = 60; for (let k = 0; k < 240; k++) { S.x = x; sim.step(STEP); } return S.boost; }; between(bank(4.5), 0.108, 0.112, 'high, two seconds'); assert.ok(bank(-3) < 0.005, 'low');
+  T.sample(T.main, T.SCENE.bank[0] + 120, turned); assert.ok(turned.cam < -0.1, `its right side is the high one: ${turned.cam}`);
 });
 console.log(`\nlight: ${n} checks passed`);

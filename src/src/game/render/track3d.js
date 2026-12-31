@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { paths, main, branches, corners, sample, wrap, districtAt, LAP_LENGTH, WALL, TUNNELS, DISTRICTS, GROUND, GANTRIES, SCENE, ISLANDS, waterPoly, mapId, HOUSES } from '../track/circuit.js';
 import { kerbs } from '../track/kerbs.js';
+import { fieldRoad } from './field/road.js';
 import { U, roadMaterial, roadUniforms, structMaterial, signMaterial, glowMaterial, coneMaterial, mastAt, LAMP_H, TUBE_H } from './lib.js';
 import { quad, box, mat, beam, cyl, rgb, panel, shade, structBatch, signBatch } from './batch.js';
 import { putPost } from './posts.js';
@@ -39,7 +40,7 @@ const inTown = (d) => mapId === 'tokyo' && DISTRICTS[d]?.wall === 'street';
 /** a car park is not a circuit either: no painted kerbs, and three arrows to a bend */
 const inLot = (d) => mapId === 'tokyo' && d === 'lot';
 function* buildRoads(add) {
-  const roadMat = roadMaterial();
+  const roadMat = SCENE?.field ? fieldRoad() : roadMaterial();
   const { L: kerbL, R: kerbR } = kerbs(); // where they are painted is the road's own business, for the tyres feel them too. -1 = town paint, see roadMaterial
   for (const [pi, path] of paths.entries()) {
     const G = lampGap(path), own = dark(path), link = !!path.tube, chunk = link ? 80 : 130, s0 = link ? path.tube[0] : 0; // both drawings of a link tunnel count from where it starts, so changing one for the other shows nothing
@@ -212,6 +213,7 @@ function* buildLamps(S, add, list) {
     }
   }
   yield;
+  if (!heads.length) return heads; // a road without a single lamp
   const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), glowMaterial({ gain: 0.9 }), heads.length), m = new THREE.Matrix4(), c = new THREE.Color();
   heads.forEach(([x, y, z, lc, r], i) => { m.makeScale(r, r, r).setPosition(x, y, z); im.setMatrixAt(i, m); im.setColorAt(i, c.setRGB(...lc)); });
   im.frustumCulled = false; im.userData.glow = true; add(im);
@@ -356,7 +358,7 @@ export function trackLight() { const race = SCENE?.circuit; roadUniforms.uFlood.
 /** in steps, so that it can be spread over frames */
 export function* buildTrack(S, G, atlas, add) {
   tint(); yield* buildRoads(add);
-  const race = SCENE?.circuit || SCENE?.pass, list = race ? paths.filter((p) => p.tube) : paths; // a circuit brings its own verges, walls, masts and boards (render/suzuka), and so does the mountain (render/pass); only its link roads are built here
+  const race = SCENE?.circuit || SCENE?.pass || SCENE?.field, list = race ? paths.filter((p) => p.tube) : paths; // a circuit brings its own verges, walls, masts and boards (render/suzuka), and so does the mountain (render/pass); only its link roads are built here
   yield* buildWalls(S, list); yield* buildLamps(S, add, list); yield;
   if (!race) { const [RS, RG] = yield* buildFurniture(S, G, atlas, add), out = new THREE.Group(), put = (m) => { m.matrixAutoUpdate = false; out.add(m); }; yield* RS.steps(structMaterial({ side: THREE.DoubleSide }), put); yield* RG.steps(signMaterial(atlas.tex), put); out.userData.race = true; out.visible = false; if (out.children.length) add(out); }
 }
