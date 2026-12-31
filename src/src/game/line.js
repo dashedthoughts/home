@@ -8,18 +8,18 @@ export const COLOURS = [['ice', 'Ice', '#8ff2ff'], ['red', 'Red', '#ff1c22'], ['
 export const WHITE = { id: 'white', name: 'White', hex: '#f2f6fa' };
 /** one of the seven by its id */
 export const colourOf = (id) => (id === WHITE.id ? WHITE : COLOURS.find((c) => c.id === id));
-export const PLACES = [{ id: 'field', route: 'light-field', name: 'VEKTOR FIELD', about: 'Two laps, 3:00' }, { id: 'tokyo', route: 'light-tokyo', name: 'Tokyo', about: 'One lap, 2:20' }];
+export const PLACES = [{ id: 'field', route: 'light-field', name: 'VEKTOR FIELD', about: 'Two laps, 3:10' }, { id: 'tokyo', route: 'light-tokyo', name: 'Tokyo', about: 'One lap, 2:30' }];
 /** their own world is open. false: only Tokyo */
 export const FIELD = true;
 export const places = (field = FIELD) => PLACES.filter((p) => p.id !== 'field' || field);
 /** the two ways to ride them (hard.js) */
 export const RULES = [{ hard: false, name: 'Open light', about: 'Walls are only for show' }, { hard: true, name: 'HARD LIGHT', about: 'Walls cut. Three lives' }];
 /** what the rider wears. Plain names; the shapes belong to render/bikes. `offer` is how they say which of them there are: a row with nothing to choose from is not shown */
-export const LOOKS = { suit: ['full', 'blade', 'line', 'shadow'], helmet: ['blade', 'drop', 'visor'], rider: ['man', 'woman'] };
+export const LOOKS = { suit: ['full', 'blade', 'line', 'shadow'], helmet: ['visor', 'blade', 'drop'], rider: ['man', 'woman'] };
 const have = { suit: [], helmet: [], rider: [] }; export const offer = (kind, ids) => { have[kind] = LOOKS[kind].filter((k) => ids.includes(k)); };
 export const offered = (kind, all = false) => (all ? LOOKS[kind] : have[kind].length > 1 ? have[kind] : []);
 
-export const FRESH = { on: false, colour: 0, place: 'field', music: true, v: 3, white: false, hard: false, suit: 'full', helmet: 'blade', rider: 'man', used: false }; // music: throwing the switch is asking for its songs, whatever the radio of the ordinary garage does; only a press on pause in there makes it quiet, and stays. v: before 2 a silence could have come from the garage, so it does not count; before 3 the helmet is one of the two that are gone. used: the switch has been thrown once
+export const FRESH = { on: false, colour: 0, place: 'field', music: true, v: 3, white: false, hard: false, suit: 'full', helmet: 'visor', rider: 'man', used: false }; // music: throwing the switch is asking for its songs, whatever the radio of the ordinary garage does; only a press on pause in there makes it quiet, and stays. v: before 2 a silence could have come from the garage, so it does not count; before 3 the helmet is one of the two that are gone. used: the switch has been thrown once
 const one = (v, l) => (l.includes(v) ? v : l[0]);
 /** whatever storage says, made whole again */
 export const cleanLine = (l) => { const q = { ...FRESH, ...(l && typeof l === 'object' ? l : null) }; return { on: q.on === true, colour: Number.isInteger(q.colour) && COLOURS[q.colour] ? q.colour : 0, place: places().some((p) => p.id === q.place) ? q.place : places()[0].id, music: !(l?.v >= 2 && q.music === false), v: 3, white: q.white === true, hard: q.hard === true, suit: one(q.suit, LOOKS.suit), helmet: l?.v >= 3 ? one(q.helmet, LOOKS.helmet) : FRESH.helmet, rider: one(q.rider, LOOKS.rider), used: q.used === true }; };
