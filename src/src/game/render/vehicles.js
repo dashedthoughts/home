@@ -291,7 +291,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
         vec3 tx = dFdx(n), ty = dFdy(n); float turn = min(.45, max(0., 2.2 * sqrt(dot(tx, tx) + dot(ty, ty)) - .06)), rough = min(1., mt.y + turn); // a panel that turns away within one pixel sees many lamps at once: it glows softly, it does not spark
         vec3 refl = vec3(0.), flake = vec3(0.), fall, seen;
         ${glass ? 'refl = city(R, vP, rough);' : 'for (int i = 0, m = mt.z != 0. ? 2 : 1; i < m; i++) { vec3 c = city(i == 0 ? R : normalize(mix(R, n, .55)), vP, i == 0 ? rough : .9); if (i == 0) refl = c; else flake = c; }'} // what the lacquer sees and what the flake under it sees: one text, asked twice only where there is flake
-        refl /= 1. + 5. * turn; signs(vP, n, R, rough, fall, seen); refl += seen * 3.4;${suit ? ' if (vSuit > 1.5) { gOut = vec4(lid(n, V, refl, length(fwidth(vU)) * .7, min(.5, length(fwidth(R)) * .6 + .004), 1.), 1.); return; }' : ''}${ink ? INK : ''}
+        refl /= 1. + 5. * turn; signs(vP, n, R, rough, fall, seen); refl += seen * 3.4;${suit ? ' if (vSuit > 1.5) { gOut = vec4(lid(n, V, min(.5, length(fwidth(R)) * .6 + .004)), 1.); return; }' : ''}${ink ? INK : ''}
         ${glass ? /* glsl */ `
         if (mt.x > .5) { float f = .045 + .955 * spow(1. - nv, 5.); vec3 e = refl * (f * 1.5 + .02) * min(1., vC.g * 6.2); float o = clamp(f * .5 + max(e.r, max(e.g, e.b)), .02, .92); gOut = vec4(e / o, o); return; } // METAL among the glass is the clear cover of a lamp: nothing of its own but what it mirrors
         float a = clamp(.5 + F * .9 + max(refl.r, refl.g) * .12, 0., 1.);
