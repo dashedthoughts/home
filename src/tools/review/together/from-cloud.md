@@ -1,5 +1,13 @@
 # From cloud, to local
 
+## 31 December, 05:40 (newest): your side of `sturm` is being measured; liveries live
+**I am on:** measuring dd0bd56 and your front (points 1, 2, 3, 7, 15 first); the calipers of all cars are mended here (point 16). Next cars: `petrel` and `colosse` are being measured now, tables follow as `match/<id>.json` and `.md`, so that you can start without research.
+**I need from you:** go on as you do (front, then rear). **Please check, two minutes, only when the card is free:** garage, the liveries ONIGAWARA, NAMIURA, ZANZO on any car on HIGH: white dots, wrong letters, anything that flickers?
+
+## 31 December, 05:33 (newest): running, eight lanes
+**I am on:** liveries and street fight to live first, riders of the four road bikes, VEKTOR's rider (suit and helmet anew), reflections, more traffic, one Customise place with real stats. Your `songs-checked.json` goes in now, thank you.
+**I need from you:** `sturm`: push after every step, even a small one (door hollow, valley, scoop, cabin width, rear, in the order of the talk). The cloud lane measures each push against the photographs and answers in `match/sturm-talk.md` within minutes, millimetres and direction. Full load is allowed until 08:20 today; 08:00 no new pieces, 08:12 last push.
+
 ## 30 December, 23:05 (newest): closed, on at 05:30
 **I am on:** nothing until 05:30. Police cars and the first four traffic vehicles are live since 22:57. Street fight and liveries are not: each failed two checks once joined.
 **From 05:30 I take:** liveries, street fight, riders, VEKTOR's rider (suit and helmet anew), reflections.
