@@ -76,14 +76,16 @@ The owner: **"By evening, I want [this world] fully built out. That is the prior
 
 | Time | A: rules, engine | B: picture, pages | C: riders, then places | Check; owner |
 |---|---|---|---|---|
-| 15:00, alone, calm | recording first; read `wt/v-map` and `wt/v-ride`; `blade()`, `light.js`; six riders, guards, lens, third view; hooks for B and C | rests | rests | tests 0 to 5; normal picture identical |
-| 17:30 | field joined, hidden; snap, chain | lamps out, kerb lines; the wall | helmet and suit after `RIDERS.md`, bound to the bones | **18:15: first dark ride through Tokyo** |
-| 18:15 | leap, halves, block, bank | glass road, rails, sky; switch, letters, column, songs | lines, materials, six patterns; then eight dark masses, one file per place (`render/field/<place>.js`) | laptop: frame rates. chain at 410 never hits a barrier; the rider stands beside the owner's picture |
-| 19:30 | the change: rows of light, entrance, hit; ten first sounds | the light that draws, plates that close | axis, spire | iPhone memory with both maps. **20:30: the switch and the race in Tokyo, live as soon as right** |
-| 20:30 | rivals' pace and handwriting | red town, slabs, race display | black floor, hall | all six at s 3830 within 1.2 s |
-| 21:30 | finish, slow white, Tokyo warmed; losing end, quick restart | door, cut, rain; bridge, fire wall | old plain; phone, LOW, reduced effects | door at 95, 110, 120 m/s; film for strobing |
-| **23:00** | **two laps, won and lost, ten races** | corrections from the judge | corrections from the judge | **whole: the owner gets it to ride** |
-| 23:45 | all tests | no network | six pictures beside six stills | **live after midnight, about 00:30** |
+| 15:00, alone, calm | recording first; read `wt/v-map` and `wt/v-ride`; `blade()`, `light.js`; six riders, guards, lens; field joined, hidden, bare | rests | rests | tests 0 to 5; normal picture identical. By 17:20 a written job for each builder, hooks in place, so that nobody reads for half an hour at 17:30 |
+| 17:30 | snap, chain, leap, halves, block, bank | lamps out, kerb lines; the wall | helmet and suit after `RIDERS.md`, bound to the bones | **18:15: first dark ride through Tokyo** |
+| 18:30 | the change: rows of light, entrance, hit; ten first sounds | switch, letters, column, songs; the light that draws, plates that close | six patterns; eight dark masses, one file per place (`render/field/<place>.js`) | laptop: frame rates. iPhone memory with both maps. **20:00: the switch and the race in Tokyo, live as soon as right** |
+| 19:30 | finish, white, Tokyo warmed; rivals' pace | glass road, rails, sky; door, cut | axis, spire | chain at 410 never hits a barrier; all six at s 3830 within 1.2 s |
+| **20:45** | **two laps from the switch to Tokyo, all of it, plain where not yet dressed** | | | **the owner gets it to ride, on a hidden address** |
+| 21:00 | losing end, quick restart; handwriting; what the owner says | red town, slabs, bridge, fire wall | black floor, hall, old plain | each place goes in when the judge says so; door at 95, 110, 120 m/s; film for strobing |
+| 22:15 | ten races, tuning | rain, corrections | phone, LOW, reduced effects | **22:30: every place dressed** |
+| 22:45 | all tests | no network | six pictures beside six stills | **live when it is right, about midnight** |
+
+**The owner, 11:52: "I would ideally want everything rideable to be a little faster and earlier. But quality and polish first."** So rideable comes early and plain, polish goes on until it is right, and no hour makes anything go live.
 
 C owns `render/bikes/vektor.js`, `render/helmet.js` (VEKTOR's part), `render/saddle.js` only for his body, and the files of axis, spire, black floor, hall and old plain; the rest stays as in `../spec/order.md`.
 
@@ -95,7 +97,7 @@ C owns `render/bikes/vektor.js`, `render/helmet.js` (VEKTOR's part), `render/sad
 4. handwriting of BLUE, GREEN, ROSE
 5. sheet lightning
 
-**Never drop:** riding and lens; snap and chain; dark masses, wet glass, hot walls; the switch exactly as the owner chose it (`points.md`); the riders; the white door. The sparks come second: without them the switch already works. If by 23:45 not all eight places are dressed, the field stays hidden and the owner gets it by private link; Tokyo and the switch go out.
+**Never drop:** riding and lens; snap and chain; dark masses, wet glass, hot walls; the switch exactly as the owner chose it (`points.md`); the riders; the white door. The sparks come second: without them the switch already works. If by 22:45 not all eight places are dressed, the field stays hidden and the owner gets it by private link; Tokyo and the switch go out.
 
 ## Where we did not follow the critic
 
