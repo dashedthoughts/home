@@ -12,7 +12,7 @@ import { ENV, THIN } from './env.js';
 import { MARQUES, WHEELS } from './marques.js';
 import { COPS } from './cops/cops.js';
 import { ATLAS, drawWrap } from './liveries.js'; import { bannerOf, headOf } from './banner.js';
-import { helmet, forge } from './helmet.js';
+import { helmet, forge } from './helmet.js'; import { buildHer, HERS } from './her.js';
 import { order } from './shop.js';
 import { createFit } from './fit.js';
 import { BIKES, isBike } from './bikes/index.js';
@@ -151,7 +151,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
       void main(){
         float slot = aS, piece = floor((aS + .5) / 16.); slot -= piece * 16.; int k = int(slot + .5); // the cut form of a body says which piece a point belongs to, in sixteens (damage.js)
         #ifndef FLEET
-          bool panel = uWrap.w < -9.5 && abs(slot - ${SKIN}) < .0006; if (uWrap.x > 0. && (k <= ${STRIPE} || panel)) { if (panel || (k == ${STRIPE} && uWrap.w < -9.5)) slot = 0.; bool cab = uWrap.w > -9.5 && abs(position.x) < .62 && abs(position.z - .22) < .58; k = cab && k == ${STRIPE} && position.y < 1.02 ? ${STRIPE} : cab && position.y < .92 || (slot > .0002 && slot < .0009) ? ${TRIM} : ${PAINT}; } // under a livery the car's own stripe is painted over, but not the seats, and what is painted under the back window goes dark: no second number in there. Nor on the doors: the car's own (a hair over PAINT) goes
+          bool panel = uWrap.w < -9.5 && abs(slot - ${SKIN}) < .0006; if (uWrap.x > 0. && (k <= ${STRIPE} || panel)) { if (panel || (k == ${STRIPE} && uWrap.w < -9.5)) slot = 0.; bool cab = uWrap.w > -9.5 && abs(position.x) < .62 && abs(position.z - .22) < .58 && abs(slot - .0012) > .0002; k = cab && k == ${STRIPE} && position.y < 1.02 ? ${STRIPE} : cab && position.y < .92 || (slot > .0002 && slot < .0009) ? ${TRIM} : ${PAINT}; } // under a livery the car's own stripe is painted over, but not the seats, and what is painted under the back window goes dark: no second number in there (but for the skin over an engine that lies as far in as the seats: it says so with .0012). Nor on the doors: the car's own (a hair over PAINT) goes
         #endif
         vC = uCol[k]; vM = uMt[k]; vL = position; vK = k == 0 ? 1. : 0.; vec3 pos = position; float sh = slot - float(k); vec3 nrm = normal; if (k <= ${STRIPE} && abs(sh - .12) < .004) { vM = vec4(.045, .46, 0., 0.); vK = 0.; sh = .04; vec3 big = uCol[0], thin = uCol[1]; if (max(big.r, max(big.g, big.b)) < .06) { big = thin; thin = vec3(.42, .43, .45); } /* on a dark machine he wears its second colour, or nobody would see him */ if (max(big.r, max(big.g, big.b)) < .06) big = vec3(.2, .21, .23); vC = k == 0 ? big : thin; } /* the leather of a rider in the colours of his machine: satin, no lacquer and no flake */ if (sh > .001) { sh = sh < .32 ? 1. - 2.6 * sh : 1. + 50. * (sh - .32); vC *= sh; vM.w *= sh; } // a slot and a fraction is a shade of it: up to .3 darker, from .35 lighter
         #ifndef FLEET
@@ -675,23 +675,26 @@ function sitBack(geo, G, up, brake = 0) {
 }
 
 /** any bike, made once for each fineness */
-const tools = (q, shell = helmet, lid = '') => kitOf({ THREE, Mesh, SLOT, lin, ss, curve, helmet: shell, plain, patrolWord, SKIN, lid /* the helmet he has picked, '' = the one that comes with the machine */ }, q), bikeKey = (kind, q, police, lid = '') => `${kind}${q}${police && BIKES[kind].force ? 'patrol' : lid}`; // force: it has a form for the patrol
+const tools = (q, shell = helmet, lid = '') => kitOf({ THREE, Mesh, SLOT, lin, ss, curve, helmet: shell, plain, patrolWord, SKIN, lid /* the helmet he has picked, '' = the one that comes with the machine */ }, q), bikeKey = (kind, q, police, lid = '', her = false) => `${kind}${q}${police && BIKES[kind].force ? 'patrol' : lid}${her ? ' her' : ''}`; // force: it has a form for the patrol
 /** the suit that belongs to one machine alone (its sits.man), standing, worn in the saddle and on foot */
 const suited = (kind, q) => once(`suit${kind}${q > 0.6 ? 1 : 0.5}`, () => BIKES[kind].sits.man(tools(q > 0.6 ? 1 : 0.5)));
 const ROAD = (m, at, look, q) => helmet(m, at, look, Math.min(q, 0.85)); // on the road he wears the plainer helmet. Up close the full one is drawn in its place (saddle.js, twoHelmets)
-const bikeOf = (kind, q, police = false, lid = '') => once(bikeKey(kind, q, police, lid), () => {
+const bikeOf = (kind, q, police = false, lid = '', her = false) => once(bikeKey(kind, q, police, lid, her), () => {
+  if (her) { // the same machine, somebody else on it
+    const G = bikeOf(kind, q, police, lid), fit = BIKES[kind].sits; if (!fit || fit.own || fit.man) return G; const sat = sitDown(manOf(q, false, lid, true), G.joints0, { ...fit, sink: 0.016, trunk: fit.trunk && [fit.trunk[0] - 0.024, fit.trunk[1] - 0.026, fit.trunk[2], fit.trunk[3]] }); if (q > 0.6) twoHelmets(sat, new Mesh(), (m) => helmet(m, HERS, lid || 'bike', 1)); return { ...G, sat, rider: sat.rider, parts: sat.parts, joints: sat.joints, fighter: undefined };
+  }
   const fit = BIKES[kind].sits, G = BIKES[kind].build(q, tools(q, fit ? ROAD : helmet, lid), police); for (const g of G.wheelGeos) { const S = g.attributes.aS; for (let i = 0; i < S.count; i++) if (S.getX(i) < 0.0002) S.setX(i, 0.0005); } /* a hair over PAINT: a livery stays off a disc that turns with the wheel, it goes dark */
   if (!fit) return G; // sits: the man of afoot.js rides it, and saddle.js moves him
   const sat = fit.own ? hangOn(G, fit) : sitDown(fit.man ? suited(kind, q) : once(`sat${q > 0.6 ? 1 : 0.5}${police}${!!fit.trunk}${police ? '' : lid}`, () => buildMan({ ...tools(q > 0.6 ? 1 : 0.5, helmet, lid), flat: !!fit.trunk }, police, patrolWord, 0.72)), G.joints, fit);
   if (q > 0.6 && !fit.man) twoHelmets(sat, new Mesh(), (m) => { helmet(m, fit.own ? G.joints.head : { x: 0, y: REST.head[1], z: REST.head[2] }, (!police && lid) || 'bike', 1); if (police) plain(m.s, 0, SLOT); }, fit.own);
-  return Object.assign(G, { sat, rider: sat.rider, parts: sat.parts, joints: sat.joints });
+  return Object.assign(G, { sat, rider: sat.rider, parts: sat.parts, joints0: G.joints, joints: sat.joints });
 });
 /** only the helmet, for the small pictures: look = whose, '' = the one that comes with this machine */
 export const helmetShape = (kind, look = '') => once(`lid${look || kind}`, () => { const fit = BIKES[kind].sits; if (look || (fit && !fit.own)) { const m = new Mesh(); helmet(m, {}, look || 'bike', 0.5); return m.build(); }
   const G = bikeOf(kind, 0.5), g = new THREE.BufferGeometry(), I = G.rider.index.array, [, a, b] = G.parts.find(([n]) => n === 'head'), tri = []; for (let i = 0; i < I.length; i += 3) if (I[i] >= a && I[i] < b) tri.push(I[i] - a, I[i + 1] - a, I[i + 2] - a);
   for (const k of ['position', 'normal', 'aS']) { const A = G.rider.attributes[k]; g.setAttribute(k, new THREE.BufferAttribute(A.array.slice(a * A.itemSize, b * A.itemSize), A.itemSize)); } g.setIndex(tri); const P = g.attributes.position, lo = [9, 9, 9], hi = [-9, -9, -9]; for (const i of tri) for (let c = 0; c < 3; c++) { const v = P.getComponent(i, c); lo[c] = Math.min(lo[c], v); hi[c] = Math.max(hi[c], v); } g.translate(...lo.map((v, c) => -(v + hi[c]) / 2)); return g; });
 /** a rider standing on his own feet, the same for every machine: he wears the colours of whoever it is (afoot.js). Made once for each fineness */
-export const manOf = (q, police = false, lid = '') => once(`man${q > 0.6 ? 1 : 0.5}${police}${police ? '' : lid}`, () => buildMan(tools(q > 0.6 ? 1 : 0.5, helmet, lid), police, patrolWord));
+export const manOf = (q, police = false, lid = '', her = false) => once(`man${q > 0.6 ? 1 : 0.5}${police}${police ? '' : lid}${her ? ' her' : ''}`, () => (her ? buildHer(tools(q > 0.6 ? 1 : 0.5, helmet, lid)) : buildMan(tools(q > 0.6 ? 1 : 0.5, helmet, lid), police, patrolWord)));
 const wareOf = (name) => once(`ware-${name}`, () => { const m = new Mesh(), long = ware(m, name, SLOT, lin); return { geo: m.build(), long }; });
 /** the paint of the patrol: white and midnight blue */
 export const PATROL = { name: 'PATROL', body: '#dfe4ea', stripe: '#0d1830', trim: '#111', line: '#9fb0c4', flake: 0 };
@@ -718,10 +721,10 @@ const cache = {}, NONE = [];
 const once = (k, f) => (cache[k] ||= f()), carKey = (kind, q, police) => `${kind}${q}${!!police}`;
 const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style, SPECS[kind].tread && w > 0.28)), caliperOf = (kind, r, w, way) => once(`c${kind}${r}${w}${way}`, () => buildCaliper(r, w - 2 * (WHEELS[SPECS[kind].wheel]?.deep || 0), way, SPECS[kind].bow));
 /** is this form of a car made already? */
-export const made = (kind, q = 1, police = false, lid = '') => !!cache[isBike(kind) ? bikeKey(kind, q, police, lid) : carKey(kind, q, police)];
+export const made = (kind, q = 1, police = false, lid = '', her = false) => !!cache[isBike(kind) ? bikeKey(kind, q, police, lid, her) : carKey(kind, q, police)];
 /** the shapes of a car, made ahead of time and kept: createVehicle finds them ready. Call next() while there is time */
-export function* shapes(kind, q = 1, police = false, lid = '') {
-  if (isBike(kind)) { yield* forge(lid || 'bike', q); yield; bikeOf(kind, q, police, lid); return; }
+export function* shapes(kind, q = 1, police = false, lid = '', her = false) {
+  if (isBike(kind)) { yield* forge(lid || 'bike', q); yield; bikeOf(kind, q, police, lid); if (her) { yield; bikeOf(kind, q, police, lid, true); } return; }
   const k = carKey(kind, q, police); if (!cache[k]) { const r = yield* order('car', [kind, q, police], function* () { return { G: yield* carSteps(SPECS[kind], q, { police }), parts: {} }; }); cache[k] ||= r.G; for (const p in r.parts) cache[p] ||= r.parts[p]; }
   for (const [, y, z, sg, w] of cache[k].wheels) { yield; wheelOf(kind, q, y, w); if (q > 0.7) caliperOf(kind, y, w, caliperWay(z, sg, SPECS[kind].brakes)); }
 }
@@ -733,15 +736,15 @@ export function carForm(kind, q, police) {
 }
 export function wreckForm(kind) { const { G } = carForm(kind, 1, false), w = wreckSteps(G, SPECS[kind], kind, SLOT); let r = w.next(); while (!r.done) r = w.next(); return r.value; }
 let riders = 0;
-export function createVehicle(kind, paint, { q = 1, police = false, ghost = false, lid = '' } = {}) {
+export function createVehicle(kind, paint, { q = 1, police = false, ghost = false, lid = '', her = false } = {}) {
   const root = new THREE.Group(), body = new THREE.Group(), bike = isBike(kind), frame = bike ? new THREE.Group() : root; if (bike) root.add(frame); frame.add(body); // a bike lifts a wheel as one piece, so all of it hangs in a frame
-  const dim = (m) => { if (SPECS[kind]?.blind && m.uniforms) { const on = U.uHeadI.value > 0.05, q = m.uniforms.uMt.value; q[BLUE].w = on ? 0.75 : 0; q[TAIL].w = (on ? 0.65 : 0) + (v?.stop || 0) * 2.2; } }; let v = null; // lamps behind a blind are dark till they are lit
+  const dim = (m) => { if (SPECS[kind]?.blind && m.uniforms) { const on = U.uHeadI.value > 0.05, q = m.uniforms.uMt.value; q[BLUE].w = on ? SPECS[kind].hue?.[4] ?? 0.75 : 0; q[TAIL].w = (on ? 0.65 : 0) + (v?.stop || 0) * 2.2; } }; let v = null; // lamps behind a blind are dark till they are lit
   const amber = (m) => { const hue = SPECS[kind]?.hue; if (hue) { m.uniforms.uCol.value[BLUE].set(hue[0]); m.uniforms.uMt.value[BLUE].set(...hue.slice(1)); } if (SPECS[kind]?.amber) { m.uniforms.uCol.value[BLUE].set('#ff7a14'); m.uniforms.uMt.value[BLUE].set(0.04, 0.1, 0, 0.55); dim(m); } return m; }; // a car with no blue lamp may use that slot for its amber ones
-  const force = bike && police; const O = SPECS[kind]?.opts || (BIKES[kind]?.sits && !BIKES[kind].sits.own ? { cloth: ['#353740', 0.05, 0.4, 0, 0], ...BIKES[kind].opts } /* leather: it takes the light and shows how round he is */ : BIKES[kind]?.opts) || {}, own = (p) => { const t = (SPECS[kind] || BIKES[kind])?.tint?.[p.name]; return t ? { ...p, ...(typeof t === 'string' ? { stripe: t } : t) } : p; }; // some cars wear a stripe or a wheel of their own
+  const force = bike && police; const O = SPECS[kind]?.opts || (BIKES[kind]?.sits && !BIKES[kind].sits.own ? { cloth: her ? ['#1e1f26', 0.05, 0.36, 0, 0] : ['#353740', 0.05, 0.4, 0, 0], ...BIKES[kind].opts } /* leather: it takes the light and shows how round he is */ : BIKES[kind]?.opts) || {}, own = (p) => { const t = (SPECS[kind] || BIKES[kind])?.tint?.[p.name]; return t ? { ...p, ...(typeof t === 'string' ? { stripe: t } : t) } : p; }; // some cars wear a stripe or a wheel of their own
   const mat = amber(dress(vehicleMaterial(), own(paint), O)), glass = dress(vehicleMaterial({ glass: true }), own(paint), O);
   mat.uniforms.uBend.value = O.bend || 0; if (force) patrolled(mat);
   glass.uniforms = { ...glass.uniforms, uRp: mat.uniforms.uRp, uRd: mat.uniforms.uRd, uRs: mat.uniforms.uRs, uRc: mat.uniforms.uRc, uEnv: mat.uniforms.uEnv, uLamp: mat.uniforms.uLamp, uSg: mat.uniforms.uSg, uSgC: mat.uniforms.uSgC, uSee: mat.uniforms.uSee }; if (!bike) for (const k in damageUniforms()) glass.uniforms[k] = mat.uniforms[k]; // the covers of the lamps fold with the metal round them
-  const spec = SPECS[kind], G = bike ? bikeOf(kind, q, police, lid) : once(carKey(kind, q, police), () => buildCar(spec, q, { police }));
+  const spec = SPECS[kind], G = bike ? bikeOf(kind, q, police, lid, her) : once(carKey(kind, q, police), () => buildCar(spec, q, { police }));
   const belly = bike ? null : (G.belly ||= bellyOf(G)), at = { cp: 1, sp: 0, cr: 1, sr: 0, up: 0 }; /* how the body stands just now */ let hurt = null;
   /** the lowest of some points that hang from the body by M, over the road */
   const lowest = (P, M) => { const E = M.elements; let low = 9; for (let i = 0; i < P.length; i += 3) { const x = E[0] * P[i] + E[4] * P[i + 1] + E[8] * P[i + 2] + E[12], y = E[1] * P[i] + E[5] * P[i + 1] + E[9] * P[i + 2] + E[13], z = E[2] * P[i] + E[6] * P[i + 1] + E[10] * P[i + 2] + E[14]; low = Math.min(low, (y * at.cr - x * at.sr) * at.cp - z * at.sp); } return low + at.up - CLEAR; };
@@ -846,7 +849,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     afoot_: () => legs_,
     /** the man on his own feet: { root: stands on the road where he is, step(f, dt, bike) }. One drawing, for which the one in the saddle goes away */
     afoot() {
-      if (legs_) return legs_; const man = BIKES[kind]?.sits?.man && !police ? suited(kind, q) : manOf(q, force, lid), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(man.geo.attributes.position.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('normal', new THREE.BufferAttribute(man.geo.attributes.normal.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aS', man.geo.attributes.aS); geo.setIndex(man.geo.index); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
+      if (legs_) return legs_; const man = BIKES[kind]?.sits?.man && !police ? suited(kind, q) : manOf(q, force, lid, her && !BIKES[kind].sits?.own), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(man.geo.attributes.position.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('normal', new THREE.BufferAttribute(man.geo.attributes.normal.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aS', man.geo.attributes.aS); geo.setIndex(man.geo.index); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
       const m = vehicleMaterial(); m.uniforms.uCol.value = mat.uniforms.uCol.value; m.uniforms.uMt.value = mat.uniforms.uMt.value; const o = new THREE.Mesh(geo, m), at = new THREE.Group(), who = createBody(); at.add(o); at.name = 'afoot'; o.userData.now = true; at.visible = false;
       const B = bike ? { J, side: 1, at: (p) => v.onRoad(p) } : null;
       return (legs_ = { root: at, mesh: o, mat: m, W: 0.3, L: 0.6, bike: true, wheels: [], body: who, bones: null, reset: () => who.reset(), step(f, dt, side) { at.updateMatrixWorld(); if (B) { B.side = side || 1; B.sat = null; if (!who.pose && f.phase === 'fly') { const K = jointsOf((G.fighter ||= fighter(G.rider.attributes.position.array, G.parts, J)), rideGeo.attributes.position.array), mid = (a, b) => a.map((x, i) => (x + b[i]) / 2); B.sat = { hands: [K['arm-1'][2], K.arm1[2]], shoulders: mid(K['arm-1'][0], K.arm1[0]), hips: mid(K['leg-1'][0], K.leg1[0]) }; { const [x, y] = hung ? [frame.position.x, frame.position.y] : v.edge_ || [0, 0]; for (const q of [...B.sat.hands, B.sat.shoulders, B.sat.hips]) { q[0] += x; q[1] += y; } } /* leaning it had come up on the edge of its tyres, and he with it */ } } this.bones = who.step(f, dt, at.matrixWorld, B); dressed(man, this.bones, geo); } });

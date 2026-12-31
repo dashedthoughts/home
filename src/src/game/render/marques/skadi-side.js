@@ -46,7 +46,7 @@ export function side(c, { line, crest, off, RA, DOOR, END, S, hollow }) {
     belt(c, -0.95, 0.955, c.low, (z) => c.low(z) + 0.014, TRIM, 0.004, 14, 2); m.tube([[c.hw(-0.9) - 0.085, 0.094, -0.985, 0.1, 0.027], [c.hw(0) - 0.05, 0.094, 0, 0.11, 0.027], [c.hw(0.9) - 0.065, 0.094, 0.98, 0.1, 0.027]], RUBBER, hi ? 10 : 6, 6);
     // THE DOOR GLASS ends in a round corner; the paint behind it is the door's own. s = how high on the glass, 0 at the foot
     const an = (s) => Math.asin(clamp(s, 0, 1) ** (1 / S.crown)), top = Math.sin(RA(0.36)) ** S.crown, zg = (s) => { const w = clamp((s - 0.12) / 0.6, 0, 1); return -0.01 + 0.342 * Math.sqrt(1 - (1 - w) ** 2); }, sv = (hi ? lin(0, 1, 15) : mid ? lin(0, 1, 7) : lin(0, 1, 4)).map((t) => mix(0.1, top, t ** 1.5));
-    m.surf((t, s) => { const a = an(s); return off(mix(zg(s), DOOR(a) + 0.001, t), a, 0.0085); }, hi ? lin(0, 1, 6) : [0, 0.5, 1], sv, PAINT);
+    m.surf((t, s) => { const a = an(s); return off(mix(zg(s), DOOR(a) + 0.001, t), a, 0.0085); }, hi ? lin(0, 1, 6) : [0, 0.5, 1], sv, PAINT + 0.0012);
     if (mid) m.surf((s, k) => { const a = an(s); return off(zg(s) - 0.02 * k * (0.4 + 0.6 * clamp((s - 0.12) / 0.5, 0, 1)) + 0.002, a, 0.0045 + 0.004 * (1 - k)); }, sv, [0, 1], TRIM); // the dark rim of the glass along it
     m.surf((z, w) => { const b = c.ys(z) - 0.05, s = (crest(z) + mix(-0.03, 0.012 - 0.03 * clamp(z / 0.14, 0, 1), w) - b) / (c.roof(z) - b); return off(z, an(s), 0.004); }, lin(0, 1, hi ? 40 : 13).map((t) => mix(-0.95, 0.14, t)), [0, 1], TRIM); // the foot of the glass
     m.surf((z, w) => off(z, RA(z) + mix(-0.075, 0.012, w), 0.006), lin(-0.46, 0.352, hi ? 14 : 5), [0, 1], TRIM); // over the door glass
@@ -70,13 +70,13 @@ export function side(c, { line, crest, off, RA, DOOR, END, S, hollow }) {
 }
 
 // ---------------------------------------------------------------- its wheel: nine thin straight spokes, dark, from a small middle right out to the edge of the rim, one nut; nine bright arcs on the rim between them
-export function fork({ m, r, rr, h, q, lin, lathe, RIM, TRIM, RUBBER }) {
+export function fork({ m, r, rr, h, q, lin, lathe, BLUE, TRIM, RUBBER }) {
   const TAU = PI * 2, R = r * 0.834, R1 = r * 0.77, N = 9, near = q > 0.7; lathe([[h + 0.0085, R], [h + 0.009, R - 0.004], [h + 0.0085, R1], [h + 0.004, R1 - 0.006]], TRIM); lathe([[h + 0.004, R1 - 0.006], [h - 0.012, R1 - 0.014], [h - 0.09, R1 - 0.02]], RUBBER); lathe([[h - 0.102, r * 0.53], [h - 0.1, r * 0.72]], RUBBER);
   const hub = 0.034, D = 0.045, x = (t) => h - D + (D + 0.0095) * Math.max(0, t) ** 1.4, n = near ? 9 : 4, face = () => h + 0.0105;
   for (let k = 0; k < N; k++) {
     const a0 = (k / N) * TAU, f = (t, v) => { const d = hub + (R - 0.004 - hub) * t, u = (v - 0.5) * (0.042 - 0.018 * t) + 0.022 * Math.max(0, 1 - t) ** 1.5; return [Math.max(x(t), d > R1 ? face(d) + 0.001 : -9) - 0.006 * Math.abs(2 * v - 1), Math.cos(a0) * d - Math.sin(a0) * u, Math.sin(a0) * d + Math.cos(a0) * u]; };
     m.surf(f, lin(0, 1, n), [0, 0.5, 1], TRIM); if (near) for (const v of [0, 1]) m.surf((t, e) => { const p = f(t, v); return [p[0] - 0.03 * e, p[1], p[2]]; }, lin(0, 1, n), [0, 1], TRIM);
-    const g = 0.045; m.surf((s, w) => { const a = a0 + mix(g, TAU / N - g, s), d = mix(R1 + 0.003, R - 0.004, w); return [face(d), Math.cos(a) * d, Math.sin(a) * d]; }, lin(0, 1, near ? 6 : 3), [0, 1], RIM + 0.42);
+    const g = 0.045; m.surf((s, w) => { const a = a0 + mix(g, TAU / N - g, s), d = mix(R1 + 0.0015, R - 0.0025, w); return [face(d), Math.cos(a) * d, Math.sin(a) * d]; }, lin(0, 1, near ? 6 : 3), [0, 1], BLUE); // skadi.js: hue
   }
   m.cyl(h - D + 0.004, 0, 0, 0.05, 0.062, 0.024, TRIM, 'x', near ? 18 : 9); m.cyl(h - D + 0.02, 0, 0, 0.026, 0.03, 0.014, RUBBER, 'x', near ? 9 : 6);
 }

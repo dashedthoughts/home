@@ -34,7 +34,7 @@ The owner, 30 December: a switch for real stats. Balanced (the table above) stay
 | RYUSEI TT | 456 | 1,300 | 4.4 s | 285 km/h | 35 m | 1.02 | power of a street build | the rest: worked out |
 | SKADI V8 | 1,140 | 1,435 | 2.8 s | 440 km/h | 30.5 m | 1.3 | power, weight, 0-100, braking | top is the claimed 439 to 442 read in search results, g at 100 is under the published 1.6, which is with the air pressing down. 100-200 comes out at 3.7 s, the maker says 5.0 |
 | ALISEO V6 | 830 | 1,630 | 2.9 s | 330 km/h | 30 m | 1.2 | power, 0-100, 0-200, top | g, and 100-0 from the published 200-0 in 107 m |
-| sturm (not in the garage yet) | | | | | | | | its line goes here, in `DIFF` of real.js, and its stop into real.test |
+| STURM V8 | 887 | 1,674 | 2.6 s | 345 km/h | 31 m | 1.2 | power, weight, 0-100, 100-200 in 4.6 s, top; the stop from the published 60 mph to 0 in 29 m | g |
 | FALCE V4 | 220 | 202 | 3.3 s | 305 km/h | 38 m | 1.3 | power, weight, top | the rest: worked out |
 | VELENO V4 | 221 | 203 | 3.0 s | 300 km/h | 38 m | 1.32 | power, weight without fuel | the rest: worked out |
 | DIVA 4 | 204 | 206 | 3.3 s | 298 km/h | 39 m | 1.25 | top, weight dry | the rest: worked out. One magazine measured 3.8 s |
@@ -73,6 +73,7 @@ The 3.6 s of the grand tourer is the maker's: https://www.adac.de/rund-ums-fahrz
 - Published by its maker: 1,140 PS at 7,100, 1,200 Nm at 4,100, 1,330 kg dry, 1,435 kg on the road, 44/56, 7 speeds, 0-100 in 2.8 s, 0-200 in 7.8 s, 100-0 in 30.5 m, 1.6 g, 300 kg of downforce at 250 km/h, drag 0.33 to 0.37 on 1.873 m2, tyres 265/35-19 and 345/30-20, wheelbase 2,662 mm: https://www.koenigsegg.com/technical-specifications-agera-r
 - How we read it: 1.6 g is with the air pressing down, so ours pulls the more the faster it goes: 1.66 at 100 km/h and 2.30 at 250, on arcade tyres.
 - 0-300 is claimed in 14.5 s. Ours takes 10.6, on 94 percent of its engine and 0.87 m² of air.
+- Shape, published on the same page: 4,293 long, 1,996 wide, 1,120 high, overhangs 885 and 752 mm. Ours: 4,305, 2,006 and 1,131, wheelbase and tyres exact. The rest was read off photographs with solved cameras: bonnet within 12 mm on average, flank mostly within 10, the two lowest corners behind (34 and 54 mm off) not reached.
 
 ## FALCE V4: the winged Italian superbike with the narrow V4, 2021 on
 - The owner asked for "an Aprilia F4". There is no such model (the F4 is a four of MV Agusta); it was read as Aprilia's V4 superbike, the RSV4 and RSV4 Factory in the shape of 2021. It stands where TSUBAME stood and keeps that one's id (`bike`), so old saves and records open it. It carries no name and no badge.

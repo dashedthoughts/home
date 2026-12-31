@@ -11,7 +11,7 @@ const DIFF = {
   ryusei: { papers: [456, 1300, 4.4, 285, 1.02], kw: 335.4, eta: 0.95, speeds: [0, 66, 115, 166, 231, 321], top: 79.48, grip: 9.58, brake: 9.641, bite: 0.845, cda: 1.002 },
   skadi: { papers: [1140, 1435, 2.8, 440, 1.3], kw: 838.5, eta: 0.78, speeds: [0, 108, 151, 230, 282, 329, 393, 456], top: 122.71, grip: 13.55, brake: 11.372, bite: 0.829, cda: 0.566, engine: [0.8, 0.62, 0.92, 1.6], lag: [0.12, 0.26] },
   aliseo: { papers: [830, 1630, 2.9, 330, 1.2], kw: 610.5, eta: 0.899, speeds: [0, 72, 105, 143, 184, 228, 276, 322, 352], top: 92.03, grip: 12.29, brake: 11.778, bite: 0.883, cda: 1.134 },
-  // sturm: its line belongs here as soon as it stands in CARS (tools/review/fit-real.mjs finds it). Until then it would drive on its own figures in both
+  sturm: { papers: [887, 1674, 2.6, 345, 1.2], kw: 652.4, eta: 0.863, speeds: [0, 78, 114, 157, 203, 252, 305, 361], top: 96.22, grip: 12.342, brake: 11.205, bite: 0.978, cda: 1.017 },
   bike: { papers: [220, 202, 3.3, 305, 1.3], kw: 161.8, eta: 0.7, speeds: [0, 106, 156, 204, 247, 288, 332], top: 85.06, grip: 12.573, brake: 9.03, bite: 0.795, cda: 0.286 },
   veleno: { papers: [221, 203, 3, 300, 1.32], mass: 0.283, kw: 162.5, eta: 0.7, speeds: [0, 98, 146, 194, 239, 282, 330], top: 83.67, grip: 12.694, brake: 9.04, bite: 0.813, cda: 0.299 },
   diva: { papers: [204, 206, 3.3, 298, 1.25], mass: 0.286, kw: 150, eta: 0.702, speeds: [0, 102, 151, 198, 241, 283, 322], top: 83.11, grip: 12.001, brake: 8.772, bite: 0.759, cda: 0.282 },
