@@ -17,7 +17,7 @@ import BustedCard from './BustedCard.jsx';
 import { WORDS as NAB } from './busted.js';
 import { sheet } from '../lib/chunks.js';
 import FightHud from './FightHud.jsx';
-import { WORDS as FIGHT, news as fightNews, metres, yen } from './fight-hud.js';
+import { WORDS as FIGHT, news as fightNews, credits, metres, yen } from './fight-hud.js';
 import PoliceHud, { PoliceMap, policeNews, chaseFigure } from './PoliceHud.jsx';
 import { goals, earned, paintOf } from './goals.js';
 import { LATE } from './duel.js';
@@ -214,6 +214,7 @@ export default function Shell({ front }) {
   const [more, setMore] = useState(false);
   const [ready, setReady] = useState(false), [laying, setLaying] = useState(false), [stocked, setStocked] = useState(false), [want, setWant] = useState(false), [off, setOff] = useState(false), bar = useRef(null), lamps = useRef(null); // off: there is no picture and none is coming, the canvas says why (GameCanvas.jsx). want: Drive was pressed before the city stood. lamps: the start lights to play with meanwhile (Wait.jsx)
   const [toast, setToast] = useState(null), [anew, setAnew] = useState(false); // anew: R is being held, and a race is about to start afresh
+  const [take, setTake] = useState(null) /* the scene of a takedown (takedown.js) */, takeT = useRef(0);
   const [count, setCount] = useState(0), gauge = useRef(null), [intro, setIntro] = useState(null); // gauge: the needle beside the lights. intro: whose car the opening is looking at
   const [pads, setPads] = useState(false); // a gamepad is what is in your hands
   const [how, setHow] = useState(-1), [fightHint, setFightHint] = useState(false), firstFight = useRef(0), [left, setLeft] = useState(''); // fightHint: the one line of a first street fight. left: the car that had to stay in the garage for it
@@ -323,7 +324,8 @@ export default function Shell({ front }) {
       case 'police': case 'heat': case 'takedown': case 'block-near': case 'escaped': case 'safe': case 'safe-shut': policeNews(e, say); break;
       case 'taunt': hud.current?.hear(e); break;
       case 'blow': if (e.by === 'YOU' && firstFight.current) { firstFight.current = 0; setBestBy('rl:fought', 1); setFightHint(false); } break;
-      case 'floored': case 'snatch': case 'broke': case 'unit': case 'arrest': case 'mount': { if (e.type === 'floored') hud.current?.quiet(e.who); if (e.type === 'floored' && e.who === 'YOU') { fell.current = performance.now(); setToast(null); } const m = fightNews(e, { bike: eng()?.state().hp }); if (m) say(...m); break; }
+      case 'scene': clearTimeout(takeT.current); if (e.on) { clearTimeout(toastT.current); setToast(null); setTake({ ...credits(e, L.cfg.units !== 'mph'), k: Date.now() }); } else { setTake((q) => q && { ...q, off: true }); takeT.current = setTimeout(() => setTake(null), 320); } break;
+      case 'floored': case 'fell': case 'snatch': case 'broke': case 'sirens': case 'unit': case 'arrest': case 'mount': { if (e.type === 'floored') hud.current?.quiet(e.who); if (e.who === 'YOU' && e.type !== 'mount') { fell.current = performance.now(); setToast(null); } if (e.scene) break; /* the scene says it */ if (e.type === 'floored' && e.by === 'YOU') { clearTimeout(takeT.current); setTake({ ...credits(e, L.cfg.units !== 'mph'), small: true, k: Date.now() }); takeT.current = setTimeout(() => { setTake((q) => q && { ...q, off: true }); takeT.current = setTimeout(() => setTake(null), 260); }, 1500); break; } const m = fightNews(e, { bike: eng()?.state().hp }); if (m) say(...m); break; }
       case 'overtake': if (L.cfg.mode === 'roam' || L.cfg.mode === 'brawl' /* the number itself says it, there it goes to and fro */ || raceOf(L.cfg)?.kind === 'duel') break; /* the line across the top says it */ say(`${NTH[e.pos]} place`, e.who ? `Past ${cap(e.who)}` : '', 'good', 1500); break;
       case 'overtaken': if (L.cfg.mode === 'roam' || L.cfg.mode === 'brawl' || raceOf(L.cfg)?.kind === 'duel') break; say(`${NTH[e.pos]} place`, e.who ? `${cap(e.who)} got by` : '', '', 1500); break;
       case 'mistake': say(STORY.mistake.replace('{who}', cap(e.who)), 'Go now', 'good', 1500); break;
@@ -514,6 +516,8 @@ export default function Shell({ front }) {
         <Switch label="Automatic throttle" checked={cfg.auto == null ? touch : cfg.auto} onChange={(v) => update({ auto: v })} />
         <Switch label="Police" checked={cfg.police} onChange={(v) => update({ police: v })} />
         <Switch label="Camera shake and flashes" checked={cfg.effects !== 'reduced'} onChange={(v) => update({ effects: v ? 'full' : 'reduced' })} />
+        <Seg label="Takedown scene" value={cfg.scenes !== false && cfg.effects !== 'reduced'} options={[[true, 'Rare'], [false, 'Off']]} onChange={(v) => update(v ? { scenes: true, effects: 'full' } : { scenes: false })} />
+        <p className="rl-note">Street Fight. Rare: once in a race at the most, another camera shows a takedown that matters: the one that puts you in front, the last rival still riding, or the one who hates you most. It takes a second and a bit, your bike is held on its line meanwhile, and any key or tap ends it. Off, and always while camera shake and flashes are off: the camera never leaves you.</p>
         <Switch label="Motion blur" checked={cfg.blur !== false} onChange={(v) => update({ blur: v })} />
         <p className="rl-note">On: the road and the walls beside you streak at speed. Your car, whoever keeps up with you and the road ahead stay sharp. Phones, LOW graphics and slower cards only streak the edges of the picture. Off: no blur at any speed.</p>
         <Switch label="Drawn effects" checked={cfg.inked === true} onChange={(v) => update({ inked: v })} />
@@ -539,7 +543,7 @@ export default function Shell({ front }) {
   );
 
   return (
-    <main className={`rl rl--${phase} ${roam ? 'rl--roam' : ''} ${panel ? 'rl--panel' : ''} ${panel === 'photo' ? 'rl--photo' : ''} ${intro ? 'rl--intro' : ''} ${street ? 'rl--season' : ''} ${paused ? 'rl--paused' : ''} ${final ? 'rl--over' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 && !duel ? 'rl--grid' : ''} ${duel ? `rl--duel rl--duel-${duel.phase}` : phase === 'race' && way?.kind === 'duel' ? 'rl--duel rl--duel-race' : ''} ${cfg.effects === 'reduced' ? 'rl--calm' : ''} ${cfg.mode === 'brawl' ? 'rl--brawl' : ''} ${nab ? 'rl--nabbed' : ''}`} ref={rootRef} onPointerDown={skip}>
+    <main className={`rl rl--${phase} ${roam ? 'rl--roam' : ''} ${panel ? 'rl--panel' : ''} ${panel === 'photo' ? 'rl--photo' : ''} ${intro ? 'rl--intro' : ''} ${street ? 'rl--season' : ''} ${paused ? 'rl--paused' : ''} ${final ? 'rl--over' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 && !duel ? 'rl--grid' : ''} ${duel ? `rl--duel rl--duel-${duel.phase}` : phase === 'race' && way?.kind === 'duel' ? 'rl--duel rl--duel-race' : ''} ${cfg.effects === 'reduced' ? 'rl--calm' : ''} ${cfg.mode === 'brawl' ? 'rl--brawl' : ''} ${nab ? 'rl--nabbed' : ''} ${take && !take.off && !take.small ? 'rl--take' : ''}`} ref={rootRef} onPointerDown={skip}>
       <GameCanvas ref={game} mode="attract" view="showroom" frame={() => lensFor(window.innerWidth, window.innerHeight)} config={engineCfg} autoPause={false} label="REDLINE, a night racing game" onReady={() => setReady(true)} onState={(s) => { const o = s === 'lost' || s === 'failed'; setOff(o); if (o) { setWant(false); broke.current = false; } }} onStep={(v) => { bar.current?.style.setProperty('--p', v); lamps.current?.step(v); front.step(v); }} onTick={onTick} onEvent={onEvent} />
 
       {phase === 'race' && <Hud ref={hud} touch={touch} metric={metric} map={mapOf(cfg.map)} race={way} duel={duel && duel.phase !== 'offer' ? duel.route : null} roam={roam} hold={hold} brawl={cfg.mode === 'brawl'} pad={pads} onFix={fixUp} />}
@@ -556,6 +560,7 @@ export default function Shell({ front }) {
       {phase === 'race' && intro && !paused && <Intro key={intro.i} e={intro} race={open(race) && inTrio(cfg) ? { ...race, name: TRIO.name } : race} way={way} car={car} />}
       {phase === 'race' && intro && !paused && <small className="rl-skip">{pads ? PAD.skip : touch ? 'Tap to skip' : 'Any key skips'}</small>}
       {anew && phase === 'race' && <div className="rl-again" role="status"><kbd>R</kbd><b>Keep holding to restart</b><i style={{ animationDuration: `${AGAIN}ms` }} /></div>}
+      {take && phase === 'race' && !panel && <div className={`rl-take ${take.off ? 'off' : ''} ${take.bad ? 'bad' : ''} ${take.small ? 'small' : ''}`} key={take.k} role="status">{!take.small && <><i /><i /></>}<p><b>{take.name}</b><span>{take.why}</span>{take.gain && <em>{take.gain}</em>}</p></div>}
       {toast && !anew && phase === 'race' && <div className={`rl-toast ${toast.tone} ${how >= 0 ? 'low' : ''}`} key={toast.k} role="status"><b>{toast.text}</b>{toast.sub && <span>{toast.sub}</span>}</div>}
       {phase === 'race' && how >= 0 && !paused && !duel && <div className="rl-how" key={how}><div className="rl-how__dots">{HOW.map((_, i) => <i key={i} className={i < how ? 'done' : i === how ? 'on' : ''} />)}</div>{touch && !pads ? <b>{(tilt.on && HOW[how].tilt) || HOW[how].touch}</b> : <><kbd>{HOW[how][pads ? 'pad' : 'keys']}</kbd><b>{HOW[how].text}</b></>}</div>}
 

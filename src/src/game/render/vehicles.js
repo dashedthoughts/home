@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { U, COMMON, LAMP_H, TUBE_H } from './lib.js';
 import { COAT } from './coat.js';
 import { ENV, THIN } from './env.js';
-import { MARQUES, WHEELS, tag } from './marques.js';
+import { MARQUES, WHEELS } from './marques.js';
 import { COPS } from './cops/cops.js';
 import { ATLAS, drawWrap } from './liveries.js'; import { bannerOf, headOf } from './banner.js';
 import { helmet, forge } from './helmet.js'; import { buildHer, HERS } from './her.js';
@@ -142,7 +142,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
     vertexShader: /* glsl */ `
       attribute float aS; uniform vec3 uCol[${PAL}]; uniform vec4 uMt[${PAL}];
       #ifdef FLEET
-        attribute vec4 aI; uniform float uEnd; // paint, brake (0..1) + 2 x how far an end of it is folded in: 1..8 the tail, 9..16 the nose
+        attribute vec4 aI; uniform float uEnd; varying float vSee; // paint, brake (0..1) + 2 x how far an end of it is folded in: 1..8 the tail, 9..16 the nose, + 64 x how much of it is out of the picture, in fifteenths (world.js, aside)
       #else
         uniform vec4 uWrap; varying vec4 vW; varying vec3 vE; // vE = where the eye is, in the car's own metres. vW = the way the panel looks, and whether a film sticks to it: 1 = paint, 0.5 = a dark part
         ${instanced ? '' : DAMAGE_DECL + DAMAGE_VERT}
@@ -159,7 +159,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         #endif
         mat4 m = modelMatrix;
         #ifdef FLEET
-          float dent = floor(aI.a * .5), lit = aI.a - dent * 2., end = dent > 8. ? -1. : 1.; m = m * instanceMatrix; if (k == 0) vC = aI.rgb; if (k == ${TAIL}) vM.w *= .5 + lit * 2.2;
+          float gone = floor(aI.a / 64.), own = aI.a - gone * 64., dent = floor(own * .5), lit = own - dent * 2., end = dent > 8. ? -1. : 1.; m = m * instanceMatrix; vSee = 1. - gone / 15.; if (k == 0) vC = aI.rgb; if (k == ${TAIL}) vM.w *= .5 + lit * 2.2;
           if (dent > 0.) { dent = (dent > 8. ? dent - 8. : dent) / 8.; ${FLEET_DENT} if (vM.w > .001 && f * dent > .3 && sin(position.x * 3. + 1.) > 0.) { vM.w *= .05; vC *= .3; } }
         #else
           { mat3 q = mat3(modelMatrix); vec3 e = cameraPosition - modelMatrix[3].xyz; vE = vec3(dot(e, q[0]) / dot(q[0], q[0]), dot(e, q[1]) / dot(q[1], q[1]), dot(e, q[2]) / dot(q[2], q[2])); }
@@ -179,6 +179,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
       uniform vec3 uRp, uRc; uniform vec2 uRd; uniform vec4 uRs, uEnv, uSg[4]; uniform vec3 uSgC[4]; uniform float uLamp, uSt, uFuzz, uBend; float gBend = 0., gSeen = 1.; // gSeen: does the sun reach this point
       varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL, vT; varying float vK;${glass || instanced ? '' : FILM}${instanced ? '' : DAMAGE_DECL + DAMAGE_FRAG}
       float soft(float a, float w, float b){ return smoothstep(w + b, max(0., w - b), abs(a)); }
+      float hill(float q){ q = max(0., 1. - q * .27); q *= q; return q * q; } // a soft round light, q = how far from its middle, squared
       // what a polished panel sees: the lamps overhead, the lit walls going by, the sky, the road
       vec3 city(vec3 r, vec3 p, float rough){
         vec3 d = p - uRp; float al = dot(d.xz, uRd), ac = dot(d.xz, vec2(-uRd.y, uRd.x));
@@ -203,19 +204,42 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
           if (r.y < 0.) c = mix(c, vec3(.02, .021, .026), smoothstep(0., -.12, r.y));
           return c;
         }
-        // walls of lit windows, moving with the road
-        float sd = v.x < 0. ? -1. : 1., tw = max(0., (sd * uEnv.y - q.x) / (abs(v.x) < .001 ? sd * .001 : v.x)); // a car parked beyond the wall looks at the wall, not through infinity
-        vec2 w = vec2(q.z + v.z * tw, q.y + v.y * tw); float far = exp(-tw * .012);
-        if (uEnv.z < .5) {
-          float bh = 9. + 26. * h11(floor(w.x / 13.) + sd * 31.);
-          float on = step(w.y, bh) * step(-.5, w.y);
-          vec2 cell = w / vec2(3.4, 3.1); vec2 ci = floor(cell), cf = fract(cell);
-          float lit = step(.62, h21(ci + sd * 7.)) * soft(cf.x - .5, .32, .1 + rough) * soft(cf.y - .5, .26, .1 + rough);
-          vec3 wc = mix(vec3(1., .74, .46), vec3(.8, .9, 1.), step(.6, h21(ci * 1.9)));
-          float fz = max(min(uFuzz, 1.) * smoothstep(.022, .04, rough), smoothstep(.015, .09, gBend)); lit = mix(lit, .34 * smoothstep(.25, .8, vn(w * vec2(.13, .19) + sd * 7.)), fz); wc = mix(wc, vec3(.95, .82, .66), fz); // on flat bodywork the windows go by as a soft shine: a sharp grid of them looks stuck on. Glass keeps them
-          float street = exp(-max(w.y, 0.) * .5) * .5;                 // shopfront glow at the bottom
-          c = mix(c, uFog * .5 + (wc * lit * .75 + uRc * street) * uEnv.x, on * far);
-        } else c = mix(vec3(.02), uRc * .34 * smoothstep(-.4, 3., w.y), far);
+        // the street beside the car, as a polished curve sees it: no picture of it but its light, long and soft. The shop fronts low down in one band along the pavement, the signs over them in the colours
+        // that really hang there (airAt at the foot of that wall), floors with a light on here and there, a roof line. Dark at the foot of the wall: that is the line of the horizon in the paint
+        float sd = v.x < 0. ? -1. : 1., tw = min(160., max(0., (sd * uEnv.y - q.x) / (abs(v.x) < .001 ? sd * .001 : v.x))); // a car parked beyond the wall looks at the wall, not through infinity
+        vec2 w = vec2(q.z + v.z * tw, q.y + v.y * tw); float far = exp(-tw * .012), h = abs(w.y), b = .1 + tw * (.007 + max(0., rough - .03) * .6); // h: a ray that goes down meets the wet road and comes up again to the same wall. b: how wide this panel gathers there, metres. All of it is as soft as that, so nothing has corners and nothing sparkles
+        vec3 air = airAt(p + r * min(tw, 30.));
+        if (uEnv.z < .5 && rough > .85) { // what the flake under the lacquer gathers has no lines left in it: only how light it is there, and which colour
+          c = mix(c, uFog * .5 + (mix(vec3(1., .8, .56), uRc, .35) * .2 * uEnv.x + air * .35) * smoothstep(-1., 2.5, h) * smoothstep(16., 3., h), smoothstep(34., 12., h) * far);
+        } else if (uEnv.z < .5) {
+          float n = w.x * .085 + sd * 7.3, i = floor(n), a = n - i; a = mix(h11(i), h11(i + 1.), a * a * (3. - 2. * a)); 
+          #if defined(LEAN) || defined(EARLY)
+            float f = 1. - a;
+          #else
+            float f = vn(vec2(w.x * .06 + sd * 31., h * .3));
+          #endif
+          float bh = 13. + 18. * a, up = 1. - smoothstep(bh - 3. - 2. * b, bh + 3. + 2. * b, h);
+          float e = .25 + 2. * b, shop = smoothstep(.8 - e, .8 + e, h) * (1. - smoothstep(3. - e, 3.4 + e, h)) * (.1 + smoothstep(.3, .8, a));
+          float th = 1. / (.14 + b), tube = (hill(sq((h - 3.9) * th)) * smoothstep(.36, .56, a) ${glass ? '' : '+ .6 * hill(sq((h - 7.4) * th)) * smoothstep(.5, .7, f)'}) / (1. + 5. * b); // the lit boards over the shops: thin and far brighter than a wall. In a curve they are the long bright lines
+          float hot = max(air.r, max(air.g, air.b)); vec3 own = air / max(hot, .02), hue = .5 + .5 * cos(6.283 * (a * 1.6 + f * .5 + vec3(0., .67, .33))); // each its own colour, leaning to what the signs of this very place have. Where there are no signs they are lamps, warm white
+          hue = mix(hue * hue, own * own, .4) * 1.25; vec3 board = mix(vec3(1., .86, .68), hue, .85 * uSt) * tube * 7.;
+          ${glass ? '' : `
+          #if defined(LEAN) || defined(EARLY)
+          #else
+            float g = fract(w.x / 6.5 + sd * .23) - .5, bx = b / max(.12, abs(v.x)); board += hue * uSt * 4.4 * hill(sq(g * 6.5 / (.42 + bx))) * sq(1. - 4. * g * g) * smoothstep(4.4 - b, 5. + b, h) * (1. - smoothstep(9. - b, 10.5 + b, h)) / (1. + 1.6 * bx); // and the tall ones on the corner of a house, one every six metres
+          #endif`}
+          vec3 wall = uFog * .5 + (mix(vec3(1., .8, .56), uRc, .35) * shop * .5 + board${glass ? '' : ' + vec3(.95, .82, .66) * .22 * smoothstep(.52, .86, f) * smoothstep(5., 9., h)'}) * uEnv.x + air * smoothstep(3., 6., h) * (1. - smoothstep(8., 15. + b, h)) * f * .5;
+          ${glass ? `vec2 cell = w / vec2(3.4, 3.1), ci = floor(cell), cf = fract(cell); wall += vec3(1., .8, .56) * step(.62, h21(ci + sd * 7.)) * soft(cf.x - .5, .32, .1 + rough) * soft(cf.y - .5, .26, .1 + rough) * .5 * step(4., w.y) * uEnv.x * (1. - min(uFuzz, 1.));` : ''} // flat glass shows the windows themselves
+          c = mix(c, wall, up * far);
+        } else c = mix(vec3(.02), uRc * .34 * smoothstep(-.4, 3., h), far);
+        if (v.y < 0.) { // the road: dark, a little of the lamp over it, its white edge lines. What stands beside it comes back out of it, more the wetter it is and the flatter one looks
+          vec3 ground = vec3(.013, .014, .018) + uRc * uLamp * .06 + (uFog * .3 + uSunC * .05) * uDay; float dry = 1. + v.y;
+          ${glass ? '' : `
+          #if defined(LEAN) || defined(EARLY)
+          #else
+            { float t = max(d.y, .05) / max(-v.y, .02), wide = .1 + t * (.02 + rough * .6); ground += vec3(1., .96, .88) * uLamp * .16 * hill(sq((abs(q.x + v.x * t) - uRs.z) / wide)) * min(1., .16 / wide) * exp(-t * .05); }
+          #endif`}
+          c = mix(c, ground + c * (.08 + .62 * uWet * uWet) * (.35 + .65 * dry * dry), smoothstep(.0, -.05 - rough * .4, v.y)); }
         // lamps
         float lh = uEnv.z > .5 ? ${TUBE_H.toFixed(1)} : ${LAMP_H.toFixed(1)};
         if (v.y > .03) {
@@ -223,20 +247,20 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
           if (uEnv.z > .5) c += uRc * (soft(h.x - 2.7, .22, .2 + bl * .4) + soft(h.x + 2.7, .22, .2 + bl * .4)) * soft(mod(h.y + 4.5, 9.) - 4.5, 2.4, .4) * fade * 3.2;
           else { float G = uRs.w, wd = min(gBend * t * 2.2 / max(v.y, .2), 12.); fade *= .7 / (.7 + wd) * .5 / (.5 + wd); bl += wd; // a skin that turns fast sees many lamps in one pixel: it gets their light spread out, not a scribble
             float a = mod(h.y + G * .5, G) - G * .5, b = mod(h.y, G) - G * .5;
-            c += uRc * (soft(h.x + uRs.z - 1.5, .7, bl) * soft(a, .5, bl) + soft(h.x - uRs.z + 1.5, .7, bl) * soft(b, .5, bl)) * fade * 5.5; }
+            vec2 k = 1. / vec2(.55 + bl, 1.1 + bl * 1.6); c += uRc * (hill(sq((h.x + uRs.z - 1.5) * k.x) + sq(a * k.y)) + hill(sq((h.x - uRs.z + 1.5) * k.x) + sq(b * k.y))) * fade * 5.; } // each a long drop of light along the road, never a tile
         }
-        if (v.y < 0.) c = mix(c, vec3(.018, .019, .024) + uRc * uLamp * .035, smoothstep(0., -.1, v.y));
-        return c + vec3(1., .6, .4) * uDay * smoothstep(-.2, .5, r.y) * .4 + airAt(p + r * 14.) * mix(.2, .55, smoothstep(.06, .5, rough)) * smoothstep(-.3, .1, r.y) + uSunC * gSeen * (spow(max(0., dot(r, uSunD)), 60.) * 2.4 + spow(max(0., dot(r, uSunD)), 6.) * .16); // the signs and the low sun, in the paint. The light in the air has no shape: a sharp mirror takes little of it, or glass and lacquer turn to milk
+        return c + vec3(1., .6, .4) * uDay * smoothstep(-.2, .5, r.y) * .4 + air * mix(.14, .5, smoothstep(.06, .5, rough)) * smoothstep(-.3, .1, r.y) + uSunC * gSeen * (spow(max(0., dot(r, uSunD)), 60.) * 2.4 + spow(max(0., dot(r, uSunD)), 6.) * .16); // the signs and the low sun, in the paint. The light in the air has no shape: a sharp mirror takes little of it, or glass and lacquer turn to milk
       }
       // the signs going by: what falls on the paint, and what is seen in it. Colour of the sign, softer on a dull panel
-      void signs(vec3 p, vec3 n, vec3 r, float rough, out vec3 fall, out vec3 seen){ fall = vec3(0.); seen = vec3(0.);
+      void signs(vec3 p, vec3 n, vec3 r, float rough, out vec3 fall, out vec3 seen){ fall = vec3(0.); seen = vec3(0.); vec3 m = vec3(r.x, abs(r.y), r.z);
         for (int i = 0; i < 4; i++) { vec4 g = uSg[i]; if (g.w <= 0.) break; vec3 v = g.xyz - p; float d2 = dot(v, v), d = sqrt(d2), al = dot(v.xz, uRd), q = .5 * sq(min(g.w / d, 1.)) + .004; v /= d;
           vec3 sc = uSgC[i]; sc = max(vec3(0.), mix(vec3(dot(sc, vec3(.33))), sc, .88)); fall += sc * (.04 + .96 * max(0., dot(n, v))) * (2. - 1.72 * sq(n.y)) * min(1., (.25 + .2 * g.w) * 230. / (60. + d2 - al * al)) * exp(-al * al / 72.); // each one passes: it swells as you come level with it and is gone ten metres on
-          seen += uSgC[i] * smoothstep(q * 1.5 + rough * .35, q * .3, 1. - dot(r, v)) / (1. + rough * 5.); } }
+          vec3 o = m - v; float hi = q + rough * .3 + .012, run = dot(o.xz, uRd); seen += uSgC[i] * hill((o.y * o.y * 1.6 + sq(dot(o.xz, vec2(-uRd.y, uRd.x))) + run * run * .28) / (hi * 1.3)) * .85 / (1. + rough * 5.); } // a smear, three times as long down the road as it is high
+        seen *= r.y < 0. ? mix(1., .12 + .4 * uWet * uWet, smoothstep(0., -.1, r.y)) : 1.; } // and again, darker, out of the wet road
       ${COAT}
-      ${instanced ? '' : 'uniform float uSee;'}
+      ${instanced ? 'varying float vSee;' : 'uniform float uSee;'}
       vec4 gOut; void shade(){ // the haze is laid over it at one place, in main(): Windows writes it out again for every way that leads there
-        ${instanced ? '' : 'if (uSee < .996 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= uSee) discard;'}
+        ${`if (${instanced ? 'vSee' : 'uSee'} < .98 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= ${instanced ? 'vSee' : 'uSee'}) discard;`}
         vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n; vec4 mt = vM; vec3 alb = vC;
         ${glass || instanced ? '' : /* glsl */ `vec3 ab = abs(vW.xyz), dx = dFdx(vL), dy = dFdy(vL); vec2 fw = fwidth(vec2(ab.y - max(ab.x, ab.z), ab.x - ab.z));
         vec3 fp = vL; float hole = 0.; if (uWrap.z > 0. && vW.w < .9) { vec2 g; vec3 d = normalize(vL - vE); hole = smoothstep(-.05, -.02, shell(vL, g)) * step(vL.z, uWrap.w) * step(uNose[5], vL.y); for (int i = 0; i < 4; i++) { float f = shell(fp, g); fp -= d * clamp(f / max(d.z - g.x * d.x - g.y * d.y, .22), -.5, .5); } ab = vec3(step(1., abs(g.x)), 0., 1. - step(1., abs(g.x))); fw = vec2(1e-4); dx = dFdx(fp); dy = dFdy(fp); }
@@ -284,7 +308,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         base += alb * sunFall(vP, n, gSeen) * (.2 + .32 * max(0., dot(n, uSunD))); /* paint keeps its form: what faces the sun gets the most */                         // SUN
         vec3 spec = refl * F * max(.12, 1. - mt.y * 1.1) * mix(vec3(1.), alb * 1.6 + .15, step(.4, mt.x)) * (1. + 1.4 * seat);
         float under = smoothstep(.02, .42, vP.y - uRp.y + .0);
-        vec3 c = base * mix(.35, 1., under) + spec * mix(.4, 1., under) + alb * vec3(1., .95, .85) * headlight(vP, n) * 1.6 + (alb + .02) * beacons(vP, n) * 2.4;
+        vec3 c = base * mix(.35, 1., under) + spec * mix(.75, 1., under) + alb * vec3(1., .95, .85) * headlight(vP, n) * 1.6 + (alb + .02) * beacons(vP, n) * 2.4;
         // on the mountain no lamp and no lit wall draws the car: there the night sky does, a cold edge along everything that turns away and a little moon on what you see of it (uHigh is 1 up there and nowhere else)
         float open = uHigh * (1. - uDay) * (1. - min(1., uSunC.r)) * step(uEnv.z, .5) * step(uEnv.w, .5) * (1. - min(1., seat));
         c += open * (alb * .75 + .012) * vec3(.62, .74, 1.) * mix(.35, 1., under) * (.045 + .16 * max(0., dot(n, uSunD)) + .07 * up * up + .42 * (.2 + .8 * up) * spow(1. - nv, 3.5));
@@ -307,7 +331,7 @@ export function dress(mat, paint, { head = '#eaf2ff', tail = '#ff1420', caliper 
   return mat;
 }
 const SPLIT = { vespera: 'aft', tenrai: 'fore' }; // strakes as long as the door, or one hollowed out from end to end: the number stands on the back wing, or right behind the front wheel
-const FLAP = new Set(['aliseo', 'tenrai', 'skadi']); // a blade lies close over the tail: words there would be read twice
+const FLAP = new Set(['aliseo', 'tenrai', 'skadi', 'sturm']); // a blade lies close over the tail: words there would be read twice
 const BOOT = { yoru: [0.27, 0.15], ryusei: [0.3, 0.17], wedge: [0.3, 0.17] }; // and room for one between the back window and the edge of the tail: how far in, how big. The others have an engine there
 const LID = { tenrai: [0.23, 0.135], yoru: [0.3, 0.19] }; // a duct opens in the middle of the bonnet: how far back from the nose there is room for a number, and how big it may be
 /** a car that brings its own body has no curves to read, so its painted panels are felt with a hand: how wide, how high the shoulder and the nose are, where the screen
@@ -478,7 +502,7 @@ export function* carSteps(spec, q, { driver = true, police = false, taxi = false
   if (mid) {
     m.box(0, ys(-0.4 + sz) - 0.02, -0.5 + sz, S.visor || bare ? 0.94 : 1.2, 0.1, 0.4, CLOTH, { rx: 0.1 }); // under a visor the dash is as narrow as the glass over it
     const st = 0.36, su = S.seatUp || 0, at = (p) => p.map(([x, y, z, a, b]) => [x + st - 0.36, y + su, z + sz, a, b]);
-    for (const x of [-st, st]) { m.tube([[x, 0.42 + su, 0.02 + sz, 0.23, 0.07], [x, 0.44 + su, 0.36 + sz, 0.24, 0.09], [x, 0.62 + su, 0.52 + sz, 0.23, 0.09], [x, 0.88 + su, 0.62 + sz, 0.19, 0.075], [x, 1.0 + su, 0.66 + sz, 0.11, 0.06], [x, 1.03 + su, 0.67 + sz, 0.02, 0.02]], x > 0 ? CLOTH : STRIPE, 10, 8, 0.7); }
+    for (const x of [-st, st]) { m.tube([[x, 0.42 + su, 0.02 + sz, 0.23, 0.07], [x, 0.44 + su, 0.36 + sz, 0.24, 0.09], [x, 0.62 + su, 0.52 + sz, 0.23, 0.09], [x, 0.88 + su, 0.62 + sz, 0.19, 0.075], [x, 1.0 + su, 0.66 + sz, 0.11, 0.06], [x, 1.03 + su, 0.67 + sz, 0.02, 0.02]], x > 0 ? CLOTH : STRIPE + 0.31, 10, 8, 0.7); } // the driver's in the colour of the car's stripe, as dark as cloth under a roof is
     m.geo(new THREE.TorusGeometry(0.17, 0.018, 6, 18).rotateX(-0.45).translate(st, ys(sz) + 0.05 + (S.helm || 0), -0.26 + sz), RUBBER);
     if (driver) { const y = Math.min(roof(0.4 + sz) - 0.24, 0.98 + su); const t = y - su; /* a neck, two shoulders and the belts over them, so the helmet sits on somebody */ m.tube(at([[0.36, 0.5, 0.38, 0.2, 0.12], [0.36, t - 0.23, 0.42, 0.225, 0.125], [0.36, t - 0.175, 0.42, 0.17, 0.1], [0.36, t - 0.135, 0.41, 0.075, 0.075]]), CLOTH + 0.36, 7, 8); if (hi) for (const e of [-1, 1]) m.tube(at([[0.36 + e * 0.085, t - 0.155, 0.4, 0.026, 0.012], [0.36 + e * 0.088, t - 0.2, 0.302, 0.026, 0.01], [0.36 + e * 0.06, 0.56, 0.262, 0.026, 0.01]]), CALIPER, 5, 5); const who = Object.keys(SPECS).find((k) => SPECS[k] === S), fine = hi ? 0.5 : 0.2; yield* forge(who, fine); helmet(m, { x: st, y: y - 0.004, z: 0.36 + sz, size: 0.94 }, who, fine); const w = ys(sz) + 0.08 + (S.helm || 0) - su; m.tube(at([[0.18, 0.72, 0.4, 0.05, 0.05], [0.16, 0.62, 0.12, 0.045, 0.045], [0.25, w, -0.2, 0.035, 0.035]]), CLOTH, 5, 6); m.tube(at([[0.54, 0.72, 0.4, 0.05, 0.05], [0.57, 0.62, 0.12, 0.045, 0.045], [0.48, w, -0.2, 0.035, 0.035]]), CLOTH, 5, 6); }
   }
@@ -618,67 +642,15 @@ export function buildWheel(r, w, q = 1, style = 'gt', tread = false) {
   m.cyl(h - dish + 0.012, 0, 0, 0.034, 0.046, 0.03, TRIM, 'x', 14);
   return m.build();
 }
-/** a brake caliper. way = which end of the wheel's own z it sits at (caliperWay): 1 behind the axle, -1 in front of it, as built for the car's right side */
-export function buildCaliper(r, w, way = 1) { const m = new Mesh(), R = r * 0.77 * 0.72, A = lin(0.9, 1.75, 7), turn = (v) => (way < 0 ? v.reverse() : v); m.surf((a, x) => [w / 2 - 0.15 + x * 0.075, Math.cos(a) * R, way * Math.sin(a) * R], A, turn([0, 1]), CALIPER); m.surf((a, t) => [w / 2 - 0.075, Math.cos(a) * (R + 0.045 * (t - 0.8)), way * Math.sin(a) * (R + 0.045 * (t - 0.8))], A, turn([-1, 1]), CALIPER); return m.build(); }
+/** a brake caliper. way = which end of the wheel's own z it sits at (caliperWay): 1 behind the axle, -1 in front of it, as built for the car's right side.
+ *  bow: a car with a long caliper gives its own [half its angle, inner, outer radius as a share of the tyre's] */
+export function buildCaliper(r, w, way = 1, bow = null) { const m = new Mesh(), R = r * (bow ? bow[2] : 0.77 * 0.72), low = bow ? r * (bow[2] - bow[1]) : 0.081, up = bow ? 0 : 0.009, A = bow ? lin(Math.PI / 2 - bow[0], Math.PI / 2 + bow[0], 11) : lin(0.9, 1.75, 7), turn = (v) => (way < 0 ? v.reverse() : v); m.surf((a, x) => [w / 2 - 0.15 + x * 0.075, Math.cos(a) * R, way * Math.sin(a) * R], A, turn([0, 1]), CALIPER); m.surf((a, t) => [w / 2 - 0.075, Math.cos(a) * (R - low + (low + up) * t), way * Math.sin(a) * (R - low + (low + up) * t)], A, turn([0, 1]), CALIPER); return m.build(); }
 /** which end of its axle a brake sits at: [front, rear], 1 behind, -1 in front. Most cars have both in the middle of the car, and a car that differs says so (brakes). On the left the whole wheel is turned half round, so there the other end is meant */
 export const caliperWay = (z, sg, brakes = [1, -1]) => brakes[z < 0 ? 0 : 1] * (sg < 0 ? -1 : 1);
 
-// ---------------------------------------------------------------- vans and trucks
-export function buildBox(kind) {
-  const m = new Mesh(), g = new Mesh(), van = kind === 'van', L = van ? 5 : 7.6, W = van ? 1.94 : 2.32, H = van ? 2.15 : 3.15, z0 = -L / 2, z1 = L / 2, r = van ? 0.34 : 0.44, lamps = { head: [], tail: [] };
-  const cabL = van ? 1.5 : 1.75, y0 = van ? 0.32 : 0.55, cabH = van ? H : 2.45;
-  const pr = curve(van ? [[0, z0 + 0.03], [0.32, z0], [0.45, z0 + 0.1], [0.92, z0 + 0.72], [1, z0 + 0.95]] : [[0, z0 + 0.02], [0.45, z0], [0.95, z0 + 0.22], [1, z0 + 0.36]]);
-  const wx = (v) => (W / 2) * (1 - 0.09 * v * v), F = (u, v) => [u * wx(v) * (1 - 0.0), y0 + (cabH - y0) * v, pr(v) + 0.07 * Math.abs(u) ** 6];
-  m.surf(F, lin(-1, 1, 11), lin(0, 1, 9), PAINT);
-  const ze = van ? z1 : z0 + cabL;
-  for (const s of [-1, 1]) { const D = (t, v) => { const a = F(s, v); return [a[0], a[1], a[2] + (ze - a[2]) * t]; }; m.surf(D, lin(0, 1, 6), lin(0, 1, 7), PAINT); const sd = new THREE.Vector3(s, 0, 0), on = (c, slot, lift = 0.005, a = 3, b = 2) => m.patch(D, c, slot, lift, a, b, sd);
-    if (van) { // cab door glass, two sash windows in the load bay, each in its rubber; the sliding door with its rail and handle; a black sill
-      on([[0.075, 0.475], [0.315, 0.475], [0.305, 0.885], [0.16, 0.885]], RUBBER, 0.005); on([[0.095, 0.505], [0.3, 0.505], [0.29, 0.855], [0.175, 0.855]], LENS, 0.012); on([[0.137, 0.5], [0.146, 0.5], [0.196, 0.86], [0.187, 0.86]], RUBBER, 0.014, 2);
-      for (const [a, b] of [[0.37, 0.62], [0.66, 0.93]]) { on([[a, 0.51], [b, 0.51], [b, 0.87], [a, 0.87]], RUBBER, 0.005); on([[a + 0.012, 0.535], [b - 0.012, 0.535], [b - 0.012, 0.845], [a + 0.012, 0.845]], LENS, 0.012); const c = (a + b) / 2; on([[c - 0.004, 0.53], [c + 0.004, 0.53], [c + 0.004, 0.85], [c - 0.004, 0.85]], RUBBER, 0.014, 2); }
-      for (const t of [0.335, 0.64]) on([[t, 0.12], [t + 0.0045, 0.12], [t + 0.0045, 0.93], [t, 0.93]], RUBBER, 0.004, 2, 5); on([[0.64, 0.445], [0.985, 0.445], [0.985, 0.458], [0.64, 0.458]], RUBBER, 0.007); // seams, and the rail the door runs on
-      for (const t of [0.285, 0.35]) on([[t, 0.41], [t + 0.03, 0.41], [t + 0.03, 0.435], [t, 0.435]], TRIM, 0.022, 2); on([[0.0, 0.0], [1, 0.0], [1, 0.1], [0.0, 0.1]], RUBBER, 0.006, 5);
-    } else { on([[0.09, 0.42], [0.88, 0.42], [0.83, 0.89], [0.17, 0.89]], RUBBER, 0.005); on([[0.12, 0.45], [0.85, 0.45], [0.8, 0.86], [0.2, 0.86]], LENS, 0.012); on([[0.86, 0.06], [0.872, 0.06], [0.872, 0.9], [0.86, 0.9]], RUBBER, 0.004, 2, 4); on([[0.7, 0.36], [0.82, 0.36], [0.82, 0.385], [0.7, 0.385]], TRIM, 0.02, 2); } if (van) m.patch(D, [[0.005, 0.24], [0.995, 0.24], [0.995, 0.31], [0.005, 0.31]], STRIPE, 0.005, 4, 2, new THREE.Vector3(s, 0, 0)); }
-  m.surf((u, t) => { const a = F(u, 1); return [a[0], a[1] + 0.02 * (1 - u * u), a[2] + (ze - a[2]) * t]; }, lin(-1, 1, 5), [0, 1], PAINT);
-  const out = new THREE.Vector3(0, 0, -1); m.patch(F, van ? [[-0.92, 0.47], [0.92, 0.47], [0.86, 0.9], [-0.86, 0.9]] : [[-0.92, 0.46], [0.92, 0.46], [0.9, 0.9], [-0.9, 0.9]], LENS, 0.008, 9, 4, out); m.patch(F, [[-0.55, 0.1], [0.55, 0.1], [0.55, 0.24], [-0.55, 0.24]], RUBBER, 0.006, 5, 2, out);
-  for (const s of [-1, 1]) { m.patch(F, [[s * 0.66, 0.2], [s * 0.94, 0.2], [s * 0.94, 0.31], [s * 0.66, 0.31]], HEAD, 0.012, 3, 2, out); lamps.head.push(F(s * 0.8, 0.25)); }
-  const back = van ? z1 : z1 + 0.02;
-  if (!van) { m.box(0, 0.62, 0.3, 1.0, 0.24, L - 0.8, RUBBER); m.box(0, 0.8 + 1.2, (z0 + cabL + 0.12 + z1) / 2, W + 0.06, 2.35, L - cabL - 0.12, METAL); m.box(0, 0.8 + 1.2, (z0 + cabL + 0.12 + z1) / 2, W + 0.08, 0.5, L - cabL - 0.3, STRIPE); m.box(0, 2, z1 + 0.012, W - 0.1, 2.2, 0.02, RIM); m.box(0, 2, z1 + 0.03, 0.03, 2.2, 0.02, RUBBER); m.box(0, 0.55, z1 - 0.05, W - 0.1, 0.14, 0.1, RUBBER); for (const s of [-1, 1]) { m.box(s * 0.13, 1.75, z1 + 0.035, 0.035, 1.5, 0.03, METAL); m.box(s * (W / 2 - 0.05), 2, z1 + 0.03, 0.05, 2.25, 0.03, TRIM); m.box(s * 0.7, 0.36, z1 - 0.2, 0.5, 0.42, 0.02, RUBBER); } for (const y of [0.88, 3.14]) m.box(0, y, z1 + 0.03, W, 0.06, 0.04, TRIM); tag({ m, hi: true, RIM: DRL, RUBBER }, [0, 0.72, z1 + 0.05], 1, '80-26', 0.4, 0.2, 0.009); }
-  else { m.surf((u, v) => [u * wx(v), y0 + (H - y0) * v, z1 + 0.03 * (1 - u * u)], lin(-1, 1, 5), lin(0, 1, 5), PAINT); // two back doors: glass in rubber either side of the seam, hinges, a handle, the plate under its lamp, a high brake light, a step
-    const zb = z1 + 0.03; m.box(0, H * 0.745, zb, W * 0.83, 0.6, 0.02, RUBBER); for (const s of [-1, 1]) { m.box(s * W * 0.2, H * 0.745, zb + 0.006, W * 0.355, 0.5, 0.022, LENS); m.box(s * W * 0.455, 0.72, zb, 0.03, 0.09, 0.03, TRIM); m.box(s * W * 0.455, 1.86, zb, 0.03, 0.09, 0.03, TRIM); }
-    m.box(0, 1.2, zb, 0.014, 1.7, 0.012, RUBBER); m.box(0.17, 1.17, zb + 0.01, 0.2, 0.045, 0.03, TRIM); m.box(0, 2.06, zb, 0.34, 0.035, 0.03, TAIL); m.box(-W * 0.24, 1.235, zb + 0.012, 0.3, 0.012, 0.02, TRIM, { rz: 0.5 });
-    m.box(-0.02, 0.83, zb, 0.52, 0.27, 0.012, TRIM); m.box(-0.02, 0.955, zb + 0.015, 0.3, 0.025, 0.05, TRIM); tag({ m, hi: true, RIM: DRL, RUBBER }, [-0.02, 0.83, zb + 0.012], 1, '43-18', 0.38, 0.19, 0.009);
-    m.box(0, 0.4, z1 + 0.05, W * 0.96, 0.17, 0.14, RUBBER); for (const s of [-1, 1]) m.box(s * W * 0.33, 0.42, z1 + 0.122, 0.2, 0.05, 0.01, RED); }
-  for (const s of [-1, 1]) { { const x = s * (W / 2 - (van ? 0.1 : 0.2)); if (van) { m.box(x, 0.98, back + 0.03, 0.17, 0.62, 0.04, RUBBER); m.box(x, 1.13, back + 0.044, 0.125, 0.26, 0.03, TAIL); m.box(x, 0.93, back + 0.044, 0.125, 0.11, 0.03, CALIPER); m.box(x, 0.785, back + 0.044, 0.125, 0.14, 0.03, METAL); } else { m.box(x, 0.7, back + 0.03, 0.52, 0.2, 0.04, RUBBER); for (const [i, c] of [[-1, TAIL], [0, TAIL], [1, CALIPER]]) m.box(x + i * 0.155 * -s, 0.7, back + 0.045, 0.135, 0.13, 0.03, c); } } lamps.tail.push([s * (W / 2 - 0.12), van ? 0.95 : 0.7, back]); m.box(s * (W / 2 + 0.12), y0 + (cabH - y0) * 0.6, z0 + 0.5, 0.12, 0.3, 0.08, TRIM); for (const z of van ? [z0 + 0.86, z1 - 0.95] : [z0 + 0.95, z1 - 1.25]) { m.cyl(s * (W / 2 - 0.12), r, z, r, r, 0.26, RUBBER, 'x', 18); m.cyl(s * (W / 2 + 0.012), r, z, r * 0.58, r * 0.6, 0.02, RIM, 'x', 12); m.cyl(s * (W / 2 + 0.004), r + 0.02, z, r + 0.09, r + 0.09, 0.01, RUBBER, 'x', 20); } }
-  g.box(0, 1, 0, 0.01, 0.01, 0.01, LENS); // the front plate
-  { const p = F(0, 0.13); tag({ m, hi: true, RIM: DRL, RUBBER }, [0, p[1], p[2] - 0.03], -1, van ? '43-18' : '80-26', 0.36, 0.18, 0.009); }
-  return { body: m.build(), glass: g.build(), wheels: [], lamps, L, W: W / 2, wr: r };
-}
-/** a city bus: a lit box with a word over the driver, nine metres of it */
-function buildBus() {
-  const m = new Mesh(), g = new Mesh(), W = 1.17, z0 = -4.4, z1 = 4.4, lamps = { head: [], tail: [] };
-  m.box(0, 1.75, 0, W * 2, 2.5, 8.8, PAINT, { taper: 0.985 }); m.box(0, 0.42, 0, W * 2 - 0.08, 0.3, 8.6, RUBBER); m.box(0, 3.08, 0.6, 1.7, 0.2, 5.4, TRIM);
-  m.box(0, 1.98, z0 - 0.015, 2.06, 1.3, 0.05, LENS); m.box(0, 2.78, z0 - 0.03, 1.5, 0.27, 0.05, LINE); m.box(0, 2.2, z1 + 0.015, 1.8, 0.8, 0.05, LENS); m.box(0, 0.62, z0 - 0.03, 2.1, 0.3, 0.06, STRIPE);
-  for (const s of [-1, 1]) {
-    m.box(s * (W + 0.004), 2.12, 0.2, 0.02, 0.86, 7.9, DRL); for (let i = 0; i <= 6; i++) m.box(s * (W + 0.012), 2.12, -3.75 + i * 1.32, 0.02, 0.9, 0.09, TRIM); m.box(s * (W + 0.004), 1.32, 0, 0.02, 0.2, 8.7, STRIPE); m.box(s * (W + 0.006), 1.02, 0, 0.02, 0.07, 8.7, STRIPE);
-    m.box(s * 0.86, 0.94, z0 - 0.03, 0.34, 0.2, 0.05, HEAD); lamps.head.push([s * 0.86, 0.94, z0]); m.box(s * 0.98, 1.25, z1 + 0.02, 0.16, 0.5, 0.04, TAIL); lamps.tail.push([s * 0.98, 1.25, z1]); m.box(s * (W + 0.16), 2.1, z0 - 0.12, 0.12, 0.42, 0.1, TRIM);
-    for (const z of [-2.7, 2.2]) { m.cyl(s * (W - 0.13), 0.47, z, 0.47, 0.47, 0.28, RUBBER, 'x', 18); m.cyl(s * (W + 0.014), 0.47, z, 0.28, 0.3, 0.02, RIM, 'x', 12); m.cyl(s * (W + 0.004), 0.5, z, 0.56, 0.56, 0.012, RUBBER, 'x', 20); }
-  }
-  m.box(-(W + 0.012), 1.55, -3.4, 0.02, 2.0, 1.0, LENS); m.box(-(W + 0.012), 1.55, 0.4, 0.02, 2.0, 1.2, LENS); g.box(0, 1, 0, 0.01, 0.01, 0.01, LENS);
-  return { body: m.build(), glass: g.build(), wheels: [], lamps, L: 8.8, W, wr: 0.47 };
-}
-/** traffic: wheels baked in, one draw for the lot */
-export function buildTraffic(kind) {
-  if (kind === 'bus') return buildBus();
-  if (kind === 'van' || kind === 'truck') return buildBox(kind);
-  const c = buildCar(SPECS[kind === 'cab' ? 'sedan' : kind], 0.3, { driver: false, taxi: kind === 'cab' }), m = new Mesh();
-  m.geo(c.body, 0); m.s = [...c.body.attributes.aS.array]; const gl = c.glass; const n0 = m.c; m.geo(gl, LENS); void n0;
-  for (const [x, y, z, sg] of c.wheels) { m.cyl(x, y, z, c.wr, c.wr, c.tw, RUBBER, 'x', 14); m.cyl(x + sg * (c.tw / 2 + 0.004), y, z, c.wr * 0.64, c.wr * 0.68, 0.012, RIM, 'x', 10); }
-  return { ...c, body: m.build() };
-}
 /** the recovery truck at the end of a bad night: flat bed, crane arm, amber bar */
 export function buildTow() {
-  const m = new Mesh(), t = buildBox('truck'), z0 = -3.8;
-  void t; const pr = curve([[0, z0 + 0.02], [0.45, z0], [0.95, z0 + 0.22], [1, z0 + 0.36]]), F = (u, v) => [u * 1.16 * (1 - 0.09 * v * v), 0.55 + 1.9 * v, pr(v) + 0.07 * Math.abs(u) ** 6], out = new THREE.Vector3(0, 0, -1);
+  const m = new Mesh(), z0 = -3.8, pr = curve([[0, z0 + 0.02], [0.45, z0], [0.95, z0 + 0.22], [1, z0 + 0.36]]), F = (u, v) => [u * 1.16 * (1 - 0.09 * v * v), 0.55 + 1.9 * v, pr(v) + 0.07 * Math.abs(u) ** 6], out = new THREE.Vector3(0, 0, -1);
   m.surf(F, lin(-1, 1, 11), lin(0, 1, 9), PAINT);
   for (const s of [-1, 1]) { const D = (tt, v) => { const a = F(s, v); return [a[0], a[1], a[2] + (z0 + 1.9 - a[2]) * tt]; }; m.surf(D, lin(0, 1, 6), lin(0, 1, 7), PAINT); m.patch(D, [[0.12, 0.45], [0.7, 0.45], [0.66, 0.86], [0.2, 0.86]], LENS, 0.006, 3, 2, new THREE.Vector3(s, 0, 0)); m.patch(D, [[0.02, 0.2], [0.98, 0.2], [0.98, 0.3], [0.02, 0.3]], STRIPE, 0.006, 3, 2, new THREE.Vector3(s, 0, 0)); }
   m.surf((u, k) => [u * 1.05, 2.45, pr(1) + (z0 + 1.9 - pr(1)) * k], [-1, 1], [0, 1], PAINT); m.box(0, 1.5, z0 + 1.9, 2.2, 1.9, 0.04, PAINT);
@@ -745,7 +717,7 @@ function bellyOf(G) {
 }
 const cache = {}, NONE = [];
 const once = (k, f) => (cache[k] ||= f()), carKey = (kind, q, police) => `${kind}${q}${!!police}`;
-const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style, SPECS[kind].tread && w > 0.28)), caliperOf = (kind, r, w, way) => once(`c${kind}${r}${w}${way}`, () => buildCaliper(r, w - 2 * (WHEELS[SPECS[kind].wheel]?.deep || 0), way));
+const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style, SPECS[kind].tread && w > 0.28)), caliperOf = (kind, r, w, way) => once(`c${kind}${r}${w}${way}`, () => buildCaliper(r, w - 2 * (WHEELS[SPECS[kind].wheel]?.deep || 0), way, SPECS[kind].bow));
 /** is this form of a car made already? */
 export const made = (kind, q = 1, police = false, lid = '', her = false) => !!cache[isBike(kind) ? bikeKey(kind, q, police, lid, her) : carKey(kind, q, police)];
 /** the shapes of a car, made ahead of time and kept: createVehicle finds them ready. Call next() while there is time */
@@ -869,7 +841,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     get hull() { return (hull ||= G.hull ||= shellPoints([[G.body.attributes.position.array, 0, 0, 0], ...G.wheels.map(([x, y, z], i) => [G.wheelGeos[i].attributes.position.array, x, y, z])])); },
     lies(side) { const k = side < 0 ? 'lieL' : 'lieR'; return (G[k] ||= lieOn(v.hull, side < 0 ? -1 : 1)); },
     /** lay it on its side by k (0 stands, 1 lies): its root stands on the road already. Its lowest point touches the road, whatever the angle. up = how far it hops, nod = its nose up for a moment */
-    lay(side, k, up = 0, nod = 0) { if (hung || prop) { hung = prop = 0; onTyres(); } const L = v.lies(side), r = L.roll * k, p = L.pitch * k + nod, h = liftFor(v.hull, r, p) + up; DV.set(0, h, 0).applyQuaternion(root.quaternion); root.position.add(DV); root.rotateX(p); root.rotateZ(-r); v.laid = [r, p, h]; root.updateMatrixWorld(); },
+    lay(side, k, up = 0, nod = 0) { if (hung || prop) { v.edge_ = [frame.position.x, frame.position.y]; hung = prop = 0; onTyres(); } const L = v.lies(side), r = L.roll * k, p = L.pitch * k + nod, h = liftFor(v.hull, r, p) + up; DV.set(0, h, 0).applyQuaternion(root.quaternion); root.position.add(DV); root.rotateX(p); root.rotateZ(-r); v.laid = [r, p, h]; root.updateMatrixWorld(); },
     /** a place on the machine as it lies or stands, in the frame of the road under it */
     onRoad(p) { const [r, q, h] = v.laid || [0, 0, 0], c = Math.cos(r), n = Math.sin(r), x = p[0] * c + p[1] * n, y = p[1] * c - p[0] * n; return [x, y * Math.cos(q) - p[2] * Math.sin(q) + h, p[2] * Math.cos(q) + y * Math.sin(q)]; },
     afoot_: () => legs_,
@@ -878,7 +850,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
       if (legs_) return legs_; const man = manOf(q, force, lid, her && !BIKES[kind].sits?.own), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(man.geo.attributes.position.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('normal', new THREE.BufferAttribute(man.geo.attributes.normal.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aS', man.geo.attributes.aS); geo.setIndex(man.geo.index); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
       const m = vehicleMaterial(); m.uniforms.uCol.value = mat.uniforms.uCol.value; m.uniforms.uMt.value = mat.uniforms.uMt.value; const o = new THREE.Mesh(geo, m), at = new THREE.Group(), who = createBody(); at.add(o); at.name = 'afoot'; o.userData.now = true; at.visible = false;
       const B = bike ? { J, side: 1, at: (p) => v.onRoad(p) } : null;
-      return (legs_ = { root: at, mesh: o, mat: m, W: 0.3, L: 0.6, bike: true, wheels: [], body: who, bones: null, reset: () => who.reset(), step(f, dt, side) { at.updateMatrixWorld(); if (B) { B.side = side || 1; B.sat = null; if (!who.pose && f.phase === 'fly') { const K = jointsOf((G.fighter ||= fighter(G.rider.attributes.position.array, G.parts, J)), rideGeo.attributes.position.array), mid = (a, b) => a.map((x, i) => (x + b[i]) / 2); B.sat = { hands: [K['arm-1'][2], K.arm1[2]], shoulders: mid(K['arm-1'][0], K.arm1[0]), hips: mid(K['leg-1'][0], K.leg1[0]) }; } } this.bones = who.step(f, dt, at.matrixWorld, B); dressed(man, this.bones, geo); } });
+      return (legs_ = { root: at, mesh: o, mat: m, W: 0.3, L: 0.6, bike: true, wheels: [], body: who, bones: null, reset: () => who.reset(), step(f, dt, side) { at.updateMatrixWorld(); if (B) { B.side = side || 1; B.sat = null; if (!who.pose && f.phase === 'fly') { const K = jointsOf((G.fighter ||= fighter(G.rider.attributes.position.array, G.parts, J)), rideGeo.attributes.position.array), mid = (a, b) => a.map((x, i) => (x + b[i]) / 2); B.sat = { hands: [K['arm-1'][2], K.arm1[2]], shoulders: mid(K['arm-1'][0], K.arm1[0]), hips: mid(K['leg-1'][0], K.leg1[0]) }; { const [x, y] = hung ? [frame.position.x, frame.position.y] : v.edge_ || [0, 0]; for (const q of [...B.sat.hands, B.sat.shoulders, B.sat.hips]) { q[0] += x; q[1] += y; } } /* leaning it had come up on the edge of its tyres, and he with it */ } } this.bones = who.step(f, dt, at.matrixWorld, B); dressed(man, this.bones, geo); } });
     },
     /** he moves on by dt on his own springs (../ride.js): what the machine does goes in, where he is comes out, for ride() below. null = this one has a rider of its own kind */
     /** how he fits this machine (saddle.js) */
@@ -894,7 +866,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     /** the rider's weight, lean in radians (right +) */
     ride(lean, up = 0, f = null, brake = 0, s = null) { // s = where he is on his springs (../ride.js). Without it he sits as he would after a while // up = how far the front is off the road because he wants it there · f = what he is doing with his arms and legs besides (fight.js), null = riding
       if (up < 0.24) up = 0; /* the small lift under power is the bike's own affair */ if (!bike) return; if (G.sat && s && s !== idle && eye.drawn) { const every = eye.unseen++ > 2 && eye.far > 8 /* your own arm is wanted also when the lens sits in your head */ ? 10 : eye.far > 45 ? 6 : 1; if (++eye.tick % every) return; } if (eye.close > 0) eye.close--; if ((!f && !fought && !arms?.name && !(s && G.sat && (s !== idle || worn !== idle)) && !(worn === idle && s !== idle) && (eye.full || !eye.close) && Math.abs(lean - hung) < 0.002 && Math.abs(up - rose) < 0.004 && (up > 0) === (rose > 0) && Math.abs(brake - sat) < 0.01 && (brake > 0) === (sat > 0))) return;
-      prop = s?.stand > 0 && G.sat?.F.top && !f ? (Math.max(0, 0.075 - Math.abs(lean)) * s.stand * (s.footL > s.footR ? -1 : 1)) : 0; /* standing, he lets it lean on to the foot he has down */ lean += prop; hung = lean; rose = up; sat = brake; worn = s; const rest = G.rider.attributes.position.array, N = rideGeo.attributes.normal; const edge = v.rise(lean); onTyres(); if (G.sat) { const T = G.sat.tris; eye.full = !T || (!f && (eye.close > 0 || !s)); if (!s && !lean && !up && !brake) { rideGeo.attributes.position.array.set(rest); N.array.set(G.rider.attributes.normal.array); rideGeo.attributes.position.needsUpdate = N.needsUpdate = true; } else wearRide(G.sat, s || (still ||= createRide()).rest({ ...CALM, lean, up, brake }), lean, edge, rideGeo, eye.full ? undefined : G.sat.points); } else { G.swing(rideGeo, rest, G.parts, lean, edge); if (up || brake) sitBack(rideGeo, G, up, brake); } if (!G.sat && (f || fought)) { N.array.set(G.rider.attributes.normal.array); N.needsUpdate = true; } fought = !!f;
+      v.edge_ = null; prop = s?.stand > 0 && G.sat?.F.top && !f ? (Math.max(0, 0.075 - Math.abs(lean)) * s.stand * (s.footL > s.footR ? -1 : 1)) : 0; /* standing, he lets it lean on to the foot he has down */ lean += prop; hung = lean; rose = up; sat = brake; worn = s; const rest = G.rider.attributes.position.array, N = rideGeo.attributes.normal; const edge = v.rise(lean); onTyres(); if (G.sat) { const T = G.sat.tris; eye.full = !T || (!f && (eye.close > 0 || !s)); if (!s && !lean && !up && !brake) { rideGeo.attributes.position.array.set(rest); N.array.set(G.rider.attributes.normal.array); rideGeo.attributes.position.needsUpdate = N.needsUpdate = true; } else wearRide(G.sat, s || (still ||= createRide()).rest({ ...CALM, lean, up, brake }), lean, edge, rideGeo, eye.full ? undefined : G.sat.points); } else { G.swing(rideGeo, rest, G.parts, lean, edge); if (up || brake) sitBack(rideGeo, G, up, brake); } if (!G.sat && (f || fought)) { N.array.set(G.rider.attributes.normal.array); N.needsUpdate = true; } fought = !!f;
       const F = (f || arms?.name) && (G.fighter ||= fighter(rest, G.parts, J)); if (f) { f.arm = arms?.name || null; fight(F, rideGeo.attributes.position.array, f, N.array); }
       if (arms?.name) { const s = f?.hand || v.hand || 1, h = J.wrist || J.hand, far = f && (f.show > 0 || (f.u < 1 && f.side === s)); if (!far) { F.grip.at = [h[0] * s, h[1], h[2]]; F.grip.dir = lowWay(J, arms.name, s); } const st = f || v.air_ || NONE, h2 = f?.side && f.u < 1 ? f.side : s; if (swap.hand && swap.hand !== h2 && !(swap.k < 1)) { swap.k = 0; swap.from = [...swap.at]; } swap.hand = h2;
         if (swap.k < 1) { swap.k = Math.min(1, swap.k + (st.dt || 0) / swap.for); const k = swap.k * swap.k * (3 - 2 * swap.k), a = F.grip.at; F.grip.at = [0, 1, 2].map((e) => swap.from[e] + (a[e] - swap.from[e]) * k + (e === 1 ? (swap.taken ? 0.24 : 0.12) * Math.sin(Math.PI * k) : 0)); if (swap.taken) { const g = F.grip.dir, q = [g[0] * k + (swap.hand || 1) * 0.7 * Math.sin(Math.PI * k), g[1] * k + 1 - k, g[2] * k], l = Math.hypot(...q) || 1; F.grip.dir = q.map((x) => x / l); } /* he held it up, it comes over and down */ } else { swap.for = 0.12; swap.taken = false; } /* from one hand to the other in front of the tank, or out of somebody else's into his (take) */ swap.at = [...F.grip.at]; place(F.grip, st); v.grip = F.grip; } },

@@ -15,6 +15,7 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 | RYUSEI TT | 2.7 s | 3.5 s | 9.6 s | 375 km/h | 21 m | 1.77 |
 | SKADI V8 | 2.45 s | 3.1 s | 9.1 s | 425 km/h | 20.5 m | 1.66 |
 | ALISEO V6 | 2.4 s | 3.35 s | 9.2 s | 395 km/h | 19.5 m | 1.8 |
+| STURM V8 | 2.4 s | 3.2 s | 9.1 s | 405 km/h | 20.5 m | 1.75 |
 | FALCE V4 | 2.35 s | 3.25 s | 9.1 s | 356 km/h | 21.5 m | 1.85 |
 | VELENO V4 | 2.3 s | 3.15 s | 9 s | 362 km/h | 22.5 m | 1.9 |
 | DIVA 4 | 2.5 s | 3.45 s | 9.35 s | 368 km/h | 22 m | 1.78 |
@@ -129,6 +130,13 @@ Both began as a wish for two famous film bikes. Those designs belong to their fi
 - Published: 830 PS at 8,000, 740 Nm, 1,540 kg dry, 8 speeds, 0-100 in 2.9 s, 0-200 in 7.6 s, 330 km/h, 200-0 in 107 m, 360 kg of downforce at 250 km/h with the track pack: https://openers.jp/en/car/car_news/m6Jdf and https://www.autotijd.be
 - Worked out: speeds in gears, 100-200 as 4.7 s, quarter mile 10.3 s, 100-0 in 31 m, 1.15 g.
 
+## STURM V8: an open German V8 hybrid of 2013
+- Published: 887 PS and 1,280 Nm from a V8 of 608 PS at 8,700 and two motors of 156 PS (rear) and 129 PS (front), 1,634 to 1,720 kg on the road, 0-100 in 2.6 s (measured 2.5), 0-200 in 7.2 s (7.0), 0-300 in 19.9 s (19.1), 345 km/h (measured 352), quarter mile 9.8 s, 60 mph to standstill in 29 m, 7 speeds: https://en.wikipedia.org/wiki/Porsche_918_Spyder
+- Published, read in a search result: 1,674 kg on the road: https://www.auto-data.net/en/porsche-918-spyder-4.6-v8-887hp-hybrid-pdk-21380. The 2.6 s, 7.2 s and 19.9 s belong to the light package; the plain car is given 2.8 s, 7.9 s and 23 s: https://www.topspeed.com/cars/porsche/2014-porsche-918-spyder-ar100648/pictures.html and https://www.cars.com/articles/porsche-reveals-an-itsy-bit-of-news-on-918-spyder-plus-photos-1420663068188
+- For the Real figures: 887 PS, 1,674 kg, 2.6 s, 345 km/h, 7.2 s to 200, 9.8 s, 100-0 worked out as 31 m from the 29 m at 97 km/h.
+- Not found: a measured sideways g (worked out: 1.3 to 1.4 from its tyres), the gear ratios.
+- Ours is driven by its back wheels alone; the real one has a motor in front as well. Four driven wheels made it quicker than the class allows.
+
 ## The four police cars: shape and size
 Real names stand only here. The bodies are drawn by our own code from numbers read off the sheets below; no drawing or photograph is in the repository, and nothing on the cars names a maker or a real force. Each was laid over its drawing (grid of 100 mm) and corrected until outline, glass, arches and lamps lay within about 25 mm, judged by eye on the overlay. How they drive is ours: a game's police, not the makers' figures. `node test/cops.test.mjs` holds length, width and wheelbase.
 
@@ -152,7 +160,15 @@ Real names stand only here. Drawn by our own code (`src/src/game/render/road/`) 
 - **hybrid**: Toyota Prius, third generation. 4,480 x 1,745 x 1,490 mm, wheelbase 2,700: https://toyota.jp/pages/contents/prius/003_p_007/pdf/spec/prius_spec_201504.pdf and https://car.motor-fan.jp/catalog/TOYOTA/10101040/10073420. The face is that of 2009, which its drawing gives as 4,460 long: https://www.the-blueprints.com/vectordrawing/20025/.
 - **saloon**: Toyota Camry WS, XV70. 4,910 x 1,840 x 1,445 mm, wheelbase 2,825: https://toyota.jp/ucar/catalog/brand-TOYOTA/car-CAMRY/202008/10130681/ and https://221616.com/catalog/toyota/camry/201707_202312/10130681/. Four views: https://www.the-blueprints.com/vectordrawing/14842/.
 
-Their plates stand off the bumpers and count in the length, up to 33 mm. The truck and the bus are still the older drawings of no particular vehicle.
+- **lounge**: Toyota Alphard G, third generation. 4,915 x 1,850 x 1,880 mm, wheelbase 3,000: https://toyota.jp/ucar/catalog/brand-TOYOTA/car-ALPHARD/201501/10095406/ and https://221616.com/catalog/toyota/alphard/201501_202306/10095406/. Four views, the side brought to these sizes: https://www.the-blueprints.com/vectordrawing/13524/. The tyre, 235/50 R18, is that of the dearer grades.
+- **compact**: Toyota Vitz, third generation. 3,885 x 1,695 x 1,500 mm, wheelbase 2,510: https://221616.com/catalog/toyota/vitz/201012_202003/10067121/ and, for all but the length, https://toyota.jp/pages/contents/vitz/003_p_017/pdf/spec/vitz_spec_201805.pdf. Four views: https://www.the-blueprints.com/vectordrawing/26143/.
+- **kei**: Suzuki Every Wagon, standard roof. 3,395 x 1,475 x 1,815 mm, wheelbase 2,430, tyres 165/60 R14: https://221616.com/catalog/suzuki/everywagon/201502_299912/10142702/. The drawing gives the same: https://www.the-blueprints.com/vectordrawing/12153/.
+- **roadster**: Mazda Roadster ND, cloth roof up. 3,915 x 1,735 x 1,235 mm, wheelbase 2,310, tyres 195/50 R16: https://car.motor-fan.jp/catalog/MAZDA/10251020/10163912 and https://221616.com/catalog/mazda/roadster/201505_299912/10155870/. Four views: https://www.the-blueprints.com/vectordrawing/12147/.
+- **tray**: Suzuki Carry (DA16T). 3,395 x 1,475 x 1,765 mm, wheelbase 1,905, tyres 145R12: https://www.suzuki.co.jp/suzuki_digital_library/pdf/1_auto/carry/107.pdf. Four views: https://www.the-blueprints.com/vectordrawing/27005/.
+- **lorry**: Mitsubishi Fuso Canter with a cold box. Published: wheelbase 3,400 and front overhang 1,140 (https://www.fuso.com.au/siteassets/media/documents/spec-sheets/canter/canter-615-wide-cab-s.pdf), cab 1,995 wide (https://www.fuso-trucks.com/wp-content/uploads/sites/2/2023/02/TD_Canter_2022_EN_220909.pdf). The box is read off the drawing at the scale of that wheelbase, not published: 6.47 m long in all, 3.38 high, 2.2 wide: https://www.the-blueprints.com/vectordrawing/31043/.
+- **bus**: a city bus of the Isuzu Erga kind, the short one. 10.43 m long, 2.485 wide, 3.04 high, wheelbase 5.30, all read off the drawing at its own scale: https://www.the-blueprints.com/vectordrawing/27618/. No maker's page with the same figures was found; the round ones (10.5, 2.5, 3.2, 5.3) are at https://en.wikipedia.org/wiki/Isuzu_LT.
+
+Their plates stand off the bumpers and count in the length, up to 34 mm. The mirrors of the bus reach past its nose and count too, 0.14 m in all.
 
 ## How they drive
 The last two columns of the table are ours, not published. The test holds them to what is believable: 0.70 to 0.95 of the engine, 0.5 to 1.2 m² of air for a car. VESPERA 12 and YORU 90 push the most air: one is two metres wide with open flanks, the other wears a drift car's wings.

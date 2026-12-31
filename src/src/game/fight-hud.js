@@ -15,6 +15,8 @@ export const metres = (m) => (m > 950 ? `${(m / 1000).toFixed(1)} km` : m > 60 ?
 export const WORDS = {
   bat: 'bat', chain: 'chain', baton: 'baton',
   into: { traffic: 'Into the traffic', wall: 'Into the wall', post: 'Into a lamp post', taxi: 'Into a taxi', bus: 'Into a bus', truck: 'Into a lorry', van: 'Into a van', car: 'Into a parked car' },
+  with: { punch: 'With bare hands', backhand: 'With the back of the hand', kick: 'With a boot', bat: 'With the bat', chain: 'With the chain', baton: 'With the baton' }, loop: 'Too far back on one wheel', alone: 'The bike went without you', wrecked: 'Your bike', last: 'That was the last fall it had in it',
+  cop: 'That goes in his report', fast: 'Off at {v}', off: 'Off the bike', wait: 'Hold on, you are still sliding', mount: 'Picking it up',
   run: 'Run to your bike', runKeys: 'Hold the throttle and steer', runTouch: 'Steer. Your legs do the rest', up: 'Get up', beat: 'Hit now', take: 'Take the {w}', takeTouch: 'Take it' /* what it is stands on his plate; a small phone has no room to say it twice */,
   arrest: ['He has you', 'Get away from him', 'He is right beside you'],
   help: [['Q and E', 'Hit left, hit right'], ['In time', 'When his arm is right back: take his weapon'], ['On foot', 'Steer, and hold ↑ to run']],
@@ -36,14 +38,31 @@ function nearest(S) {
   return best && { id: best.id, name: best.name, hp: num(best.brawl.hp, 1) / num(best.brawl.hpMax, 1), weapon: best.brawl.weapon || null, side: side(num(best.x) - num(S.x)), near: far, cop: !!best.cop };
 }
 /** S = the state of the sim. Null when nobody is fighting */
+/** the light of the police at the lower edge of the screen: how near they are behind you, 0..1, those on their way (S.siren) and those who are there, and from which side it comes, -1..1 */
+export function lights(S) {
+  let k = S.siren ? 0.75 * num(S.siren.k) : 0, x = 0; for (const R of S.patrol || []) { const g = num(S.d) - num(R.d); if (!R.brawl || R.brawl.down || g < 1 || g > 110) continue; const n = 1 - g / 130; if (n > k) { k = n; x = clamp((num(R.x) - num(S.x)) / 4, -1, 1); } } return { k: clamp(k), side: x };
+}
 export function reading(S) {
   const b = S && S.brawl; if (!b) return null; const him = (id) => fighters(S).find((R) => R.id === id), F = S.foe === undefined ? nearest(S) : S.foe, foot = S.foot || null, w = b.weapon || null, W = WEAPONS[w], most = num(b.hpMax, 1) || 1; let draw = null;
   if (!foot && !(S.down > 0)) for (const R of fighters(S)) { const at = drawn(R) && beside(S, R); if (at) (draw ||= {})[at < 0 ? 'l' : 'r'] = { id: R.id, weapon: R.brawl.weapon || null }; } // two of them may do it at once, one on each side
   return {
     hp: clamp(num(b.hp, 1) / most), size: clamp(most, 1, 1.6), downs: num(b.downs), combo: num(b.combo), cash: num(b.cash), weapon: w, uses: w ? clamp(Math.ceil(num(b.uses, W?.uses || 1)), 0, 24) : 0, of: w ? Math.max(1, num(W?.uses, 1), num(b.uses)) : 0,
     foe: F && !foot ? { id: F.id, name: named(F.name) || 'Somebody', hp: clamp(num(F.hp, 1)), weapon: F.weapon || null, side: side(num(F.side, 1)), near: num(F.near), cop: !!F.cop, up: ((R) => !!R && raised(R) && !drawn(R) && !!beside(S, R))(him(F.id)) } : null, draw,
-    run: foot ? { phase: foot.phase || 'run', left: Math.max(0, num(foot.left)) } : null, bust: clamp(num(S.bust)), bike: clamp(num(S.hp, 1)),
+    siren: lights(S),
+    run: foot ? { phase: foot.phase || 'run', left: Math.max(0, num(foot.left)) } : null, foot, bust: clamp(num(S.bust)), bike: clamp(num(S.hp, 1)),
   };
+}
+
+// ---------------------------------------------------------------- a fall: what did it, and what it was worth to you
+const how = (e) => WORDS.into[e.what] || WORDS.into[e.into] || WORDS.with[e.kind] || '', NTH = ['', '1st', '2nd', '3rd'], nth = (n) => NTH[n] || `${n}th`, gain = (e) => [num(e.cash) > 0 ? `+${yen(e.cash)}` : '', num(e.place) > 0 ? `up to ${nth(e.place)}` : ''].filter(Boolean).join(', ');
+/** the words of the scene (takedown.js): whose name is struck out, what did it, and your gain. metric = kilometres */
+export function credits(e, metric = true) {
+  if (!e) return null; if (e.wreck) return { name: WORDS.wrecked, why: WORDS.last, gain: '', bad: true }; const v = num(e.V) * (metric ? 3.6 : 2.237);
+  return { name: named(e.who) || 'Somebody', why: e.cop && !e.into ? WORDS.cop : e.into || !(num(e.V) >= 54) || ['bat', 'chain', 'baton'].includes(e.kind) ? how(e) : WORDS.fast.replace('{v}', `${Math.round(v / 5) * 5} ${metric ? 'km/h' : 'mph'}`), gain: gain(e), bad: false };
+}
+/** how far he is on his way back to the saddle, 0..1. F = the FOOT of the rules, far = metres he had to run when he set off */
+export function wayBack(F, far = 0) {
+  if (!F) return 1; const t = num(F.t), of = (a, b, k) => a + (b - a) * clamp(k); switch (F.phase) { case 'fly': return of(0, 0.12, t / 0.65); case 'slide': return of(0.12, 0.36, 1 - num(F.V) / Math.max(4, num(F.was, 40) * 0.8)); case 'up': return of(0.36, 0.5, t / 0.7); case 'run': return of(0.5, 0.9, 1 - num(F.left) / Math.max(1, far, num(F.left))); default: return of(0.9, 1, t / 0.7); }
 }
 
 // ---------------------------------------------------------------- the short messages
@@ -53,8 +72,10 @@ export function news(e, st = {}) {
   switch (e.type) {
     case 'snatch': return you ? [w ? `The ${w} is yours` : 'That is yours now', e.from ? `${named(e.from)} wants it back` : '', 'good', 1700] : e.from === 'YOU' ? [`${by || 'Somebody'} took your ${w || 'weapon'}`, '', 'slow', 1700] : null;
     case 'broke': return you ? [`The ${w || 'weapon'} is finished`, 'Bare hands again', '', 1500] : null;
-    case 'floored': return e.who === 'YOU' ? [by && !you ? `${by} took you down` : 'You are down', WORDS.into[e.into] || '', 'slow', 1700] : you && who ? [`${who} is down`, WORDS.into[e.what] || WORDS.into[e.into] || '', 'good', 1700] : null;
-    case 'unit': return ['Police on a motorbike', `${named(e.name) || 'One of them'} wants you off the road`, 'bad', 2200];
+    case 'floored': return e.who === 'YOU' ? [by && !you ? `${by} took you down` : 'You are down', how(e), 'slow', 1700] : you && who ? [`${who} is down`, [how(e), gain(e)].filter(Boolean).join(', '), 'good', 1700] : null;
+    case 'fell': return ['You are down', e.into === 'loop' ? WORDS.loop : how(e) || WORDS.alone, 'slow', 1700];
+    case 'sirens': return ['Sirens behind you', num(e.n, 1) > 1 ? 'Two police riders, coming fast' : 'A police rider, coming fast', 'bad', 2600];
+    case 'unit': return e.told ? null /* you have been warned */ : ['Police on a motorbike', `${named(e.name) || 'One of them'} wants you off the road`, 'bad', 2200];
     case 'arrest': return ['Arrested', by ? `${by} was quicker on foot` : '', 'bad', 2200];
     case 'mount': return e.who === 'YOU' && num(st.bike, 1) < 0.34 ? ['Your bike is nearly done', 'It will not take many more falls', 'slow', 2200] : null;
     default: return null;

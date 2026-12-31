@@ -17,13 +17,14 @@ import { ryusei } from './marques/ryusei.js';
 import { star } from './marques/ryusei-kit-side.js';
 import { skadi, fork } from './marques/skadi.js';
 import { aliseo, twin as twist } from './marques/aliseo.js';
+import { sturm, loop } from './marques/sturm.js';
 import { vanta } from './marques/vanta.js';
 import { split } from './marques/vanta-side.js';
 import { COP_WHEELS } from './cops/kit.js';
 import { ROAD_WHEELS } from './road/kit.js';
 export { tag };
 
-export const MARQUES = { wedge: vanta, yoru, vespera, tenrai, ryusei, skadi, aliseo };
+export const MARQUES = { wedge: vanta, yoru, vespera, tenrai, ryusei, skadi, aliseo, sturm };
 
 /** what the cabin builder needs to seat the driver in each: the same shape as SEATS in cockpit.js */
 export const COCKPITS = Object.fromEntries(Object.entries(MARQUES).filter(([, s]) => s.seat).map(([k, s]) => [k, s.seat]));
@@ -37,6 +38,7 @@ export const WHEELS = {
   fork, // SKADI V8, beside its drawing
   dish, // YORU 90, beside its drawing
   twist, // ALISEO V6, beside its drawing
+  loop, // STURM V8, beside its drawing
   split, // VANTA GT, beside its flank
   ...COP_WHEELS, // the police: cops/kit.js
   ...ROAD_WHEELS, // the cars on the road: road/kit.js

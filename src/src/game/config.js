@@ -78,6 +78,14 @@ export const CARS = {
     wb: 2.6, front: 0.42, shift: 0.15, turnInertia: 1.75, lock: 0.58, gripF: 1.03, gripR: 1.12, barF: 0.08, barR: 0.07, peakF: 0.12, peakR: 0.095, fallF: 1.42, fallR: 1.22,
     rwd: 1, power: 2.4, bias: 0.64, counter: 0.9, caster: 0.8, calm: 2.6, fin: 6, wide: 0.12, soft: 0.03, cda: 0.886, loose: 4.2,
   },
+  // long, low and heavy with cells: a flat crank V8 behind you, with motors that fill every gap it leaves. Two panels over your head lift out when it is dry
+  sturm: {
+    name: 'STURM V8', kind: 'Hybrid targa', blurb: 'The V8 breathes out over your shoulders. Heavy and planted: lean on it early out of a bend, it holds.', papers: [1205, 1640, 2.4, 405, 1.75],
+    mass: 1.72, kw: 887.2, eta: 0.89, speeds: [0, 92, 134, 184, 238, 296, 358, 424], cut: 0.05, engine: [0.66, 0.6, 1.2, 1.1], top: 112.5, grip: 18.37, aero: 0.0008, brake: 20.74, bite: 0.74, tc: 2.6,
+    turn: 1.09, charge: 0.8, tough: 1.25, w: 1.94, l: 4.64, open: true,
+    wb: 2.73, front: 0.425, shift: 0.15, turnInertia: 1.75, lock: 0.58, gripF: 1.025, gripR: 1.12, barF: 0.08, barR: 0.07, peakF: 0.12, peakR: 0.095, fallF: 1.42, fallR: 1.22,
+    rwd: 1, power: 2.2, bias: 0.64, counter: 0.95, caster: 0.8, calm: 2.8, fin: 6, wide: 0.13, soft: 0.03, cda: 0.89, loose: 4,
+  },
   // a narrow four that beats like something bigger: the strongest in the middle of the revs, stops shorter than any other bike here, and wings that keep its front wheel on the road
   bike: {
     name: 'FALCE V4', paint: 10, second: '#d81f16' /* its own colour beside that paint */, kind: 'Winged superbike', blurb: 'It growls, and it pulls from the middle. The wings hold the nose down, so brake later than you dare.', papers: [226, 202, 2.35, 356, 1.85],
@@ -335,6 +343,7 @@ export const DEFAULT_CONFIG = {
   auto: null,        // automatic throttle: null = on for touch, off for keys
   effects: 'full',   // 'full' | 'reduced' (no shake, no flashes, no blur)
   inked: false,      // true = smoke, flames and blows drawn with a brush (render/ink.js), for those who ask for it. A new name: the old one (drawn) was on for everybody and may lie saved
+  scenes: true,      // STREET FIGHT: the scene for a takedown that means something, once in a race at the most (takedown.js). false = never
   blur: true,        // motion blur (render/screen.js), and the streaks at the edge of the picture where there is none (phones, LOW). false = as sharp at speed as standing still
   quality: 'auto',
   sound: true,
