@@ -100,6 +100,7 @@ The owner, 30 December 18:58: "You will have to dictate the pace of work. I need
 **Order as of Thursday 31 December, 14:15 (wins over the blocks below where they differ; the work in the blocks stays the same):**
 | When | What |
 |---|---|
+| Thu until 15:45 | effects drawn, one worker (riders settled 14:25: `saved/vektor-world/riders/RIDERS.md`, grid picture first) |
 | Thu 15:00 to 17:30 | one calm lane: groundwork of the VEKTOR world |
 | Thu 17:30 to about midnight | the VEKTOR world, alone (`saved/vektor-world/direction/DIRECTION.md`); the laptop from 18:00 |
 | Fri 00:45 to 08:20 | open wheel race at Suzuka; from 01:00 changing weather and inside/outside as second lane. Waits if the VEKTOR world is not live |
