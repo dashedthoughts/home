@@ -89,6 +89,8 @@ The owner: **"By evening, I want [this world] fully built out. That is the prior
 
 **The riders are settled (the owner, 15:47: "Riders look right").** The figure of `../riders/new/rider-for-you.jpg`, rules in `../riders/STUDY.md`, files for the game in `../riders/new/GAME.md`. The armour of `RIDERS.md` is out; from that page only joints, fit to the machine and triangle limits still hold. Whoever builds keeps: slim body, one unbroken drawing of light from collar to boot, V on the back.
 
+**Variants (the owner, 15:49: "Add a few variants with the suit and helmet").** The player chooses in the lobby, one row under the colours: SUIT: FULL, BLADE, LINE, SHADOW · HELMET: DROP, VISOR, BLADE · rider: man or woman. Any with any colour, all open from the start; WHITE comes with the white machine. Kept in the settings, seen at once on the figure (light redraws in 300 ms), used in the race, entrance, win. Rivals wear their own (table in `../riders/new/GAME.md`); if you take RED's colour, RED takes yours. B builds the row, C the figure. Phone: three taps wide, no scrolling. If time runs short: the helmet choice waits, the suits do not (they are only lines).
+
 **The white machine, tonight, a must (the owner, 14:50).** What it is: PLAN.md, "The white one". First in Tokyo and first in the field, any order, kept in `light.wins`, unlock it.
 
 | When | Who | What |
