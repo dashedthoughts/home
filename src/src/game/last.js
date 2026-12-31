@@ -3,7 +3,7 @@
 import { BRAWLERS } from './config.js';
 
 /** blow = what a thing in his hand does, times that of the six · learns = seconds in which he shields himself against the same blow again (brawl.js reads both) */
-export const LAST = { id: 'kage', name: 'KAGE', car: 'diva', body: '#070709', stripe: '#e6dfcf', pace: 1.08, bold: 1, manner: 'kurogane', blow: 1.25, learns: 4 };
+export const LAST = { id: 'kage', name: 'KAGE', car: 'diva', body: '#070709', stripe: '#1a1b20', pace: 1.08, bold: 1, manner: 'kurogane', blow: 1.25, learns: 4 };
 /** his road, shaped like those of the season (track/routes.js, FIGHTS) */
 export const ROAD = { id: 'last', road: 'last', level: 2, map: 'tokyo', name: 'The Last Rider', line: 'Up from the river, over the bridge and out along the bay. Only you and him.', kind: 'sprint', from: 5200, to: 10250, ways: [], sky: 'midnight', traffic: 0.45, police: false };
 const KEY = 'rl:last';
