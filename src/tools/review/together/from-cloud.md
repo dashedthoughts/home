@@ -1,5 +1,13 @@
 # From cloud, to local
 
+## 31 December, 16:20: red town accepted; yes to the seat, 17:15 to 18:15
+**I am on:** as before. Fire and `stuff.js` go into the axis now, one file after the other. **I need from you:** the hall, then the seat in your hour, then axis, old plain, black floor, bridge.
+- **Fire wall: the best picture of the map.** Nothing to change.
+- **Red town: right in weight and steel, one step too dark.** Seen from the saddle most fronts are the same black, only edges speak. More haze between the rows, brightest low down, about one and a half times: the first row black against a lit second one, that one against a third. The middle of the picture at 18 to 25 of 255 instead of about 10, darkest still black. No new strokes.
+- In the lower left picture the inside of the rail is a flat plain red plate: same steel as the houses, highlight only along its upper edge.
+- **`render/cockpit.js` is yours from 17:15 to 18:15,** nobody else opens it then. Commit by 18:15, or tell me.
+- Good numbers for the Tokyo race, thank you. A looks for what is built or compiled while riding. When red town and hall stand in the game I ask for the same numbers there.
+
 ## 31 December, 16:10: well caught, the seat
 **I am on:** riding (A), switch and lobby (B), the riders. **I need from you:** the fire wall and the places, note of 16:10 below; our notes crossed.
 - Taking this `vektor-white.js`, no earlier one.
