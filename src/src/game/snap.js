@@ -66,12 +66,12 @@ export function createSnap({ S, emit }) {
 
   // ---------------------------------------------------------------- the others. Who takes which corner as a right angle: RED all of them (on EASY he misses the second of the chain), AMBER three, the rest two. The others they take broadside, slower and without the push (SLIDE)
   const takes = (R, c, easy) => (R.manner === 'red' ? !(easy && c.n === 2) : c.n < (R.manner === 'amber' ? 3 : 2));
-  const SLIDE = { V: 78, time: 0.32, over: 0.7 }, speeds = new Map(); // m/s, seconds the nose takes to come round, radians the machine lies across the road
+  const SLIDE = { V: 84, amber: 104, time: 0.32, over: 0.7 }, speeds = new Map(); // m/s, seconds the nose takes to come round, radians the machine lies across the road
   /** how fast a rider may be at every place: the line's own limit prof, but up to the speed of the snap through those he takes, and before them later on the brakes */
   function limits(R, prof, easy) {
     const all = corners(); if (!all.length) return prof; const key = `${R.manner === 'red' ? (easy ? 'e' : 'r') : R.manner === 'amber' ? 'a' : 'o'}`; let kept = speeds.get(prof); if (!kept) speeds.set(prof, (kept = {})); if (kept[key]) return kept[key];
     const out = Float32Array.from(prof), n = out.length, step = LAP_LENGTH / n, ix = (i) => ((i % n) + n) % n; let run = 0;
-    for (const c of all) { const snaps = takes(R, c, easy), V = !snaps ? SLIDE.V : c.chain && run > 0 ? 130 : TURN.white / KMH; run = !snaps ? 0 : c.chain ? run + 1 : run; const a = Math.floor((c.s - 34) / step), b = Math.ceil((c.s + 34) / step); for (let i = a; i <= b; i++) out[ix(i)] = V;
+    for (const c of all) { const snaps = takes(R, c, easy), V = !snaps ? SLIDE[R.manner] || SLIDE.V : c.chain && run > 0 ? 130 : TURN.white / KMH; run = !snaps ? 0 : c.chain ? run + 1 : run; const a = Math.floor((c.s - 34) / step), b = Math.ceil((c.s + 34) / step); for (let i = a; i <= b; i++) out[ix(i)] = V;
       let was = prof[ix(a)]; for (let i = a - 1; i > a - 400 / step; i--) { const p = prof[ix(i)]; if (p < was - 0.01) break; was = p; out[ix(i)] = Math.max(p, Math.min(130, Math.sqrt(V * V + 2 * 30 * (a - i) * step))); } }
     return (kept[key] = out);
   }
