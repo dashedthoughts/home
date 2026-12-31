@@ -72,7 +72,7 @@ All ten are pictures the player really sees. Riding lens: 1.35 m high.
 
 ## Today: calm until 17:30, then all of it
 
-The owner: **"By evening, I want [this world] fully built out. That is the priority for the evening"** (11:21) and **"You can properly build post 5:30 pm in terms of resource allocation. Don't burn on high until then for sure"** (11:48). So: until 17:30 never more than one lane. From 17:30 three builders and one judge who builds nothing, on this alone. The judge checks each step while the builders do the next. Nobody goes on over a red check. Fast by working side by side, not by skipping looks. Effects: `../fx/audit.md` decides what is cut and what replaces it, `EFFECTS.md` how (when done).
+The owner: **"By evening, I want [this world] fully built out. That is the priority for the evening"** (11:21) and **"You can properly build post 5:30 pm in terms of resource allocation. Don't burn on high until then for sure"** (11:48). So: until 17:30 never more than one lane. From 17:30 three builders and one judge who builds nothing, on this alone. The judge checks each step while the builders do the next. Nobody goes on over a red check. Fast by working side by side, not by skipping looks. Effects: **`../fx/keep.md` first** ("It should basically feel like I am living the movie", the owner, 11:57), then `../fx/audit.md` for what replaces the rest, `EFFECTS.md` how (when done).
 
 | Time | A: rules, engine | B: picture, pages | C: riders, then places | Check; owner |
 |---|---|---|---|---|
