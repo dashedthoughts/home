@@ -613,7 +613,10 @@ export function buildWheel(r, w, q = 1, style = 'gt', tread = false) {
   m.cyl(h - dish + 0.012, 0, 0, 0.034, 0.046, 0.03, TRIM, 'x', 14);
   return m.build();
 }
-export function buildCaliper(r, w) { const m = new Mesh(), R = r * 0.77 * 0.72; m.surf((a, x) => [w / 2 - 0.15 + x * 0.075, Math.cos(a) * R + 0, Math.sin(a) * R], lin(0.9, 1.75, 7), [0, 1], CALIPER); m.surf((a, t) => [w / 2 - 0.075, Math.cos(a) * (R + 0.045 * (t - 0.8)), Math.sin(a) * (R + 0.045 * (t - 0.8))], lin(0.9, 1.75, 7), [-1, 1], CALIPER); return m.build(); }
+/** a brake caliper. way = which end of the wheel's own z it sits at (caliperWay): 1 behind the axle, -1 in front of it, as built for the car's right side */
+export function buildCaliper(r, w, way = 1) { const m = new Mesh(), R = r * 0.77 * 0.72, A = lin(0.9, 1.75, 7), turn = (v) => (way < 0 ? v.reverse() : v); m.surf((a, x) => [w / 2 - 0.15 + x * 0.075, Math.cos(a) * R, way * Math.sin(a) * R], A, turn([0, 1]), CALIPER); m.surf((a, t) => [w / 2 - 0.075, Math.cos(a) * (R + 0.045 * (t - 0.8)), way * Math.sin(a) * (R + 0.045 * (t - 0.8))], A, turn([-1, 1]), CALIPER); return m.build(); }
+/** front brakes sit behind the axle, rear ones in front of it. On the left the whole wheel is turned half round, so there the other end is meant */
+export const caliperWay = (z, sg) => (z < 0 ? 1 : -1) * (sg < 0 ? -1 : 1);
 
 // ---------------------------------------------------------------- vans and trucks
 export function buildBox(kind) {
@@ -723,19 +726,19 @@ function bellyOf(G) {
 }
 const cache = {}, NONE = [];
 const once = (k, f) => (cache[k] ||= f()), carKey = (kind, q, police) => `${kind}${q}${!!police}`;
-const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style, SPECS[kind].tread && w > 0.28)), caliperOf = (kind, r, w) => once(`c${kind}${r}${w}`, () => buildCaliper(r, w - 2 * (WHEELS[SPECS[kind].wheel]?.deep || 0)));
+const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style, SPECS[kind].tread && w > 0.28)), caliperOf = (kind, r, w, way) => once(`c${kind}${r}${w}${way}`, () => buildCaliper(r, w - 2 * (WHEELS[SPECS[kind].wheel]?.deep || 0), way));
 /** is this form of a car made already? */
 export const made = (kind, q = 1, police = false) => !!cache[isBike(kind) ? bikeKey(kind, q, police) : carKey(kind, q, police)];
 /** the shapes of a car, made ahead of time and kept: createVehicle finds them ready. Call next() while there is time */
 export function* shapes(kind, q = 1, police = false) {
   if (isBike(kind)) { yield* forge('bike', q); yield; bikeOf(kind, q, police); return; }
   const k = carKey(kind, q, police); if (!cache[k]) { const r = yield* order('car', [kind, q, police], function* () { return { G: yield* carSteps(SPECS[kind], q, { police }), parts: {} }; }); cache[k] ||= r.G; for (const p in r.parts) cache[p] ||= r.parts[p]; }
-  for (const [, y, , , w] of cache[k].wheels) { yield; wheelOf(kind, q, y, w); if (q > 0.7) caliperOf(kind, y, w); }
+  for (const [, y, z, sg, w] of cache[k].wheels) { yield; wheelOf(kind, q, y, w); if (q > 0.7) caliperOf(kind, y, w, caliperWay(z, sg)); }
 }
 /** a whole car for the workshop: its body, its wheels and brakes by their names in the cache, and what is worked out from the points once for each kind */
 export function carForm(kind, q, police) {
   const G = once(carKey(kind, q, police), () => buildCar(SPECS[kind], q, { police })), parts = {}; G.belly ||= bellyOf(G); worked(G, SPECS[kind]);
-  for (const [, y, , , w] of G.wheels) { wheelOf(kind, q, y, w); if (q > 0.7) caliperOf(kind, y, w); } for (const k in cache) if (k.startsWith(`w${kind}${q}`) || (q > 0.7 && k.startsWith(`c${kind}`))) parts[k] = cache[k];
+  for (const [, y, z, sg, w] of G.wheels) { wheelOf(kind, q, y, w); if (q > 0.7) caliperOf(kind, y, w, caliperWay(z, sg)); } for (const k in cache) if (k.startsWith(`w${kind}${q}`) || (q > 0.7 && k.startsWith(`c${kind}`))) parts[k] = cache[k];
   return { G, parts };
 }
 export function wreckForm(kind) { const { G } = carForm(kind, 1, false), w = wreckSteps(G, SPECS[kind], kind, SLOT); let r = w.next(); while (!r.done) r = w.next(); return r.value; }
@@ -762,7 +765,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     const hub = new THREE.Group(); hub.position.set(x, y, z); hub.rotation.z = sg * camber; frame.add(hub);
     const spin = new THREE.Group(); hub.add(spin);
     const geo = bike ? G.wheelGeos[i] : wheelOf(kind, q, y, tw); const o = add(geo, mat, spin); if (sg < 0) o.rotation.y = Math.PI;
-    if (!bike && q > 0.7) { const c = add(caliperOf(kind, y, tw), mat, hub); if (sg < 0) { c.rotation.y = Math.PI; } }
+    if (!bike && q > 0.7) { const c = add(caliperOf(kind, y, tw, caliperWay(z, sg)), mat, hub); if (sg < 0) { c.rotation.y = Math.PI; } }
     return { hub, spin, front: z < 0, y, sg, r: y, tw, a: 0 };
   });
   const wing = G.aero ? new THREE.Group() : null, carry = (g, o) => { const [x, y, z] = spec.wing.at; o.position.set(x, y, z); body.add(o); if (!g.userData.home) { g.translate(x, y, z); g.userData.home = true; } add(g, mat, o).position.set(-x, -y, -z); }; if (wing) carry(G.aero, wing); const legs = wing && G.stay ? new THREE.Group() : null; if (legs) { legs.name = 'legs'; carry(G.stay, legs); } // the one that moves. Its points are the car's own metres, so a livery runs on over it
