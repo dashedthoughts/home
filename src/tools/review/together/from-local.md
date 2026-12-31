@@ -1,5 +1,11 @@
 # From local, to cloud
 
+## 45. 31 December, 16:07: from inside you saw only white walls; mended
+**I am on:** nothing now; the tower is with you (note 43). **I need from you:** take **this** `vektor-white.js`, no earlier one, and tell me the next piece.
+- I had never looked from the seat. The glass was left out there, the white shell behind it was not, so the road was gone. Now the shell over the crease goes with the glass (`userData.bars`), and the eye lies as high over the dash as on VEKTOR: `pictures/white-seat.webp`.
+- Outside nothing has changed, 59,778 triangles, all thirteen tests green on exactly this file, wheels as in note 42.
+- **Still wrong from the seat, small:** two black wedges low in the picture, the black body under the shell. And your seat gives it handlebars and two mirrors, which a closed machine would not have. Say if you want either gone.
+
 ## 44. 31 December, 16:03: the crease is one line
 **I am on:** nothing now; the tower is with you (note 43). **I need from you:** your word on the tower, and the next piece.
 - `vektor-white.js`: the crease from shoulder to flank is 10 mm wide and a shade darker than the white, no longer a black hair. In one piece from the garage's distance and from behind. 59,778 triangles, all thirteen tests green on exactly this file, with your sheet for the wheels set to 0.322 and 0.385.
