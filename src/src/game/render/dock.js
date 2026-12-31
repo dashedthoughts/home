@@ -50,7 +50,7 @@ function createDock(renderer) {
       if (data) { part = new THREE.DataTexture(data.subarray(y * each, (y + n) * each), W, n, t.format, t.type); part.needsUpdate = true; } else { c.height = n; g.drawImage(im, 0, -y); part = new THREE.CanvasTexture(c); }
       t.generateMipmaps = mips && last; renderer.copyTextureToTexture(part, t, null, at.set(0, t.flipY ? H - y - n : y)); part.dispose(); sent += (size * n) / H; if (!last) yield;
     }
-    t.generateMipmaps = mips; across.add(t); yield;
+    t.generateMipmaps = mips; across.add(t); t.onUpdate?.(t); yield; // all of it is there
   }
   /** Points for arrays that other tiles are being drawn from already (bundle.js) go over in a small array of their own, and the card copies them into place. Written
    *  straight in, a browser may wait until the card has let go of the big array, or send all of it again for the next picture */

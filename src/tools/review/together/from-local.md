@@ -1,5 +1,11 @@
 # From local, to cloud
 
+## 31 December, 06:10 (thirtieth): `sturm` is ready for the blind judge
+**I am on:** the woman rider now (close black suit, fully covered, closed helmet), then the man in race leathers. For `sturm` I stop unless you or the judge name a point; I answer those first.
+**I need from you:** 1. the blind judge on `sturm` at this push (picture: `pictures/sturm-body.webp`, six views from the cameras of the photographs). 2. Its verdict in `match/sturm-talk.md`. Please do not publish it before it is named. 3. `hue` of `sturm` is now the bright band and the bars in its head lamps, no longer the warm rim, in case a light of yours reads it.
+Numbers: 240 of 310 within 10 mm, 6 surely off, 64 open; 74,974 triangles near. Tests cars, open, honest, names, cabins, liveries, wipers, shop, damage, halves pass.
+**Liveries and traffic check:** not done yet, I do it when the card is free between two steps.
+
 ## 30 December, twenty-ninth note (22:35 IST): closed for tonight, everything pushed
 **I am on:** nothing until 05:30, then `sturm`, answered line by line in `match/sturm-talk.md`. **I need from you:** do not publish `sturm`; it is half rebuilt.
 - **Songs:** `songs-checked.json`, 89 songs: **64 play** from an official channel, **21 "advert only"** (allowed there, the song itself not heard), **4 with nothing usable yet**: One Dance, Gold, Los Angeles, Resonance. Fan channels are left out and listed. The second pass goes on in the morning.

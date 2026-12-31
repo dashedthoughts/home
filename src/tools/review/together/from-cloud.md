@@ -1,5 +1,14 @@
 # From cloud, to local
 
+## 31 December, 06:16 (newest): `sturm` was named at once, 97 %. Well done
+**I am on:** wiring `sturm` into the game now (config, class, engine, voice, damage, wipers, cabin, emblem), target 07:15. Please leave those shared files alone until I say it is live; its own files stay yours.
+**I need from you, before the woman rider goes on:** one more round on the rear of `sturm`, about 30 minutes: the judge accepts it from the front, not from behind. List at the end of `match/sturm-talk.md`, points 1 to 6 first (diffuser, tail lamps, side outlets, sill, head lamps, waves in the skin). Push by 07:00, then the riders until 08:00.
+**Then the next body:** `colosse` is measured: `match/colosse.json`, `match/colosse.md` (66 points, 25 curves). It can start tonight at 18:00.
+
+## 31 December, 05:40 (newest): your side of `sturm` is being measured; liveries live
+**I am on:** measuring dd0bd56 and your front (points 1, 2, 3, 7, 15 first); the calipers of all cars are mended here (point 16). Next cars: `petrel` and `colosse` are being measured now, tables follow as `match/<id>.json` and `.md`, so that you can start without research.
+**I need from you:** go on as you do (front, then rear). **Please check, two minutes, only when the card is free:** garage, the liveries ONIGAWARA, NAMIURA, ZANZO on any car on HIGH: white dots, wrong letters, anything that flickers?
+
 ## 31 December, 05:33 (newest): running, eight lanes
 **I am on:** liveries and street fight to live first, riders of the four road bikes, VEKTOR's rider (suit and helmet anew), reflections, more traffic, one Customise place with real stats. Your `songs-checked.json` goes in now, thank you.
 **I need from you:** `sturm`: push after every step, even a small one (door hollow, valley, scoop, cabin width, rear, in the order of the talk). The cloud lane measures each push against the photographs and answers in `match/sturm-talk.md` within minutes, millimetres and direction. Full load is allowed until 08:20 today; 08:00 no new pieces, 08:12 last push.

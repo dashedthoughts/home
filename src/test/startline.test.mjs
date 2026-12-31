@@ -32,4 +32,12 @@ check('the tail goes down once, and comes up again without rocking', () => {
   const v = {}; for (let i = 0; i < 100; i++) assert.equal(squat(v, 0, 1 / 60), 0); // standing, level
   for (let i = 0; i < 60; i++) squat(v, 40 - i * 0.2, 1 / 60); assert.ok(squat(v, 28, 1 / 60) < -0.015); squat(v, 0, 1 / 60); assert.ok(Math.abs(squat(v, 0, 1 / 60)) < 0.03, 'a blow does not throw it');
 });
+check('the needle stands at the limiter, and rises and falls with the pedal alone', () => {
+  const sim = grid(PLACES[0]), { S } = sim; let was = S.B.rpm, turns = 0, dir = 0; for (let t = 0; S.count > STEP * 1.5; t += STEP) { sim.input.up = t > 0.3; sim.step(STEP); const d = S.B.rpm - was; if (Math.abs(d) > 1e-9) { if (dir * d < 0) turns++; dir = Math.sign(d); } was = S.B.rpm; }
+  assert.ok(turns <= 1, `${turns}`); assert.ok(was > 0.9); // down to its idle, up, and there it stays
+});
+check('the bars of a bike are turned, they do not jump: neither as you pull away with them held over nor as it begins to lean', () => {
+  for (const car of ['bike', 'diva', 'veleno', 'vektor', 'kurenai']) for (const mode of ['race', 'brawl']) { const sim = grid([mode, 'tokyo', car]), { S } = sim, B = S.B; let was = 0, wide = 0; sim.input.up = true; while (S.count > 0) sim.step(STEP); was = B.delta;
+    for (let t = 0; t < 2.2 && !S.down; t += STEP) { sim.input.left = t % 1 < 0.4; sim.input.right = t % 1 > 0.6; sim.step(STEP); assert.ok(Math.abs(B.delta - was) / STEP < 1.6, `${car} ${mode} at ${t.toFixed(2)} s: ${((B.delta - was) / STEP).toFixed(1)} rad/s`); was = B.delta; wide = Math.max(wide, Math.abs(was)); } assert.ok(wide > 0.15, 'and they do turn'); }
+});
 console.log(`${n} checks`);
