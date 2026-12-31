@@ -30,7 +30,7 @@ export function fieldRoad() {
         // what lies in the glass: everything that shines, drawn out towards the lens, the longer and wider the further it has run from its foot
         vec3 sky = mix(uFogTop, uFog, fres), a = vec3(0.);
         if (uMirror > .5) { vec4 mp = uMirrorM * vec4(vWp, 1.); vec2 m = mp.xy / mp.w + bent; float run = smoothstep(90., 5., dist), wide = mix(.0010, .0062, run), tall = mix(.0035, .034, run), sum = 0., j = h21(gl_FragCoord.xy) - .5;
-          for (int i = 0; i < 21; i++) { float fi = float(i), n = floor((fi + .5) / 3.), v = n - 3. + j, u = fi - 3. * n - 1. + v * .12, w = exp(-u * u * .5 - v * v * .16); vec3 q = textureLod(tMirror, m + vec2(u * wide, v * tall), 0.).rgb; sum += w; if (q.r + q.g + q.b < 1e3) a += min(q, vec3(2.5)) * w; }
+          for (int i = 0; i < 21; i++) { float fi = float(i), n = floor((fi + .5) / 3.), v = n - 3. + j * .45, u = fi - 3. * n - 1. + v * .24 /* each row a little further to the side, so that three columns make one soft band and not three lines */, w = exp(-u * u * .5 - v * v * .16); vec3 q = textureLod(tMirror, m + vec2(u * wide, v * tall), 0.).rgb; sum += w; if (q.r + q.g + q.b < 1e3) a += min(q, vec3(2.5)) * w; }
           a /= sum; } else a = sky;
         // black glass gives back less than half of what stands over it, and more the flatter you look along it
         vec3 col = vec3(.0010, .0024, .0032) + a * mix(.34, .82, fres) * polish * (1. - .72 * slit);

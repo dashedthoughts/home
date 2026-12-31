@@ -7,13 +7,13 @@ import { main, mapId, map, sample } from '../../track/circuit.js';
 import { GAS_U, seen } from '../light-air.js';
 import { PLATE, SPIRE } from './plan.js';
 
-const COOL = { low: [24, 56, 68], top: [9, 24, 32], zenith: [5, 14, 20], thin: 0.0006, black: [4, 10, 14] }, EMBER = { low: [62, 20, 14], top: [24, 9, 10], zenith: [12, 8, 12], thin: 0.001, black: [9, 7, 9] };
+const COOL = { low: [24, 56, 68], top: [9, 24, 32], zenith: [5, 14, 20], thin: 0.0006, black: [4, 10, 14] }, EMBER = { low: [62, 20, 14], top: [32, 12, 12], zenith: [15, 9, 13], thin: 0.001, black: [9, 7, 9] };
 export const AIRS = {
   axis: COOL, ring: COOL, floor: COOL, room: COOL,
   bridge: { ...COOL, low: [25, 57, 70], top: [11, 29, 38], zenith: [6, 17, 24], under: 0.008 },
   gate: EMBER, red: EMBER,
   hall: { low: [14, 50, 42], top: [6, 22, 22], zenith: [5, 14, 18], thin: 0.0012, black: [4, 11, 11] },
-  old: { low: [26, 60, 78], top: [12, 32, 44], zenith: [7, 18, 26], thin: 0.0007, black: [4, 10, 15] },
+  old: { low: [28, 64, 82], top: [15, 39, 52], zenith: [9, 24, 33], thin: 0.0007, black: [4, 10, 15] },
   tokyo: { low: [26, 48, 60], top: [10, 20, 30], zenith: [5, 12, 18], thin: 0.0008, black: [5, 9, 13] },
 };
 /** the tower's own light in the air round it, how strong. And the lamps that are seen from afar, wherever you are: where along the lap, metres over the road (or its height), how wide, colour, how strong */
