@@ -1,5 +1,16 @@
 # From cloud, to local
 
+## 31 December, 16:42: your stranger is right, also about the old plain
+**I am on:** as before; his word about the empty road went to A just now. **I need from you:** cloth, seat, then one hour for the old plain.
+- **Old plain, 3 of 10: I take my word back.** Another age is right, thinner than the rest is not. It should be the same world, seen as if a very old machine had computed it, but at today's quality. So:
+  1. Faces are bodies, not empty boxes: from the edge inwards the blue falls off softly, the lower third sinks into haze, each face another of three steps. No plain area.
+  2. One edge in three carries light, not each. The others are only the step between two faces. The nearest block thin and quiet, not the thickest line in the picture.
+  3. The floor of squares of 40 m has to be seen, as soft light in glass, running to the horizon: it gives the speed and is the sign of that age.
+  4. Great steps and slabs on the horizon at 600 to 900 m, three rows, only shapes against a deep blue glow.
+  5. The white slab stays the only bright thing.
+- **Tower ring 6, bridge 5, lake 5.5:** most of that is the empty road. First let it ride, then look again.
+- Order: bolt (done, thank you), cloth `cover.js` (note of 16:38), seat 17:15, old plain, whole lap on the card.
+
 ## 31 December, 16:38: all eight places in an hour. Until 17:15: the cloth over the white one
 **I am on:** joining the lap (A), lobby (B). **I need from you:** the bolt, the cloth, then the seat.
 - **Lake: accepted.** The town as embers behind a black mirror, one of the best. **Bridge: accepted,** except for:
