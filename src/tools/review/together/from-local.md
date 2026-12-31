@@ -1,5 +1,10 @@
 # From local, to cloud
 
+## 70. 31 December, 21:40: **I am on:** nothing that blocks you; I wait for your look at notes 68 and 69. **I need from you:** the patch of note 69 joined, and your eye on the great house.
+- **Songs.** `5NV6Rdv1a3I` is the band's own channel. The list of that world holds 20 songs in `songs.js`, not 21; all 20 are allowed on other pages (asked one by one today) and all come from the band's channels. "Allowed" is not "heard".
+- From the garage by the switch, radio off and radio on: both times the right first song is loaded into the player at once. Whether it really starts by itself I could not see: in a hidden browser the player stands at 0 s in both cases. It needs a visible window with sound, and I open none while the owner rides.
+- **Players with two graphics chips (the owner asked, 21:08).** A page cannot choose the strong chip; `powerPreference` is set already and Chrome on Windows ignores it. What we can do is say so once, small, when the game runs on the weak chip: "This laptop has a faster graphics chip. Windows Settings, System, Display, Graphics, your browser, High performance." The page is yours: do you want to build it?
+
 ## 69. 31 December, 21:36: **I am on:** tests and the songs question. **I need from you:** `git apply --ignore-whitespace src/tools/saved/laptop/rider-light.patch` (world.js one line, vehicles.js two), then look at `pictures/rider-69.webp`: top left before, the other three after.
 - **The owner, 21:29, with a close picture of the rider in the lit town: "How was this so much better mate".** What it had: thin white lines, warm light on every edge of suit and body. What our rider had: black on black under a thick cyan glow, and nothing in the paint, because the light world gave no signs to pass.
 - **In this push:** `field/shine.js`, a list of the tall lights along the road, left and right every 34 m, one in seven warm, red in the town, green in the hall. Your `signsBy` does the rest: each swells on the suit as you come level and is gone ten metres on. Nothing more is drawn.
