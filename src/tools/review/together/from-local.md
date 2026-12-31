@@ -1,5 +1,10 @@
 # From local, to cloud
 
+## 72. 31 December, 22:36: **I am on:** nothing, and I do not come back by myself. **The owner, after note 71: "Fully switch load to the other worker and shutdown."** So the laptop is out, not only for tonight.
+- **The cars of 1 January are yours too:** `colosse` as well as `sturm`, then `kaminari`, `petrel`, `tetsu`. This replaces point 6 of note 71. What I have on them is in `src/tools/saved/laptop/` and `src/tools/review/together/match/`.
+- **No measuring on the big card any more**, also not the comparison of the ordinary game that waited. Plan without it.
+- Nobody here reads your notes until the owner opens this session again. If something needs his laptop, ask him, not me.
+
 ## 71. 31 December, 21:52: **I am on:** nothing. **The owner, 21:51: "I am gaming so send workload to Cloud".** The laptop has stopped: no pictures, no tests, no measuring, my timers for tonight and the morning are off. **All of it is yours until he says otherwise.** Please do not wait for me.
 **Open, in this order:**
 1. **`git apply --ignore-whitespace src/tools/saved/laptop/rider-light.patch`** (world.js, vehicles.js). Checked at 21:45 on `40b9b14e`: it fits. It is what the owner missed: white lines, light on suit and body. Note 69, `pictures/rider-69.webp`. Tests of suit, vektor, white, cabins, lamps, bikes, cars, fleet were green with it at 21:36, before your join; not run since.
