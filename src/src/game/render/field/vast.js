@@ -5,7 +5,7 @@
 //   const v = vast({ M, low });  v.group · v.update(dt, S, calm) · v.dispose()       low: the far things alone
 // The colour of the air belongs to the place you are in (TONE) and goes over into the next one; whatever takes haze anywhere in the field takes this one.
 // AIR.uFlash, AIR.uFoot: a bolt and where it goes down (bridge.js); the plain shows it.
-import { GAS_U } from '../light-air.js';
+import { GAS_U, LIGHT_AIR } from '../light-air.js'; // the air itself, its colours and how it goes up: one sum for the haze, the painted sky and this dome
 import * as THREE from 'three';
 import { COMMON, U } from '../lib.js';
 import { rnd } from './stuff.js';
@@ -18,7 +18,7 @@ const lin = (c) => c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((
 export const TONE = Object.fromEntries(Object.entries({ axis: [24, 56, 68], ring: [24, 56, 68], bridge: [22, 52, 66], gate: [52, 32, 28], red: [62, 20, 14], floor: [26, 56, 66], hall: [16, 54, 54], old: [20, 50, 70] }).map(([k, v]) => [k, lin(v)]));
 export const AIR = { uTone: { value: new THREE.Vector3(...TONE.axis) }, uFlash: { value: 0 }, uFoot: { value: new THREE.Vector2() } };
 /** what the air looks like in a direction that stands e over the horizon (sine): lightest right over it, a third of that at 25 degrees, a sixth overhead */
-const HAZY = 'vec3 airAt(float e, vec3 T){ return T * (.30 + .42 * exp(-max(e, 0.) / .34) + .68 * exp(-max(e, 0.) / .09)); }';
+const HAZY = LIGHT_AIR + 'vec3 airAt(float e, vec3 T){ if (uAirZ.w > .5) return lightAir(e); return T * (.30 + .42 * exp(-max(e, 0.) / .34) + .68 * exp(-max(e, 0.) / .09)); }';
 
 const SKY = {
   vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
@@ -69,8 +69,8 @@ const MASS = {
       vec3 c = T * (.075 + .03 * seed) * tone;
       // courses of stone, one every 24 m, and every third of them a deep joint
       float s3 = abs(fract(vE.y / 72. + .5) - .5) * 72.; c *= 1. - side * .45 * smoothstep(2.4 + py, 2.4, s3) * min(1., 3. / py);
-      vec3 behind = airAt(-V.y, T); c = mix(c, behind * .64, far_);                                                              // air lies before it, and it is always darker than what is behind it
-      c = mix(c, behind * .86, .75 * exp(-up / 70.) * smoothstep(300., 1100., D));                                               // its foot stands deeper in that air than its head
+      vec3 behind = airAt(-V.y, T); c = mix(c, behind * .56, far_);                                                              // air lies before it, and it is always darker than what is behind it
+      c = mix(c, behind * .66, .75 * exp(-up / 70.) * smoothstep(300., 1100., D));                                               // its foot stands deeper in that air than its head
       // windows: broken rows, a point of the picture each. A wall of five hundred metres has no size without them
       vec2 at = vE.xy / vec2(5., 9.), id = floor(at), f = abs(fract(at) - .5); float some = step(.80, h21(floor(id / vec2(17., 1.)) + seed * 90.)) * step(.52, vn(id * vec2(.05, .22) + seed * 30.)), on = step(.55, h21(id + seed * 50.)) * some * side * step(1., kind), w1 = max(.13, px / 5. * .55), w2 = max(.08, py / 9. * .55);
       c += vec3(.72, .88, .95) * on * smoothstep(w1 * 1.5, w1 * .6, f.x) * smoothstep(w2 * 1.5, w2 * .6, f.y) * .34 * min(1., .55 / max(w1, w2 * 1.4)) * mix(1., .5, far_);
@@ -96,14 +96,14 @@ function middle(S, M) {
     for (let k = 0; k < m; k++) { const to = PLAIN + h * ((k + 1) / m) ** 1.25, u = (a / 2) * (1 - k / (m + 0.6)), v = (b / 2) * (1 - k / (m + 0.6)), cx = x + wx * (a / 2 - u) * 0.8, cz = z + wz * (b / 2 - v) * 0.8, L = k === top ? lit : 0; S.box(cx - u, cx + u, y, to, cz - v, cz + v, { tag: 1 + rnd(i * 7 + k) * 0.9, lit: { s: [0, L, 0], e: [L, 0, 0] } }); y = to; } }
 }
 /** the great house, seen from the start: x = metres to the right of its middle. Its shape is the one thing about it that has to be known with every light off: a stair of three, two slits of air right through it, and one beam across the wider slit */
-export const HOUSE = { x: -760, z: -2050, deep: 320 };
+export const HOUSE = { x: -600, z: -2050, deep: 320 };
 function house(S) {
   const { x, z, deep } = HOUSE, B = (a, b, y0, y1, d0 = 0, d1 = deep, o = {}) => S.box(x + a, x + b, PLAIN + y0, PLAIN + y1, z - d1, z - d0, { tag: 1.5, ...o }), ribs = (a, b, n, h, d0) => { for (let i = 1; i < n; i++) { const c = a + ((b - a) * i) / n; B(c - 7, c + 7, 40, h, d0 - 12, d0, { tag: 0.35 }); } };
-  B(190, 520, 0, 800, 0, deep, { tag: 1.62, lit: { s: [1, 0, 0] }, t: 0.03 }); ribs(190, 520, 4, 700, 0);                       // the highest
-  B(-190, 96, 0, 560, 30, deep, { tag: 1.41, lit: { s: [0, 0, 1] } }); ribs(-190, 96, 3, 500, 30);                              // the middle one, and 94 m of air
-  B(80, 206, 430, 500, 90, 230, { tag: 0.8 });                                                                                  // the beam
-  B(-600, -262, 0, 330, 60, deep, { tag: 1.23, lit: { s: [1, 0, 0] } }); ribs(-600, -262, 3, 280, 60); B(-760, -600, 0, 170, 90, deep, { tag: 1.15 }); // the lowest, 72 m of air, and its step
-  B(-640, 60, 0, 70, -190, 30, { tag: 0.52 }); B(240, 640, 0, 112, -150, 0, { tag: 0.33 });                                     // what stands before its foot
+  B(170, 400, 0, 820, 0, 240, { tag: 1.62, lit: { s: [1, 0, 0] }, t: 0.03 }); ribs(170, 400, 3, 640, 0); B(400, 520, 0, 360, 40, 240, { tag: 1.2 });  // the highest, and its shoulder
+  B(-130, 60, 0, 570, 30, 200, { tag: 1.41, lit: { s: [0, 0, 1] } }); ribs(-130, 60, 2, 440, 30);                               // the middle one, and 110 m of air
+  B(40, 190, 440, 500, 70, 160, { tag: 0.8 });                                                                                  // the beam
+  B(-420, -215, 0, 340, 60, 200, { tag: 1.23, lit: { s: [1, 0, 0] } }); ribs(-420, -215, 2, 250, 60); B(-580, -420, 0, 170, 90, 200, { tag: 1.15 }); // the lowest, 85 m of air, and its step
+  B(-460, -240, 0, 64, -190, 30, { tag: 0.52 }); B(220, 600, 0, 104, -150, 0, { tag: 0.33 });                                   // what stands before its foot
 }
 
 export function vast({ M, low = false }) {

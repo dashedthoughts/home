@@ -41,7 +41,7 @@ function rods(at, low, own) {
       void main(){ vec3 n = cross(dFdx(vP), dFdy(vP)), V = cameraPosition - vP; float D = length(V), l = length(n); n = l > 1e-12 ? n / l : vec3(0., 1., 0.); float f = abs(dot(n, V / max(D, .01)));
         float across = abs(vQ.x * V.z - vQ.y * V.x) / max(length(V.xz), .01), core = smoothstep(.80, .42, across), y = max(0., vR.x), hang = mix(1., .16, smoothstep(2.4, ${ROD.high.toFixed(1)}, y)); // across it: 0 in the middle, 1 at its edge
         vec3 whole = mix(vec3(.30, .92, .62) * .62, vec3(1.55), max(core, 1. - smoothstep(.5, .9, vR.z))) * hang + vec3(1.2) * exp(-y / .10) + vec3(1.5) * vR.w;
-        vec3 bits = mix(vec3(.05, .16, .12) + vec3(.7, 1., .86) * f * f * .35, vec3(1.7), (1. - smoothstep(.3, .9, vR.y)) * (.35 + .65 * core)); float e = smoothstep(.86, 1., length(vQ.xy)) * max(smoothstep(.06, .0, vQ.z), smoothstep(.94, 1., vQ.z)); bits += vec3(.9, 1., .95) * e * .8;
+        vec3 bits = mix(vec3(.05, .16, .12) + vec3(.7, 1., .86) * f * f * .35, vec3(1.15), (1. - smoothstep(.3, .8, vR.y)) * (.35 + .65 * core)); float e = smoothstep(.86, 1., length(vQ.xy)) * max(smoothstep(.06, .0, vQ.z), smoothstep(.94, 1., vQ.z)); bits += vec3(.9, 1., .95) * e * .8;
         vec3 c = vR.y > 0. && vQ.w < .5 ? bits : whole; c *= mix(1., vR.z, .8) * mix(.4, 1., smoothstep(300., 130., D)) * smoothstep(640., 420., D);
         #ifdef IMAGE
         if (vR.y <= 0. && fwidth(vQ.z) < 1e-6) discard; // no faces between piece and piece, they would lie there as dots
