@@ -1,4 +1,4 @@
-// The riders of the machines of light: one body for a man and one for a woman, six drawings of light on them, two helmets. Modelled, not worked out: they come as files (tools/suit/pack.py; whose body it was: README.md). The helmets are worked out (lid.js). All of it is fetched
+// The riders of the machines of light: one body for a man and one for a woman, six drawings of light on them, three helmets. Modelled, not worked out: they come as files (tools/suit/pack.py; whose body it was: README.md). The helmets are worked out (lid.js, shell.js). All of it is fetched
 // only with the machine it belongs to. Until they are here it has the suit of bikes/vektor-suit.js.
 // They stand as REST of afoot.js says, on the 25 bones of saddle.js (limbs). near = up close, in the garage. road = everywhere else.
 import * as THREE from 'three';
