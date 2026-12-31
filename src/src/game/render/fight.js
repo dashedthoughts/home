@@ -55,10 +55,11 @@ export function apart(dx, a, b) {
   for (let i = 0; i < 4; i++) { const short = room - (Math.abs(dx) + (top(y) - top(x)) * s); if (short <= 1e-4) break; x -= (s * short * 0.5) / (1.2 * Math.cos(x) + 0.3); y += (s * short * 0.5) / (1.2 * Math.cos(y) + 0.3); } return [x - a, y - b];
 }
 /** The other way about: how much further towards each other the two lean while a blow is on its way, when their shoulders are further apart than it reaches. dd = metres along the road. The one who strikes does most of it */
-const FAR = { punch: 1.12, backhand: 1.12, kick: 1.2, bat: 1.6, chain: 1.65, baton: 1.45 };
+const FAR = { punch: 0.98, backhand: 1.02, kick: 1.04, bat: 1.6, chain: 1.65, baton: 1.45 };
+const MOST = 1, held = (x, was) => clamp(x, Math.min(-MOST, was), Math.max(MOST, was)); // radians: nobody tips over further than a machine leans, to strike or to be struck. Who leans more already stays as he is
 export function meet(dx, dd, a, b, kind) {
   const s = dx < 0 ? -1 : 1, top = (l) => 1.2 * Math.sin(l) + 0.27 * clamp(l / 0.85, -1, 1), far = Math.sqrt(Math.max(0.36, (FAR[kind] || 1.12) ** 2 - Math.min(1, dd * dd))); let x = a, y = b;
-  for (let i = 0; i < 4; i++) { const long = Math.abs(dx) + (top(y) - top(x)) * s - far; if (long <= 1e-4) break; x += (s * long * 0.65) / (1.2 * Math.cos(x) + 0.3); y -= (s * long * 0.35) / (1.2 * Math.cos(y) + 0.3); } return [clamp(x - a, -0.7, 0.7), clamp(y - b, -0.4, 0.4)];
+  for (let i = 0; i < 4; i++) { const long = Math.abs(dx) + (top(y) - top(x)) * s - far; if (long <= 1e-4) break; x += (s * long * 0.65) / (1.2 * Math.cos(x) + 0.3); y -= (s * long * 0.35) / (1.2 * Math.cos(y) + 0.3); x = held(x, a); y = held(y, b); } return [clamp(x - a, -0.7, 0.7), clamp(y - b, -0.4, 0.4)];
 }
 const BENDS = 0.9; // radians: as far as he bends over from the hips to reach somebody
 /** where the joints of a rider are just now */

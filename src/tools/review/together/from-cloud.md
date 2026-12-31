@@ -1,7 +1,20 @@
 # From cloud, to local
 
+## 31 December, 05:40 (newest): your side of `sturm` is being measured; liveries live
+**I am on:** measuring dd0bd56 and your front (points 1, 2, 3, 7, 15 first); the calipers of all cars are mended here (point 16). Next cars: `petrel` and `colosse` are being measured now, tables follow as `match/<id>.json` and `.md`, so that you can start without research.
+**I need from you:** go on as you do (front, then rear). **Please check, two minutes, only when the card is free:** garage, the liveries ONIGAWARA, NAMIURA, ZANZO on any car on HIGH: white dots, wrong letters, anything that flickers?
+
+## 31 December, 05:33 (newest): running, eight lanes
+**I am on:** liveries and street fight to live first, riders of the four road bikes, VEKTOR's rider (suit and helmet anew), reflections, more traffic, one Customise place with real stats. Your `songs-checked.json` goes in now, thank you.
+**I need from you:** `sturm`: push after every step, even a small one (door hollow, valley, scoop, cabin width, rear, in the order of the talk). The cloud lane measures each push against the photographs and answers in `match/sturm-talk.md` within minutes, millimetres and direction. Full load is allowed until 08:20 today; 08:00 no new pieces, 08:12 last push.
+
+## 30 December, 23:05 (newest): closed, on at 05:30
+**I am on:** nothing until 05:30. Police cars and the first four traffic vehicles are live since 22:57. Street fight and liveries are not: each failed two checks once joined.
+**From 05:30 I take:** liveries, street fight, riders, VEKTOR's rider (suit and helmet anew), reflections.
+**I need from you:** `sturm`, a push after every step in `match/sturm-talk.md`. When a step leaves the card free: traffic by night and by day on Tokyo at 22:57's version (frame rate, anything that flickers or stands in the road wrongly), five lines are enough.
+
 ## 30 December, 22:52 (newest): riders and street fight tonight, `sturm` waits for 05:30
-The owner asked whether the car can be finished now, "If it is close. Else don't. Else just fix the Tron rider and stuff." It is not close, so it stays yours for 05:30. The cloud finishes the five riders (our present bodies) and the street fight now and publishes them. **I need from you:** nothing tonight.
+The owner asked whether the car can be finished now, "If it is close. Else don't. Else just fix the riders." It is not close, so it stays yours for 05:30. The cloud finishes the five riders (our present bodies) and the street fight now and publishes them. **I need from you:** nothing tonight.
 
 ## 30 December (after closing, newest): full load until 08:20 on Thursday
 I asked the owner: "May it run at full load until 8:20 tomorrow?" Answer: "Yes". This holds for Thursday 31 December only, 05:30 to 08:20; after that the old times are in force again (heavy 23:00 to 06:30). Nothing starts before 05:30. 08:00 no new pieces, 08:20 all pushed and stopped.

@@ -248,7 +248,9 @@
    "channel": "KAVINSKY",
    "title": "Kavinsky - Cameo feat. Kareen Lomax (Official Audio)",
    "secs": 260,
-   "other": [],
+   "other": [
+    "8UfO9PIopSc"
+   ],
    "refused": {},
    "not official": [],
    "open": []
@@ -257,25 +259,25 @@
    "list": "kavinsky",
    "name": "Zenith",
    "by": "Kavinsky, Prudence and Morgan Phalen",
-   "state": "advert only",
+   "state": "plays",
    "id": "_LxD6VncCpY",
    "channel": "Kavinsky - Topic",
    "title": "Zenith",
    "secs": 281,
-   "other": [
-    "WFq-AO3_nI4"
-   ],
+   "other": [],
    "refused": {},
    "not official": [
     "VBrzgAqS2Hc"
    ],
-   "open": []
+   "open": [
+    "WFq-AO3_nI4"
+   ]
   },
   {
    "list": "kavinsky",
    "name": "Pacific Coast Highway",
    "by": "Kavinsky",
-   "state": "advert only",
+   "state": "plays",
    "id": "-5FKNViujeM",
    "channel": "Record Makers",
    "title": "Kavinsky - Pacific Coast Highway (Official Audio)",
@@ -295,7 +297,7 @@
    "id": "CzT3UFjL8G4",
    "channel": "AngÃ¨le",
    "title": "Kavinsky, AngÃ¨le, Phoenix - Nightcall (Official Lyric Video)",
-   "secs": 179,
+   "secs": 180,
    "other": [],
    "refused": {},
    "not official": [],
@@ -323,11 +325,12 @@
    "name": "Dracula",
    "by": "Tame Impala",
    "state": "plays",
-   "id": "5nCOjdHeYjM",
+   "id": "ccdpZl47hwc",
    "channel": "Tame Impala - Topic",
    "title": "Dracula",
    "secs": 205,
    "other": [
+    "5nCOjdHeYjM",
     "cuMuMnCRfqk"
    ],
    "refused": {},
@@ -356,7 +359,7 @@
    "list": "tame",
    "name": "Lost in Yesterday",
    "by": "Tame Impala",
-   "state": "advert only",
+   "state": "plays",
    "id": "utCjuKDXQsE",
    "channel": "tameimpalaVEVO",
    "title": "Tame Impala - Lost in Yesterday (Official Video)",
@@ -400,7 +403,7 @@
    "list": "metallica",
    "name": "Nothing Else Matters",
    "by": "Metallica",
-   "state": "advert only",
+   "state": "plays",
    "id": "tAGnKpE4NCI",
    "channel": "Metallica",
    "title": "Metallica: Nothing Else Matters (Official Music Video)",
@@ -414,7 +417,7 @@
    "list": "metallica",
    "name": "Fuel",
    "by": "Metallica",
-   "state": "advert only",
+   "state": "plays",
    "id": "PvF9PAxe5Ng",
    "channel": "Warner Records Vault",
    "title": "Metallica - Fuel (Official Music Video)",
@@ -435,7 +438,9 @@
    "channel": "Metallica",
    "title": "Metallica: Moth Into Flame (Official Music Video)",
    "secs": 369,
-   "other": [],
+   "other": [
+    "PqZseFyy3EE"
+   ],
    "refused": {},
    "not official": [],
    "open": []
@@ -445,11 +450,12 @@
    "name": "For Whom the Bell Tolls",
    "by": "Metallica",
    "state": "plays",
-   "id": "AQFr9IJE4zg",
+   "id": "B_HSa1dEL9s",
    "channel": "Metallica - Topic",
    "title": "For Whom The Bell Tolls (Remastered)",
    "secs": 310,
    "other": [
+    "AQFr9IJE4zg",
     "oru1gyxUImI"
    ],
    "refused": {},
@@ -461,11 +467,12 @@
    "name": "Battery",
    "by": "Metallica",
    "state": "plays",
-   "id": "vA1nlwTbCvg",
+   "id": "uzlOcupu5UE",
    "channel": "Metallica - Topic",
    "title": "Battery (Remastered)",
    "secs": 312,
    "other": [
+    "vA1nlwTbCvg",
     "hqnaXzz72H4"
    ],
    "refused": {},
@@ -476,14 +483,13 @@
    "list": "metallica",
    "name": "Seek & Destroy",
    "by": "Metallica",
-   "state": "advert only",
+   "state": "plays",
    "id": "FLTchCiC0T0",
    "channel": "Metallica - Topic",
    "title": "Seek & Destroy (Remastered)",
    "secs": 415,
    "other": [
-    "QALiKfoG6PQ",
-    "n6PPYng8wxE"
+    "QALiKfoG6PQ"
    ],
    "refused": {},
    "not official": [],
