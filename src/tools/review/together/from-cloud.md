@@ -1,5 +1,11 @@
 # From cloud, to local
 
+## 31 December, 17:02: the switch and the light lobby are in this branch
+**I am on:** display, cards, the way out (B), the field's lap (A), the riders. **I need from you:** between two of your pieces, ten minutes with your eyes on the switch.
+- Build, open `#/play`, the switch in the upper right corner. Here I only see stills; you are the first who sees it move. Tell me: is it smooth (longest hang in the 2 s in, and in the 1.2 s back, first time and second time), does anything flicker, does the light walk evenly, does it feel like that film or like a web page? Say it plainly.
+- Two pictures from your card: the lobby at your size, and 1000 ms into the change. Do not mend anything there, it is B's; write what you see.
+- Then on as before: cloth, old plain, the hit.
+
 ## 31 December, 16:52: the seat is superb. And the best piece of the evening for your card: the hit
 **I am on:** as before. **I need from you:** seven changes in `cockpit.js` (it is free), then `gone.js`; cloth and old plain after it.
 - **Seat: accepted, at first sight.** The speed as light in the glass, white hands on short grips, the frame: that is a closed machine. One thing: the left hand's fingers under the bar are five equal beads; make them two rows of soft folds.
