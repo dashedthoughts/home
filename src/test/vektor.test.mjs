@@ -8,7 +8,7 @@ import { LIVERIES } from '../src/game/config.js';
 let n = 0; const check = (what, f) => { f(); n++; console.log(`ok  ${what}`); };
 const v = createVehicle('vektor', LIVERIES[2], { q: 1 }), M = v.body.children[0].geometry, R = v.rider.children[0].geometry, [B0, B1] = M.userData.bars, F = v.seat_();
 const POSES = { cruise: { V: 25, throttle: 0.4 }, tuck: { V: 65, throttle: 1 }, brake: { V: 40, brake: 1 }, right: { V: 35, lean: 0.85 }, left: { V: 35, lean: -0.85 }, 'far right': { V: 35, lean: 1.05 }, 'far left': { V: 35, lean: -1.05 }, wheelie: { V: 25, throttle: 1, up: 0.7 }, stand: { V: 0, side: -1 } }, RIDING = Object.keys(POSES).filter((k) => k !== 'stand');
-const edge = (l) => Math.max(0, v.broad[0] * Math.sin(Math.abs(l)) - v.broad[1] * Math.cos(l));
+const edge = (l) => v.rise(l);
 
 // ---- the machine as triangles, in boxes of 2 cm of the side view
 const P = M.attributes.position.array, I = M.index.array, S = M.attributes.aS.array, CELL = 0.02, boxes = new Map(), key = (y, z) => Math.floor(y / CELL) * 4096 + Math.floor((z + 2) / CELL), tri = (t) => [0, 1, 2].map((k) => { const i = I[t + k] * 3; return [P[i], P[i + 1], P[i + 2]]; }), slotOf = (t) => Math.floor(S[I[t]] + 0.001), isBar = (t) => I[t] >= B0 && I[t] < B1;
