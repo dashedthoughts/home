@@ -1,20 +1,62 @@
-// THE SOUNDS OF THE RACE OF LIGHT: a few clean tones and nothing else, so that the music leads. audio.js lends its instruments and plays none of this in the ordinary game; engine.js says when.
-//   cross: through somebody's wall, on the side it lay · follow: into his light · snap: a right angle, one step higher for each in a row; early: without the bright one; caught: you were caught · thread: one of the threads in the hall, up a scale of five · fire: through the bright half, or the dark one · shatter, rebuild: you break into points of light and stand again
-/** the hum of the machine in such a race, against the ordinary game */
+// THE SOUNDS OF THE RACE OF LIGHT: our own, made of a few tones and some filtered noise, and all of them under the song. audio.js lends its instruments and plays none of this in the ordinary game; engine.js says when.
+// Only A, D, E and G, no third: whatever song is on, nothing here is a wrong note. Every rider is a note, his wall an octave lower. Filling climbs one scale, burning falls an octave, and only what pushes you surges.
+import { until } from './render/field/ends.js';
+
+/** the hum of the machine in such a race, and wind and road, against the ordinary game */
 export const HUM = 0.6;
-const STEPS = [392, 494, 587, 784], AGAIN = 0.2; // one of a kind at most five times a second
+export const NOTE = { ice: 440, red: 587.3, amber: 659.3, blue: 784, green: 880, rose: 1174.7 };
+const SCALE = [220, 293.7, 329.6, 392, 440, 587.3, 659.3, 784, 880, 1174.7], CHAIN = [880, 880, 1174.7, 1318.5], TUNE = [880, 659.3, 880, 1174.7, 1318.5, 1174.7, 880, 784, 880, 659.3, 880, 1174.7, 1318.5, 1568, 1318.5, 1174.7, 1318.5, 1760, 1568, 1318.5, 1174.7, 1318.5, 1568, 1760];
+/** what the ordinary game says with its arcade tones: not in this world */
+export const SILENT = new Set(['win', 'split', 'file', 'chain-up', 'count', 'go', 'stage', 'spent', 'slip', 'nearmiss', 'purge']);
+const AGAIN = 0.2, OFTEN = { thread: 0.1, fill: 0.16, near: 0.4 }; // one of a kind at most five times a second
+
+// T wave, from Hz, to Hz, at ms, attack ms, decay ms, dB   ·   N filter, from Hz, to Hz, at ms, attack ms, decay ms, dB, Q
+const wall = (f) => [['T', 'triangle', f, f, 0, 8, 520, -20], ['T', 'sine', 2.007 * f, 2.007 * f, 0, 4, 300, -26], ['N', 'bandpass', 900, 3600, 0, 15, 260, -22, 1.6]];
+const surge = (k) => [['T', 'sawtooth', 110, 220, 0, 30, 420, -20 + k], ['N', 'bandpass', 400, 3800, 0, 60, 420, -10 + k, 0.9], ['T', 'sine', 110, 55, 0, 6, 300, -10 + k]];
+const low = [['N', 'highpass', 3000, 3000, 0, 1, 18, -12, 1], ['N', 'bandpass', 900, 5200, 0, 6, 120, -10, 2.2], ['T', 'sine', 165, 55, 0, 3, 220, -11]], boom = [['T', 'sine', 55, 41, 0, 6, 700, -7], ['N', 'lowpass', 400, 60, 0, 10, 500, -10, 0.7]];
+const block = (k) => [['N', 'bandpass', 160, 110, 0, 120, 1100, -4 + k, 2.5], ['T', 'sawtooth', 55, 55, 0, 120, 1100, -18 + k]], tick = (f, at = 0) => ['T', 'triangle', f, f, at, 2, 110, -15];
+const SHARDS = Array.from({ length: 14 }, (_, i) => [[1760, 2349, 2637, 3136][(i * 5) % 4], 100 + 500 * (1 - (1 - i / 13) ** 1.7), -20 - (12 * i) / 13]);
+/** what is heard when e happens: a list of the above, or null. chain = which right angle in a row */
+export function recipe(e, chain = 0) {
+  switch (e.type) {
+    case 'cross': return wall((NOTE[e.who] || 440) / 2);
+    case 'fill': return Array.from({ length: Math.min(3, e.many || 1) }, (_, i, m = Math.min(3, e.many || 1)) => SCALE[Math.max(0, Math.min(9, e.n - m + 1 + i))]).flatMap((f, i) => [['T', 'triangle', f, f, i * 70, 6, 300, -18], ['T', 'sine', 2 * f, 2 * f, i * 70, 4, 160, -27]]);
+    case 'burn': return [['T', 'sawtooth', 220, 110, 0, 20, 360, -22], ['T', 'sine', 110, 55, 0, 6, 300, -12], ['N', 'bandpass', 400, 2400, 0, 40, 360, -13, 0.9]];
+    case 'follow': return [['T', 'sine', 220, 329.6, 0, 40, 400, -29]];
+    case 'lead': { const f = NOTE[e.who] || 440; return [['T', 'sine', f / 4, f / 4, 0, 30, 900, -17], ['T', 'triangle', f / 2, f / 2, 0, 30, 900, -26], ['T', 'triangle', f, f, 60, 20, 700, -35]]; }
+    case 'snap': { if (e.how === 'caught') return [['T', 'triangle', 196, 98, 0, 3, 380, -18], ['N', 'bandpass', 2600, 700, 0, 6, 280, -18, 1.4]]; if (e.how !== 'hit') return low; const f = CHAIN[Math.max(0, Math.min(3, chain))]; return [...low, ['T', 'sine', f, f, 100, 4, 590, -16], ['T', 'sine', 1318.5, 1318.5, 100, 4, 560, -19], ...surge(-12)]; }
+    case 'thread': { const f = TUNE[(e.i ?? 0) % 24]; return [['T', 'sine', f, f, 0, 1, 130, -23], ['N', 'bandpass', 5200, 3200, 0, 1, 40, -24, 2], ...(e.all ? [440, 659.3, 880].map((g, i) => ['T', 'sine', g, g, 0, 20, 600, -22 - 2 * i]) : [])]; }
+    case 'fire': return e.bright ? [['T', 'sine', 880, 880, 0, 40, 500, -26], ['T', 'sine', 1318.5, 1318.5, 0, 40, 500, -31], ['N', 'lowpass', 420, 180, 0, 20, 350, -20, 0.7]] : [['N', 'bandpass', 160, 150, 0, 40, 400, -14, 1]]; // through the other half: a breath, no more
+    case 'leapt': return e.slow ? null : [['T', 'sine', 110, 41, 0, 3, 420, -5], ['N', 'lowpass', 700, 120, 0, 3, 160, -6, 0.7], ['N', 'bandpass', 300, 2800, 40, 120, 900, -14, 1.2], ['T', 'triangle', 220, 220, 40, 60, 1000, -20], ['T', 'sine', 329.6, 329.6, 40, 60, 1000, -22], ...(e.burn ? surge(-12) : [])];
+    case 'leap': return e.slow ? [440, 587.3, 659.3, 784].map((f, i) => tick(f, i * 260)) : null; // in the air nothing of ours, only the wind
+    case 'block': return e.how === 'glide' ? block(0) : e.how === 'stands' ? [['T', 'sine', 98, 49, 0, 3, 260, -10], ['T', 'triangle', 392, 388, 0, 2, 240, -20], ['N', 'lowpass', 1200, 300, 0, 2, 90, -12, 0.7]] : e.how === 'slides' ? [['T', 'triangle', 220, 110, 0, 2, 110, -12], ['N', 'bandpass', 1800, 900, 0, 2, 90, -8, 1.4]] : null;
+    case 'shatter': return [['N', 'highpass', 2600, 2600, 0, 1, 90, -10, 1], ['T', 'sine', 165, 41, 0, 2, 360, -8], ['T', 'triangle', 440, 110, 0, 2, 140, -14], ...SHARDS.flatMap(([f, at, d]) => [['T', 'sine', f, f * 0.99, at, 1, 60, d], ['N', 'bandpass', 5200, 4200, at, 1, 20, d, 2]]), ...[440, 587.3, 659.3, 784, 880, 1174.7].map((f, i) => tick(f, 600 + i * 100)), ['T', 'sawtooth', 110, 220, 1200, 500, 60, -24], ['N', 'bandpass', 400, 4000, 1200, 500, 60, -14, 1.2]];
+    case 'rebuild': return [['T', 'sine', 110, 55, 0, 4, 360, -9], ['T', 'sine', 440, 440, 0, 6, 590, -19], ['T', 'sine', 659.3, 659.3, 0, 6, 590, -21]];
+    case 'count': return [['T', 'triangle', 440, 440, 0, 3, 170, -13], ['T', 'sine', 220, 220, 0, 3, 170, -13]];
+    case 'go': return [['T', 'triangle', 880, 880, 0, 3, 480, -17], ['T', 'sine', 440, 440, 0, 3, 480, -17], ['T', 'sine', 110, 55, 0, 3, 420, -11]];
+    case 'gate': return e.how === 'opens' ? [['N', 'bandpass', 500, 2600, 0, 220, 380, -6, 1.4], ['T', 'sine', 659.3, 659.3, 200, 8, 420, -18]] : e.how === 'runs' ? block(-3) : [['T', 'sine', 110, 55, 0, 4, 300, -10], ['T', 'triangle', 220, 196, 0, 3, 200, -18], ['N', 'lowpass', 500, 140, 0, 4, 180, -10, 0.7], ...boom];
+    case 'out': return [['T', 'sine', 110, 110, 0, 3000, 900, -26], ['T', 'sine', 164.8, 164.8, 0, 3000, 900, -28]];
+    default: return null;
+  }
+}
 export function createTones({ now, tone, noise, bus }) {
   const last = {};
   return (e, chain = 0) => {
-    const t = now(); if (t - (last[e.type] ?? -9) < (e.type === 'thread' ? 0.1 : AGAIN)) return; last[e.type] = t; const at = bus(e.side || 0);
-    switch (e.type) {
-      case 'cross': tone('sine', 740, 660, 0.32, 0.05, 0, at); tone('sine', 1480, 1320, 0.18, 0.016, 0.01, at); break;
-      case 'follow': tone('sine', 220, 330, 0.4, 0.035); break;
-      case 'snap': { const f = STEPS[Math.min(STEPS.length - 1, Math.max(0, chain))]; if (e.how === 'caught') { tone('triangle', 196, 92, 0.4, 0.12, 0, at); noise(0.3, 0.12, 2600, 700, 'bandpass'); break; } tone('sine', f, f, 0.5, 0.1); tone('triangle', f / 2, f / 2, 0.22, 0.09); if (e.how === 'hit') tone('sine', f * 2, f * 2, 0.6, 0.035, 0.02); break; }
-      case 'fire': tone('sine', e.bright ? 330 : 165, e.bright ? 494 : 147, 0.45, e.bright ? 0.08 : 0.04, 0, at); noise(0.35, e.bright ? 0.07 : 0.1, 420, 180, 'lowpass'); break;
-      case 'thread': { const f = 1175 * [1, 1.125, 1.25, 1.5, 1.667][(e.n - 1) % 5]; tone('sine', f, f, 0.5, 0.04, 0, at); if (e.all) tone('sine', 587, 1175, 0.6, 0.07); break; }
-      case 'shatter': tone('sine', 120, 40, 0.4, 0.4); [1760, 2349, 2794, 3520].forEach((f, i) => tone('sine', f, f * 0.97, 0.35, 0.022, i * 0.035)); noise(0.25, 0.14, 5200, 2400, 'highpass'); break;
-      case 'rebuild': tone('sine', 196, 392, 0.45, 0.07); break;
-    }
+    const t = now(), key = e.type + (e.type === 'gate' || e.type === 'block' ? e.how : ''); if (t - (last[key] ?? -9) < (OFTEN[e.type] ?? AGAIN)) return; const R = recipe(e, chain); if (!R) return; last[key] = t; const at = bus(e.side || 0);
+    for (const [kind, type, f0, f1, ms, a, d, dB, q] of R) { const peak = 10 ** (dB / 20); if (kind === 'T') tone(type, f0, f1, d / 1000, peak, ms / 1000, at, a / 1000); else noise(d / 1000, peak, f0, f1, type, ms / 1000, at, a / 1000, q); }
   };
 }
+/** what has no event of its own in the rules: read off the race once a picture. Gives a list of the same kind of events */
+export function createLightCues() {
+  let of = null, tank = 0, burns = false, first = -1, led = -9, gate = 0, out = false;
+  return (S) => {
+    const L = S.light, said = []; if (!L) { of = null; return said; } const tenth = Math.floor(S.boost * 10 + 1e-6); let lead = -1, d = S.d; S.rivals.forEach((r, i) => { if (r.d > d) { d = r.d; lead = i; } });
+    if (of !== L) { of = L; tank = tenth; burns = false; first = lead; led = -9; gate = 0; out = false; return said; }
+    if (tenth > tank && !S.done) said.push({ type: 'fill', n: tenth - 1, many: tenth - tank }); tank = tenth; const b = !!S.B.boosting; if (b && !burns && !S.done) said.push({ type: 'burn' }); burns = b;
+    if (lead !== first && S.raceT > 3 && S.raceT - led > 3 && !S.done) { first = lead; led = S.raceT; said.push({ type: 'lead', who: lead < 0 ? L.me.id : L.others[lead]?.id }); }
+    if (S.end) { if (gate === 0 && S.end - d < 420) { gate = 1; said.push({ type: 'gate', how: 'opens' }); } if (S.done && !L.won) { const u = Math.abs(S.B.V) < 3 ? 0 : until(S); if (gate === 1 && u < 2.1) { gate = 2; said.push({ type: 'gate', how: 'runs' }); } if (gate === 2 && u <= 0.3) { gate = 3; said.push({ type: 'gate', how: 'shut' }); } } if (S.done && L.won && !out) { out = true; said.push({ type: 'out' }); } }
+    return said;
+  };
+}
+/** how loud the hum of your own machine is now: nothing in the air, nothing while you are in pieces, and it dies when you stand before the gate or ride into the white */
+export const humOf = (S) => { const L = S.light; return !L ? 1 : S.down || (L.leap && !L.leap.slow) || L.out?.white ? 0 : S.done && !L.won ? HUM * Math.min(1, Math.abs(S.B.V) / 12) : HUM; };

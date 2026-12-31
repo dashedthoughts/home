@@ -2,6 +2,16 @@
 
 For the owner and for builders A, B and C. This page wins over all others. Detail: `script.md` story, `play.md` hands, `screens.md` screens, `sound.md` sound, `points.md` the switch, `../spec/` numbers. Paths from `src/game/`. Nobody has ridden any of this: every new value is a first guess.
 
+## The owner, 31 December, 17:50
+
+**"It should feel as though I'm living the movie. That's the end result needed."** This decides every doubt tonight. In practice:
+
+1. **One take.** From the switch in the lobby to the ride through real Tokyo there is no menu, no loading picture, no cut to black, no page. What must load, loads while something happens. The only cuts are those of `script.md`.
+2. **The world answers.** Tower, road, walls, light and sound react to what he does, within a tenth of a second.
+3. **Nothing of a game in the picture** that he does not need in that second. Words appear once, then never again.
+4. **Picture and sound breathe together:** dark before bright, silence before the hit, the bridge, the door.
+5. **The test:** the whole ride is filmed from the player's lens, one picture each half second, with nothing explained. Somebody who built none of it marks every stretch: film, or game? Every "game" is mended before it goes live. A missing extra is better than a stretch that feels like a game.
+
 ## The idea
 
 A switch in the lobby puts Tokyo out, one white line crosses the floor, and light draws the rider, then VEKTOR, then that world. Black glass, six riders, each drawing a wall of light behind him. On the horizon stands one tower, and it burns in the colour of whoever leads. Ride fast, snap through right angles, pass RED, and the tower turns yours. Win, its door opens, and you ride out through the light into the real Tokyo in the rain.

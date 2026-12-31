@@ -32,7 +32,7 @@ export function* buildPass({ G, atlas, add, addStatic, lite = false, phone = fal
   return {
     lights, ground: land.at, air: sky, yard: true,
     *done(P) { if (paths.some((p) => p.tube)) show = yield* hideTubes(P); },
-    tick(dt, clock, state, calm = false, camera, reach = 1400) { show?.(state); for (const f of ticks) f(dt, clock, state, calm, camera, reach); },
+    tick(dt, clock, state, calm = false, camera, reach = 1400, garage = false) { show?.(state); for (const f of ticks) f(dt, clock, state, calm, camera, reach, garage); },
     /** the Outrun sun comes up over the city: ahead of you from the lay-by, and at the end of the dam */
     sunAt(S, view) { const s = S ? place(S) : 0; return view === 'showroom' ? LOOKOUT.h : s > at.run2.s0 ? 1.62 : LOOKOUT.h; },
   };
