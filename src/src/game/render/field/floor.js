@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { COMMON, U } from '../lib.js';
 import { bodies, solidStuff, lineMesh, glow, free, KIND } from './stuff.js';
 import { LAKE } from './plan.js';
+import { sample } from '../../track/circuit.js';
 
 const RING = 7, HIGH = 12;
 /** round lamps: [x, y, z]. A disc that always looks at you, white to its edge, with a wide soft light round it. Never smaller than a point of the picture, only paler */
@@ -16,7 +17,8 @@ function lamps(P, wide) {
     fragmentShader: `${COMMON} varying vec2 vB; varying vec3 vP; varying float vR, vK; void main(){ float r = length(vB), px = fwidth(r), D = length(cameraPosition - vP); vec3 c = vec3(.95, .98, 1.) * (1.5 * smoothstep(1. + px * .5, 1. - px * .5, r) * vK + .13 * sq(max(0., 1. - r / vR)) * sqrt(vK)); gl_FragColor = vec4(c * smoothstep(1900., 700., D), 1.); }` }));
 }
 
-export function floor({ part, low = false }) {
+export function floor({ part, M, low = false }) {
+  const Q = M?.SCENE?.ring, here = Q ? sample(M.main, Q.s, {}) : null; // where it sways over the road while they race (deeds.js)
   const group = new THREE.Group(), own = { uAt: { value: new THREE.Vector2(LAKE.x, LAKE.z) }, uTide: { value: 0 }, uLow: { value: 0 }, uFlare: { value: 0 } }, S = bodies(part), Y = LAKE.y; group.name = 'floor';
   for (const l of part.lamps) S.box(l[0] - 0.09, l[0] + 0.09, Y - 0.2, l[1] - 0.3, l[2] - 0.09, l[2] + 0.09, { kind: KIND.dead, seed: 0.4, foot: Y - 60 }); // each on a thin black post
   const dark = new THREE.Mesh(S.geometry(), solidStuff({ lit: '#dfeeff', haze: 0.7, mist: [0.006, 6, 300] })); dark.name = 'dark'; group.add(dark);
@@ -28,5 +30,5 @@ export function floor({ part, low = false }) {
       float ray = .55 + .45 * vn(vec2(a * 14., y * 1.6 - uTide * .8)), k = ((.42 * exp(-vL.y / .75) + .055 * sq(1. - y)) * ray + 1.6 * exp(-vL.y / max(.06, px)) * min(1., .16 / px)) * wall_ + (1. - wall_) * (.035 + .10 * spow(r / ${RING.toFixed(1)}, 6.)); gl_FragColor = vec4(vec3(.93, .97, 1.) * k * (1. + 1.6 * uFlare) * (1. - .85 * uLow) * smoothstep(1100., 600., D) * mix(.25, 1., smoothstep(1., 7., D)), 1.); }` })); ringMesh.name = 'ring'; ringMesh.renderOrder = 2; group.add(ringMesh);
   const G = glow({ x: LAKE.x, z: LAKE.z, r: [640, 560], y: -20, high: 170, colour: '#bcd9ec', k: 0.05 }); G.name = 'glow'; group.add(G);
   const ring = { x: LAKE.x, z: LAKE.z, r: RING }; let t = 0, since = 9;
-  return { group, ring, take() { since = 0; }, update(dt) { t += dt; since += dt; own.uTide.value = t % 3600; ring.x = LAKE.x + 300 * Math.sin(t * 0.021 + 0.4); ring.z = LAKE.z + 215 * Math.sin(t * 0.029 + 1.1); own.uAt.value.set(ring.x, ring.z); own.uFlare.value = Math.exp(-since * 7); own.uLow.value = since < 0.15 ? 0 : Math.max(0, 1 - Math.max(0, since - 1.4) / 0.8) * Math.min(1, (since - 0.15) / 0.3); }, dispose() { free(group); } };
+  return { group, ring, take() { since = 0; }, update(dt, S) { t += dt; since += dt; own.uTide.value = t % 3600; const at = here && S?.light?.ring; if (at) { ring.x = here.x + Math.cos(here.h) * at.x; ring.z = here.z + Math.sin(here.h) * at.x; } else { ring.x = LAKE.x + 300 * Math.sin(t * 0.021 + 0.4); ring.z = LAKE.z + 215 * Math.sin(t * 0.029 + 1.1); } own.uAt.value.set(ring.x, ring.z); own.uFlare.value = Math.exp(-since * 7); own.uLow.value = since < 0.15 ? 0 : Math.max(0, 1 - Math.max(0, since - 1.4) / 0.8) * Math.min(1, (since - 0.15) / 0.3); }, dispose() { free(group); } };
 }
