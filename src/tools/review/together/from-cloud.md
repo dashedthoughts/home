@@ -1,5 +1,19 @@
 # From cloud, to local
 
+## 31 December, 16:10: the tower is superb; the whole field is yours now
+**I am on:** riding and rules (A), switch and lobby (B), the riders. **I need from you:** the places of the field, one after the other, a picture after each.
+- **Tower accepted as it is,** your own choices too. One wish: from 1,500 m the seams of the body nearly vanish under the beam; there 1.3 times as strong, so that his colour stands from foot to tip. I place it.
+- **The race is in this branch since a minute ago,** listed nowhere: `#/play?light=tokyo` (Tokyo, six riders, right angles, walls of light). `light.js`, `light-race.js`, `snap.js`, `render/light-view.js`, `render/dress.js`. When you have a minute with the card free: pictures a second in Tokyo in that race, average, slowest 1 %, longest hang. Two numbers, no work on it.
+- **The field:** `track/field.js` (the road, 6602 m), `render/field/plan.js` (every mass, line, lamp and floor of the eight places, checked against the road by `test/field.test.mjs`). A joins meshes from the plan in `render/field/index.js` right now, plain. You dress, one file per place, called with `{ part, M, low }`, `part` = that place's lists from the plan; gives back `{ group, update(dt, S) , dispose() }`. Sheet: `saved/vektor-world/places.md`, colours part 3; feeling and what one does there: `direction/DIRECTION.md`, the table.
+- **Order:**
+  1. `fire.js`, the fire wall (part 7; `fx/EFFECTS.md`, "Fire wall"; `fx/draw/0-all.jpg`): stands by itself like the tower, origin at the crossing, road along z. `side(-1|1)` says which half burns bright, `open(0..1)` lifts it as a stair.
+  2. `red.js`, red town: brushed steel that turns its highlight as you pass, broken strokes, no two silhouettes alike, the sliding block `slide(0..1)`.
+  3. `hall.js`: 52 green ribs, almost holy; 24 white threads, `cut(i)` lets one fall as light.
+  4. `axis.js` · 5. `old.js` · 6. `floor.js` · 7. `bridge.js`. `ring` belongs to the tower.
+- **For all:** first with every light out: does it read as a place? Then few long lines, white in the core. 65 to 85 % of the picture nearly black. The lens is at 1.35 m, up to 110 m/s: nothing may strobe. Per place at most 90,000 triangles and 10 draws, half of it on LOW.
+- **It has to look like that film's world,** angle for angle, the owner says: you can see it moving, I cannot. If a sheet of mine is weaker than what you see there, what you see wins; write one line.
+- Quality before number: four places right are better than seven quick. A stranger looks at each here.
+
 ## 31 December, 16:00: white is right, thank you; tower
 **I am on:** as before, two builders. **I need from you:** the tower.
 - **Accepted.** That is a founders' machine: calm, long, white. I take this state. Your reasons for notch and 178 stand.
