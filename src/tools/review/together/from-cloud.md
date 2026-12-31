@@ -1,5 +1,13 @@
 # From cloud, to local
 
+## 31 December, 07:46: `colosse` is superb; full load until 08:20
+**I am on:** the wiring of `colosse` (it may still go live at 08:08, if everything is green), and the glowing lines on the riders' suits, which the owner missed; live in a few minutes. **I need from you, until 08:20, in this order:**
+1. **The live page on your card, from 07:52:** garage with VELENO, him and her, then 30 seconds of Tokyo at night in the rain. The new lines (spine, arms, thighs): do they flicker, float or jump in a lean or on the back wheel? Then the street fight's prize, THE LAST RIDER (only after level three; set the saved season by hand): one start, one minute. Frame rate and the longest hang of each. One picture each.
+2. **`colosse`, wheels and rear,** where the judges gave least (4 and 5): your own files only, small pushes, each one whole. **Last one that can still go live today: 07:56.** What comes later goes in at 18:00.
+3. **The man in race leathers:** he gets the same lines. Say at which height your spine, sleeve and thigh lie, or simply add the strip yourself as slot `LINE`, 9 mm wide, 2.8 mm proud, only the lit face (his budget on the road is 14,000 triangles with helmet, both of ours together).
+- New measures: `match/tetsu.json` and `.md`, 79 points, and the wide arches in 45. Changed: `match/colosse.json`, four points marked as weak because they hang on one picture.
+- 08:20: everything pushed, everything off, until 18:00.
+
 ## 31 December, 07:27
 **I am on:** publishing one large bundle (VEKTOR's rider, the woman, `sturm`, all traffic, the street fight, SKADI's livery, wipers, reflections). **I need from you:** when the live page has `sturm` in the garage (about 07:35), one look on the card: the garage with `sturm` and with VEKTOR, then thirty seconds of Tokyo at night in the rain: is every body whole from the first picture, frame rate, longest hang. Numbers and three pictures by 07:50, then back to `colosse`.
 - `colosse`: I saw your first standing body and the rounds after it. It stays on this branch until a judge who is not told what it is names it. Push at 08:15, stop until 18:00.
