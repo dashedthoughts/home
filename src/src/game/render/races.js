@@ -75,10 +75,10 @@ function arch(Q, T, path, s, uv, { color, high = 6.5, board = 1.5, both = false,
   box(b, mat(...f.at(c, high + 0.2), w + 0.42, 0.34, 0.5, f.h), DARK); box(b, mat(...f.at(c, high - 0.02), w - 0.4, 0.1, 0.2, f.h), lit, 0.8);
   const H = W * (uv[3] - uv[1]) / (uv[2] - uv[0]), y = high + 0.45 + (H * board) / 2; panel(T.at(f.x, f.z), uv, ...f.at(c, y, -0.28), W, H * board, f.h + back * Math.PI, 1.25); if (both) panel(T.at(f.x, f.z), uv, ...f.at(c, y, 0.28), W, H * board, f.h + (1 - back) * Math.PI, 1.25);
 }
-/** a line across the road. two = black and white squares, else one lit strip */
-function across(Q, path, s, two, color) {
+/** a line across the road. two = black and white squares, else one lit strip. half = half its width in metres, lit = how bright */
+function across(Q, path, s, two, color, half = 0.12, lit = 0.6) {
   const f = frame(path, s), b = Q.at(f.x, f.z), n = Math.round((f.wl + f.wr) / 0.9), w = (f.wl + f.wr) / n;
-  if (!two) { quad(b, f.at(-f.wl, 0.035, -0.12), f.at(f.wr, 0.035, -0.12), f.at(f.wr, 0.035, 0.12), f.at(-f.wl, 0.035, 0.12), rgb(color, 0.7), 0.6); return; }
+  if (!two) { quad(b, f.at(-f.wl, 0.035, -half), f.at(f.wr, 0.035, -half), f.at(f.wr, 0.035, half), f.at(-f.wl, 0.035, half), rgb(color, 0.7), lit); return; }
   for (let i = 0; i < n; i++) for (const k of [0, 1]) quad(b, f.at(-f.wl + i * w, 0.03, k * 0.9), f.at(-f.wl + (i + 1) * w, 0.03, k * 0.9), f.at(-f.wl + (i + 1) * w, 0.03, (k + 1) * 0.9), f.at(-f.wl + i * w, 0.03, (k + 1) * 0.9), (i + k) % 2 ? [0.62, 0.62, 0.6] : [0.02, 0.02, 0.022]);
 }
 
@@ -104,7 +104,7 @@ export function createRaces(scene) {
     else if (race) {
       if (r?.loop) looped(Q, T, uv, M, r); else shutEdges(M, M.widths(M.branches.map((b) => b.id)), M.widths(r ? r.ways || [] : M.branches.filter((b) => !b.back).map((b) => b.id)), dir, (pts, sd) => barrier(Q, T, uv, pts, sd));
       for (const h of HOUSES || []) { const pts = []; for (let s = h.s - 6.6; s <= h.s + 6.7; s += 1.65) { const f = frame(main, s); pts.push({ p: f.at(h.side * ((h.side < 0 ? f.wl : f.wr) + WALL)), h: f.h }); } barrier(Q, T, uv, pts, h.side, { arrows: false, word: false }); } // the gap before a safe house: its door opens in free drive only, and in a race you hit something there that nobody could see
-      if (r?.light) across(Q, main, r.from, false, '#bfe6ff'); // the race of light has no frame over its line, only the line
+      if (r?.light) across(Q, main, r.from, false, '#bfe6ff', 0.02, 0.22); // the race of light has no frame over its line, only the line, and that is a hair
       else if (r) {
         const p = planOf(r), from = r.loop ? 0 : p.from;
         arch(Q, T, main, from, uv[`start-${r.road || r.id}`], { color: '#ffffff', both: true, ...(r.road ? { board: 1 } : null) }); across(Q, main, from, true);

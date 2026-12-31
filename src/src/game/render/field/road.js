@@ -25,18 +25,18 @@ export function fieldRoad() {
         float off = smoothstep(${GLASS.near[0].toFixed(1)}, ${GLASS.near[1].toFixed(1)}, dist), fres = .04 + .96 * spow(1. - max(0., dot(N, V)), 5.);
         // plates of six metres by twelve: each lies a hair out of true, so what stands in the glass is one long image that breaks at every joint. Inside a plate it wavers a little, as in glass that was poured
         vec2 g = vec2(x / ${GLASS.wide.toFixed(1)}, s / ${GLASS.plate.toFixed(1)}) + .5, id = floor(g), t2 = vec2(h21(id + 3.), h21(id * 1.7 + 11.)) - .5; float even = smoothstep(260., 60., dist);
-        vec2 bent = (t2 * vec2(.012, .03) + vec2(vn(vec2(x * .9, s * .21)) - .5, 0.) * .011) * smoothstep(80., 6., dist) * even, e2 = (.5 - abs(fract(g) - .5)) * vec2(${GLASS.wide.toFixed(1)}, ${GLASS.plate.toFixed(1)}), jw = max(vec2(.022), vec2(aa, as) * .75); // the joints: gone before they are thinner than a point of the picture
+        vec2 bent = (t2 * vec2(.012, .014) + vec2(vn(vec2(x * .9, s * .21)) - .5, 0.) * .011) * smoothstep(80., 6., dist) * even, e2 = (.5 - abs(fract(g) - .5)) * vec2(${GLASS.wide.toFixed(1)}, ${GLASS.plate.toFixed(1)}), jw = max(vec2(.022), vec2(aa, as) * .75); // the joints: gone before they are thinner than a point of the picture
         float slit = max(exp(-sq(e2.x / jw.x)) * min(1., .03 / jw.x), exp(-sq(e2.y / jw.y)) * min(1., .05 / jw.y)) * off * smoothstep(240., 40., dist), polish = (.86 + .28 * h21(id + 7.) * even) * (.8 + .4 * vn(vec2(x * .7 + 3., s * .013)));
         // what lies in the glass: everything that shines, drawn out towards the lens, the longer and wider the further it has run from its foot
         vec3 sky = mix(uFogTop, uFog, fres), a = vec3(0.);
         if (uMirror > .5) { vec4 mp = uMirrorM * vec4(vWp, 1.); vec2 m = mp.xy / mp.w + bent; float run = smoothstep(90., 5., dist), wide = mix(.0010, .0062, run), tall = mix(.0035, .034, run), sum = 0., j = h21(gl_FragCoord.xy) - .5;
-          for (int i = 0; i < 21; i++) { float fi = float(i), n = floor((fi + .5) / 3.), v = n - 3. + j * .45, u = fi - 3. * n - 1. + v * .24 /* each row a little further to the side, so that three columns make one soft band and not three lines */, w = exp(-u * u * .5 - v * v * .16); vec3 q = textureLod(tMirror, m + vec2(u * wide, v * tall), 0.).rgb; sum += w; if (q.r + q.g + q.b < 1e3) a += min(q, vec3(2.5)) * w; }
+          for (int i = 0; i < 21; i++) { float fi = float(i), n = floor((fi + .5) / 3.), v = n - 3. + j * .2, u = fi - 3. * n - 1. + v * .24 /* each row a little further to the side, so that three columns make one soft band and not three lines */, w = exp(-u * u * .5 - v * v * .16); vec3 q = textureLod(tMirror, m + vec2(u * wide, v * tall), 0.).rgb; sum += w; if (q.r + q.g + q.b < 1e3) a += min(q, vec3(1.2)) * w; }
           a /= sum; } else a = sky;
         // black glass gives back less than half of what stands over it, and more the flatter you look along it
-        vec3 col = vec3(.0010, .0024, .0032) + a * mix(.34, .82, fres) * polish * (1. - .72 * slit);
+        vec3 col = vec3(.0010, .0024, .0032) + a * mix(.26, .50, fres) * polish * (1. - .72 * slit);
         col += (a * .10 + uFog * .05) * slit;                       // the edge of a plate catches a little of it
         // your own light: under the machine, and along the wall behind it
-        { vec2 q = vWp.xz - uMeP.xy; float l = dot(q, uMeP.zw), c = abs(q.x * uMeP.w - q.y * uMeP.z), b = l > 0. ? length(vec2(l * .8, c)) : c; col += uMeC * (.013 / (1. + b * b * 1.4) + .0022 * exp(-b * .3)) * smoothstep(-55., -8., l) * (.6 + .8 * polish); }
+        { vec2 q = vWp.xz - uMeP.xy; float l = dot(q, uMeP.zw), c = abs(q.x * uMeP.w - q.y * uMeP.z), b = l > 0. ? length(vec2(l * .8, c)) : c; col += uMeC * (.007 / (1. + b * b * 1.4) + .0022 * exp(-b * .3)) * smoothstep(-55., -8., l) * (.6 + .8 * polish); }
         gThin = .18; gl_FragColor = vec4(fogged(col, vWp), 1.);
       }`,
   });

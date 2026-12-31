@@ -27,7 +27,7 @@ const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlen
 const HEAT = /* glsl */ `vec3 heat(float k){ return k < 1. ? mix(vec3(.80, .040, .008), vec3(1., .22, .030), k) * k : mix(vec3(1., .22, .030), vec3(1., .62, .24), min(1., k - 1.)) * (1. + .55 * min(1.6, k - 1.)); }`;
 const BLADE = {
   vertexShader: /* glsl */ `attribute vec4 aB, aG; varying vec4 vB, vG; varying vec3 vP; varying float vU, vY, vUp, vX; ${LIFT}
-    void main(){ vX = abs(position.x); vB = aB; vG = aG; vU = aB.x; float up = aG.x == 0. ? 0. : lifted(aG.x) * ${HIGH.toFixed(1)} * aG.z, foot = aG.w + up, top = aG.x == 0. ? ${TOP.toFixed(1)} : ${HIGH.toFixed(1)}; vUp = up; vY = position.y * (top - foot); vec3 p = vec3(position.x + aB.x * aB.y, foot + vY, position.z); vec4 w = modelMatrix * vec4(p, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    void main(){ vX = position.x; vB = aB; vG = aG; vU = aB.x; float up = aG.x == 0. ? 0. : lifted(aG.x) * ${HIGH.toFixed(1)} * aG.z, foot = aG.w + up, top = aG.x == 0. ? ${TOP.toFixed(1)} : ${HIGH.toFixed(1)}; vUp = up; vY = position.y * (top - foot); vec3 p = vec3(position.x + aB.x * aB.y, foot + vY, position.z); vec4 w = modelMatrix * vec4(p, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
   fragmentShader: /* glsl */ `${COMMON}
     varying vec4 vB, vG; varying vec3 vP; varying float vU, vY, vUp, vX; ${LIFT} ${HEAT}
     void main(){
@@ -35,10 +35,11 @@ const BLADE = {
       float edge = smoothstep(1., 1. - max(.18, px * 1.2), a), tall = mix(34. + 92. * vB.z * vB.z, 30., gate), y = max(0., vY);
       float ray = vn(vec2(vU * 1.5 + vB.z * 90., y * .026 - uTide * .105 - vB.z * 7.)), slow = vn(vec2(vB.z * 40., uTide * .138 + y * .012));  // it climbs at four metres a second in long streaks: it burns, it does not flicker
       float k = (.27 + .74 * ray * ray) * (.55 + .75 * slow) * sq(max(0., 1. - y / (tall * 1.5))) + 1.15 * exp(-y / 1.3) + .5 * exp(-y / 6.);
-      k *= mix(1., .55, a * a) * vB.w * mix(.32, 1., smoothstep(85., 38., vX)) * smoothstep(64., 22., y); // it burns at the gate. Further out only embers, and high up the night is dark
+      k *= mix(1., .55, a * a) * vB.w * mix(.32, 1., smoothstep(85., 38., abs(vX))) * smoothstep(42., 12., y); // it burns at the gate. Further out only embers, and high up the night is dark
+      if (vG.w > 5.) k *= mix(1.15, .05, lifted(vX)); // over the open half it is dark to the top: the road rises in front of the gate, and from half a kilometre this is all of it that you see
       k = mix(k, .74 + .30 * ray + .12 * slow + .42 * exp(-y / 1.1) - .12 * a * a, gate); // the half that is shut: dense, from the road to the slab, no gap and nothing to be seen through it
       float rim = gate * step(.05, vUp);
-      vec3 c = heat(k * 1.05); c += rim * vec3(1., .93, .84) * 2.4 * (smoothstep(.40, .0, y) + .22 * exp(-y / .9));                           // the lower edge of the blade is white while it moves
+      vec3 c = heat(k * 1.05) * mix(vec3(1.), vec3(.92, .46, .55), gate); /* ember, deeper than the fire beside it */ c += rim * vec3(1., .93, .84) * 2.4 * (smoothstep(.40, .0, y) + .22 * exp(-y / .9));                           // the lower edge of the blade is white while it moves
       float near = smoothstep(1.5, 26., D); c *= mix(edge, mix(.62, 1., edge), gate) * mix(mix(.10, .42, gate), 1., near); float f = 1. - exp(-sq(uFogD * D) - uFogD * D * .35);
       gl_FragColor = vec4(c * (1. - .45 * f), 1.); }`,
 };
@@ -46,7 +47,7 @@ const BLADE = {
 const AIR = {
   vertexShader: 'varying vec3 vP; varying vec2 vU; void main(){ vU = position.xy; vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
   fragmentShader: /* glsl */ `${COMMON} varying vec3 vP; varying vec2 vU; ${LIFT}
-    void main(){ float D = abs((cameraPosition - vP).z), y = vU.y, a = (.105 * exp(-max(y, 0.) / 16.) + .045 * exp(-max(y, 0.) / 60.)) * exp(-max(-y, 0.) / 9.) * mix(.35, 1., smoothstep(120., 40., abs(vU.x))) * smoothstep(300., 160., abs(vU.x)) * smoothstep(20., 160., length(cameraPosition - vP)); if (abs(vU.x) < ${HALF.toFixed(1)} && y < lifted(vU.x) * ${HIGH.toFixed(1)}) a *= .1; /* the opening is dark */ a *= .8 + .4 * vn(vec2(vU.x * .016 + uTide * .05, y * .03 - uTide * .1)); gl_FragColor = vec4(vec3(1., .19, .045) * a, 1.); }`,
+    void main(){ float D = abs((cameraPosition - vP).z), y = vU.y, a = (.07 * exp(-max(y, 0.) / 16.) + .012 * exp(-max(y, 0.) / 60.)) * exp(-max(-y, 0.) / 9.) * mix(.35, 1., smoothstep(120., 40., abs(vU.x))) * smoothstep(300., 160., abs(vU.x)) * smoothstep(20., 160., length(cameraPosition - vP)); if (abs(vU.x) < ${HALF.toFixed(1)} && y < lifted(vU.x) * ${HIGH.toFixed(1)}) a *= .1; /* the opening is dark */ a *= .8 + .4 * vn(vec2(vU.x * .016 + uTide * .05, y * .03 - uTide * .1)); gl_FragColor = vec4(vec3(1., .19, .045) * a, 1.); }`,
 };
 const SPARK = {
   vertexShader: /* glsl */ `attribute vec4 aB; varying vec2 vU; varying float vK; uniform float uTide; void main(){ float t = fract(aB.x + uTide * (.055 + .05 * aB.z)); vec3 p = position + vec3(sin(uTide * (.6 + aB.z) + aB.x * 40.) * .7, t * (5. + 9. * aB.w), cos(uTide * .5 + aB.w * 40.) * .6); vec2 q = vec2(mod(aB.y, 2.) * 2. - 1., floor(aB.y / 2.) * 2. - 1.); vU = q; vec4 v = viewMatrix * modelMatrix * vec4(p, 1.); float D = max(-v.z, .1), r = max(.018 + .03 * aB.w, D * .0011); vK = smoothstep(0., .08, t) * smoothstep(1., .55, t) * min(1., (.018 + .03 * aB.w) / (D * .0011)) * smoothstep(90., 40., D); v.xy += q * r; gl_Position = projectionMatrix * v; }`,

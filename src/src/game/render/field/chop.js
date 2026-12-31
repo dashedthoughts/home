@@ -42,7 +42,7 @@ const SHARD_V = /* glsl */ `
     gl_Position = size < .002 ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(vP, 1.);
   }`;
 const SHARD_F = swap(PIECE_F, ['c += vec3(.92, .97, 1.) * 7. *', 'c += mix(vec3(.92, .97, 1.), uLine, .62) * 7. *'], ['mix(uLine * .6, vec3(.13, .30, .44), .72)', 'uLine * .8'], ['smoothstep(1., 1.7, uT)', 'smoothstep(1.2, 1.8, uT)']); // hot it is of his colour, for you see him from behind and want to know who it was
-const WAVE_F = swap(RING_F, ['R = 16. * uT', 'R = 46. * uT'], ['.010 + .006 * R', '.018 + .006 * R'], ['exp((r - R) * 5.)', 'exp((r - R) * 1.6)'], ['exp(-R * .55)', 'exp(-R * .19)']);
+const WAVE_F = swap(RING_F, ['R = 16. * uT', 'R = 46. * uT'], ['mix(uLine, vec3(1.), .55) * k * 5.', 'mix(uLine, vec3(1.), .14) * k * 3.6'], ['w = max(.010 + .006 * R, px)', 'w = max(.012 + .0025 * R, px)'], ['(.010 + .006 * R) / px', '(.012 + .0025 * R) / px'], ['exp((r - R) * 5.)', 'exp((r - R) * 1.6)'], ['exp(-R * .55)', 'exp(-R * .19)']);
 
 export function createChop(ctx) {
   const geo = new THREE.InstancedBufferGeometry(), low = () => ctx.phone || ctx.low?.(), A = new THREE.Vector3(), B = new THREE.Vector3(), o1 = {}, white = new THREE.Color('#eaf8ff'); let work = null, gap = 0.05, ready = false, of = null, hard = false, full = true, lens = 0;

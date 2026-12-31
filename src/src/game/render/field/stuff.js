@@ -66,7 +66,7 @@ export function solidStuff({ lit = '#bfe6ff', haze = 0.75, mist = [0.02, 16, 260
           float fine = vn(turn > .5 ? vec2(at.x * .5, at.y * 30.) : vec2(at.x * 30., at.y * .5)); fine = mix(.5, fine, smoothstep(.022, .008, px)); T = normalize(T + n * (h - .5) * .05 + B * (fine - .5) * .05);
           float worn = vn(turn > .5 ? vec2(at.x * .035 + seed * 50., at.y * .55) : vec2(at.x * .55 + seed * 50., at.y * .035)), cloud = vn(at * .045 + seed * 31.); // long pale runs along the grain, and patches the size of a house
           vec3 l1 = normalize(vec3(0., -.5, 0.) + n * .7), l2 = normalize(key); float a1 = sq(dot(T, normalize(l1 + V))), a2 = sq(dot(T, normalize(l2 + V))), s1 = spow(max(0., 1. - a1), 26.) * max(0., .25 + dot(n, l1)), s2 = spow(max(0., 1. - a2), 22.) * max(0., .1 + dot(n, l2));
-          col += (vec3(.62, .066, .036) * s1 * exp(-max(0., vK.y) / 30.) * .24 * uPower + vec3(.34, .042, .028) * s2 * .10) * (.7 + .6 * fine) * (.88 + .24 * h) * (.35 + 1.3 * worn * worn) * smoothstep(.12, .75, cloud) * 1.5; jn = max(joint(at.x, 6., .03, px), joint(at.y, 12., .04, px)); }
+          col += (vec3(.62, .066, .036) * s1 * exp(-max(0., vK.y) / 30.) * .12 * uPower + vec3(.34, .042, .028) * s2 * .05) * (.7 + .6 * fine) * (.88 + .24 * h) * (.35 + 1.3 * worn * worn) * smoothstep(.12, .75, cloud) * 1.5; jn = max(joint(at.x, 6., .03, px), joint(at.y, 12., .04, px)); }
         col *= 1. - .75 * jn;
         col += uLit * uPower * (base * 1.5 + .004) * exp(-max(0., vK.y) / 9.) * .5 * (side + .15);           // the light of the road, on whatever stands low
         col += uLit * uPower * (base * 1.7 + .002) * vM.x * vM.x * exp(-D / 140.) * 1.4;
@@ -94,7 +94,7 @@ export function lineStuff({ haze = 0.6, far = [2600, 3400], warp = '', paint = '
     fragmentShader: /* glsl */ `${COMMON}
       varying vec3 vP, vC; varying vec4 vW; varying float vT, vTag; uniform float uPower, uHaze; uniform vec2 uFar; ${head}
       void main(){ float a = abs(vW.x), px = max(fwidth(vW.x), 1e-4), k = smoothstep(vW.y + px * .5, vW.y - px * .5, a) * vW.z, in_ = sq(clamp(1. - a / vW.y, 0., 1.)); vec3 c = vC; ${paint}
-        c = c * (1.05 + .4 * in_) * k + vec3(.40, .48, .5) * in_ * k * max(c.r, max(c.g, c.b)) + c * .16 * sq(clamp(1. - a / vW.w, 0., 1.)) * vW.z; float D = length(cameraPosition - vP), f = 1. - exp(-sq(uFogD * D) - uFogD * D * .35); c *= .5 + .5 * smoothstep(8., 70., D); // beside you half as strong: the rider is the brightest thing near the lens
+        c = c * (.70 + .25 * in_) * k + vec3(.24, .29, .30) * in_ * k * max(c.r, max(c.g, c.b)) + c * .10 * sq(clamp(1. - a / vW.w, 0., 1.)) * vW.z; float D = length(cameraPosition - vP), f = 1. - exp(-sq(uFogD * D) - uFogD * D * .35); c *= .5 + .5 * smoothstep(8., 70., D); // beside you half as strong: the rider is the brightest thing near the lens
         gl_FragColor = vec4(c * uPower * (1. - f * uHaze) * smoothstep(uFar.y, uFar.x, D), 1.); }` });
 }
 /** a mesh that is drawn as a line of light: it asks the card how big a point of the picture is */
