@@ -37,7 +37,7 @@ export function createLight({ S, emit, fill, cfg, still, settleAt }) {
   }
   /** once a step, after everybody has moved. Returns the wake you are in, 0..1: less drag, and a tank that fills */
   function follow(dt, racing) {
-    draw(); fire(dt, racing); threads(racing); deeds.after(dt, racing); if (racing && SCENE?.bank && !S.down) { const [a, b, side] = SCENE.bank, s = wrap(S.d); if (s > a && s < b && S.x * side > BANK.from) fill(BANK.pays * dt); } const L = S.light, V = S.B.V; let wake = 0, who = -1;
+    draw(); aside(dt); fire(dt, racing); threads(racing); deeds.after(dt, racing); if (racing && SCENE?.bank && !S.down) { const [a, b, side] = SCENE.bank, s = wrap(S.d); if (s > a && s < b && S.x * side > BANK.from) fill(BANK.pays * dt); } const L = S.light, V = S.B.V; let wake = 0, who = -1;
     S.rivals.forEach((r, i) => {
       const x = lineOf(i, S.d), q = lines[i]; if (x === null || S.down) { q.side = 0; return; }
       const off = S.x - x, side = Math.sign(off); if (side && q.side && side !== q.side && V > 5) emit({ type: 'cross', idx: i, side, V }); if (side) q.side = side; // through his wall: a ripple and a tone, no more
@@ -75,6 +75,8 @@ export function createLight({ S, emit, fill, cfg, still, settleAt }) {
     const L = S.light; if (S.doneT <= 0.02) L.won = S.pos === 1; if (L.won) { inp.throttle = V < sensible * 1.1 ? 1 : 0; inp.brake = V > sensible * 1.15 ? 0.6 : 0; return; }
     const left = S.end + REST.at - S.d, need = (V * V) / (2 * Math.max(0.05, left)); inp.throttle = 0; inp.brake = V < 1 ? 0.45 : need > REST.stop * 0.86 || (L.stops && left > 0) ? clamp(need / REST.stop / (1 + (LIGHT.aero * V * V) / LIGHT.grip), 0, 1) : left <= 0 ? 1 : 0; L.stops ||= inp.brake > 0;
   }
+  /** whoever is home keeps to the left of the middle: there on the right you come to rest (REST.x), and nobody may stand in your way */
+  const aside = (dt) => { for (const r of S.rivals) if (r.home && r.x > REST.left) { r.x -= Math.min(r.x - REST.left, 3 * dt * clamp(r.V / 12, 0, 1)); r.tx = Math.min(r.tx, REST.left); r.vx = Math.min(r.vx, 0); } };
   /** how fast rival r may still go so that they come to rest one behind the other */
   const cap = (r) => { if (r.home && r.place === undefined) r.place = S.rivals.filter((q) => q !== r && q.home).length + (S.done ? 1 : 0); return stopsBy(r.d - S.end, r.place ?? S.rivals.filter((q) => q.home).length); };
   /** what the road itself does with the machine in this step: the leap (deeds.js), the right angles (snap.js) */

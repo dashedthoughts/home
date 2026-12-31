@@ -1,9 +1,9 @@
 // What each place of VEKTOR FIELD asks of you, ridden on the rules of the whole game: the leap, the block, the ring (deeds.js), and that the picture stands where the rule means it (render/field).   node test/deeds.test.mjs
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-const { createSim, STEP } = await import('../src/game/sim.js'), T = await import('../src/game/track/circuit.js'), { settingsFor, LIGHT } = await import('../src/game/light.js'), { LEAP, BLOCK, RING, lifted } = await import('../src/game/deeds.js');
+const { createSim, STEP } = await import('../src/game/sim.js'), T = await import('../src/game/track/circuit.js'), { settingsFor, LIGHT, OUT } = await import('../src/game/light.js'), { LEAP, BLOCK, RING, lifted } = await import('../src/game/deeds.js');
 const { fieldPlan } = await import('../src/game/render/field/plan.js'), { DRESSED } = await import('../src/game/render/field/places.js');
-const { createAnswers } = await import('../src/game/render/field/answers.js'), { createSlabs } = await import('../src/game/render/field/slab.js'), { corners } = await import('../src/game/snap.js'), { ranks } = await import('../src/game/render/field/thin.js');
+const { createAnswers } = await import('../src/game/render/field/answers.js'), { createSlabs } = await import('../src/game/render/field/slab.js'), { corners } = await import('../src/game/snap.js'), { gateOf } = await import('../src/game/render/field/gate.js'), { ranks } = await import('../src/game/render/field/thin.js');
 let n = 0; const check = (what, f) => { const r = f(); n++; console.log(`ok  ${what}${r ? `: ${r}` : ''}`); }, near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}, not ${b}`);
 T.useMap('field');
 /** on the grid of the field and off it, everybody else out of the way (far = metres ahead of you), and you at s with V m/s */
@@ -66,5 +66,14 @@ check('the blocks of the axis wake: far away they lie below the plain, where you
 check('three walls on one side stay three walls: beside the lens the nearest is whole, the next thinner, the third a breath, and each side counts for itself', () => {
   const row = (x) => Array.from({ length: 40 }, (_, i) => ({ t: i / 40, k: 1, p: [x, 0, i - 20] })); assert.deepEqual(ranks([row(-3), row(-9), row(-6), row(4), row(40)], 0, 0, 0, -1), [0, 2, 1, 0, 0]);
   const gone = row(-1).map((q) => ({ ...q, k: 0 })); assert.deepEqual(ranks([gone, row(-3)], 0, 0, 0, -1), [0, 0], 'one that has gone out does not count');
+});
+check('home first: the gate stands open, you ride straight at it, time slows for the last sixty metres, white from 590 on, and the bend behind it is never seen', () => {
+  const out = []; for (const V of [95, 118]) { const w = at(0, V, { lap: 2 }), { S, sim } = w; S.d = S.end - 440; S.rivals.forEach((r) => { r.d = S.d - 200; }); let gate = 0, tWhite = 0, k = 0, off = 0; sim.input.auto = true; while (!(S.light.out?.since >= OUT.hold) && k++ < 240 * 20) { if (!S.done) S.B.V = V; sim.step(STEP); gate = gateOf(S, gate, STEP, false); const O = S.light.out; if (O && !O.white) { tWhite += STEP / O.rate; off = Math.max(off, Math.abs(S.x)); assert.equal(O.rate, O.past > OUT.slow ? OUT.pace : 1); } if (S.done) assert.equal(gate, 1); }
+    const O = S.light.out; assert.ok(S.light.won && O); assert.equal(O.white, 1); assert.equal(w.of('white').length, 1); assert.ok(off < 3.5, `straight: ${off}`); assert.ok(tWhite > 4.4 && tWhite < 8.5, `${tWhite}`); out.push(tWhite); }
+  for (let s = 0; s <= OUT.white + 20; s += 10) assert.ok(Math.abs(T.sample(T.main, s, {}).k) < 1e-6, `straight at ${s}`); return `white ${out.map((t) => t.toFixed(1)).join(' and ')} s after the flag`;
+});
+check('not first: the halves come together, wait, and are shut three tenths of a second before you stand at 300 m, at 80 as at 120', () => {
+  for (const V of [80, 100, 120]) { const w = at(0, V, { lap: 2 }), { S, sim } = w; S.d = S.end - 440; S.rivals.forEach((r, i) => { r.d = S.end - 100 - i * 20; r.V = V; }); let gate = 0, shut = 0, rest = 0, was = 0, t = 0; sim.input.auto = true; for (let k = 0; k < 240 * 20 && !rest; k++) { if (!S.done) S.B.V = V; sim.step(STEP); t += STEP; gate = gateOf(S, gate, STEP, false); if (S.done) { assert.ok(gate <= was + 1e-9 || !shut, 'never opens again'); if (!shut && gate === 0) shut = t; if (S.B.V < 0.6) rest = t; } was = gate; }
+    assert.ok(!S.light.won && !S.light.out); near(S.d - S.end, 300, 2, 'where he stands'); assert.ok(shut && rest - shut > 0.15 && rest - shut < 0.75, `${V}: shut ${(rest - shut).toFixed(2)} s before`); assert.equal(gateOf(S, 0, 1, true), 0, 'calm: simply shut'); }
 });
 console.log(`\ndeeds: ${n} checks passed`);

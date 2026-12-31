@@ -3,6 +3,7 @@
 //
 // S.light.leap  = while you are over the hole, or null: { u: 0..1 how far over it, V, burn: you burned at the edge, slow: too slow to fly, the deck is laid under your wheels }
 // S.light.block = { which: 0 from the right, 1 from the left, k: 0..1 how far out it stands } · S.light.ring = { x: metres from the middle, out: seconds until it is lit again }
+import { OUT } from './light.js';
 import { SCENE, GAP, LAP_LENGTH, wrap, main, sample } from './track/circuit.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), soft = (u) => u * u * (3 - 2 * u);
@@ -21,9 +22,10 @@ export const lifted = (S, r = null) => (!S.light || !GAP ? 0 : r ? (r.flies ? ar
 /** and how high the lens is, which comes back metres behind him: as high as his wall is there, or it would look through it from inside. So he rises first, and he is the first one down. cam: remembers that he flew */
 export const follows = (S, cam) => { if (!GAP) return 0; if (S.light?.leap) cam.flew = !S.light.leap.slow; const s = wrap(S.d) - (cam.lb || 0); if (s > GAP.to || s < GAP.from - 30) cam.flew = false; const at = (q) => arc((q - GAP.from) / (GAP.to - GAP.from)); return cam.flew ? Math.max(at(s), at(s + 4)) : 0; };
 
+// S.light.out   = home first in the field, or null: { past: metres since the flag, left: metres to the white, rate: how fast time runs, white: 0..1, since: seconds in the white }
 export function createDeeds({ S, emit, fill }) {
   let was = 0, slid = 0, paid = -1, go = false; const o = {}, before = [];
-  const start = (L) => { L.leap = null; L.block = SCENE?.block ? { which: 0, k: 0, on: false, lap: 0 } : null; L.ring = SCENE?.ring ? { x: 0, out: 0 } : null; was = S.d; slid = 0; paid = -1; before.length = 0; };
+  const start = (L) => { L.leap = L.out = null; L.block = SCENE?.block ? { which: 0, k: 0, on: false, lap: 0 } : null; L.ring = SCENE?.ring ? { x: 0, out: 0 } : null; was = S.d; slid = 0; paid = -1; before.length = 0; };
   const through = (from, to, s) => { const a = wrap(from), b = a + to - from; return to > from && to - from < 40 && ((a < s && b >= s) || (a < s + LAP_LENGTH && b >= s + LAP_LENGTH)); };
 
   // ---------------------------------------------------------------- the leap
@@ -67,9 +69,15 @@ export function createDeeds({ S, emit, fill }) {
     S.rivals.forEach((r, i) => { if (!R.out && before[i] !== undefined && inside(before[i], r.d, r.x)) { R.out = RING.out; emit({ type: 'ring', idx: i, side: Math.sign(r.x - S.x) }); } });
   }
 
+  // ---------------------------------------------------------------- the way out
+  function out(dt) {
+    const L = S.light; if (!SCENE?.field || !S.done || !L.won) return; const O = (L.out ||= { past: 0, left: OUT.white, rate: 1, white: 0, since: 0 }); O.past = S.d - S.end; O.left = Math.max(0, OUT.white - O.past);
+    if (O.left > 0 && !O.white) { O.rate = O.past > OUT.slow ? OUT.pace : 1; return; } if (!O.white) emit({ type: 'white' }); O.rate = 1; O.white = Math.min(1, O.white + dt / OUT.in); O.since += dt;
+  }
+
   /** once a step, after everybody has moved */
   function after(dt, racing) {
-    if (!S.light) return; block(dt, racing); ring(dt, racing);
+    if (!S.light) return; block(dt, racing); ring(dt, racing); out(dt);
     S.rivals.forEach((r, i) => { if (GAP) { const s = wrap(r.d); if (s < GAP.from || s >= GAP.to) r.flies = null; else r.flies ??= r.V >= LEAP.from; } before[i] = r.d; }); was = S.d;
   }
   return { start, hands, moved, after };
