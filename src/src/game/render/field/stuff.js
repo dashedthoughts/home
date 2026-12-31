@@ -53,7 +53,7 @@ export function solidStuff({ lit = '#bfe6ff', haze = 0.75, mist = [0.02, 16, 260
         vec3 sky = mix(uFog, uFogTop, .5), key = vec3(-.62, .47, .63), base = vec3(.012, .017, .02), sheen = vec3(1.); float gloss = 1., jn = 0., line_ = 0.;
         if (kind < .5) { jn = max(joint(at.x + seed * 5., 7.3, .05, px), joint(at.y, 11.2, .06, px)); vec2 c = floor(vec2((at.x + seed * 5.) / 7.3 + .5, at.y / 11.2 + .5)); base *= .7 + .6 * h21(c + seed * 40.); gloss = .8 + .5 * h21(c * 1.7 + seed * 9.); }
         else if (kind < 1.5) { base = vec3(.012, .021, .026) * (.62 + .5 * vn(vec2(at.x * .45 + seed * 30., at.y * .05)) + .22 * vn(at * 1.9)); base *= 1. - .35 * side * smoothstep(9., 0., vK.y); jn = max(joint(at.x, 4.8, .035, px), joint(at.y, 3.6, .035, px)); gloss = .22; }
-        else if (kind < 2.5) { base = vec3(.050, .0044, .0030) * (.75 + .5 * seed); gloss = .3; }
+        else if (kind < 2.5) { base = vec3(.036, .0034, .0024) * (.75 + .5 * seed); gloss = .3; }
         else if (kind < 3.5) { float tone = flat_ > .5 ? 1. : abs(n.x) > abs(n.z) ? .42 : .68; base = vec3(.05, .21, 1.) * .1 * tone * (.94 + .12 * (h21(floor(gl_FragCoord.xy / 2.)) - .5) * 2.); gloss = .1; }
         else { base = vec3(.004); gloss = .5; }
         vec3 R = reflect(-V, n), up = mix(uFog, uFogTop, clamp(R.y * 1.6 + .2, 0., 1.)); float F = .05 + .95 * spow(1. - nv, 5.), gl = spow(max(0., dot(n, normalize(key + V))), 22.);
@@ -64,7 +64,7 @@ export function solidStuff({ lit = '#bfe6ff', haze = 0.75, mist = [0.02, 16, 260
           float fine = vn(turn > .5 ? vec2(at.x * .5, at.y * 30.) : vec2(at.x * 30., at.y * .5)); fine = mix(.5, fine, smoothstep(.022, .008, px)); T = normalize(T + n * (h - .5) * .05 + B * (fine - .5) * .05);
           float worn = vn(turn > .5 ? vec2(at.x * .035 + seed * 50., at.y * .55) : vec2(at.x * .55 + seed * 50., at.y * .035)), cloud = vn(at * .045 + seed * 31.); // long pale runs along the grain, and patches the size of a house
           vec3 l1 = normalize(vec3(0., -.5, 0.) + n * .7), l2 = normalize(key); float a1 = sq(dot(T, normalize(l1 + V))), a2 = sq(dot(T, normalize(l2 + V))), s1 = spow(max(0., 1. - a1), 26.) * max(0., .25 + dot(n, l1)), s2 = spow(max(0., 1. - a2), 22.) * max(0., .1 + dot(n, l2));
-          col += (vec3(.62, .066, .036) * s1 * exp(-max(0., vK.y) / 30.) * .34 * uPower + vec3(.34, .042, .028) * s2 * .15) * (.7 + .6 * fine) * (.88 + .24 * h) * (.35 + 1.3 * worn * worn) * smoothstep(.12, .75, cloud) * 1.5; jn = max(joint(at.x, 6., .03, px), joint(at.y, 12., .04, px)); }
+          col += (vec3(.62, .066, .036) * s1 * exp(-max(0., vK.y) / 30.) * .24 * uPower + vec3(.34, .042, .028) * s2 * .10) * (.7 + .6 * fine) * (.88 + .24 * h) * (.35 + 1.3 * worn * worn) * smoothstep(.12, .75, cloud) * 1.5; jn = max(joint(at.x, 6., .03, px), joint(at.y, 12., .04, px)); }
         col *= 1. - .75 * jn;
         col += uLit * uPower * (base * 1.5 + .004) * exp(-max(0., vK.y) / 9.) * .5 * (side + .15);           // the light of the road, on whatever stands low
         col += uLit * uPower * (base * 1.7 + .002) * vM.x * vM.x * exp(-D / 140.) * 1.4;
