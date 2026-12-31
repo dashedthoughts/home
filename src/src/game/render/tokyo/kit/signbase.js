@@ -179,8 +179,9 @@ export function kitMaterial() {
           float on = uCalm > .5 ? 1. : .16 + .84 * step(fract(uTime * 1.6 - (id + vK.y) / 4.), .5), b = smoothstep(.36, .2, length(f)) + .22 * smoothstep(.62, .1, length(f));
           col = vec3(.01) + vC.rgb * vC.a * on * mix(.42, b, a) * uNeon;
         } else col = vC.rgb * vC.a;                                     // ---- plain light
+        if (uDark.w > 0. && kind < .5 && col.r > col.b * 3.) col = mix(vec3(col.r * .12), col, lampOn(vWp)); // warning paint has no colour there
         if (uDark.w > 0. && kind > .5 && kind != 3. && kind != 7.) {    // the race of light: windows and shops go out but for a breath, and of five signs one stays, in one colour
-          float on = lampOn(vWp); if (on < 1.) { vec3 d = col * .06; if (kind == 1. || kind == 4. || kind == 6.) { float m = max(col.r, max(col.g, col.b)), q = h11(floor(vK.y + .5) * 7.7 + 3.); d = col.r > 1.7 * max(col.g, col.b) ? vec3(1., .2, .07) : q < .1 ? vec3(1.) : vec3(.52, .79, 1.); d *= m * (q < .1 ? .34 : q < .2 ? .55 : .03); } else if (kind > 8.5 && col.b > col.r * 1.3) d = vec3(.52, .79, 1.) * max(col.r, max(col.g, col.b)) * .012; /* the blue and violet edges of a house */ col = mix(d, col, on); } }
+          float on = lampOn(vWp); if (on < 1.) { vec3 d = col * .06; if (kind == 1. || kind == 4. || kind == 6.) { float m = max(col.r, max(col.g, col.b)), q = h11(floor(vK.y + .5) * 7.7 + 3.); d = col.r > 1.7 * max(col.g, col.b) ? vec3(1., .2, .07) : q < .1 ? vec3(1.) : vec3(.52, .79, 1.); d *= m * (q < .1 ? .34 : q < .2 ? .55 : .03); } else if (kind > 8.5) d = col.b > col.r * 1.3 ? vec3(.52, .79, 1.) * max(col.g, col.b) * .012 : col.r > col.b * 1.5 ? vec3(0.) : d; /* the blue and violet edges of a house */ col = mix(d, col, on); } }
         gl_FragColor = vec4(fogged(col, vWp), 1.);
       }`,
   }));
