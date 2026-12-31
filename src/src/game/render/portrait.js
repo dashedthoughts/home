@@ -15,7 +15,7 @@ const cloth = () => new THREE.ShaderMaterial({
       vec2 at = a.y > max(a.x, a.z) ? vec2((p.z + ${f(A.HL)}) * ${f(A.K)}, ${f(A.top)} + (${f(A.HW)} - p.x) * ${f(A.K)}) : a.x > a.z ? vec2((${f(A.HL)} - g * p.z) * ${f(A.K)}, (g > 0. ? ${f(A.right)} : ${f(A.left)}) + (${f(A.HS)} - p.y) * ${f(A.K)}) : p.z < 0. ? vec2((${f(A.HW)} - p.x) * ${f(A.KF)}, ${f(A.face)} + (${f(A.HF)} - p.y) * ${f(A.KF)}) : vec2(${f(A.rear)} + (${f(A.HW)} + p.x) * ${f(A.KB)}, ${f(A.face)} + (${f(A.HF)} - p.y) * ${f(A.KB)});
       vec4 q = texture2D(tSheet, at / S); if (vW.w > .9) { vec3 e = q.rgb / max(q.a, .004); e = e * (e * (e * .3053 + .6822) + .0125); float on = smoothstep(0., .7, q.a); c = mix(c, e, on); shine = mix(shine, .4 + .5 * smoothstep(.78, .97, q.a), on); }
       if (uGlass > .5) { c = vec3(.012, .014, .018); shine = 1.; }
-      vec3 R = reflect(-V, n); float fr = .04 + .5 * pow(1. - max(0., dot(n, V)), 4.), sky = smoothstep(-.05, .5, R.y), box = smoothstep(.72, .86, R.y) * .8 + smoothstep(.1, .16, R.y) * smoothstep(.34, .28, R.y) * .5;
+      vec3 R = reflect(-V, n); float fr = .04 + .5 * pow(max(0., 1. - max(0., dot(n, V))), 4.), sky = smoothstep(-.05, .5, R.y), box = smoothstep(.72, .86, R.y) * .8 + smoothstep(.1, .16, R.y) * smoothstep(.34, .28, R.y) * .5;
       c = c * (.3 + .3 * n.y + .95 * max(0., dot(n, normalize(vec3(-.55, .75, -.5))))) + (vM.x > .3 ? c * 1.2 : vec3(1.)) * shine * fr * (.35 * sky + 1.6 * box) + vC * min(vM.w, 1.) * .5;
       c = c / (1. + .25 * c); gl_FragColor = vec4(mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(.0031, c)), 1.); }`,
 });
