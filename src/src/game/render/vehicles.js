@@ -9,6 +9,7 @@ import { createRide, alive } from '../ride.js';
 import * as THREE from 'three';
 import { U, COMMON, LAMP_H, TUBE_H } from './lib.js';
 import { COAT } from './coat.js';
+import { INK } from './satin.js';
 import { ENV, THIN } from './env.js';
 import { MARQUES, WHEELS } from './marques.js';
 import { COPS } from './cops/cops.js';
@@ -122,6 +123,7 @@ const fl = (v) => v.toFixed(3), FILM = /* glsl */ `
         if (w.x < 1. && w.y < 1.) { float y = ${fl(ATLAS.HF)} - clamp(p.y, .01, ${fl(ATLAS.HF - 0.01)}), x = clamp(p.x, -${fl(ATLAS.HW - 0.01)}, ${fl(ATLAS.HW - 0.01)}); c += (1. - w.x) * (1. - w.y) * (p.z < 0. ? lay(vec2((${fl(ATLAS.HW)} - x) * F, ${fl(ATLAS.face)} + y * F), -dx.xy * F, -dy.xy * F) : lay(vec2(${fl(ATLAS.rear)} + (${fl(ATLAS.HW)} + x) * B, ${fl(ATLAS.face)} + y * B), vec2(dx.x, -dx.y) * B, vec2(dy.x, -dy.y) * B)); }
         return c; }`;
 export function vehicleMaterial({ glass = false, instanced = false, suit = false } = {}) { // suit: the rider of a finished body, with maps (suit/cloth.js)
+  const ink = !glass && !instanced; // satin black paint (satin.js): only on a machine of its own
   const u = {
     ...U,
     uCol: { value: Array.from({ length: PAL }, () => new THREE.Color()) },
@@ -263,7 +265,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
       ${instanced ? 'varying float vSee;' : 'uniform float uSee;'}
       vec4 gOut; void shade(){ // the haze is laid over it at one place, in main(): Windows writes it out again for every way that leads there
         ${`if (${instanced ? 'vSee' : 'uSee'} < .98 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= ${instanced ? 'vSee' : 'uSee'}) discard;`}
-        vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n; vec4 mt = vM; vec3 alb = vC;${suit ? ' vec3 lit = vec3(0.); wearing(n, alb, mt, lit);' : ''}
+        vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n; vec4 mt = vM; vec3 alb = vC;${ink ? ' float ink = step(vM.z, -.5); mt.z = max(mt.z, 0.);' : ''}${suit ? ' vec3 lit = vec3(0.); wearing(n, alb, mt, lit);' : ''}
         ${glass || instanced || suit ? '' : /* glsl */ `vec3 ab = abs(vW.xyz), dx = dFdx(vL), dy = dFdy(vL); vec2 fw = fwidth(vec2(ab.y - max(ab.x, ab.z), ab.x - ab.z));
         vec3 fp = vL; float hole = 0.; if (uWrap.z > 0. && vW.w < .9) { vec2 g; vec3 d = normalize(vL - vE); hole = smoothstep(-.05, -.02, shell(vL, g)) * step(vL.z, uWrap.w) * step(uNose[5], vL.y); for (int i = 0; i < 4; i++) { float f = shell(fp, g); fp -= d * clamp(f / max(d.z - g.x * d.x - g.y * d.y, .22), -.5, .5); } ab = vec3(step(1., abs(g.x)), 0., 1. - step(1., abs(g.x))); fw = vec2(1e-4); dx = dFdx(fp); dy = dFdy(fp); }
         if (uWrap.x > 0. && vW.w > .4) { // the livery: its colour, and gloss or matt from the same picture. Where it is cut away the paint is the paint
@@ -282,14 +284,14 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
           gOut = vec4(c + vC * .05, 1.); return; }
         ${instanced ? '' : glass ? DAMAGE_GLASS : DAMAGE_PAINT}
         gSeen = sunSeen(vP, n);                                      // SUN
-        float lacquer = max(vK, step(.02, mt.z)) * smoothstep(.45, .2, mt.y); // 1 on polished paint (a stripe in the body's own colour is body: it has the flake), 0 on matt film and everything that is not bodywork
+        float lacquer = max(vK, step(.02, mt.z)) * smoothstep(.45, .2, mt.y)${ink ? ' * (1. - ink)' : ''}; // 1 on polished paint (a stripe in the body's own colour is body: it has the flake), 0 on matt film and everything that is not bodywork
         vec3 nc = lacquer < .5 ? n : coatSkin(n, vL, length(cameraPosition - vP) * .0016); // COAT
         vec3 R = reflect(-V, nc);
         float nv = clamp(dot(n, V), 0., 1.), F = mt.x + (1. - mt.x) * spow(1. - nv, 5.) * (1. - mt.y * .8);
         vec3 tx = dFdx(n), ty = dFdy(n); float turn = min(.45, max(0., 2.2 * sqrt(dot(tx, tx) + dot(ty, ty)) - .06)), rough = min(1., mt.y + turn); // a panel that turns away within one pixel sees many lamps at once: it glows softly, it does not spark
         vec3 refl = vec3(0.), flake = vec3(0.), fall, seen;
         ${glass ? 'refl = city(R, vP, rough);' : 'for (int i = 0, m = mt.z != 0. ? 2 : 1; i < m; i++) { vec3 c = city(i == 0 ? R : normalize(mix(R, n, .55)), vP, i == 0 ? rough : .9); if (i == 0) refl = c; else flake = c; }'} // what the lacquer sees and what the flake under it sees: one text, asked twice only where there is flake
-        refl /= 1. + 5. * turn; signs(vP, n, R, rough, fall, seen); refl += seen * 3.4;
+        refl /= 1. + 5. * turn; signs(vP, n, R, rough, fall, seen); refl += seen * 3.4;${ink ? INK : ''}
         ${glass ? /* glsl */ `
         if (mt.x > .5) { float f = .045 + .955 * spow(1. - nv, 5.); vec3 e = refl * (f * 1.5 + .02) * min(1., vC.g * 6.2); float o = clamp(f * .5 + max(e.r, max(e.g, e.b)), .02, .92); gOut = vec4(e / o, o); return; } // METAL among the glass is the clear cover of a lamp: nothing of its own but what it mirrors
         float a = clamp(.5 + F * .9 + max(refl.r, refl.g) * .12, 0., 1.);
@@ -322,7 +324,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
   });
 }
 /** fill a material's palette. paint: {body, stripe, trim, flake} */
-export function dress(mat, paint, { head = '#eaf2ff', tail = '#ff1420', caliper = '#d8121f', drl = '#dfeaff', rim = '#8d929c', cloth = '#16161c', blue = null, red = null, metal = null, smoke = 0, satin = 0 } = {}) {
+export function dress(mat, paint, { head = '#eaf2ff', tail = '#ff1420', caliper = '#d8121f', drl = '#dfeaff', rim = '#8d929c', cloth = '#16161c', blue = null, red = null, metal = null, smoke = 0, satin = 0, ink = null } = {}) {
   const c = mat.uniforms.uCol.value, m = mat.uniforms.uMt.value;
   const set = (i, col, f0, rough, flake, glow) => { c[i].set(col); m[i].set(f0, rough, flake, glow); };
   set(PAINT, paint.body, 0.08, 0.04, paint.flake ?? 0.4, 0); set(STRIPE, paint.stripe, ...(paint.stripe === paint.body ? [0.08, 0.04, paint.flake ?? 0.4, 0] : [0.05, 0.08, 0, 0])); // a stripe in the body's own colour is body, not a dull patch on it
@@ -331,6 +333,7 @@ export function dress(mat, paint, { head = '#eaf2ff', tail = '#ff1420', caliper 
   set(LENS, '#020203', 0.09, 0.02, 0, 0); set(CALIPER, paint.caliper || caliper, 0.05, 0.3, 0, 0); set(RED, ...(paint.red || red || ['#ff1020', 0.04, 0.1, 0, 0.12])); set(BLUE, ...(blue || ['#1040ff', 0.04, 0.1, 0, 0.12])); /* only the police have a use for it: anybody else may keep one more finish in it */ set(RIM, paint.alloy || rim, 0.5, 0.2, 0, 0); set(LINE, paint.lit || paint.line || '#8ff2ff', 0.04, 0.1, 0, 1.9); /* lit: what a lamp has to be made of to look like line when it burns, for a colour that goes pale */
   if (satin) m[PAINT].set(0.06, satin, 0, 0); // ceramic and not lacquer
   if (smoke) { const d = Math.max(c[PAINT].r, c[PAINT].g, c[PAINT].b, 0.02); c[PAINT].multiplyScalar(((1 - smoke) * (0.35 + 0.65 * d)) / d); m[PAINT].set(0.09, 0.03, 0, 0); } // glass and not lacquer: the paint is only the tint in it, and equally deep whichever paint it is
+  if (ink) { c[PAINT].set(ink[0]); m[PAINT].set(ink[1], ink[2], -1, 0); c[TRIM].set(ink[0]); m[TRIM].set(ink[1] * 0.8, ink[2] + 0.06, -1, 0); m[METAL].z = m[RIM].z = m[LENS].z = -1; } // satin black: -1 where the flake stands says so to the shader
   return mat;
 }
 const SPLIT = { vespera: 'aft', tenrai: 'fore' }; // strakes as long as the door, or one hollowed out from end to end: the number stands on the back wing, or right behind the front wheel

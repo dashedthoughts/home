@@ -92,7 +92,8 @@ export function createWall(n = 144) {
   for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { K[i * 4 + k] = k; if (i < n - 1 && k < 3) { const a = i * 4 + k; I.push(a, a + 4, a + 5, a, a + 5, a + 1); } } geo.setIndex(I);
   const uniforms = { uLine: { value: new THREE.Color() }, uStreak: { value: 0 }, uHigh: { value: 1.15 }, uLife: { value: 5 }, uRing: { value: new THREE.Vector4(0, 0, 0, 9) }, uAll: { value: 1 }, uNear: { value: 1 } /* what is left of its image beside the lens: field/thin.js */, uMine: { value: 0 }, uAlong: { value: 1 } /* what is left of your own as you look along it */, uHead: { value: new THREE.Vector3() } };
   // image: the same sheet once more, upside down in the road. Its points are laid on the road where the lens sees them, so whatever stands on the road stands before it, and it needs no mirror
-  const paint = (image) => new THREE.ShaderMaterial({ uniforms, defines: image ? { IMAGE: 1 } : {}, transparent: true, depthWrite: !image, side: THREE.DoubleSide, blending: THREE.NormalBlending, premultipliedAlpha: true, polygonOffset: image, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  // veil: the part of it that melts near the lens. The whole part hides what stands behind it; what is half gone may not, or black road is seen in its place. So it is drawn by itself, after all that is whole, and only as light
+  const paint = (image, veil = false) => new THREE.ShaderMaterial({ uniforms, defines: image ? { IMAGE: 1 } : veil ? { VEIL: 1 } : {}, transparent: true, depthWrite: !image && !veil, side: THREE.DoubleSide, blending: THREE.NormalBlending, premultipliedAlpha: true, polygonOffset: image, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     vertexShader: `attribute vec3 aUp; attribute vec3 aAge; attribute float aAcross; uniform float uHigh, uLife; varying vec3 vA; varying float vK, vN; varying vec3 vWp;
       void main(){ float s = smoothstep(0., ${WALL.stands.toFixed(2)}, aAge.x * uLife), tall = length(aUp); vec3 up = normalize(mix(aUp / tall, vec3(0., 1., 0.), s)) * (tall * step(.5, aAcross) * step(aAcross, 2.5) * uHigh * mix(${WALL.low.toFixed(2)}, 1., s)); vWp = position + up; vA = aAge; vK = aAcross; vec3 P = vWp; float on = 1.;
         #ifdef IMAGE
@@ -110,13 +111,18 @@ export function createWall(n = 144) {
         #endif
         left = clamp(left, 0., 1.);
         #ifndef IMAGE
-        if (uMine < .5) { float dots = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); left = min(1., left * 1.25); if (melt < dots) discard; } // near the lens it goes in fine dots, not by half light: a half wall would still hide what stands behind it, and black road was seen in its place
+        if (uMine < .5) left = min(1., left * 1.25);
+        #ifdef VEIL
+        if (uMine > .5 || melt >= 1.) discard; left *= melt;
+        #else
+        if (uMine < .5 && melt < 1.) discard;
+        #endif
         #endif
         if (left < .01) discard; float most = max(uLine.r, max(uLine.g, uLine.b)); vec3 c = uLine * (sheet + edge * ${WALL.edge} + foot * ${WALL.foot}) + vec3(most) * core * ${WALL.core} * smoothstep(4., 14., away);
         gl_FragColor = vec4(c * left * lit * .8, left); }` });
-  const mesh = new THREE.Mesh(geo, paint(false)), image = new THREE.Mesh(geo, paint(true)), mat = mesh.material; mesh.frustumCulled = image.frustumCulled = false; mesh.renderOrder = 8; image.renderOrder = 7; mesh.visible = false; mesh.add(image);
+  const mesh = new THREE.Mesh(geo, paint(false)), image = new THREE.Mesh(geo, paint(true)), veil = new THREE.Mesh(geo, paint(false, true)), mat = mesh.material; mesh.frustumCulled = image.frustumCulled = veil.frustumCulled = false; veil.renderOrder = 8.9; mesh.add(veil); mesh.renderOrder = 8; image.renderOrder = 7; mesh.visible = false; mesh.add(image);
   const v = new THREE.Vector3(), w = new THREE.Vector3(), row = [], X = mat.uniforms; let since = 0; for (let i = 0; i < n; i++) row.push({ t: 9, k: 0, on: 1, p: new Float32Array(12), u: new Float32Array(3) }); // row[0] is where he is now. p: its foot, the left side in 0..2, the right one in 9..11
-  return { mesh, image, row, uniforms /* ask these, not the mesh: while a shader is still being built it wears a plain stand-in that has none (warm.js) */, ripple(x, y, z) { X.uRing.value.set(x, y, z, 0); }, /** all of it at once, 1 = as it is, 0 = out */ all(k) { X.uAll.value = k; }, update(M, ends, col, dt, k = 1, life = 5, on = 1 /* 0 = no road under him, so no image in it */, wide = 0 /* 1 = on the black floor, where they are to cross: FAR */, mine = X.uMine.value > 0.5) {
+  return { mesh, image, veil, row, uniforms /* ask these, not the mesh: while a shader is still being built it wears a plain stand-in that has none (warm.js) */, ripple(x, y, z) { X.uRing.value.set(x, y, z, 0); }, /** all of it at once, 1 = as it is, 0 = out */ all(k) { X.uAll.value = k; }, update(M, ends, col, dt, k = 1, life = 5, on = 1 /* 0 = no road under him, so no image in it */, wide = 0 /* 1 = on the black floor, where they are to cross: FAR */, mine = X.uMine.value > 0.5) {
     for (const r of row) r.t += dt / life; X.uLine.value.copy(col); X.uLife.value = life; X.uRing.value.w = Math.min(9, X.uRing.value.w + dt); if (X.uMine.value !== +mine) { X.uMine.value = +mine; mat.depthWrite = !mine; if (mine) mesh.renderOrder = 9; } const from = FAR.full[0] + (FAR.full[1] - FAR.full[0]) * wide, to = FAR.gone[0] + (FAR.gone[1] - FAR.gone[0]) * wide; let far = 0, px = 0, pz = 0;
     if (M) { const [x, y0, y1, z] = ends, every = life / (n - 4); X.uHigh.value = y1 - y0; v.set(-x, y0, z).applyMatrix4(M); if (row[1].t < 1 && Math.hypot(v.x - row[1].p[0], v.z - row[1].p[2]) > 30) for (const q of row) q.t = 9; // he was put somewhere else
       if ((since += dt) >= every) { since = Math.min(since - every, dt); row.unshift(row.pop()); } const r = row[0], e = M.elements; r.p.set([v.x, v.y, v.z]); w.set(x, y0, z).applyMatrix4(M); r.p.set([w.x, w.y, w.z], 9); r.u.set([e[4], e[5], e[6]]); r.t = 0; r.k = k; r.on = on; }
