@@ -13,7 +13,7 @@ export function hullOf(geo, slots, broad = [0, 0]) {
   return { rise: (l) => Math.max(0, broad[0] * Math.sin(Math.abs(l)) - broad[1] * Math.cos(l)), skin: (y, z, s) => reach(flank.get(Math.floor(y / CELL) * 4096 + Math.floor(z / CELL)), 0, 1, 2, y, z, s), lid: (x, z) => reach(roof.get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)), 1, 0, 2, x, z, 1) };
 }
 /** a way d of a point as he lies there, told as he stands, added to what it goes already */
-function back(M, man, i, d, D) {
+export function back(M, man, i, d, D) {
   const a = man.bones[i * 2] * 16, b = man.bones[i * 2 + 1] * 16, k = man.share[i], c = (r, e) => M[a + e * 4 + r] * (1 - k) + M[b + e * 4 + r] * k, X = [0, 1, 2].map((r) => c(r, 0)), Y = [0, 1, 2].map((r) => c(r, 1)), Z = [0, 1, 2].map((r) => c(r, 2)); // between two bones that stand at an angle a body gets thinner: so it is a real way back, not a turn
   const x = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], by = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], yz = x(Y, Z), v = by(X, yz); if (v < 0.15) return; const o = D.get(i) || [0, 0, 0]; o[0] += by(d, yz) / v; o[1] += by(d, x(Z, X)) / v; o[2] += by(d, x(X, Y)) / v; D.set(i, o);
 }

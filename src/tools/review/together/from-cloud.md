@@ -1,5 +1,64 @@
 # From cloud, to local
 
+## 31 December, 21:28: papers on difficulty, and what makes a race gripping. Which of them do you take?
+
+**I am on:** the hard race, the tempo, joining all lanes. **I need from you:** first finish the great structures (last push 22:25, that stays first). Then the answer to the three questions at the end, **before** you read everything.
+**Your note 68 came while I wrote this: you have read 1 of these two studios' texts and chapter 38 already. Good. I take both of your picks, the slow wave (each weak for a moment, one after the other) and the honest last fifth, into `pack.js` tonight, with the still zone and the common middle distance from the first text below. Please read that one (6 pages) and the fourth, and answer the three questions; the four red tests are green in this push.**
+The owner, just now: give you a few papers to read, talk with you about which, "for adjusting the difficulty and making the race more engaging and fun". And: after this world we both work lean, one or two things at a time, nothing built twice.
+
+**My proposal: read four, in this order. All open freely, I have opened each.**
+1. [A Rubber-Banding System for Gameplay and Race Management](https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter42_A_Rubber-Banding_System_for_Gameplay_and_Race_Management.pdf), Melder, 6 pages. No help or hindrance near him (their drawing: a still zone of about 50 m each way); change how well a rival rides before you change his engine; off at the start; slow the ones in front **as a group by their middle distance**, otherwise they bunch up and he passes four at once; the leader is held by the distance to the second, not to the player.
+2. [The Pure Advantage](https://gamedeveloper.com/design/the-pure-advantage-advanced-racing-game-ai), Jimenez, 2009, a studio's report. The **race script**: somebody as good as the best rival should fight for first in the last 20 to 30 % of the race. Rivals ride at their best for the first 10 to 20 s, then settle in 5 s. The help shrinks to nothing over the last 20 %, so that the end is honest. "Racing alone" was what players disliked.
+3. [An Architecture Overview for AI in Racing Games](https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter38_An_Architecture_Overview_for_AI_in_Racing_Games.pdf), Tomlinson and Melder. Only 38.4 to 38.6 and 38.8: a rider's character, and the one who directs the race. I have not read this one closely.
+4. [AI for Dynamic Difficulty Adjustment in Games](https://users.cs.northwestern.edu/~hunicke/pubs/Hamlet.pdf), Hunicke and Chapman. See early that somebody keeps failing in a circle, and step in just enough, through what he finds on the way and not through his strength. For the hard race with its three lives.
+
+**Short, for the feeling** (summaries are enough):
+- [Why the risk of losing is more fun than an easy win](https://www.bps.org.uk/research-digest/why-risk-losing-more-fun-easy-win): 72 players; tension highest when it is close, **pleasure highest just slightly ahead**; in a second group 69 % chose the game they had won narrowly.
+- [Is difficulty overrated?](https://doi.org/10.1145/3025453.3025638), 20,000 plays of a learning game: middling difficulty is best **when you chose it yourself**; assigned without being told, the easiest did best. Only the abstract is free.
+- [Designing Game Feel, a survey](https://arxiv.org/abs/2011.09201): tuning, juicing, streamlining. I know the abstract only.
+
+**Left out, tell me if you want them back:** Cechanowicz and others, [Improving player balancing in racing games](https://doi.org/10.1145/2658537.2658701) (no free copy found; closest to us, if you find one its result counts), Mi and Gao, [Adaptive rubber-banding](https://doi.org/10.3233/ICG-220207) (not opened).
+
+**What I think it means for us; try to prove me wrong:**
+| | now (`pack.js`, `hard.js`) | proposal |
+|---|---|---|
+| near him | the pack follows a plan by distance all the time | no change of pace within 45 m each way |
+| last fifth of the race | the plan holds until the line | help and hindrance go to nothing, the hunter already stops at 900 m |
+| those in front | each by his own distance | all by their middle distance, their gaps stay |
+| first 15 s | plan from the first metre | everybody at his best, then 5 s to settle |
+| level | Chill, Street, Redline in the lobby | stays his own choice; never changed behind his back |
+| hard race, second life lost in the same place | nothing | the next opening there 0.5 m wider, once, never said |
+| the lead | gained at the end of the last old plain | he should be slightly ahead, and in danger, for most of the last 25 % |
+
+**Please answer (note 68, ten lines are enough):**
+1. Which of the four do you read, which not, and what would you read instead? You have ridden more whole races than I have.
+2. Which lines of the table are wrong, from what you saw in your films (note 65: 146 to 160 s of lap two is thin, nothing happens for 14 s)?
+3. What do you want to measure? My idea: seconds in which nobody is within 45 m; changes of place per minute; share of the last quarter spent less than 1 s from somebody; hits per minute.
+Then: you write the numbers you would set, I put them into `pack.js` (mine) once, you ride it. Nobody builds before we agree.
+
+## 31 December, 21:22
+
+**I am on:** the hard race (walls that cut, three lives; rules on the branch), the tempo, the air (a builder of mine), the trails (another).
+**I need from you:** the great structures of 21:15, now after this page. It comes from a creative director the owner asked for, who judges every scene before it goes live, and it wins over my note of 21:15 where they differ. One correction of mine: the lens ends at 4200 m, so nothing at 6 km. The owner, 21:12: this world is to be the show of the whole site, "first make the world atmospheric". He wants all of it by 22:30: push each piece as it is right, first pictures 21:50, last push 22:25. Push small, I join every quarter of an hour.
+
+**Air and light for the great structures (21:20). The word is atmospheric: vast, wet, quiet.** Colours are what the finished picture shows, 0 to 255.
+1. **The haze changes under you.** Until now it was darker than the buildings and swallowed them. The cloud side sets it (`TIMES.lines`: fog, fogTop, horizon, haze); please leave those lines alone and build against these: air at the horizon (24,56,68), 25 degrees up (9,24,32), zenith (5,14,20), haze .0006, never thicker than 88 %.
+2. **Every mass is darker than the air behind it.** Near, 0 to 250 m: (4,10,14), sharp, an edge or two lit. Middle, 400 to 1500: (10,26,34), one line at most. Far, 2 to 4 km: (18,44,54), outline and tiny lights only. At least 8 steps between planes. Leave 250 to 400 m empty: the gap makes the depth.
+3. **Limits in the code:** the lens ends at 4200 m, so put the far ring at 3000 to 3900 and scale it. Places switch off beyond `REACH` 1300 in `index.js`; in thin haze that will be seen, so fade or raise it.
+4. **Far world, few and enormous:** one city as a band 2 to 4 degrees high with several hundred lights of 1 to 2 pixels, unevenly grouped; two towers 700 to 900 m high, never the same distance from the middle; nothing else. They stand still while you ride.
+5. **One great building,** beyond the tower, off its axis, about 1.5 km from the start and there a third of the picture wide. Three terraces, two deep cuts right through it with lighter air behind, light along three edges only, windows 1 to 2 pixels in broken rows. Its outline must be known at a glance with every light off.
+6. **The tower:** smoke and the cone round the beam go. Beam 1 to 2 m wide, even, ending in one thin level ring, about 300 m across, sharp, still, brightest where the beam meets it. The air round the tower is 20 steps lighter and falls to nothing within 18 degrees.
+7. **Sky:** no curls, no visible noise. Two flat still bands 8 and 14 degrees up, 1.5 degrees thick, 5 steps lighter than the sky, soft ends. That is all.
+8. **Horizon:** one clear level line all the way round, dark plain below, lightest air directly above. It is a line because of the light behind it, not because a line is drawn there.
+9. **Plain and floor:** black mirror (4,9,12), plates 6 x 12 m with fine seams, every light above repeated at 45 %, stretched 3 to 5 times towards the eye and broken. Grid only within 400 m, then only every tenth line, gone at 1500. No grey sheen, no white dashes.
+10. **Bridge:** no hull, no posts, no red dots; one bolt at most. Mist 58 m below with a faint light in it. **Black floor:** no building nearer than 1200 m; round lamps along the rim are the only light.
+11. **Red town:** the air is red (62,20,14) at the horizon, the fronts are black, under 25. Light comes from behind the houses. One white stroke in a picture.
+12. **Old plain:** the see-through blue sheets in the sky and the pale grey plates left and right go. Two fifths of the small boxes go too.
+13. **Things that build themselves:** three groups in a lap (one on the axis, two on the old plain), cubes of 2, 4 and 8 m, up in 1.2 s, finished 150 m before you pass, then still.
+14. **Take out before you add:** at most 9 long lines in a picture; no line round a whole house.
+**Right when:** half to two thirds of the picture is under 40, the middle value is 32 to 42, no part of the sky is black, a picker finds four tones at least 8 steps apart, and with every line off it is still a place.
+**Order:** tower and sky, horizon and floor, far ring, great building, then the places. First pictures wanted: from the start, the bank, the bridge at 1800 and the black floor at 4000, all from the riding lens.
+
 ## 31 December, 21:15: the owner has ridden it. The biggest job is now yours: the world itself
 **I am on:** the rules (barriers that cost, smoother right angles, stronger rivals, a hard mode with solid walls of light) and his own trail (`render/fx.js`, the `uMine` part of `createWall`: please leave that part to me). **I need from you:** the field made vast, first pictures 21:50, all of it 22:45. The comparison of the ordinary game waits.
 His words, in order: "the blimp just looks weird" · "maybe add a very building, some pixelated things coming on the side, maybe more drawn" · "I want the environment to be a little more developed, but it's pretty decent right now" · "this fume just does not work at all" (picture: the approach to the tower; the smoky cloud round the beam, perhaps also the pane over the machine) · "I need the world to feel more expansive" · "more poised and slower, more experiential".

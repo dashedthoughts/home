@@ -37,13 +37,16 @@ vec3 gas(vec2 uv, vec3 c){
 }
 `;
 
-export const SKY = /* glsl */ `
+/** the air in a direction that stands y over the horizon (sine), 0 = level: by the same sum as fogged(), so nothing that fades into it has an edge, and lightest right over the horizon */
+export const LIGHT_AIR = /* glsl */ `
 uniform vec4 uAirZ;
-// lightest at the horizon, nearly black overhead, and two level bands that stand still. The first two colours are those of fogged(), by the same sum
+vec3 lightAir(float y){ y = max(y, 0.); return mix(mix(uFog, uFogTop, clamp(y * 3.2 + .1 - .1 * exp(-y * 30.), 0., 1.)), uAirZ.rgb, smoothstep(.24, .8, y)) + uFog * .34 * exp(-y / .045); }
+`;
+export const SKY = /* glsl */ `${LIGHT_AIR}
+// lightest at the horizon, nearly black overhead, and two level bands that stand still. In the field the dome of field/vast.js lies over it, with the same air
 vec3 lightSky(vec3 d, float az){
-  float y = d.y; vec3 c = mix(mix(uFog, uFogTop, clamp(y * 3.2 + .1, 0., 1.)), uAirZ.rgb, smoothstep(.24, .8, y));
-  float a = abs(fract(az + .17) - .5), b = abs(fract(az + .62) - .5);
-  return c + uFog * (.16 * exp(-sq((y - .139) / .012)) * smoothstep(.36, .25, a) + .13 * exp(-sq((y - .242) / .013)) * smoothstep(.30, .19, b)); }
+  float y = d.y, a = abs(fract(az + .17) - .5), b = abs(fract(az + .62) - .5);
+  return lightAir(y) + uFog * (.16 * exp(-sq((y - .139) / .012)) * smoothstep(.36, .25, a) + .13 * exp(-sq((y - .242) / .013)) * smoothstep(.30, .19, b)); }
 `;
 
 const curve = (o) => { const v = (o / 255) ** 2.2, c = (v + Math.sqrt(v * v + 0.0128 * v)) / 2, a = 2.51 - 2.43 * c, b = 0.03 - 0.59 * c; return (-b + Math.sqrt(b * b + 0.56 * a * c)) / (2 * a) / 1.15; }; // the last pass read backwards (post.js): the screen, the toe, the tone curve, the exposure

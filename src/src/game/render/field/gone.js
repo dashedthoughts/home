@@ -4,7 +4,7 @@
 //   .8 to 1.8    a flat front from nose to tail: the pieces come home, stand packed for half a metre, and the skin shuts over them behind one white line
 // Three draws: the pieces (one instanced list, every place worked out by the card from the time alone), the arcs the light rings break into, the ring in the floor. The skin is cut by a copy of the machine's own paint
 // that throws away what the front has passed. The points are taken from its surface once, in slices, while the race is being made ready; at the moment of the hit only the rider's are read again, because he moves.
-// Reads: light.js (times), the road (track/circuit.js), lib.js.
+// The pieces' glass, the ring and the cut are used by chop.js too. Reads: light.js (times), the road (track/circuit.js), lib.js.
 import * as THREE from 'three';
 import { RIDE } from '../../light.js';
 import { main, sample } from '../../track/circuit.js';
@@ -13,6 +13,7 @@ import { COMMON, U } from '../lib.js';
 /** how many pieces: a strong card, LOW, a phone */
 export const PIECES = { high: 32000, low: 2500, phone: 900 };
 /** seconds since the blow: v and m = when the front starts in machine and man and how fast it goes, home = the way back begins, body = it is all there */
+const NEVER = 99; // seconds: after his last life they do not come home
 export const GONE = { machine: [0, 6.3], man: [0.27, 3], home: 0.8, body: RIDE.build };
 const LIT = new Set([5, 6, 8, 14]), NOSE = -1.33, LONG = 2.72, PARTS = 4, hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -24,7 +25,7 @@ const FRONT = /* glsl */ `
 const PIECE_V = /* glsl */ `
   ${COMMON}
   ${FRONT}
-  attribute vec4 aP, aN; uniform mat4 uPart[${PARTS}], uHome[${PARTS}]; uniform float uT, uGap, uCalm; uniform vec3 uGo, uOut, uO; uniform vec2 uSlope;
+  attribute vec4 aP, aN; uniform mat4 uPart[${PARTS}], uHome[${PARTS}]; uniform float uT, uGap, uCalm, uBack; uniform vec3 uGo, uOut, uO; uniform vec2 uSlope;
   varying vec3 vP, vC; varying vec4 vS, vH; // vS: seed, which kind of glass, metres behind the front, light line. vH: how hot, how dark by now, seed of the facets, how near the last white line
   float hh(float a, float b){ return fract(sin(a * 91.345 + b * 47.853) * 43758.5453); }
   mat3 turn(vec3 a, float w){ float c = cos(w), s = sin(w), q = 1. - c; return mat3(c + a.x * a.x * q, a.x * a.y * q + a.z * s, a.x * a.z * q - a.y * s, a.x * a.y * q - a.z * s, c + a.y * a.y * q, a.y * a.z * q + a.x * s, a.x * a.z * q + a.y * s, a.y * a.z * q - a.x * s, c + a.z * a.z * q); }
@@ -49,7 +50,7 @@ const PIECE_V = /* glsl */ `
     // nine in ten are gone soon
     float stay = max(step(h5 * .9 + .1 * h2, .13 + .25 * line), cr * step(h6, .6)), size = mix(1., mix(1. - smoothstep(.3, 1., a / (.05 + .42 * h6 * h6)), 1., stay), step(1e-5, a)), held = mix(max(1., uGap * 1.18 / s), 1., smoothstep(0., .05, a)); if (uCalm > .5) size = 1. - smoothstep(.08, .35, age);
     mat3 B = mat3(A, N, cross(A, N)); vec3 ax = normalize(r3 + vec3(1e-4, 2e-4, 3e-4)); B = turn(ax, w + open * .9 * (h7 - .5)) * B; if (flat_ > 0.) { mat3 L = turn(vec3(0., 1., 0.), h1 * 6.283); B = mat3(normalize(mix(B[0], L[0], flat_)), normalize(mix(B[1], L[1], flat_) + 1e-4), normalize(mix(B[2], L[2], flat_))); }
-    float near = 0., back = step(${GONE.home}, uT);
+    float near = 0., back = step(uBack, uT);
     if (back > .5) { // home: how far the white line is still away from its place (z runs from nose to tail)
       vec3 T = (uHome[k] * vec4(aP.xyz, 1.)).xyz, M = normalize(mat3(uHome[k]) * aN.xyz + 1e-5); float z = aN.z * 0. + (inverse(uHome[0]) * vec4(T, 1.)).z, dd = z - (${NOSE} + (uT - ${GONE.home}) / ${(GONE.body - GONE.home).toFixed(2)} * ${LONG}) + rag(aP.xyz) * .12; float loose = clamp((dd - .52 - .16 * h6) / .75, 0., 1.), e = loose * loose * (3. - 2. * loose);
       T += M * .004 * h2 + r3 * .008; vec3 mid = mix(T, F, e); mid.y += sin(e * 3.1416) * .22 * h4; now = vec3(0.); size = dd < .02 ? 0. : mix(1., size, smoothstep(.75, 1., loose)); held = mix(max(1., uGap * 1.18 / s), 1., smoothstep(0., .4, loose)); F = mid; near = exp(-max(0., dd) / .10);
@@ -59,7 +60,7 @@ const PIECE_V = /* glsl */ `
     vP = F + c; vC = position; vS = vec4(seed, h1 < (man > .5 ? .5 : .24) ? 1. : 0., d, line); vH = vec4((back > .5 ? .8 * exp(-d / .5) + .9 * near : .62 * exp(-d / .30) + 1.5 * exp(-d / .07)) * mix(exp(-a / .05), 1., back) * exp(1.9 * (h2 + h7 - 1.)) + step(h5, .1) * step(1e-5, a) * .8 * exp(-a / .9), smoothstep(.1, .45, a) * (1. - back * exp(-d / .6)), h6, near) * vec4(man > .5 && back < .5 ? .5 : 1., 1., 1., 1.);
     gl_Position = size < .002 ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(vP, 1.);
   }`;
-const PIECE_F = /* glsl */ `
+export const PIECE_F = /* glsl */ `
   ${COMMON}
   uniform vec3 uLine, uWallN, uWallC; uniform float uT; varying vec3 vP, vC; varying vec4 vS, vH;
   float slit(vec3 r, vec3 a, vec3 b, float w, float l){ vec3 c = cross(a, b); return smoothstep(w, w * .55, abs(dot(r, b))) * smoothstep(l, l * .8, abs(dot(r, c))) * step(0., dot(r, a)); }
@@ -90,20 +91,20 @@ const ARC_V = /* glsl */ `
     vec3 v = uGo * (3. + 7. * h) + uOut * (.2 + 1.1 * g); float vy = .4 + 1.6 * g - 1.2 * h, H = max(.02, W.y - uO.y - dot(W.xz - uO.xz, uSlope)), tl = (vy + sqrt(max(0., vy * vy + 19.62 * H))) / 9.81, a1 = min(a, tl), a2 = min(a - a1, .5); vec3 F = W + v * (a1 + .55 * (a2 - a2 * a2)); F.y = uO.y + dot(F.xz - uO.xz, uSlope) + max(.015, H + vy * a1 - 4.905 * a1 * a1);
     float w = (3. + 9. * g) * a1; vec3 x = normalize(vec3(h - .5, g - .3, .4 - h)); c = c * cos(w) + cross(x, c) * sin(w) + x * dot(x, c) * (1. - cos(w)); if (a2 > 0.) c.y *= 1. - smoothstep(0., .1, a2); float e = smoothstep(.35, 1.05, a); c *= 1. - .0 * e; vK = age < 0. ? 0. : (1. - e) * (.45 + 1.6 * exp(-age / .10));
     gl_Position = vK <= 0. ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(F + c, 1.); }`;
-const RING_F = /* glsl */ `
+export const RING_F = /* glsl */ `
   ${COMMON} varying vec2 vQ; uniform float uT; uniform vec3 uLine; varying vec3 vP;
   void main(){ float r = length(vQ), R = 16. * uT, px = fwidth(r) + 1e-4, w = max(.010 + .006 * R, px), k = exp(-sq((r - R) / w)) * min(1., (.010 + .006 * R) / px) , trail = exp((r - R) * 5.) * step(r, R); vec2 g = abs(fract(vQ / .125) - .5) * .125, gw = fwidth(vQ) + 1e-4; float seam = (smoothstep(gw.x * 1.2, 0., g.x) * min(1., .002 / gw.x) + smoothstep(gw.y * 1.2, 0., g.y) * min(1., .002 / gw.y));
     float die = exp(-R * .55); vec3 c = (mix(uLine, vec3(1.), .55) * k * 5. + uLine * trail * (.05 + .5 * seam)) * die; gl_FragColor = vec4(c, 1.); }`;
 
 /** the skin: the machine's own paint, cut. In front of the edge it cracks into tiles, behind the edge there is nothing. who: 0 body, 1 and 2 the wheels, 3 the rider */
-function cutOf(mat, who, own) {
+export function cutOf(mat, who, own) {
   const m = new THREE.ShaderMaterial({ uniforms: { ...mat.uniforms, ...own, uWho: { value: who } }, side: mat.side, defines: { ...mat.defines }, vertexShader: mat.vertexShader, fragmentShader: mat.fragmentShader });
   m.fragmentShader = mat.fragmentShader.replace('vec3 V = normalize(cameraPosition - vP), n = normalize(vN);', 'vec3 V = normalize(cameraPosition - vP), n = normalize(vN + gTilt);').replace(/void main\(\)\{ shade\(\);/, /* glsl */ `
       ${FRONT}
       float two(float a, float b){ return fract(sin(a * 12.9898 + b * 78.233) * 437.5853); }
       float rim(vec2 f, float s){ f = min(f, 1. - f); return min(f.x, f.y) * s; } // metres to the nearest seam
       void main(){
-        vec3 q = (uInv * vec4(vP, 1.)).xyz, qx = dFdx(vP), qy = dFdy(vP); float man = step(2.5, uWho), px = .5 * (length(qx) + length(qy)), D, back = step(${GONE.home}, uT);
+        vec3 q = (uInv * vec4(vP, 1.)).xyz, qx = dFdx(vP), qy = dFdy(vP); float man = step(2.5, uWho), px = .5 * (length(qx) + length(qy)), D, back = step(uBack, uT);
         if (back > .5) D = ${NOSE} + (uT - ${GONE.home}) / ${(GONE.body - GONE.home).toFixed(2)} * ${LONG} - q.z - rag(q) * .12; else D = wayTo(q, man) - (man > .5 ? ${GONE.man[1].toFixed(1)} * (uT - ${GONE.man[0]}) : ${GONE.machine[1].toFixed(1)} * uT);
         float s = man > .5 ? .055 : .090; vec2 c; if (uWho > .5 && man < .5) { vec2 w = q.zy - (uWho < 1.5 ? vec2(-.902, .378) : vec2(.9, .358)); float r = length(w); c = vec2(atan(w.x, w.y) * .36, atan(q.x, r - .24) * .17); } else c = vec2(q.z - q.y * .35, atan(q.x, q.y - (man > .5 ? .62 : .42)) * (man > .5 ? .20 : .30)); // rows round the wheel, or round the spine
         c = c / s + 40.; c.x += sin(c.y * 1.3) * .16 + sin(c.y * .37 + 1.) * .3; c.y += sin(c.x * .9) * .13; c.x += two(floor(c.y), 7.);
@@ -113,12 +114,12 @@ function cutOf(mat, who, own) {
         float vary = two(floor(c.x) + 9., floor(c.y * 2.)); vary = (.03 + 1.6 * vary * vary * vary) * (uWho > .5 && man < .5 ? 1. : smoothstep(.02, .13, length(q.xy - vec2(0., man > .5 ? .62 : .42)))) * min(1., .004 / max(px, .0001)); float power = (9. * exp(-P / .10) + 1.5 * exp(-P / .32)) * far * vary * (man > .5 ? .24 : 1.), wash = hh * hh * exp(-P / .06) * (man > .5 ? .06 : .8) * (1. - back);
         gTilt = (fract(hh * vec3(7.31, 14.62, 21.93)) * 2. - 1.) * .20 * exp(-P / .28) * step(.001, far) * (1. - back);
         shade(); float E = (seam + .10 * exp(-e / .0045)) * power + wash; float white = back * exp(-sq(D / max(.010, px * 1.1))) * 9.; gOut.rgb *= 1. - .6 * seam * step(.001, far);
-        gOut.rgb += mix(uLine, vec3(.86, .96, 1.), clamp((E - .5) * .28, 0., 1.)) * E + vec3(.95, .99, 1.) * white;`).replace('vec4 gOut; void shade(){', 'vec4 gOut; vec3 gTilt = vec3(0.); uniform mat4 uInv; uniform float uT, uWho; uniform vec3 uLine; void shade(){');
+        gOut.rgb += mix(uLine, vec3(.86, .96, 1.), clamp((E - .5) * .28, 0., 1.)) * E + vec3(.95, .99, 1.) * white;`).replace('vec4 gOut; void shade(){', 'vec4 gOut; vec3 gTilt = vec3(0.); uniform mat4 uInv; uniform float uT, uWho, uBack; uniform vec3 uLine; void shade(){');
   return m;
 }
 
 export function createGone(ctx) {
-  const own = { uT: { value: 0 }, uInv: { value: new THREE.Matrix4() }, uLine: { value: new THREE.Color('#8ff2ff') } };
+  const own = { uT: { value: 0 }, uBack: { value: GONE.home }, uInv: { value: new THREE.Matrix4() }, uLine: { value: new THREE.Color('#8ff2ff') } };
   const fly = { ...U, ...own, uPart: { value: Array.from({ length: PARTS }, () => new THREE.Matrix4()) }, uHome: { value: Array.from({ length: PARTS }, () => new THREE.Matrix4()) }, uGap: { value: 0.02 }, uCalm: { value: 0 }, uGo: { value: new THREE.Vector3(0, 0, -1) }, uOut: { value: new THREE.Vector3(1, 0, 0) }, uO: { value: new THREE.Vector3() }, uSlope: { value: new THREE.Vector2() }, uWallN: { value: new THREE.Vector3(1, 0, 0) }, uWallC: { value: new THREE.Color(0, 0, 0) } };
   const box = new THREE.BoxGeometry(1, 1, 1), geo = new THREE.InstancedBufferGeometry(); { const key = new Map(), P = [], I = [], p = box.attributes.position; for (let i = 0; i < p.count; i++) { const k = `${p.getX(i)},${p.getY(i)},${p.getZ(i)}`; if (!key.has(k)) { key.set(k, P.length / 3); P.push(p.getX(i), p.getY(i), p.getZ(i)); } } for (const i of box.index.array) I.push(key.get(`${p.getX(i)},${p.getY(i)},${p.getZ(i)}`)); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); box.dispose(); }
   const pieces = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: fly, vertexShader: PIECE_V, fragmentShader: PIECE_F })), ringMat = new THREE.ShaderMaterial({ uniforms: { ...U, ...own }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -16, vertexShader: 'varying vec2 vQ; varying vec3 vP; void main(){ vQ = position.xz; vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: RING_F });
@@ -171,10 +172,10 @@ export function createGone(ctx) {
     enter(S) { show(false); group.visible = false; broke = null; own.uLine.value.set(S.light?.me?.line || '#8ff2ff'); },
     step(S, dt, see) {
       const v = ctx.me(); if (!v?.man || !v.whole) { if (S.down > 0 && S.down < 1.2) v.root.visible = false; return; } if (!S.down) { if (broke) { show(false); group.visible = false; broke = null; } prepare(v, S.count > 0 ? 6 : 2); return; }
-      const t = S.down; if (!ready || from !== v || t >= GONE.body) { show(false); group.visible = false; if (t < 1.2) v.root.visible = false; return; }
+      const last = !!S.light?.last, t = S.down; /* his last life: the pieces stay where they fell */ if (last) v.root.visible = false; own.uBack.value = last ? NEVER : GONE.home; if (!ready || from !== v || (t >= GONE.body && !last)) { show(false); group.visible = false; if (t < 1.2) v.root.visible = false; return; }
       if (!broke) { broke = { side: S.x > 0 ? -1 : 1 }; fresh = true; } if (fresh) { fresh = false; begin(v, S); }
-      own.uT.value = t; fly.uCalm.value = see.full ? 0 : 1; v.root.visible = false; show(t < 0.72 || t > GONE.home); group.visible = true; ring.visible = see.full && t < 0.5; arcs.visible = see.full && t < 1.4; pieces.visible = true;
-      placeOf(v, fly.uHome.value); if (t < GONE.home) stand(fly.uPart.value); else { stand(fly.uHome.value); own.uInv.value.copy(fly.uHome.value[0]).invert(); }
+      own.uT.value = t; fly.uCalm.value = see.full ? 0 : 1; v.root.visible = false; show(t < 0.72 || (t > GONE.home && !last)); group.visible = true; ring.visible = see.full && t < 0.5; arcs.visible = see.full && t < (last ? GONE.home : 1.4); pieces.visible = true;
+      placeOf(v, fly.uHome.value); if (t < GONE.home || last) stand(fly.uPart.value); else { stand(fly.uHome.value); own.uInv.value.copy(fly.uHome.value[0]).invert(); }
       if (t < 0.1) ctx.smoke.clear(); // no dust and no splinters of tin: he is made of light
       if (see.full && t < 0.25) { const f = Math.exp(-t / 0.022), g = Math.exp(-t / 0.09); A.set(0, 0.42, -1.27).applyMatrix4(fly.uPart.value[0]); B.copy(ctx.camera.position).sub(A).normalize(); ctx.glows.add(A.x + B.x * 0.3, A.y + B.y * 0.3, A.z + B.z * 0.3, 1.1 + 5 * t, white, 7 * f); ctx.glows.add(A.x + B.x * 0.3, A.y + B.y * 0.3, A.z + B.z * 0.3, 3.4, own.uLine.value, 0.9 * g); ctx.glows.add(A.x, A.y + 0.35, A.z, 2.4 + 8 * t, white, 3.4 * Math.exp(-t / 0.045)); /* it spills round him, for the one who rides behind */ ctx.pools.add(A.x, ring.position.y + 0.03, A.z, 4.6, own.uLine.value, 0.8 * g); }
     },
