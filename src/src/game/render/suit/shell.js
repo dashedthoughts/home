@@ -6,7 +6,7 @@ const { sin, cos, abs, min, max, hypot, PI, exp, atan2, floor } = Math, mix = (a
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (v) => { const l = hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, lerp = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)], flip = (p) => [-p[0], p[1], p[2]];
 const lin = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
 /** what a piece is made of (shell-light.js). The numbers below are those of the other helmets; 24 is the last there is room for (read.js) */
-export const MADE = { GLOSS: 17, MATT: 18, SMOKE: 19, EDGE: 20, METAL: 21, LAMP: 22, DARK: 23 };
+export const MADE = { GLOSS: 17, MATT: 18, SMOKE: 19, EDGE: 20, METAL: 21, LAMP: 22, DARK: 23, BROKEN: 24 };
 
 // ---------------------------------------------------------------- the form under all plates: an outline from the side, [forward, up], a bow across it, and a few planes melted into it that make the wedge
 const OUT = [[118, -134], [141, -118], [141, -72], [135, -16], [117, 42], [83, 87], [28, 117], [-36, 124], [-94, 109], [-136, 76], [-154, 32], [-146, -14], [-124, -52], [-92, -82], [-38, -106], [44, -126]], HALF = 103, BOW = 2.35, SOFT = 16;
@@ -37,7 +37,7 @@ function sheet() {
 /** a plate between two lines low and top (the same number of places in both). off(s, t, place) = how far it stands off the form, push(s, t) = and which way it is drawn out besides. per = steps between two places, nt = steps across.
  *  r = its round edge, deep = how thick it is, turn = steps in the round, both = its twin on the other side too.
  *  It gives back its own skin, and with that as host a smaller plate can be laid on it, on = { from, to (along it), t (how far across, a number or a way t(s)), w (half as wide, mm), n (corners it goes round + 1), cut (how slanting its ends are) }: it keeps the way and the corners of the big one */
-function plate(m, { low, top, hard, off, push, host, on: O, r = 2, deep = 5, part = MADE.MATT, wall = MADE.DARK, edge = part, both = false, per = 3, nt = 4, turn = 2 }) {
+function plate(m, { low, top, hard, off, push, host, on: O, r = 2, deep = 5, part = MADE.MATT, wall = MADE.DARK, edge = part === MADE.MATT ? MADE.BROKEN : part, both = false, per = 3, nt = 4, turn = 2 }) {
   const a = host || line(low, hard), b = host || line(top, hard), at = host ? (s, t) => { const q = mix(O.from, O.to, s) + (O.cut || 0) * (t - 0.5), [p, u, w] = host(q); const v = (O.t.call ? O.t(q) : O.t) + ((t - 0.5) * 2 * O.w) / w, z = host(q, v); return add(z[0], z[1], typeof off === 'number' ? off : off(s, t)); } : (s, t) => { const c = lerp(a(s), b(s), t), p = on(c, typeof off === 'number' ? off : off(s, t, on(c))); return push ? add(p, push(s, t)) : p; }, e = 2e-3;
   const nor = (s, t) => { const s0 = max(0, s - e), s1 = min(1, s + e), t0 = max(0, t - 0.01), t1 = min(1, t + 0.01), n = cross(add(at(s1, t), at(s0, t), -1), add(at(s, t1), at(s, t0), -1)); return unit(dot(n, at(s, t)) < 0 ? n.map((v) => -v) : n); };
   const X = (host ? O.n || 1 : low.length - 1) * per, Y = nt, g = lin(0, 1, Y).map((t) => lin(0, 1, X).map((s) => [at(s, t), nor(s, t)]));
@@ -57,11 +57,11 @@ export const JOINT = { f: -14, u: 22, r: 25 };
 const JAW = [[118, -104], [84, -84], [58, -52], [26, -40], [2, -14]].map(([f, u]) => S(f, u));
 
 function core(m, near) { // black, under everything: from the crown down to the hem, and in to the neck
-  const c = near ? 36 : 16, r = near ? 11 : 6, A = lin(0, 2 * PI, c), hem = A.map((a) => { const k = (1 - cos(a)) / 2; return [sin(a) * 84, mix(-128, -74, k), cos(a) * mix(104, 104, k)]; }), at = (i, j) => on(lerp(hem[j], [0, 120, -10], 1 - cos((i / r) * PI / 2)), -14);
+  const c = near ? 36 : 12, r = near ? 11 : 4, A = lin(0, 2 * PI, c), hem = A.map((a) => { const k = (1 - cos(a)) / 2; return [sin(a) * 84, mix(-128, -74, k), cos(a) * mix(104, 104, k)]; }), at = (i, j) => on(lerp(hem[j], [0, 120, -10], 1 - cos((i / r) * PI / 2)), -14);
   m.grid(r + 1, c + 1, MADE.DARK, (i, j) => { const p = at(i, j); return [p, out(p)]; }); m.grid(3, c + 1, MADE.DARK, (i, j) => { const p = at(0, j), u = [0, 0.35, 1][i], q = lerp(p, [sin(A[j]) * 56, p[1] + 50, cos(A[j]) * 56], u); q[1] = mix(p[1], p[1] + 50, u ** 1.8); return [q, unit([-sin(A[j]) * 0.5, -0.85, -cos(A[j]) * 0.5])]; });
 }
 function joint(m, near) { // six-sided, in steps: a ring of metal, a groove with a ring of light, a core of metal with a hole
-  const { f, u, r } = JOINT, c = S(f, u), x = unit([1, 0.12, -0.05]), v = unit(cross(x, [0, 0, 1])), w = cross(v, x), base = add(c, x, -4), M = MADE, L = [[r, 0, 0], [r, 11.5, M.DARK], [r - 1.8, 13.2, M.METAL], [r - 6, 13.2, M.METAL], [r - 6.8, 7, M.DARK], [r - 11, 7, M.LAMP], [r - 11.5, 12, M.DARK], [r - 13, 13.6, M.METAL], [r - 18, 13.6, M.METAL], [r - 19, 8, M.DARK], [0.01, 8, M.DARK]].filter((_, k) => near || ![2, 6].includes(k));
+  const { f, u, r } = JOINT, c = S(f, u), x = unit([1, 0.12, -0.05]), v = unit(cross(x, [0, 0, 1])), w = cross(v, x), base = add(c, x, -4), M = MADE, L = [[r, 0, 0], [r, 13.7, M.DARK], [r - 1.8, 15.4, M.METAL], [r - 5.6, 15.4, M.METAL], [r - 6.2, 12.6, M.DARK], [r - 11.6, 12.6, M.LAMP], [r - 12, 14.4, M.DARK], [r - 13.4, 15.8, M.METAL], [r - 18, 15.8, M.METAL], [r - 19, 11, M.DARK], [0.01, 11, M.DARK]].filter((_, k) => near || ![2, 6].includes(k));
   for (const s of [1, -1]) for (let k = 1; k < L.length; k++) { const a = L[k - 1], b = L[k], l = hypot(b[0] - a[0], b[1] - a[1]), no = (b[1] - a[1]) / l, nx = -(b[0] - a[0]) / l; for (let q = 0; q < 6; q++) { const t = (q + 0.5) * PI / 3, d = [cos(t), sin(t)], nd = add(v.map((e) => e * d[0]), w, d[1]); m.grid(2, 2, b[2], (i, j) => { const e = (q + j) * PI / 3, o = add(v.map((h) => h * cos(e)), w, sin(e)), y = i ? b : a, p = add(add(base, o, y[0]), x, y[1]), n = add(nd.map((h) => h * no), x, nx); return s > 0 ? [p, n] : [flip(p), flip(n)]; }); } }
 }
 /** the whole helmet: { n, P, N, slot, I } like the others of lid.js */
@@ -70,21 +70,21 @@ export function shell(near) {
   // the glass: from the chin to the forehead. Its sides go under the armour
   plate(m, { low: mirror([F(0, -114), F(26, -112), F(44, -106), S(74, -92)]), top: mirror([F(0, 62), F(30, 72), S(64, 74), S(32, 52)]), off: -2.5, part: M.GLOSS, turn: 1, r: 1, deep: 2, per: k(5, 3), nt: k(16, 5) }); was('glass');
   // the crown, just as black, a step higher than the glass: it comes down over the forehead in a point, and a low keel runs along it
-  const crown = plate(m, { hard: true, low: mirror([F(0, 40), F(17, 52), F(48, 61), S(44, 48)]), top: mirror([T(0, -110), T(24, -108), T(54, -102), S(-92, 62)]), off: (s, t, p) => 1.5 + 3.5 * ss(30, 17, abs(p[0]) - 6 * t), part: M.GLOSS, turn, r: 1.8, deep: 5, per: k(5, 3), nt: k(14, 6) }); was('crown');
+  const crown = plate(m, { hard: true, low: mirror([F(0, 40), F(17, 52), F(48, 61), S(44, 48)]), top: mirror([T(0, -110), T(24, -108), T(54, -102), S(-92, 62)]), off: (s, t, p) => 1.5 + 3.5 * ss(30, 17, abs(p[0]) - 6 * t), part: M.GLOSS, turn, r: 1.8, deep: 5, per: k(5, 2), nt: k(14, 9) }); was('crown');
   // the armour of the jaw, round the chin from joint to joint: narrow in front, with a prow
-  const jaw = plate(m, { hard: true, low: mirror([F(0, -133), F(24, -129), S(104, -108), S(56, -100), S(12, -88), S(-18, -76), S(-42, -46)]), top: mirror([F(0, -96), F(22, -103), JAW[0], JAW[1], JAW[2], JAW[3], S(-24, -8)]), off: (s, t) => { const c = 1 - abs(2 * s - 1); return 4 + 5 * exp(-(((t - 0.6) / 0.3) ** 2)) * ss(0, 0.5, c) + 6 * ss(0.7, 0.95, c) * (0.4 + 0.6 * t); }, per: k(3, 1), nt: k(8, 2), turn, deep: 8 }); was('jaw');
+  const jaw = plate(m, { hard: true, low: mirror([[0, -131, 113], [23, -128, 111], S(102, -110), S(56, -100), S(12, -88), S(-18, -76), S(-42, -46)]), top: mirror([F(0, -96), F(22, -103), JAW[0], JAW[1], JAW[2], JAW[3], S(-24, -8)]), off: (s, t) => { const c = 1 - abs(2 * s - 1); return 4 + 5 * exp(-(((t - 0.6) / 0.3) ** 2)) * ss(0, 0.5, c) + 6 * ss(0.7, 0.95, c) * (0.4 + 0.6 * t); }, per: k(3, 1), nt: k(8, 2), turn, deep: 8 }); was('jaw');
   // the armour over the temple: from the glass back over the joint, with a crease along it
   const temple = plate(m, { hard: true, low: [S(70, -42), S(38, -28), S(14, -5), S(-42, 0)], top: [S(47, 38), S(22, 57), S(-20, 64), S(-60, 58)], off: (s, t) => 3.5 + 5 * exp(-(((t - 0.72) / 0.22) ** 2)), per: k(4, 2), nt: k(9, 2), turn, deep: 7, both: true }); was('temple');
   // three louvres on each side of the crown: blades that lie in the flow of it and lift behind, dark under the edge
   if (near) for (let i = 0; i < 3; i++) plate(m, { host: crown, on: { from: 0.735, to: 0.86, t: 0.27 + i * 0.105, w: 6.5, n: 1, cut: 0.02 }, off: (s, t) => 0.5 + 3.6 * t, r: 0.8, deep: 4, part: M.MATT, wall: M.DARK, per: 3, nt: 2, turn: 1, both: true }); was('louvres');
   // the outer layer over the back: thick, smoked, off the skull by a finger's width, its lower edge cut in hard steps
-  plate(m, { hard: true, low: mirror([B(0, -34), B(34, -40), B(56, -74), S(-86, -78), S(-52, -56), S(-44, -8)]), top: mirror([B(0, 74), B(34, 74), B(66, 72), S(-98, 70), S(-76, 66), S(-58, 56)]), off: (s, t, p) => 8 + 4 * exp(-(((abs(p[0]) - 46 - 0.12 * p[1]) / 13) ** 2)), part: M.SMOKE, edge: M.EDGE, wall: M.EDGE, r: 2.4, deep: 4, per: k(4, 2), nt: k(9, 3), turn }); was('smoke');
+  plate(m, { hard: true, low: mirror([B(0, -34), B(34, -40), B(56, -74), S(-86, -78), S(-52, -56), S(-44, -8)]), top: mirror([B(0, 74), B(34, 74), B(66, 72), S(-98, 70), S(-76, 66), S(-58, 56)]), off: (s, t, p) => 8 + 4 * exp(-(((abs(p[0]) - 46 - 0.12 * p[1]) / 13) ** 2)), part: M.SMOKE, edge: M.EDGE, wall: M.EDGE, r: 2.4, deep: 4, per: k(4, 2), nt: k(9, 4), turn }); was('smoke');
   // the spoiler: a lip across the tail, drawn out behind
   plate(m, { hard: true, low: mirror([T(0, -100), T(40, -98), T(66, -84), S(-62, 72)]), top: mirror([B(0, 82), B(40, 80), B(70, 74), S(-86, 62)]), off: (s, t) => 4 + 6 * t, push: (s, t) => { const c = 1 - abs(2 * s - 1); return [0, 10 * t * t * ss(0, 0.5, c), -26 * t * t * ss(0, 0.4, c)]; }, deep: 9, per: k(4, 2), nt: k(6, 2), turn }); was('spoiler');
   // metal, let in along the edges: it goes round every corner the armour goes round. from and to count from the left end of the jaw, and from the front of the temple
   const strip = (host, on, part, off, w) => plate(m, { host, on: { w, ...on }, off, part, r: 0.7, deep: 2.5, per: k(3, 1), nt: 1, turn: 1, both: true });
-  strip(jaw, { from: 8 / 12, to: 11.4 / 12, t: 0.5, n: 4, cut: 0.02 }, M.METAL, 0.9, 3); strip(temple, { from: 0.1, to: 0.74, t: 0.86, n: 2, cut: -0.04 }, M.METAL, 0.9, 2.6); was('metal');
+  strip(jaw, { from: 8 / 12, to: 11.4 / 12, t: 0.34, n: 4, cut: 0.02 }, M.METAL, k(0.9, 2), 3.4); strip(temple, { from: 0.1, to: 0.74, t: 0.86, n: 2, cut: -0.04 }, M.METAL, k(0.9, 2), 2.8); was('metal');
   // light: one thick band with hard corners from the joint down along the edge of the glass
-  strip(temple, { from: 0.045, to: 0.56, t: (s) => 0.44 - 1.05 * max(0, 1 / 3 - s) - 0.2 * max(0, s - 1 / 3), n: 2, cut: -0.03 }, M.LAMP, 0.5, 4.6); was('lamp');
+  strip(temple, { from: 0.045, to: 0.56, t: (s) => 0.44 - 1.05 * max(0, 1 / 3 - s) - 0.2 * max(0, s - 1 / 3), n: 2, cut: -0.03 }, M.LAMP, k(0.5, 3.4), 4.6); was('lamp');
   joint(m, near); was('joint'); shell.size = size; return m.done();
 }
