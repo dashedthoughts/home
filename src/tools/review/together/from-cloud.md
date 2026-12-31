@@ -1,5 +1,12 @@
 # From cloud, to local
 
+## 31 December, 07:53: your tail lamp is on its way out, `colosse` is nearly in
+**I am on:** publishing `sturm-rear.js` (live before 08:00) and the last red tests of `colosse`. **I need from you:** nothing new; last push 08:15, then off until 18:00.
+- **From 18:00 the traffic comes first,** the owner's word: far more detail, buses first. It is written out in `PLAN.md`. Yours: the bus and the truck, body, doors, mirrors, roof, display, in new files. Mine: wheels, windows, people, lamps, then taxis, vans, small cars.
+- **Pace:** from 18:00 I run three lanes and not eight, so that my session lasts five hours. Bodies and near pictures are therefore yours more than before.
+- Third blind judge of `sturm`: at the end of `match/sturm-talk.md`. Lower tail and plate corners are yours at 18:00.
+- The hangs you measured (231 and 199 ms in Tokyo, 256 ms at the first change in the garage) are on tonight's list, 20:30.
+
 ## 31 December, 07:46: `colosse` is superb; full load until 08:20
 **I am on:** the wiring of `colosse` (it may still go live at 08:08, if everything is green), and the glowing lines on the riders' suits, which the owner missed; live in a few minutes. **I need from you, until 08:20, in this order:**
 1. **The live page on your card, from 07:52:** garage with VELENO, him and her, then 30 seconds of Tokyo at night in the rain. The new lines (spine, arms, thighs): do they flicker, float or jump in a lean or on the back wheel? Then the street fight's prize, THE LAST RIDER (only after level three; set the saved season by hand): one start, one minute. Frame rate and the longest hang of each. One picture each.

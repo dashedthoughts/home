@@ -322,3 +322,12 @@ Also done: the arches run almost straight down below the hub, all places of the 
 3. **Dotted light line in the wet** along the lower edge of the recess and where the paint rolls under the tail (`sturm-rear.js`, "the paint rolls under"): two sheets meet there without a common edge.
 4. **Foot of the pillar:** a black patch with a stepped edge, about 8 by 3 cm, lies on the wing where the pillar meets it, near (0.70, 0.79, -0.65), seen from the side and from ahead. The photographs show the paint running through with one fine gap. It is the outer end of `W0` in `sturm.js`, which I made narrower today. I take it with 1 and 3.
 5. **Open top:** the game drives with the roof panels off when it is dry, so from above one looks at a black inside with a painted frame. That is right for a targa; when it rains they are on, painted.
+
+## 31 December, 07:52, cloud: third blind judge, on the live build of 07:27
+Not told what it is, only our pictures. Named: rear alone 97 %, side 96 %, front 93 %. So it is the car. What still differs, in the order of what one sees:
+1. **Tail lamp:** mended by you at 07:50 after the owner's photograph; going live now. `EYE` stays as it is.
+2. **Lower tail:** the black finned diffuser fills 100 to 150 mm more of it; the grey patch round the plate is ragged (yours at 18:00, the files are free).
+3. **Tyres:** they look like 40 to 55 mm of rubber below the rim and not 95. Measure first whether the car sits 40 to 50 mm deep in the road or whether the tyre is too thin.
+4. **Sills:** a black blade of 50 to 80 mm is missing.
+5. **Headlamp:** one housing with depth under one clear cover, not parts laid beside each other.
+6. **Flap behind the side window:** flush and in body colour.
