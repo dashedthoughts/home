@@ -184,5 +184,42 @@ ART.tsumuji = { shine: 0.3, draw(P, M) {
   P.back((c) => { rear(P, c, R, 'tsumuji', '07', ACID); if (!M.bike && R.heel !== false) { const t = M.low(M.Z1); for (const s of [1, -1]) poly(c, [[s * 1.2, t + 0.03], [s * 0.64, t + 0.03], [s * 0.72, t + 0.16], [s * 1.2, t + 0.16]], ACID); } });
 } };
 
+// ---------------------------------------------------------------- the street racer
+// KAMAITACHI: the wind that cuts, three sickles at a time. The car is parted down its length, colour on one side and ink on the other, by one pale sickle that begins as a needle at the nose.
+// On each flank three more leave the hook behind the front wheel, cut to its curve, and draw out to needles on the back wing. All of it lies on lines the car has already.
+/** the line [z, y] or [z, x] through some points, soft */
+const course = (Q) => (z) => { let i = 0; while (i < Q.length - 2 && z > Q[i + 1][0]) i++; const a = Q[i], b = Q[i + 1], w = b[0] - a[0], t = clamp((z - a[0]) / w, 0, 1), slope = (j) => { const p = Q[Math.max(0, j - 1)], q = Q[Math.min(Q.length - 1, j + 1)]; return (q[1] - p[1]) / (q[0] - p[0]); }, u = t * t, v = u * t; return (2 * v - 3 * u + 1) * a[1] + (v - 2 * u + t) * w * slope(i) + (3 * u - 2 * v) * b[1] + (v - u) * w * slope(i + 1); };
+/** what lies between two lines a(z) and b(z), from z0 to z1. nib(k): where its front end is cut, k = 0 at a and 1 at b */
+const ribbon = (c, a, b, z0, z1, col, { nib = null, n = 48 } = {}) => { const from = (k) => (nib ? nib(k) : z0), p = []; for (let i = 0; i <= n; i++) { const z = mix(from(0), z1, i / n); p.push([z, a(z)]); } for (let i = n; i >= 0; i--) { const z = mix(from(1), z1, i / n); p.push([z, b(z)]); } if (nib) for (let i = 7; i > 0; i--) { const z = nib(i / 8); p.push([z, mix(a(z), b(z), i / 8)]); } poly(c, p, col); };
+// the lines of the cars that have some of their own. hook = the slot behind the front wheel [y, z], low = the upper edge of the scoop in the door [z, y], high = the shoulder, part = where the two halves meet [z, x], hump = the crests over the engine
+const LINES = {
+  skadi: { hook: [[0.21, -0.68], [0.23, -0.725], [0.27, -0.765], [0.342, -0.81], [0.424, -0.855], [0.503, -0.89], [0.55, -0.906], [0.6, -0.88]], low: [[-0.95, 0.222], [-0.7, 0.236], [-0.52, 0.3], [-0.36, 0.361], [-0.144, 0.414], [0.193, 0.488], [0.503, 0.538], [0.772, 0.567], [1.06, 0.6], [1.35, 0.7], [1.7, 0.69]], high: [[-0.95, 0.625], [-0.4, 0.66], [0.2, 0.7], [0.7, 0.715], [1.3, 0.78], [1.7, 0.74]], ends: [1.5, 0.66, 0.2], name: [0.62, 0.708, 0.96, 0.084], chin: [0.1, 0.33, 0.5],
+    part: [[-2.2, -0.36], [-1.95, -0.3], [-1.7, -0.2], [-1.45, 0.02], [-1.2, 0.26], [-0.8, 0.36], [-0.3, 0.3], [0.2, 0.12], [0.5, 0.02], [0.8, 0], [2.3, 0]], lamp: [[-1.72, 0.44], [-1.45, 0.53], [-1.2, 0.66], [-0.95, 0.79]], hump: [[0.3, 0.33], [0.7, 0.34], [1.0, 0.365], [1.4, 0.42], [1.9, 0.47]], humps: [0.42, 1.78] },
+};
+const linesOf = (M) => LINES[M.kind] || (M.bike ? { hook: [[0, M.zf + 0.16], [0.4, M.zf + 0.2], [1, M.zf + 0.42]], low: [[M.zf, M.low(0) + 0.06], [0, M.low(0) + 0.14], [M.zr, M.ys(0) - 0.12]], high: [[M.zf, M.ys(0) - 0.16], [0, M.ys(0) - 0.08], [M.zr, M.ys(0) + 0.02]], ends: [M.zr + 0.1, M.zr - 0.15, 0.1], part: [[-1.5, -0.03], [0, 0.02], [1.5, 0]] } : (() => {
+  const h = M.zf + M.af + 0.07, f = M.low(h), r = M.zr - M.ar, y = (z, d) => M.ys(z) - (ROOM[M.kind]?.bend || 0.04) - d; return { hook: [[f, h + 0.16], [mix(f, y(h, 0), 0.5), h + 0.03], [y(h, 0), h]], low: [[h - 0.1, f + 0.09], [h + 0.35, f + 0.12], [mix(h, r, 0.6), f + 0.22], [r, f + 0.36], [M.zr, M.rr + M.ar + 0.05], [M.zr + M.ar, M.rr + M.ar]], high: [[h - 0.1, y(h, 0.05)], [mix(h, r, 0.5), y(0, 0.06)], [r, y(r, 0.05)], [M.zr + M.ar, y(M.zr, 0.03)]], ends: [M.zr + 0.06, r + 0.1, r - 0.35],
+    part: [[M.Z0, -0.36], [mix(M.Z0, M.screen[0], 0.5), -0.16], [M.screen[0], 0.2], [M.screen[1], 0.34], [M.roofPanel?.[1] ?? 0.6, 0.06], [M.Z1, 0]] }; })());
+ART.kamaitachi = { shine: 0.07, draw(P, M) {
+  const R = roomOf(M), Q = linesOf(M), HOT = accent(M, '#e00f46', 0.92, 0.46), INK = '#13111b', ICE = '#f4f3ee', hook = course(Q.hook), low = course(Q.low), high = course(Q.high), part = course(Q.part), [e1, e2, e3] = Q.ends, gap = M.bike ? 0.006 : 0.018;
+  const G = { left: [HOT, INK], right: [INK, HOT] }, v = (k) => (z) => mix(low(z) + gap, high(z), k); // k = how high between the scoop and the shoulder
+  // a blade: k0..k1 at the hook, a needle at its far end; it leans on its lower edge, so that all three run together
+  const blade = (c, k0, k1, end, col) => { const at = v(k0), top = v(k1), z0 = Q.hook[0][1], thin = (z) => clamp((end - z) / (end - z0 + 0.25), 0, 1) ** 0.8, up = (z) => at(z) + (top(z) - at(z)) * thin(z); ribbon(c, at, up, z0, end, col, { nib: (k) => { let y = mix(at(z0), top(z0), k); for (let i = 0; i < 4; i++) { const z = hook(y); y = mix(at(z), top(z), k); } return hook(y) + (M.bike ? 0.01 : 0.032); }, n: 60 }); };
+  P.side((c, s) => { const [g, k] = G[s]; box(c, -3, -1, 3, 2, g); blade(c, 0, 0.46, e1, k); blade(c, 0.53, 0.63, e2, ICE); blade(c, 0.7, 1, e3, k); });
+  P.top((c) => {
+    box(c, -3, -1.3, 3, 1.3, INK); ribbon(c, () => -1.3, part, -3, 3, HOT, { n: 160 });
+    // the pale sickle on the line where they meet: a needle at the nose, broad at the foot of the glass, a hair between the humps
+    const wide = course(M.bike ? [[-1.5, 0.004], [0, 0.03], [1.5, 0.004]] : [[M.Z0, 0.006], [mix(M.Z0, M.screen[0], 0.55), 0.052], [M.screen[0], 0.105], [M.screen[1], 0.07], [0.9, 0.012], [M.Z1, 0.008]]); ribbon(c, (z) => part(z) - wide(z) * 0.25, (z) => part(z) + wide(z) * 0.75, -3, 3, ICE, { n: 160 }); if (!M.bike) ribbon(c, (z) => part(z) + wide(z) * 0.75 + 0.03, (z) => part(z) + wide(z) * 0.98 + 0.036, M.Z0, 0.3, HOT, { n: 90 });
+    const slip = (Z, W, z0, z1) => { const f = course(Z), t = (z) => W * Math.sin(Math.PI * clamp((z - z0) / (z1 - z0), 0, 1) ** 0.6); for (const [g, col] of [[-1, INK], [1, HOT]]) ribbon(c, (z) => g * (f(z) - t(z) * 0.5), (z) => g * (f(z) + t(z) * 0.5), z0, z1, col); }; // one on each side, each in the colour of the other
+    if (Q.lamp) slip(Q.lamp, 0.1, Q.lamp[0][0], Q.lamp[Q.lamp.length - 1][0]); if (Q.hump) slip(Q.hump, 0.15, ...Q.humps);
+  });
+  const x0 = part(M.Z0); P.front((c) => { box(c, -1.3, -1, 1.3, 1.4, HOT); poly(c, [[x0, 1.4], [x0, M.ys(M.Z0)], [x0 + 0.13, M.low(M.Z0)], [x0 + 0.13, -1], [1.3, -1], [1.3, 1.4]], INK); if (!M.bike) poly(c, [[x0 - 0.004, M.ys(M.Z0) + 0.05], [x0 + 0.004, M.ys(M.Z0) + 0.05], [x0 + 0.145, M.low(M.Z0) - 0.05], [x0 + 0.085, M.low(M.Z0) - 0.05]], ICE); });
+  P.back((c) => { box(c, -1.3, -1, 0, 1.4, HOT); box(c, 0, -1, 1.3, 1.4, INK); });
+  const N = Q.name || R.name; P.side((c) => P.logo(c, 'kamaitachi', N[0], N[1], N[3] * (Q.name ? 1 : 0.8), ICE, { max: N[2] }));
+  P.top((c) => { hump(P, c, R, '33', ICE); if (M.bike) return; if (R.hood) P.say(c, 'race', '33', R.hood[0] + 0.05, 0.36, 0.25, ICE, { turn: FORE }); if (R.roof) P.logo(c, 'kama', R.roof[0], 0, R.roof[1], ICE, { turn: AFT }); });
+  banner(P, M, INK, 'kamaitachi', ICE);
+  P.front((c) => { if (R.face) P.say(c, 'race', '33', 0, R.face[0], R.face[1], ICE); if (R.chin) { const [x, y, w] = Q.chin || [0.2, R.chin[0], R.chin[1] * 0.6]; P.logo(c, 'kamaitachi', x, y, R.chin[2] * 0.8, ICE, { max: w }); } });
+  P.back((c) => rear(P, c, R, 'kamaitachi', 'kama', ICE));
+} };
+
 /** draws one on a sheet. k = how large, 1 = 2048 wide */
 export function drawWrap(c, id, M, k = 1) { const A = ART[id]; if (!A) return null; const P = new Brush(c, M, k); A.draw(P, M); return A; }

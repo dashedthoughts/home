@@ -176,6 +176,7 @@ export const WRAPS = [
   { id: 'namiura', name: 'NAMIURA WORKS', note: 'The tyre maker\'s own car: white, with your paint coming in over the back wheels.', seen: '#f6f6f3', stripe: '#12348f', line: '#8fc4ff', rim: '#dcdcd8', caliper: '#1a1c22', best: 'wedge' },
   { id: 'zanzo', name: 'TEAM ZANZO', note: 'Drift team: your paint in front, bone behind, cut on the slant.', seen: '', stripe: '#121318', line: '#ffb48a', rim: '#17181d', caliper: '#e8e4da', best: 'ryusei' },
   { id: 'tsumuji', name: 'TSUMUJI ATTACK', note: 'Time attack car: bare carbon, one bright colour, few names.', seen: '#1b1d22', stripe: '#d4ff1c', line: '#d4ff1c', rim: '#2a2c31', caliper: '#b9bcc2', best: 'tenrai', lock: 'win', how: 'Win a race' },
+  { id: 'kamaitachi', name: 'KAMAITACHI', note: 'Street crew: your paint on one side, ink on the other, and three sickles of wind along each door.', seen: '', stripe: '#13111b', line: '#ff5c7a', rim: '#17161f', caliper: '#f4f3ee', best: 'skadi' },
 ];
 /** the liveries that were here before, and what a car that was saved in one wears now */
 export const GONE = { gulp: 'zanzo', nibble: 'zanzo', sawtooth: 'zanzo', breaker: 'namiura', night24: 'namiura', pond: 'onigawara', after: 'onigawara', inkstorm: 'onigawara' };
