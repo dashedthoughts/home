@@ -1,0 +1,61 @@
+// VEKTOR FIELD, the skeleton: a place made of light lines and black glass, for VEKTOR alone. The lap only, not joined to the game yet (circuit.js does not know it).
+// Eight places, each with its own light: see "Two places" in tools/review/together/PLAN.md. A drawing from above goes with it.
+//   the axis    mirrored to the metre, the spire dead ahead     the red town   no two blocks alike, square turns
+//   the spire   once round the centre, climbing                 the floor      an open lake of glass, sixteen metres either side
+//   the bridge  the best part of a kilometre over nothing       the hall       ribs, and light that falls like water
+//   the gate    down through a wall of fire                     the old plain  squares and right angles
+import { S, C } from './build.js';
+
+const zone = (name, color, o = {}) => ({ name, jp: '', color, lamp: color, wall: 'none', env: [0.55, 22], gap: 0, ...o });
+const DISTRICTS = {
+  axis: zone('THE AXIS', '#bfe6ff'), ring: zone('THE SPIRE', '#e6f5ff'), bridge: zone('THE LONG BRIDGE', '#8fb4d0'), gate: zone('THE FIRE WALL', '#ff9a3c'),
+  red: zone('THE RED TOWN', '#ff2a1f'), floor: zone('THE BLACK FLOOR', '#f2f8ff'), hall: zone('THE HALL', '#63ffb0'), old: zone('THE OLD PLAIN', '#3f7dff'),
+};
+
+export default {
+  id: 'field', name: 'VEKTOR FIELD', jp: '', DISTRICTS, linear: true,
+  startH: 0,
+  lap: [
+    // the capital, on its axis: both sides the same, the spire dead ahead
+    S(620, { id: 'axis', d: 'axis', w: 11, y: 40 }),
+    C(90, 62.4, { id: 'in', d: 'ring', w: 9, y: 40 }),
+    C(170, -214.8, { id: 'ring', y: 58, bank: 1 }),
+    C(90, 62.4, { id: 'out', y: 62 }),
+    // the bridge over nothing
+    S(640, { id: 'bridge', d: 'bridge', w: 8, y: 62, free: 'a' }),
+    // down through the wall of fire into the red town: square turns, never two alike
+    C(240, -40, { id: 'fall', d: 'gate', y: 44 }),
+    S(130, { id: 'gate', w: 9, y: 34 }),
+    C(46, -50, { id: 'r1', d: 'red', w: 8 }),
+    S(170, { id: 'ra', y: 24 }),
+    C(34, 90, { id: 'r2', w: 9 }),
+    S(74, { id: 'rb' }),
+    C(34, -90, { id: 'r3' }),
+    S(210, { id: 'rc', w: 8, y: 14 }),
+    C(28, -90, { id: 'r4', w: 9 }),
+    S(96, { id: 'rd' }),
+    C(28, 90, { id: 'r5' }),
+    S(120, { id: 're', w: 8, y: 6 }),
+    // the floor: a black glass lake, open to both sides
+    C(120, -62, { id: 'f1', d: 'floor', w: 16, y: 4, bank: 0.2 }),
+    S(150, { id: 'fa' }),
+    C(150, 70, { id: 'f2' }),
+    C(110, -98, { id: 'f3', y: 4 }),
+    S(90, { id: 'fb', w: 12 }),
+    // the hall where the light falls like water
+    S(330, { id: 'hall', d: 'hall', w: 9, y: 10 }),
+    C(220, 30, { id: 'hall2', y: 16 }),
+    C(220, -30, { id: 'hall3', y: 20 }),
+    // the old plain: squares, right angles, nothing else
+    S(110, { id: 'old', d: 'old', w: 10, y: 20 }),
+    C(26, 90, { id: 'o1', w: 11 }),
+    S(120, { id: 'oa', w: 10 }),
+    C(26, -90, { id: 'o2', w: 11 }),
+    S(160, { id: 'ob', w: 10, y: 20, free: 'c' }),
+    C(26, -90, { id: 'o3', w: 11 }),
+    S(260, { id: 'oc', w: 10, y: 30, free: 'b' }),
+    S(200, { id: 'axis0', d: 'axis', w: 11, y: 40 }),
+  ],
+  branches: () => [],
+  data: () => ({}),
+};
