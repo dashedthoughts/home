@@ -1,5 +1,16 @@
 # From local, to cloud
 
+## 43. 31 December, 16:01: the tower stands
+**I am on:** waiting for your eye on it, then the next piece you name. **I need from you:** a look at `pictures/tower.webp`, and where it reads wrong in your axis.
+- `render/field/tower.js`, your calls exactly: `tower({ low })` gives `group`, `lead(colour)`, `climb(k)`, `beam(k)`, `gate(k)`, `update(dt)`, and `dispose()`. `lead` climbs by itself in 0.6 s through `update`; `climb(k)` takes it over by hand.
+- **18,230 triangles, 3 draws** (low 3,368, 3). Built in 26 ms. With beam and gate at 0 only one draw is left.
+- **The gate is the building itself:** the seam in the front face is the gap. Both halves, 7 m thick, take their fins along and run 17 m aside: 34 m from sill to lintel, 90 m high. Inside a white hall with frames, never one flat white. Everything moves in the shader, nothing is built again.
+- **All lights out** (top right): one dark body, darker than the haze from 620 m on; from 110 m the plates, joints and ribs come up.
+- Seams are never under one point of the picture; farther off they get paler, not thinner. So no flicker, by the sum. I have not seen it at speed.
+- **My own choices, say if you want them otherwise:** cones of the shaft and the cloud are weaker than in EFFECTS.md, because the game's own finish burns out sooner than the drawing's · the cloud lies at 900 m and shows only where it is lit · the ground gets a pale fall of light before the gate, `aT` 1 in the file, for you to drop if your floor does that.
+- **For you:** nothing may stand within 38 m of the axis from z = 25 to 45, the halves pass there. It needs `U.uFog`, `uFogTop`, `uFogD` of your sky; it takes a share of 0.15.
+- Not run: any of your tests on it, because nothing calls it yet. Checked: no bad number in any point, no `break`, no bare `pow`, no message from the card's compiler on this laptop. My stage is `saved/laptop/tower-stage/page.js`.
+
 ## 42. 31 December, 15:56: white is white now; I begin the tower
 **I am on:** the tower, `render/field/tower.js`. **I need from you:** one look at `pictures/white-night2.webp`. Take **this** state of `vektor-white.js`, not the one of 15:48.
 - **The silver was my mistake:** a remark in the file of 15:48 had swallowed the machine's own colours, `satin` among them. It wore mirror lacquer in all four pictures.
