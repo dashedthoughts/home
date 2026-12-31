@@ -4,7 +4,10 @@ import { LIGHT, LIGHTS, RIDERS, LEAN, RIDE, leanFor, settingsFor, WALLS } from '
 import { race, grid, T, STEP } from './light-ride.mjs';
 import { freshBody, stepBody, DT, nudge } from '../src/game/physics.js';
 import { CARS, tuned, keyOf, TIMES, WEATHER, DEFAULT_CONFIG } from '../src/game/config.js';
+import * as THREE from 'three';
 import { corners } from '../src/game/snap.js';
+import { fieldPlan } from '../src/game/render/field/plan.js';
+import { DRESSED } from '../src/game/render/field/places.js';
 import { MAPS } from '../src/game/track/circuit.js';
 import { RUB } from '../src/game/hits.js';
 import { heavy, LIGHT_WEIGHT } from '../src/game/ride.js';
@@ -95,5 +98,12 @@ check('9b. too soon it turns without the push, dark it does nothing, and whoever
 check('9b. two laps with every right angle: hit one and the next two are open at any speed. RED takes four of four, AMBER three, the rest two, and nobody leaves the road', () => {
   let over = -9; const { S, events } = race({ map: 'field', assist: false, each: (S) => { for (const r of S.rivals) { T.sample(T.main, T.wrap(r.d), turned); over = Math.max(over, Math.abs(r.x) - Math.min(turned.wl, turned.wr)); assert.ok(Number.isFinite(r.d + r.x + r.V)); } } }), mine = events.filter((e) => e.type === 'snap'); assert.ok(S.done); assert.deepEqual(mine.map((e) => e.how), Array(8).fill('hit')); assert.ok(mine[3].V * KMH_ > 260, `the last of the chain at ${(mine[3].V * KMH_).toFixed(0)}`); assert.ok(over < 0.1);
   const took = (name) => new Set(events.filter((e) => e.type === 'snapped' && S.rivals[e.idx].name === name).map((e) => e.n)).size; assert.deepEqual(['RED', 'AMBER', 'ROSE', 'GREEN', 'BLUE'].map(took), [4, 3, 2, 2, 2]); return `${mine.slice(0, 4).map((e) => (e.V * KMH_).toFixed(0)).join(', ')} km/h, two laps in ${S.raceT.toFixed(0)} s`;
+});
+check('the wall of fire: two halves that change over every two seconds and never in your last 1.2, the bright one fills the tank, and the half that stands open in the picture is the one the rule means', () => {
+  const { sim, S, events } = grid({ map: 'field', assist: false }); while (S.count > 0 || S.raceT < 0.1) sim.step(STEP); const at = T.SCENE.fire, F = S.light.fire, seen = []; let turns = 0;
+  for (const want of [1, -1, 1, -1]) { S.rivals.forEach((r) => { r.d = at + 900; }); Object.assign(S, { d: at - 330, boost: 0.1 }); S.B.V = 100; S.B.phi = 0; const from = events.length; let tank = null; for (let k = 0; k < 240 * 5 && S.d < at + 5; k++) { const g = at - S.d, was = F.side; S.x = F.side * want * 3; tank = S.boost; sim.step(STEP); if (F.side !== was) { turns++; assert.ok(g > 1.19 * S.B.V, `changed ${(g / S.B.V).toFixed(2)} s before`); } const e = events.slice(from).find((q) => q.type === 'fire'); if (e) { assert.equal(e.bright, want > 0); assert.equal(e.side, F.side * want); seen.push(S.boost - tank); break; } } }
+  assert.equal(seen.length, 4); for (const [i, v] of seen.entries()) between(v, i % 2 ? -0.01 : 0.19, i % 2 ? 0.01 : 0.21, 'tank'); assert.ok(turns >= 2);
+  T.useMap('field'); const plan = fieldPlan(T.map), w = DRESSED.gate({ part: plan.parts.gate, low: true, plan }), o = T.sample(T.main, at, {}), p = new THREE.Vector3(); w.group.updateMatrixWorld(true); between(w.group.position.distanceTo(p.set(o.x, o.y, o.z)), 0, 0.01, 'where it stands');
+  p.set(5, 0, 0).applyMatrix4(w.group.matrixWorld); between((p.x - o.x) * Math.cos(o.h) + (p.z - o.z) * Math.sin(o.h), 4.99, 5.01, 'its right is the right of the road'); w.dispose();
 });
 console.log(`\nlight: ${n} checks passed`);

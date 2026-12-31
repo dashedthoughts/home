@@ -23,7 +23,7 @@ function* bare(S, P, skip) {
 
 export function* buildField({ S, add, lite, phone, quality }) {
   const plan = fieldPlan(map), low = lite || phone || quality === 'low', places = {}, spire = (x, z) => Math.hypot(x - SPIRE.x, z - SPIRE.z) < SPIRE.r + 16, none = () => false; yield;
-  for (const id in plan.parts) { const make = DRESSED[id]; if (make) { places[id] = make({ part: plan.parts[id], M: map, low }); add(places[id].group); } else yield* bare(S, plan.parts[id], id === 'ring' ? spire : none); yield; }
+  for (const id in plan.parts) { const make = DRESSED[id]; if (make) { places[id] = make({ part: plan.parts[id], M: map, low, plan }); add(places[id].group); if (places[id].rest) yield* bare(S, places[id].rest, none); } else yield* bare(S, plan.parts[id], id === 'ring' ? spire : none); yield; }
   const T = tower({ low }); T.group.position.set(SPIRE.x, PLATE, SPIRE.z); add(T.group); yield; let gate = 0, shaft = 0;
   /** whose tower it is: the one who is in front */
   const first = (S) => { const L = S.light; let who = L.me, d = S.d; S.rivals.forEach((r, i) => { if (r.d > d && L.others[i]) { d = r.d; who = L.others[i]; } }); return who.line; };

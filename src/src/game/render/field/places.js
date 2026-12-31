@@ -1,7 +1,16 @@
 // The places of the field that are dressed. A place that is not in this list is drawn as the plain masses and lines of plan.js (index.js).
 // One file for each place, one line for each file. The name is the one of plan.js (PLACES). What a file gives:
-//   name({ part, M, low }) -> { group, update(dt, S), dispose() }     part = this place's lists in plan.js, M = the map (track/circuit.js), low = few triangles, please
+//   name({ part, M, low, plan }) -> { group, update(dt, S), dispose() }, and rest = lists of the plan that are still to be drawn bare, if any     part = this place's lists in plan.js, plan = all of it, M = the map (track/circuit.js), low = few triangles, please
 //   and by name what else can be asked of it (call() in index.js): gate: side(-1 | 1), open(0..1) · red: slide(0..1) · hall: cut(i)
 // Joining one:  import { hall } from './hall.js';  and  hall,  in DRESSED
+import { fire } from './fire.js';
+
+/** the wall of fire: made with its gate at the origin, the road along z, so it is set on the road here. side(1) = the right half for whoever rides through, as in the race's own rule (light.js, FIRE). Its road and the lamps along that are the plan's */
+function gate({ part, M, low, plan }) {
+  const f = fire({ low }), w = plan.wall; f.group.position.set(w.x, w.y, w.z); f.group.rotation.y = -w.h; f.open(1);
+  return { ...f, rest: { ...part, quads: part.quads.filter((q) => q.kind !== 'sheet'), solids: part.solids.filter((q) => q.kind !== 'gate' && q.kind !== 'over'), lines: part.lines.filter((q) => q[4] < 1.5) }, update(dt, S) { if (S.light?.fire) f.side(S.light.fire.side); f.update(dt); } };
+}
+
 export const DRESSED = {
+  gate,
 };

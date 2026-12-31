@@ -67,7 +67,7 @@ export default {
     return {
       SECTORS: [{ s: at.bridge.s0, name: 'THE SPIRE' }, { s: at.r1.s0, name: 'THE FIRE WALL' }, { s: at.hall.s0, name: 'THE BLACK FLOOR' }, { s: L, name: 'THE OLD PLAIN' }],
       SNAPS: [snap('o1', 'oa', 1), snap('o2', 'ob', -1), snap('o3', 'oc', -1)], LESSON: snap('r5', 're', 1), GAP: { from: at.gap.s0, to: at.gap.s1 },
-      ATTRACT: [100], HOME: { s: 60, V: 40, hold: 0 }, LOOKOUT: P(100), SCENE: { field: true },
+      ATTRACT: [100], HOME: { s: 60, V: 40, hold: 0 }, LOOKOUT: P(100), SCENE: { field: true, fire: at.gate.s0 + 4 /* the wall of fire: metres along the lap */ },
       GROUND: { y: -400, cut: -999, box: [0, 0, 64, 64] }, waterPoly: [[-9001, -9001], [-9000, -9001], [-9000, -9000]], // no town and no sea below: what there is to stand on is built by render/field
       TUNNELS: [], BURIED: [], FILE_SPOTS: [], BLOCKS: [], POLICE_POSTS: [], ISLANDS: [], GANTRIES: [], LABELS: [], ZONES: [], CAMERAS: [], STOPS: [],
     };
