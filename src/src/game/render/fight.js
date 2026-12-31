@@ -60,6 +60,7 @@ export function meet(dx, dd, a, b, kind) {
   const s = dx < 0 ? -1 : 1, top = (l) => 1.2 * Math.sin(l) + 0.27 * clamp(l / 0.85, -1, 1), far = Math.sqrt(Math.max(0.36, (FAR[kind] || 1.12) ** 2 - Math.min(1, dd * dd))); let x = a, y = b;
   for (let i = 0; i < 4; i++) { const long = Math.abs(dx) + (top(y) - top(x)) * s - far; if (long <= 1e-4) break; x += (s * long * 0.65) / (1.2 * Math.cos(x) + 0.3); y -= (s * long * 0.35) / (1.2 * Math.cos(y) + 0.3); } return [clamp(x - a, -0.7, 0.7), clamp(y - b, -0.4, 0.4)];
 }
+const BENDS = 0.9; // radians: as far as he bends over from the hips to reach somebody
 /** where the joints of a rider are just now */
 export const jointsOf = (F, Q) => { const { limbs, rest } = F, joints = {}; for (const k in limbs) { const L = limbs[k]; joints[k] = L.P.map((p, j) => { const o = [0, 0, 0], n = L.near[j].length || 1; for (const i of L.near[j]) for (let e = 0; e < 3; e++) o[e] += (Q[i * 3 + e] - rest[i * 3 + e]) / n; return add(p, o); }); } return joints; };
 /** a place on him somebody else aims at, on his side s: { p, r = from there to his skin }. Taken off his points as they are, so it goes with him wherever he leans */
@@ -92,7 +93,11 @@ export function fight(F, Q, f, N = null) {
   const cz = mix(H[1], D[1], 0.8), far_ = kick && A ? clamp(len(sub(A.p, add(joints['leg' + s][0], [-s * 0.1, 0, 0]))) - hitAt - 0.97 * (limbs['leg' + s].la + limbs['leg' + s].lb), 0, 0.42) : 0, hipX = kick ? -s * (0.13 * out + 0.03 * back) + s * far_ * out : 0, hipY = kick ? 0.03 * out : 0; // the seat of his trousers slides off to the other side, or after his foot when the other one is far away
   let ex = [0, 0, 0]; // and as far over to him as it takes
   const upper = (p, h) => { const a = yaw * h, c = Math.cos(a), n = Math.sin(a), x = p[0], z = p[2] - cz; return [x * c - z * n * 0.6 + (side + ex[0]) * h + hipX * (1 - h), p[1] + (rise + ex[1]) * h - 0.05 * Math.abs(side) * h - (kick ? (0.12 * out * h + s * x * -0.35 * out * h) : 0) + hipY * (1 - h), cz + z * c + x * n + ex[2] * h]; };
-  if (A && !kick && out > 0) { const L = limbs['arm' + s], S = upper(joints['arm' + s][0], 1), d = sub(A.p, S), D = len(d) || 1, need = clamp(D - hitAt - (L.la + L.lb) * 0.985, 0, 0.5) * out; ex = d.map((v) => (v / D) * need); }
+  if (A && !kick && out > 0) { // he bends over to him from the hips: the shoulders go round them, his back is as long as it is. Pushed straight at the other one it was half as long at a great lean
+    const L = limbs['arm' + s], S = upper(joints['arm' + s][0], 1), mid = (k) => to(joints[k + -1][0], joints[k + 1][0], 0.5), T = sub(upper(mid('arm'), 1), mid('leg')), l0 = len(T); let e = [0, 0, 0];
+    for (let i = 0; i < 5; i++) { const d = sub(A.p, add(S, e)), D = len(d) || 1, need = clamp(D - hitAt - (L.la + L.lb) * 0.985, 0, 0.5), m = add(T, add(e, d.map((v) => (v / D) * need))), l = len(m) || 1, k = clamp(l, l0 * 0.94, l0 * 1.05) / l; e = sub(m.map((v) => v * k), T); }
+    const m = add(T, e), lm = len(m) || 1, turn_ = Math.acos(clamp(dot(T, m) / (l0 * lm), -1, 1)), w = out * Math.min(1, BENDS / (turn_ || 1)), g = to(T, m, w), l = (l0 + (lm - l0) * w) / (len(g) || 1); ex = sub(g.map((v) => v * l), T); // along the arc, not across it
+  }
   // no further than the arm that holds on reaches: on a machine with a wide bar he turns less
   { const Y = yaw, X = side, Z = rise, R = ex, set = (g) => { yaw = Y * g; side = X * g; rise = Z * g; ex = R.map((v) => v * g); }, holds = () => [-1, 1].every((o) => (on && !kick && o === s) || (show > 0 && o === hs) || len(sub(joints['arm' + o][2], upper(joints['arm' + o][0], 1))) < (limbs['arm' + o].la + limbs['arm' + o].lb) * 0.998); if (!holds()) { let a = 0, b = 1; for (let i = 0; i < 7; i++) { const m = (a + b) / 2; set(m); if (holds()) a = m; else b = m; } set(a); } }
   const high = (p) => ss(0, 1, ((p[1] - H[0]) * dy + (p[2] - H[1]) * dz) / tall);
