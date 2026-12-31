@@ -96,15 +96,15 @@ if (!hi) across(-1.65, -1.578, 0.116, 0, RUBBER); else { // from close by: a gro
     const bead = (k) => (hi ? mix(0.0035, 0.0105, ss(0, 0.3, k)) - 0.0035 * ss(0.62, 1, k) : 0.0075), ks = hi ? [0, 0.15, 0.3, 0.6, 0.8, 1] : [0, 1];
     lay(UP, BAR, n1, ks, bead, RUBBER + 0.25); lay(INNER, LOW, n1, ks.map((k) => 1 - k).reverse(), (k) => bead(1 - k), RUBBER + 0.25);
     lay(BAR, INNER, n1, lin(0, 1, hi ? 9 : 3), 0.007, TRIM);
-    // the bar of light: broad and white all along the top and down to the point, made of small blocks that touch, with fine teeth on its inner side
-    lay(BAR, BAR2, lin(0, 1, hi ? 46 : mid ? 14 : 9), h2, hi ? (k) => 0.0092 + 0.0022 * Math.sin(PI * k) : 0.013, DRL);
+    // along the top and down to the point a slim dark rail, and on it a line of points of light. Under it nothing but the dark of the bowl
+    lay(BAR, BAR2, lin(0, 1, hi ? 30 : mid ? 14 : 9), h2, hi ? (k) => 0.0085 + 0.0012 * Math.sin(PI * k) : 0.0105, METAL + 0.2); if (!hi) lay((t) => { const p = BAR(t), q = BAR2(t); return [mix(p[0], q[0], 0.25), mix(p[1], q[1], 0.25)]; }, (t) => { const p = BAR(t), q = BAR2(t); return [mix(p[0], q[0], 0.7), mix(p[1], q[1], 0.7)]; }, lin(0, 1, mid ? 14 : 9), [0, 1], 0.014, DRL);
     if (hi) { const on = (t, k, l) => { const p = BAR(t), q = BAR2(t); return lift(mix(p[0], q[0], k), mix(p[1], q[1], k), l); };
-      for (let i = 1; i < 25; i++) { const t = i / 25; m.surf((u, k) => on(t + 0.0022 * (u - 0.5), k, 0.0122), [0, 1], [0.12, 0.5, 0.88], DRL + 0.15); }
-      for (let i = 0; i < 27; i++) { const t = mix(0.47, 0.955, i / 26); m.surf((u, k) => on(t + 0.0095 * (u - 0.5) * (1 - 0.35 * k) + 0.004 * k, 0.96 + k * mix(0.34, 0.5, ss(0.5, 0.95, t)), 0.0098), [0, 1], [0, 1], DRL); } }
-    // the frosted strip down the outside: white, its inner third greyer and ribbed, cut off slanting. It meets the bar in the corner
+      for (let i = 0; i < 34; i++) { const t = mix(0.03, 0.965, i / 33); m.surf((u, k) => on(t + 0.0155 * (u - 0.5), mix(0.2, 0.78, k), 0.0112), [0, 1], [0, 1], DRL); }
+      for (let i = 0; i < 27; i++) { const t = mix(0.47, 0.955, i / 26); m.surf((u, k) => on(t + 0.0095 * (u - 0.5) * (1 - 0.35 * k) + 0.004 * k, 0.96 + k * mix(0.34, 0.5, ss(0.5, 0.95, t)), 0.0098), [0, 1], [0, 1], METAL + 0.05); } }
+    // the reflector down the outside: grey, its inner third darker and ribbed, cut off slanting. It gives no light of its own
     const part = (k) => (t) => { const p = STRIP(t), q = STRIP2(t); return [mix(p[0], q[0], k), mix(p[1], q[1], k)]; }, S1 = part(0.66), n2 = lin(0, 1, hi ? 22 : mid ? 7 : 5);
-    lay(S1, STRIP, n2, h2, hi ? (k) => 0.009 + 0.002 * Math.sin(PI * k) : 0.0125, DRL); lay(STRIP2, S1, n2, [0, 1], hi ? 0.0088 : 0.012, DRL + 0.17);
-    if (hi) for (let i = 1; i < 30; i++) { const t = i / 30; m.surf((u, k) => { const p = STRIP2(t + 0.012 * (u - 0.5)), q = S1(t + 0.012 * (u - 0.5)); return lift(mix(p[0], q[0], k), mix(p[1], q[1], k), 0.0094); }, [0, 1], [0, 0.9], DRL); }
+    lay(S1, STRIP, n2, h2, hi ? (k) => 0.009 + 0.002 * Math.sin(PI * k) : 0.0095, METAL + 0.16); lay(STRIP2, S1, n2, [0, 1], hi ? 0.0088 : 0.009, METAL + 0.27);
+    if (hi) for (let i = 1; i < 30; i++) { const t = i / 30; m.surf((u, k) => { const p = STRIP2(t + 0.012 * (u - 0.5)), q = S1(t + 0.012 * (u - 0.5)); return lift(mix(p[0], q[0], k), mix(p[1], q[1], k), 0.0094); }, [0, 1], [0, 0.9], METAL); }
     if (hi) { const foot = (t) => { const p = INNER(mix(0.5, 0.97, t)), q = BAR2(mix(0.5, 0.97, t)); return [mix(p[0], q[0], 0.1), mix(p[1], q[1], 0.1)]; }; band(lift, foot, 21, -0.0009, 0.0009, METAL, 0.0078); } // the step of the bowl along the foot of the lamp
     // one black ball of glass in a fine silver ring, close under the bar; far inside it a small bright core
     { const X = 0.709, Y = 0.599, o = lift(X, Y, 0.008 + g), a = lift(X + 0.02, Y, 0.008 + g), b = lift(X, Y + 0.02, 0.008 + g), e1 = a.map((v, i) => v - o[i]), l1 = Math.hypot(...e1); e1.forEach((v, i) => { e1[i] = v / l1; }); const e2 = b.map((v, i) => v - o[i]), d = e2[0] * e1[0] + e2[1] * e1[1] + e2[2] * e1[2]; e2.forEach((v, i) => { e2[i] = v - d * e1[i]; }); const l2 = Math.hypot(...e2); e2.forEach((v, i) => { e2[i] /= l2; });
