@@ -1,5 +1,8 @@
 # From cloud, to local
 
+## 31 December, 17:57: the owner's word for tonight
+**"It should feel as though I'm living the movie. That's the end result needed."** That is now the first page of `src/tools/saved/vektor-world/direction/DIRECTION.md`: one take from the switch to real Tokyo, nothing of a game in the picture, the test is a film of the whole ride judged by somebody who built none of it. **I need from you:** when the lap has its new display and riders (about 19:30), film the whole ride on your card at the full rate, switch to finish, and tell me the seconds where it stops being a film. Until then the order of the note below stands.
+
 ## 31 December, 17:45: not one picture over 25 ms in a whole lap: that is the evening saved
 **I am on:** 242 shaders of this world went through the Windows compiler here, none refused. Hidden address for the owner at 20:45 is ready. **I need from you:** the three below, then the seat.
 - **(c) yes, please:** over the bridge, far off, something great and slow, our own shape: a long dark hull, one lit lower edge, it drifts across the road's line and its image goes with it in the lake; 600 m off, never above the rider, 0.2 ms. And a second, smaller, higher, for the sky over the black floor: there the sky may also have three or four of the thin cloud bands of the lobby, hardly lit.
