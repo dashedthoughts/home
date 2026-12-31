@@ -627,7 +627,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     // the gate of a head to head, lit well before you can read it
     if (S.duel && play && S.duel.phase !== 'done') { const g = S.duel.to - S.d; if (g > 25 && g < 620) { sample(main, wrap(S.duel.to), o); const c = Math.cos(o.h), n = Math.sin(o.h); for (const x of [-o.wl - 1.15, o.wr + 1.15]) for (const y of [7, 16]) glows.add(o.x + c * x, o.y + y, o.z + n * x, 2.4 + g * 0.026, YEL, 1.3); } }
 
-    if (fx.photo) { me.mat.uniforms.uFuzz.value = 0; fx.photo(camera); } else if (S.house && !seated && houses.lens(camera, S, dt, clock, fovFor)) cam.first = true; else if (fx.sweep && S.rivals.length) gridShot(S, fx.sweep); else { chase(S, dt, fx); if (fx.scene) takeShot(S, fx.scene, dt); else tk.of = tk.v = null; } if (comes) enter.look();
+    if (fx.photo) { me.mat.uniforms.uFuzz.value = 0; fx.photo(camera); } else if (S.house && !seated && houses.lens(camera, S, dt, clock, fovFor)) cam.first = true; else if (fx.sweep && S.rivals.length) gridShot(S, fx.sweep); else { chase(S, dt, fx); if (fx.scene) takeShot(S, fx.scene, dt); else tk.of = tk.v = null; if (fx.after && (play ? fx.after(camera, dt) : true)) fx.after = null; /* another lens hands over to this one (way-out.js) */ } if (comes) enter.look();
     if (me.bike) ownArm(S, play && !comes && !fx.photo && !fx.sweep && (seated || fx.cam === 'bonnet'));
     aside(dt, play && !comes && !fx.photo && !fx.sweep && !fx.scene && !S.house && !seated && fx.cam !== 'bonnet');
     weather(S, dt, path, s); if (S.house && houses.roofed(camera.position, S)) rain.mesh.visible = rain.group.visible = false;

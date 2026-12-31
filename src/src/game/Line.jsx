@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { line, frame } from './letters.js';
-import { COLOURS, LOOKS, places, offered } from './line.js';
+import { COLOURS, WHITE, LOOKS, places, offered } from './line.js';
 import LAPS from './laps.js';
 
 // The other world of the lobby, as it is seen and pressed: the switch in the upper right corner of both lobbies, and the column with colour, place and start. What is kept: line.js. The picture behind it: render/field/.
@@ -31,14 +31,14 @@ const walk = (n, i, set) => (e) => { const d = { ArrowRight: 1, ArrowDown: 1, Ar
 function Lap({ id }) { const P = LAPS[id], X = P.map((p) => p[0]), Z = P.map((p) => p[1]), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Z), d = Math.max(...Z), m = (b - a) / 40; return <svg className="rlv-lap" viewBox={`${a - m} ${c - m} ${b - a + 2 * m} ${d - c + 2 * m}`} aria-hidden="true" fill="none">{['glow', 'edge', 'core'].map((k) => <path key={k} className={k} d={`M${P.map((p) => p.join(' ')).join('L')}Z`} vectorEffect="non-scaling-stroke" />)}</svg>; }
 const NAMES = { suit: 'Suit', helmet: 'Helmet', rider: 'Rider' }, cap = (s) => s[0].toUpperCase() + s.slice(1);
 
-/** the column. l = what is kept (line.js), stage = how much of it is there while the world comes in: 1 the name, 2 the colours, 3 the places, 4 the way in, 5 all of it, in full light */
-export function WorldLobby({ l, stage, busy, all, field, onSet, onStart }) {
-  const P = places(field), looks = Object.keys(LOOKS).filter((k) => offered(k, all).length), c = COLOURS[l.colour], at = Math.max(0, P.findIndex((p) => p.id === l.place));
-  return <section className={`rlv-col s${stage} ${stage < 5 ? 'part' : ''}`} style={{ '--sig': c.hex }} aria-label="VEKTOR world">
-    <h1 className="rlv-name"><Letters text="VEKTOR" h={48} w={4} /></h1>
+/** the column. l = what is kept (line.js), stage = how much of it is there while the world comes in: 1 the name, 2 the colours, 3 the places, 4 the way in, 5 all of it, in full light. first: the first machine has come out and can be chosen. comes: it is coming out just now (useReveal.js), 0 no words, 1 its name, 2 and START */
+export function WorldLobby({ l, stage, comes = -1, first, busy, all, field, onSet, onStart }) {
+  const P = places(field), white = first && l.white, looks = white ? [] /* who rides it wears white */ : Object.keys(LOOKS).filter((k) => offered(k, all).length), six = first ? [...COLOURS, WHITE] : COLOURS, i7 = white ? 6 : l.colour, pick = (i) => onSet(i === 6 ? { white: true } : { white: false, colour: i }), c = comes >= 0 ? WHITE : six[i7], at = Math.max(0, P.findIndex((p) => p.id === l.place));
+  return <section className={`rlv-col s${stage} ${stage < 5 ? 'part' : ''} ${comes >= 0 ? `comes c${comes}` : ''}`} style={{ '--sig': c.hex }} aria-label="VEKTOR world">
+    <h1 className="rlv-name"><Letters text={white || comes >= 0 ? 'WHITE' : 'VEKTOR'} h={48} w={4} /></h1>
     <div className="rlv-sets">
       <div className="rlv-row rlv-row--colour"><p><span id="rlv-c">Colour</span><b>{c.name}</b></p>
-        <div className="rlv-six" role="radiogroup" aria-labelledby="rlv-c" onKeyDown={walk(6, l.colour, (colour) => onSet({ colour }))}>{COLOURS.map((q, i) => <button key={q.id} type="button" role="radio" aria-checked={i === l.colour} aria-label={q.name} tabIndex={i === l.colour ? 0 : -1} style={{ '--c': q.hex }} onClick={() => onSet({ colour: i })}><i /></button>)}</div>
+        <div className={`rlv-six ${first ? 'seven' : ''}`} role="radiogroup" aria-labelledby="rlv-c" onKeyDown={walk(six.length, i7, pick)}>{six.map((q, i) => <button key={q.id} type="button" role="radio" aria-checked={i === i7} aria-label={q.name} tabIndex={i === i7 ? 0 : -1} style={{ '--c': q.hex }} onClick={() => pick(i)}><i /></button>)}</div>
         {looks.length > 0 && <div className="rlv-looks">{looks.map((k) => { const L = offered(k, all), i = Math.max(0, L.indexOf(l[k])); return <button key={k} type="button" aria-label={`${NAMES[k]}: ${cap(L[i])}. Press for the next one`} onClick={() => onSet({ [k]: L[(i + 1) % L.length] })}><span>{NAMES[k]}</span><b>{cap(L[i])}</b><em aria-hidden="true">{L.map((q, j) => <i key={q} className={i === j ? 'on' : ''} />)}</em></button>; })}</div>}
       </div>
       <div className="rlv-row rlv-row--place"><p><span id="rlv-p">Place</span></p>

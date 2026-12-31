@@ -1,6 +1,6 @@
 import { forwardRef, useImperativeHandle, useRef } from 'react';
 import { GLYPHS } from './letters.js';
-import { COLOURS, runningOrder, togo } from './line.js';
+import { COLOURS, colourOf, runningOrder, togo } from './line.js';
 import { Letters, Frame } from './Line.jsx';
 import { createHints } from './hints.js';
 import { main, sample, wrap, mapId } from './track/circuit.js';
@@ -39,8 +39,8 @@ export const WorldHud = forwardRef(function WorldHud({ metric, state, touch, pad
     const news = newsOf(S, t.pos); if (w.news !== news || t.count > 0) { w.news = news; w.till = now + SAYS * 1000; } if (w.song !== songNow.current) { w.song = songNow.current; w.sung = now + SAYS * 1000; }
     cls('box', 'quiet', now > w.till); cls('box', 'sings', now < w.sung);
     pos.current.set(t.pos); if (now - w.t > 100 || t.count > 0) { const dt = Math.min(0.3, (now - w.t) / 1000); w.t = now; speed.current.set(metric ? t.kmh : Math.round(t.kmh * 0.6214)); put('left', togo(S, metric)); way.current.set(S, mine); hint(S, t, dt); }
-    const O = runningOrder(S, mine), key = O.join(); if (w.key !== key) { w.key = key; O.forEach((id, i) => { const n = six.current[i]; if (!n) return; n.style.setProperty('--c', COLOURS.find((c) => c.id === id)?.hex || '#8ff2ff'); n.classList.toggle('me', id === mine); }); }
-    if (w.mine !== mine) { w.mine = mine; e.box.style.setProperty('--me', COLOURS.find((c) => c.id === mine)?.hex); }
+    const O = runningOrder(S, mine), key = O.join(); if (w.key !== key) { w.key = key; O.forEach((id, i) => { const n = six.current[i]; if (!n) return; n.style.setProperty('--c', colourOf(id)?.hex || '#8ff2ff'); n.classList.toggle('me', id === mine); }); }
+    if (w.mine !== mine) { w.mine = mine; e.box.style.setProperty('--me', colourOf(mine)?.hex); }
     const v = Math.max(0, Math.min(1, t.nos ?? 0)).toFixed(3); if (w.v !== v) { cls('tank', 'more', +v > +(w.v || 0)); w.v = v; e.tank.style.setProperty('--v', v); cls('tank', 'full', +v > 0.985); }
     const on = t.count > 0 ? (t.count > 2 ? 1 : t.count > 1 ? 2 : 3) : 0; if (w.on !== on) { cls('lamps', 'go', !on && w.on > 0); w.on = on; [...e.lamps.children].forEach((q, i) => q.classList.toggle('on', on ? i < on : false)); cls('lamps', 'wait', on > 0); }
     cls('box', 'over', !!(t.done || t.over)); cls('box', 'seat', t.cam === 'cockpit'); // the seat has a display of its own, and says how fast
@@ -69,7 +69,7 @@ const TH = ['', '1ST', '2ND', '3RD', '4TH', '5TH', '6TH'], cap = (s) => s[0].toU
 export function WorldEnd({ main, e, mine, clock, onAgain, onLobby }) {
   const won = e.pos === 1, first = COLOURS.find((c) => c.id === e.order[0]);
   return <div className={`rlv-card ${won ? 'rlv-won' : 'rlv-lost'}`} role="dialog" aria-label="Results"><div className="rlv-col"><h2 className="rlv-name"><Letters text={TH[e.pos] || `${e.pos}TH`} h={won ? 64 : 80} w={won ? 5 : 6} /></h2>
-    <div className="rlv-sets">{won ? <p className="rlv-time"><Letters text={clock(e.time)} h={30} w={3} c="#cfeef8" glow={0.3} /></p> : <><ol className="rlv-order rlv-order--end">{e.order.map((id, i) => <li key={id} className={id === mine ? 'me' : ''} style={{ '--c': COLOURS.find((c) => c.id === id)?.hex, '--n': i }}><i /><span>{id === mine ? 'You' : i + 1}</span></li>)}</ol>
+    <div className="rlv-sets">{won ? <p className="rlv-time"><Letters text={clock(e.time)} h={30} w={3} c="#cfeef8" glow={0.3} /></p> : <><ol className="rlv-order rlv-order--end">{e.order.map((id, i) => <li key={id} className={id === mine ? 'me' : ''} style={{ '--c': colourOf(id)?.hex, '--n': i }}><i /><span>{id === mine ? 'You' : i + 1}</span></li>)}</ol>
       <p className="rlv-said"><b>{e.gap > 0 && e.gap < 60 ? `${e.gap.toFixed(2)} s behind ${cap(first?.name || 'the first')}` : `${cap(first?.name || 'The first')} was far ahead`}</b><span>Your time {clock(e.time)}</span></p></>}
       <div className="rlv-btns"><Big ref={main} text="START AGAIN" on onClick={onAgain} /><Big text="LOBBY" onClick={onLobby} /></div></div></div></div>;
 }

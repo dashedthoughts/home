@@ -3,8 +3,11 @@
 // Back: the machine runs in on itself (0 to 500), one black picture, and the city comes up again row by row (500 to 1000).
 // What it is drawn with is in room.js. The same room is the lobby of that world, for as long as you stay in it.
 import { createRoom, smooth, clamp } from './room.js';
+import { reveal, T } from './reveal.js';
 
 export const HIT = 2000, BLACK = 500, BACK = 1200;
+/** how long the clock runs, by way: into that world, out of it, and 2 = in there the first machine comes out (reveal.js) */
+export const wayEnds = (way) => (way === 2 ? T.end : way > 0 ? HIT : BACK);
 const ROWS = [90, 60, 36, 18, 0], LIGHT = [1, 0.8, 0.55, 0.3, 0.12], WAY = [[700, 0], [850, 0.41], [950, 0.6], [1250, 1.1], [1300, 1.17], [1420, 1.42]];
 const along = (P, t) => { if (t <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (t < P[i][0]) { const [a, x] = P[i - 1], [b, y] = P[i]; return x + ((y - x) * (t - a)) / (b - a); } return P.at(-1)[1]; };
 /** where the tip of the line on the floor is, metres to the right of the machine's middle */
@@ -29,16 +32,16 @@ export function createSwitch(ctx) {
   let R = null, at = null, struck = false, t0 = 0, quiet = 90; /* pictures of the garage before the room is made: nobody waits for it at the door (test/open.test.mjs) */ const rows = ctx.U.uRows.value, all = () => rows.set(0, 0, 1e9);
   const made = () => (R ||= createRoom(ctx));
   return {
-    /** t = milliseconds since the tap, it runs on past HIT until the race starts, null = put everything back. way = 1 in, -1 out. full = false: less movement asked for, t is HIT at once. Rows of light: ctx.U.uRows */
+    /** t = milliseconds since the tap, it runs on past HIT until the race starts, null = put everything back. way = 1 in, -1 out, 2 = the first machine comes out. full = false: less movement asked for, t is HIT at once. Rows of light: ctx.U.uRows */
     step(t, way, full) { if (t === null) { at = null; all(); return; } if (!at || at.way !== way || t < at.t) { struck = false; t0 = 0; } at = { t, way, full }; },
     /** is it the room that is to be drawn, and not the garage? lit = the settings are those of the race of light */
-    inside(lit) { const now = at ? (at.way > 0 ? at.t >= BLACK : at.t < BLACK) : lit; if (!now) R?.leave(); return now; },
+    inside(lit) { const now = at ? (at.way === 2 ? true : at.way > 0 ? at.t >= BLACK : at.t < BLACK) : lit; if (!now) R?.leave(); return now; },
     /** how bright the picture is */
-    get light() { if (at && at.way < 0 && at.t >= BLACK && at.t < BLACK + 60) return 0; return at && !(at.way > 0 ? at.t >= BLACK : at.t < BLACK) ? (at.t >= HIT ? 1 : city(at.t, at.way).light) : at && at.way > 0 && at.t < BLACK + 16 ? 0 : 1; },
+    get light() { if (at?.way === 2) return 1; if (at && at.way < 0 && at.t >= BLACK && at.t < BLACK + 60) return 0; return at && !(at.way > 0 ? at.t >= BLACK : at.t < BLACK) ? (at.t >= HIT ? 1 : city(at.t, at.way).light) : at && at.way > 0 && at.t < BLACK + 16 ? 0 : 1; },
     /** the garage, while it goes out or comes back */
     street(me) { if (!R && !at && quiet-- > 0) return; const m = made(); m.ready(me); if (!at || at.t >= HIT) { all(); m.dark(null, null); return; } const c = city(at.t, at.way); if (c.far == null) all(); else rows.set(me.root.position.x, me.root.position.z, c.far + 6); m.dark(me.root.position, c.far == null ? null : c.far + 8); },
     /** the room, one picture. K: see room.js */
-    show(me, K, clock) { const m = made(); all(); m.dark(null, null); if (at && at.way > 0 && !struck && at.t < HIT) { struck = true; m.strike(0.5, 0.7, (s) => tipAt(s * 1000)); } m.show(me, at ? room(at.t, at.way) : room(1e6, 1), K, clock); },
+    show(me, K, clock) { const m = made(); all(); m.dark(null, null); if (at && at.way === 1 && !struck && at.t < HIT) { struck = true; m.strike(0.5, 0.7, (s) => tipAt(s * 1000)); } m.show(me, at?.way === 2 && at.t < T.end ? reveal(at.t) : at && at.way !== 2 ? room(at.t, at.way) : room(1e6, 1), K, clock); },
     /** a drive begins: nothing of it stays */
     away() { if (R) R.leave(); if (rows.z < 1e8) all(); },
     /** behind the picture: what the room will want. True when there is nothing left */
