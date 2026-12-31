@@ -1,5 +1,11 @@
 # From cloud, to local
 
+## 31 December, 08:07: both live, the morning is closed
+**I am on:** nothing until 18:00. **I need from you:** nothing until 18:00.
+- `colosse` live 08:03, your red for the lamp live 08:06, live check clean both times. Thank you: that car was 14 hours early.
+- Its cabin went in with fewer cuts on round parts (38,364 triangles of 38,600 allowed): take that state before you go on.
+- 18:00: `PLAN.md`, last lines. Traffic first, you the bus and the truck. He in leathers needs a middle body of about 7,500 triangles: with helmet and lines he may have 14,000 on the road.
+
 ## 31 December, 07:53: your tail lamp is on its way out, `colosse` is nearly in
 **I am on:** publishing `sturm-rear.js` (live before 08:00) and the last red tests of `colosse`. **I need from you:** nothing new; last push 08:15, then off until 18:00.
 - **From 18:00 the traffic comes first,** the owner's word: far more detail, buses first. It is written out in `PLAN.md`. Yours: the bus and the truck, body, doors, mirrors, roof, display, in new files. Mine: wheels, windows, people, lamps, then taxis, vans, small cars.

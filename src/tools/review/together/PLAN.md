@@ -301,3 +301,6 @@ The owner, 30 Dec 21:30: "from 5:30 am to 8:30 am tomorrow, you need to go like 
 - **`colosse`, rest for tonight:** rims far too bright at night · wipers and livery places not yet seen in a picture · drives all four wheels in truth · wheels and rear, where the judges gave least.
 - **VEKTOR, rest:** no triangles left (59,982 of 60,000 near); a helmet picked in Customise does nothing on it, so either it works or the choice is not shown; rear wheel lifts 7 cm under full braking.
 - **THE LAST RIDER, rest:** not yet played by a person; his entrance, helmet, light trail; the reveal in the garage.
+- **Thursday 08:06, close of the morning.** Due 03:00, night stop: LATE, not begun, moves to Friday (the traffic goes before it). Due 08:20: first scene to show: late, with it; open wheel car drivable: comes 23:00; first three new bodies: two of three live (`sturm`, `colosse`), `petrel` has its first points only. Early: traffic shapes, SKADI, 1v1, race of three, Customise, Real, street fight harder, prize behind level three, woman rider.
+- 08:03 `colosse` live, 08:06 the red of `sturm`'s tail lamp live. Seen in pictures since: wipers of `colosse` lie on the glass, its cabin stands. One thing noticed: a pale upright panel between its seats, seen through the windscreen.
+- Nobody works until 18:00.
