@@ -99,11 +99,11 @@ function middle(S, M) {
 export const HOUSE = { x: -600, z: -2050, deep: 320 };
 function house(S) {
   const { x, z, deep } = HOUSE, B = (a, b, y0, y1, d0 = 0, d1 = deep, o = {}) => S.box(x + a, x + b, PLAIN + y0, PLAIN + y1, z - d1, z - d0, { tag: 1.5, ...o }), ribs = (a, b, n, h, d0) => { for (let i = 1; i < n; i++) { const c = a + ((b - a) * i) / n; B(c - 7, c + 7, 40, h, d0 - 12, d0, { tag: 0.35 }); } };
-  B(170, 400, 0, 820, 0, 240, { tag: 1.62, lit: { s: [1, 0, 0] }, t: 0.03 }); ribs(170, 400, 3, 640, 0); B(400, 520, 0, 360, 40, 240, { tag: 1.2 });  // the highest, and its shoulder
-  B(-130, 60, 0, 570, 30, 200, { tag: 1.41, lit: { s: [0, 0, 1] } }); ribs(-130, 60, 2, 440, 30);                               // the middle one, and 110 m of air
-  B(40, 190, 440, 500, 70, 160, { tag: 0.8 });                                                                                  // the beam
-  B(-420, -215, 0, 340, 60, 200, { tag: 1.23, lit: { s: [1, 0, 0] } }); ribs(-420, -215, 2, 250, 60); B(-580, -420, 0, 170, 90, 200, { tag: 1.15 }); // the lowest, 85 m of air, and its step
-  B(-460, -240, 0, 64, -190, 30, { tag: 0.52 }); B(220, 600, 0, 104, -150, 0, { tag: 0.33 });                                   // what stands before its foot
+  B(170, 400, 0, 690, 0, 240, { tag: 1.62, lit: { s: [1, 0, 0] }, t: 0.03 }); B(225, 400, 690, 820, 34, 240, { tag: 1.3 }); ribs(170, 400, 3, 600, 0);   // the highest, and the crown on it, set back
+  B(-130, 70, 0, 560, 30, 200, { tag: 1.41, lit: { s: [0, 0, 1] } }); ribs(-130, 70, 2, 440, 30);                                                          // the middle one
+  B(-430, -215, 0, 370, 60, 200, { tag: 1.23, lit: { s: [1, 0, 0] } }); ribs(-430, -215, 2, 250, 60);                                                       // the lowest
+  B(60, 180, 452, 560, 36, 190, { tag: 0.8 }); B(-225, -120, 268, 370, 66, 190, { tag: 0.8 });                                                               // what lies across the two cuts and makes one house of the three; under them the light air stands from one side to the other
+  B(-620, 560, 0, 74, -70, 240, { tag: 0.52 }); B(-700, -430, 0, 160, 90, 200, { tag: 1.15 }); B(400, 560, 0, 300, 50, 240, { tag: 1.2 });                    // the foot, one for all, and a shoulder on each side
 }
 
 export function vast({ M, low = false }) {
