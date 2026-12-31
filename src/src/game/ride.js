@@ -20,12 +20,14 @@ export const NAMES = Object.keys(PARTS);
 /**
  * The lean you see has a weight: from one side right over to the other takes 0.6 s and it never swings past. The rules lean the machine as fast as they like, the way it steers and what it can do is theirs alone.
  * o = whose lean (it is kept on o.heavy_), to = the lean of the rules, radians
+ * gain, most, soft: how eagerly it follows, radians a second at the most, and how softly it sets off. The race of light goes over like a blade (LIGHT_WEIGHT)
  */
-export function heavy(o, to, dt) {
+export function heavy(o, to, dt, gain = 11, most = 3.3, soft = HEAVY) {
   const h = (o.heavy_ ||= { x: to, v: 0, to, left: 0 }); h.to = to; if (!(dt > 0)) return h.x; h.left += Math.min(dt, 0.1);
-  while (h.left >= STEP) { h.left -= STEP; h.v += (clamp((to - h.x) * 11, -3.3, 3.3) - h.v) * HEAVY; h.x += h.v * STEP; } return h.x + h.v * h.left;
+  while (h.left >= STEP) { h.left -= STEP; h.v += (clamp((to - h.x) * gain, -most, most) - h.v) * soft; h.x += h.v * STEP; } return h.x + h.v * h.left;
 }
 const HEAVY = 1 - Math.exp(-STEP * 46);
+export const LIGHT_WEIGHT = [22, 8, 1 - Math.exp(-STEP * 90)];
 
 /**
  * What he wants, all of it blended by weights that change without a step.
