@@ -9,7 +9,7 @@ import { letter, icon } from './kit/lettering.js';
 const S = 2048, T = 3456; let sheet = null, board = null;
 export function streetSheet({ quality = 'high' } = {}) {
   if (sheet) return sheet;
-  const k = quality === 'low' ? 0.5 : 1, c = document.createElement('canvas'); c.width = S * k; c.height = T * k; const g = c.getContext('2d'); g.scale(k, k); g.fillStyle = '#000'; g.fillRect(0, 0, S, T); const uv = {}; let x = 4, y = 4, row = 0;
+  const k = quality === 'low' ? 0.5 : 1, c = document.createElement('canvas'); c.width = S * k; c.height = T * k; const g = c.getContext('2d', { willReadFrequently: true }); g.scale(k, k); g.fillStyle = '#000'; g.fillRect(0, 0, S, T); const uv = {}; let x = 4, y = 4, row = 0;
   const cell = (key, w, h, draw) => { if (x + w + 4 > S) { x = 4; y += row + 8; row = 0; } g.save(); g.beginPath(); g.rect(x - 3, y - 3, w + 6, h + 6); g.clip(); g.translate(x, y); draw(w, h); g.restore(); uv[key] = [(x + 1) / S, 1 - (y + h - 1) / T, (x + w - 1) / S, 1 - (y + 1) / T]; x += w + 8; row = Math.max(row, h); };
   const wash = (w, h, a, b, up) => { const q = up ? g.createLinearGradient(0, 0, 0, h) : g.createLinearGradient(0, 0, w, 0); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(-4, -4, w + 8, h + 8); };
   const tubes = (w, h, n) => { g.globalCompositeOperation = 'multiply'; for (let i = 0; i < n; i++) { const q = g.createLinearGradient(0, (i / n) * h, 0, ((i + 1) / n) * h); q.addColorStop(0, '#b8b8b8'); q.addColorStop(0.5, '#ffffff'); q.addColorStop(1, '#b8b8b8'); g.fillStyle = q; g.fillRect(-4, (i / n) * h, w + 8, h / n + 1); } g.globalCompositeOperation = 'source-over'; }; // the lamps behind the plastic

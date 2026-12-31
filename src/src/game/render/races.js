@@ -28,7 +28,7 @@ const starts = (id) => [...GATES[id].map((p) => ({ id: p.route, name: p.name }))
 export const boardsOf = (id) => [['right', 198, 104], ['left', 198, 104], ['closed', 400, 104], ['finish', 1000, 190], ...starts(id).map((p) => [`start-${p.id}`, p.map ? 500 : 1000, 96]), ...GATES[id].map((p) => [`gate-${p.route}`, 500, 120])];
 /** the boards: arrows either way, start, finish, closed, and the names of this map's races */
 function* boards(id) {
-  const W = 1024, { H, at } = sheet(boardsOf(id), W), c = document.createElement('canvas'), uv = {}, cells = []; c.width = W; c.height = H; const g = c.getContext('2d');
+  const W = 1024, { H, at } = sheet(boardsOf(id), W), c = document.createElement('canvas'), uv = {}, cells = []; c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
   const cell = (name, w, h, draw) => { const [px, py] = at[name]; cells.push([px, py, w, h, draw]); uv[name] = [(px + 1) / W, 1 - (py + h - 1) / H, (px + w - 1) / W, 1 - (py + 1) / H]; };
   const txt = (s, x, y, size, col, max, a = 'center', w = 700) => { g.textAlign = a; g.textBaseline = 'middle'; g.fillStyle = col; do g.font = `${w} ${size}px ${EN}`; while (g.measureText(s).width > max && (size -= 2) > 12); g.fillText(s, x, y); };
   for (const d of [1, -1]) cell(d > 0 ? 'right' : 'left', 198, 104, (w, h) => { g.fillStyle = '#0c0c0e'; g.fillRect(0, 0, w, h); g.save(); if (d < 0) { g.translate(w, 0); g.scale(-1, 1); } g.fillStyle = '#ffd21a'; for (const x of [14, 72, 130]) { g.beginPath(); g.moveTo(x, 12); g.lineTo(x + 26, 12); g.lineTo(x + 54, h / 2); g.lineTo(x + 26, h - 12); g.lineTo(x, h - 12); g.lineTo(x + 28, h / 2); g.fill(); } g.restore(); });

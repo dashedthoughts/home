@@ -24,7 +24,7 @@ export function counter(S) {
 
 /** in steps */
 export function* makeSigns({ names, quiet }) {
-  const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const g = c.getContext('2d'), uv = {}, cells = []; let px = 0, py = 0, rh = 0;
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const g = c.getContext('2d', { willReadFrequently: true }), uv = {}, cells = []; let px = 0, py = 0, rh = 0;
   const cell = (n, w, h, draw) => { if (px + w > 2048) { px = 0; py += rh + 4; rh = 0; } cells.push([px, py, w, h, draw]); uv[n] = [(px + 2) / 2048, 1 - (py + h - 2) / 1024, (px + w - 2) / 2048, 1 - (py + 2) / 1024]; px += w + 4; rh = Math.max(rh, h); };
   const txt = (k, s, x, y, size, color, o = {}) => { k.textAlign = o.a || 'center'; k.textBaseline = 'middle'; do { k.font = `${o.w || 700} ${size}px ${o.jp ? JP : EN}`; size -= 2; } while (o.max && k.measureText(s).width > o.max && size > 10); k.fillStyle = color; k.fillText(s, x, y); };
   BOARDS.forEach(([t, a, b], i) => cell(`ad${i}`, 676, 92, (w, h) => { g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = b; g.beginPath(); if (i % 3 === 0) g.arc(56, h / 2, 26, 0, 7); else if (i % 3 === 1) { g.moveTo(28, 70); g.lineTo(56, 20); g.lineTo(84, 70); } else { g.rect(30, 24, 18, 44); g.rect(56, 24, 28, 44); } g.fill(); txt(g, t, w / 2 + 44, h / 2 + 5, 76, b, { max: w - 150 }); }));
@@ -33,7 +33,7 @@ export function* makeSigns({ names, quiet }) {
   cell('arrow', 300, 100, (w, h) => { g.fillStyle = '#07070a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd21a'; g.lineWidth = 15; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(26 + k * 68, 16); g.lineTo(70 + k * 68, 50); g.lineTo(26 + k * 68, 84); g.stroke(); } });
   names.forEach((n, i) => cell(`c${i}`, 404, 120, (w, h) => { g.fillStyle = '#07070a'; g.fillRect(0, 0, w, h); g.fillStyle = '#b80d1a'; g.fillRect(0, 0, 108, h); txt(g, n[0], 54, h / 2 + 5, 96, '#f4f3ee', { max: 96 }); txt(g, n[1], 124, h / 2 - (n[2] ? 20 : -4), 62, '#f4f3ee', { a: 'left', max: 268 }); if (n[2]) txt(g, n[2], 126, h / 2 + 36, 34, '#ff5a6e', { a: 'left', jp: 1, max: 262 }); }));
   // the screens: eight rows of four. 0..7 the cards, 8..17 figures, 18 GO, 19 dark, 20 and 21 what the figures count, 22..25 a called suit, 26..28 the lights: 1, 2, 3
-  const sc = document.createElement('canvas'); sc.width = 2048; sc.height = 2304; const k = sc.getContext('2d');
+  const sc = document.createElement('canvas'); sc.width = 2048; sc.height = 2304; const k = sc.getContext('2d', { willReadFrequently: true });
   const paintScreens = function* () { k.fillStyle = '#030305'; k.fillRect(0, 0, 2048, 2304); k.lineCap = 'round'; k.lineJoin = 'round';
     const inCell = (i, f) => { k.save(); k.translate((i % 4) * 512, Math.floor(i / 4) * 288); k.beginPath(); k.rect(0, 0, 512, 288); k.clip(); f(); k.restore(); };
     for (const [i, C] of CARDS.entries()) { inCell(i, () => {

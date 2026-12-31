@@ -4,7 +4,7 @@ import { U, COMMON } from '../lib.js';
 
 const JP = '"Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP", sans-serif', EN = 'Rajdhani, "Chakra Petch", "Arial Narrow", sans-serif';
 export function makeSigns() {
-  const W = 1024, H = 512, c = document.createElement('canvas'), uv = {}, cells = []; c.width = W; c.height = H; const g = c.getContext('2d'); let px = 0, py = 0, row = 0;
+  const W = 1024, H = 512, c = document.createElement('canvas'), uv = {}, cells = []; c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); let px = 0, py = 0, row = 0;
   const cell = (name, w, h, draw) => { if (px + w > W) { px = 0; py += row + 4; row = 0; } cells.push([px, py, w, h, draw]); uv[name] = [(px + 1) / W, 1 - (py + h - 1) / H, (px + w - 1) / W, 1 - (py + 1) / H]; px += w + 4; row = Math.max(row, h); };
   const bg = (w, h, a, rim) => { g.fillStyle = a; g.fillRect(0, 0, w, h); if (rim) { g.strokeStyle = rim; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, h - 12); } };
   const txt = (s, x, y, size, col, font = EN, max = 999, align = 'center') => { g.fillStyle = col; g.textAlign = align; g.textBaseline = 'middle'; g.font = `700 ${size}px ${font}`; while (g.measureText(s).width > max && size > 12) g.font = `700 ${(size -= 2)}px ${font}`; g.fillText(s, x, y); };

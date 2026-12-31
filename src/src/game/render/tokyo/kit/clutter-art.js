@@ -8,7 +8,7 @@ export const FLAGS = ['ramen', 'yaki', 'open'], STANDS = ['coffee', 'bar', 'kara
 let art = null;
 export function sheet() {
   if (art) return art;
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: false }), uv = {}, cells = [];
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }), uv = {}, cells = [];
   let px = 0, py = 0, rh = 0; const defs = [], cell = (n, w, h, f) => defs.push([n, w, h, f]);
   const box = (x, y, w, h, f) => { g.fillStyle = f; g.fillRect(x, y, w, h); }, txt = (s, x, y, f, col, al = 'center') => { g.font = f; g.fillStyle = col; g.textAlign = al; g.textBaseline = 'middle'; g.fillText(s, x, y); };
   const down = (s, x, y0, y1, size, col, face = JP) => { const ch = [...s], st = (y1 - y0) / ch.length; ch.forEach((q, i) => txt(q === 'ー' ? '｜' : q, x, y0 + st * (i + 0.5), `900 ${Math.min(size, st * 0.95)}px ${face}`, col)); };

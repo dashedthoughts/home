@@ -25,7 +25,7 @@ const JP_SYS = '"Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP", sans-serif', J
 export function* atlasSteps(quiet = false, map = 'kite') {
   const JP = quiet ? JP_SYS : JP_WEB; // the home backdrop letters its tiny signs with the phone's own type, not a 650 KB download
   const c = document.createElement('canvas'); c.width = AW; c.height = AH;
-  const g = c.getContext('2d'), uv = {}, r = mulberry(11);
+  const g = c.getContext('2d', { willReadFrequently: true }), uv = {}, r = mulberry(11);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const cells = [];
   let px = 0, py = 0, rowH = 0;

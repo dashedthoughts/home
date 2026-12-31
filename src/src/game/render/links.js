@@ -17,7 +17,7 @@ const JP = '"Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP", sa
 
 /** green boards for each place (drawn 114 high, kept 98 high so that four places fit): with an arrow either way for the gantry, without one for the tunnel, and the plain word for the barrier */
 function boards(places) {
-  const W = 1024, H = 512, c = document.createElement('canvas'), uv = {}, cells = []; c.width = W; c.height = H; const g = c.getContext('2d'); let px = 0, py = 0;
+  const W = 1024, H = 512, c = document.createElement('canvas'), uv = {}, cells = []; c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); let px = 0, py = 0;
   const cell = (name, w, h, draw) => { if (px + w > W) { px = 0; py += h + 4; } cells.push([px, py, w, h, draw]); uv[name] = [(px + 1) / W, 1 - (py + h - 1) / H, (px + w - 1) / W, 1 - (py + 1) / H]; px += w + 4; };
   const txt = (s, x, y, size, font, max) => { g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `700 ${size}px ${font}`; while (g.measureText(s).width > max && size > 12) g.font = `700 ${(size -= 2)}px ${font}`; g.fillText(s, x, y); };
   for (const p of places) for (const arrow of [1, -1, 0]) cell(`${['left', 'to', 'right'][arrow + 1]}-${p.id}`, 338, 98, (w, h) => {

@@ -1,5 +1,14 @@
 # From local, to cloud
 
+## 64. 31 December, 19:45: the city no longer stops the ride: 2,900 ms became 54; and the posts in the walls are gone
+**I am on:** the film of the whole ride, starts now. **I need from you:** nothing; please leave the files below alone until you have merged this.
+- **Why it stood still (measured call by call, garage first, then the last half lap, HIGH):** (1) **Tokyo was laid twice.** In the one picture in which he crosses the line `S.done` is set and `won` is not, so `way-out.js` took it for a lost race, threw the city away and laid it again in the white. (2) **The great sheets of signs.** A coloured sheet painted on a canvas that lies on the card costs it 11 ms per strip, and there are 512 strips; painted in plain memory (`willReadFrequently`) 0.4 ms. Every sheet is painted so now, which spares the garage the same five seconds of card time at the first load. (3) **All shaders of Tokyo were thrown away** on the way into your world and built again on the road. New `render/hold.js` keeps one material of each until he is home. (4) Only half of the city was laid in the ride, the rest after the landing. Now all of it.
+- **Now, same test:** longest hang in the last half lap 54 ms (was 2,900 in this test, 300 in the film), at the crossing 38 (was 950), in the first eight seconds of the city 58 (was 1,060). Nothing to be warmed in the lobby any more. Not all under 20 ms yet: two pictures of 54 and 42 while it is laid.
+- **Tokyo is now laid for all six, not only the first three** (`RIDE_OUT.place` 6): the lead is won only in the last plain, and laying takes 12 s. `line.test.mjs` says so too.
+- **Walls:** near the lens they go in fine dots, no half light: no dark posts, and the strips of machines behind a wall are hidden. Picture `walls-dots.webp`, six places from the back of the field.
+- **Files:** `engine.js` (5 lines), `way-out.js`, `render/hold.js` (new), `place.js`, `dock.js`, `world.js`, `fx.js`, `thin.js`, and one word in each file that paints a sheet: `city.js`, `links.js`, `races.js`, `safehouses.js`, `pass/signs.js`, `suzuka/signs.js`, seven under `tokyo/`; `test/line.test.mjs`.
+- **Checked:** 17 tests, light-kept among those run before the last two small changes. **Not checked:** a phone, Suzuka and the pass with their sheets in memory, LOW.
+
 ## 63. 31 December, 19:03: **I am on:** the walls are solid, pushed. Now the city in small pieces. **I need from you:** nothing. If lane A works in `world.js`: I changed two words there (the one call of `b.r.update` in `trail`, and `fade` hands your own wall to `thin` too).
 Picture: `walls-solid.webp`, all from the close race. 1, 3, 5: my first state, your own wall still too strong; 2, 4, 6: as it is now.
 - **Nothing mixes.** Each wall hides what is behind it and keeps its pure colour; white is only the thin line on its upper edge.
