@@ -5,10 +5,10 @@ import * as THREE from 'three';
 import { lidOf, LIDS } from './lid.js';
 
 /** who wears what when nobody has chosen */
-export const WEARS = { ice: ['man', 'ice', 'drop'], red: ['man', 'red', 'visor'], amber: ['woman', 'amber', 'drop'], blue: ['man', 'blue', 'visor'], green: ['man', 'green', 'drop'], rose: ['woman', 'rose', 'visor'] };
+export const WEARS = { ice: ['man', 'ice', 'blade'], red: ['man', 'red', 'blade'], amber: ['woman', 'amber', 'blade'], blue: ['man', 'blue', 'blade'], green: ['man', 'green', 'blade'], rose: ['woman', 'rose', 'blade'] };
 const BODY = ['man', 'woman'], KEY = 'six-', NAMES = {};
 /** a rider's clothes by their name: 'six-red' = what RED wears, 'six-red.woman.visor' = drawing, body and helmet, '' = you, as you are in the ordinary game */
-export function look(name = '') { if (NAMES[name]) return NAMES[name]; const [who, b, l] = (name.startsWith(KEY) ? name.slice(KEY.length) : 'ice').split('.'), W = WEARS[who] || WEARS.ice; return (NAMES[name] = who === 'white' ? { draw: 'ice', body: 'man', lid: 'drop', white: true } : { draw: W[1], body: BODY.includes(b) ? b : W[0], lid: LIDS.includes(l) ? l : W[2] }); }
+export function look(name = '') { if (NAMES[name]) return NAMES[name]; const [who, b, l] = (name.startsWith(KEY) ? name.slice(KEY.length) : 'ice').split('.'), W = WEARS[who] || WEARS.ice; return (NAMES[name] = who === 'white' ? { draw: 'ice', body: 'man', lid: 'blade', white: true } : { draw: W[1], body: BODY.includes(b) ? b : W[0], lid: LIDS.includes(l) ? l : W[2] }); }
 export const nameOf = (L) => `${KEY}${L.white ? 'white' : L.draw}.${L.body}.${L.lid}`;
 /** what belongs to the first machine: white cloth, graphite where it bends, black strips that give no light */
 export const WHITE_SUIT = `${KEY}white`;
@@ -55,7 +55,7 @@ export function buildSuit(name, near, SLOT) {
   for (const [what, M, a, b] of all) {
     N.set(M.N, a * 3); for (let i = 0; i < M.I.length; i++) I[b + i] = M.I[i] + a;
     for (let i = 0; i < M.n; i++) { const j = a + i, x = M.P[i * 3]; for (let e = 0; e < 3; e++) P[j * 3 + e] = what === 'lid' ? M.P[i * 3 + e] * k + TOP[e] : M.P[i * 3 + e];
-      S[j] = what === 'body' ? SLOT.CLOTH : what === 'light' ? (L.white ? SLOT.LENS : SLOT.LINE + 0.335) : SLOT.RIM + M.slot[i] / 20 /* which part of it: cloth.js, lid */; if (what === 'lid') U.set(M.P.subarray(i * 3, i * 3 + 3), j * 3); else { U[j * 3] = M.uv ? M.uv[i * 2] : 0.5; U[j * 3 + 1] = M.uv ? M.uv[i * 2 + 1] : 0.6; U[j * 3 + 2] = Math.min(1, Math.max(0, 0.5 + x * 60)); }
+      S[j] = what === 'body' ? SLOT.CLOTH : what === 'light' ? (L.white ? SLOT.LENS : SLOT.LINE + 0.335) : SLOT.RIM + M.slot[i] / 40 /* which part of it: cloth.js, lid */; if (what === 'lid') U.set(M.P.subarray(i * 3, i * 3 + 3), j * 3); else { U[j * 3] = M.uv ? M.uv[i * 2] : 0.5; U[j * 3 + 1] = M.uv ? M.uv[i * 2 + 1] : 0.6; U[j * 3 + 2] = Math.min(1, Math.max(0, 0.5 + x * 60)); }
       if (M.bones) { bones[j * 2] = M.bones[i * 2]; bones[j * 2 + 1] = M.bones[i * 2 + 1]; share[j] = M.share[i]; } else bones[j * 2] = bones[j * 2 + 1] = 4; } }
   const geo = new THREE.BufferGeometry(); for (const [w, A, z] of [['position', P, 3], ['normal', N, 3], ['aS', S, 1], ['aU', U, 3]]) geo.setAttribute(w, new THREE.BufferAttribute(A, z)); geo.setIndex(new THREE.BufferAttribute(I, 1)); geo.computeBoundingSphere();
   const F = all[3]; return { geo, bones, share, hands: true, look: L, road: F ? [F[2], F[3]] : [n, c] };
