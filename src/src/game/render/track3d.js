@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { paths, main, branches, corners, sample, wrap, districtAt, LAP_LENGTH, WALL, TUNNELS, DISTRICTS, GROUND, GANTRIES, SCENE, ISLANDS, waterPoly, mapId, HOUSES } from '../track/circuit.js';
 import { kerbs } from '../track/kerbs.js';
+import { fieldRoad } from './field/road.js';
 import { U, roadMaterial, roadUniforms, structMaterial, signMaterial, glowMaterial, coneMaterial, mastAt, LAMP_H, TUBE_H } from './lib.js';
 import { quad, box, mat, beam, cyl, rgb, panel, shade, structBatch, signBatch } from './batch.js';
 import { putPost } from './posts.js';
@@ -39,7 +40,7 @@ const inTown = (d) => mapId === 'tokyo' && DISTRICTS[d]?.wall === 'street';
 /** a car park is not a circuit either: no painted kerbs, and three arrows to a bend */
 const inLot = (d) => mapId === 'tokyo' && d === 'lot';
 function* buildRoads(add) {
-  const roadMat = roadMaterial();
+  const roadMat = SCENE?.field ? fieldRoad() : roadMaterial();
   const { L: kerbL, R: kerbR } = kerbs(); // where they are painted is the road's own business, for the tyres feel them too. -1 = town paint, see roadMaterial
   for (const [pi, path] of paths.entries()) {
     const G = lampGap(path), own = dark(path), link = !!path.tube, chunk = link ? 80 : 130, s0 = link ? path.tube[0] : 0; // both drawings of a link tunnel count from where it starts, so changing one for the other shows nothing
