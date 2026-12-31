@@ -18,6 +18,9 @@ export const RING = { pays: 0.25, out: 2, rim: 0.5 };
 export const arc = (u) => (u > 0 && u < 1 ? 4 * LEAP.high * u * (1 - u) : 0);
 export const lifted = (S, r = null) => (!S.light || !GAP ? 0 : r ? (r.flies ? arc((wrap(r.d) - GAP.from) / (GAP.to - GAP.from)) : 0) : S.light.leap && !S.light.leap.slow ? arc(S.light.leap.u) : 0);
 
+/** and how high the lens is, which comes back metres behind him: as high as his wall is there, or it would look through it from inside. So he rises first, and he is the first one down. cam: remembers that he flew */
+export const follows = (S, cam) => { if (!GAP) return 0; if (S.light?.leap) cam.flew = !S.light.leap.slow; const s = wrap(S.d) - (cam.lb || 0); if (s > GAP.to || s < GAP.from - 30) cam.flew = false; const at = (q) => arc((q - GAP.from) / (GAP.to - GAP.from)); return cam.flew ? Math.max(at(s), at(s + 4)) : 0; };
+
 export function createDeeds({ S, emit, fill }) {
   let was = 0, slid = 0, paid = -1, go = false; const o = {}, before = [];
   const start = (L) => { L.leap = null; L.block = SCENE?.block ? { which: 0, k: 0, on: false, lap: 0 } : null; L.ring = SCENE?.ring ? { x: 0, out: 0 } : null; was = S.d; slid = 0; paid = -1; before.length = 0; };
