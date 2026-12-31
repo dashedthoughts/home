@@ -4,6 +4,7 @@ import { flyPost } from './posts.js';
 import * as THREE from 'three';
 import { paths, main, sample, wrap, roofAt, LAP_LENGTH, LOOKOUT, FILE_SPOTS, BLOCKS, SCENE, mapId, flipped, linksOpen } from '../track/circuit.js';
 import { ridesOf, coatsOf } from '../field.js';
+import { foesOf } from '../last.js';
 import { heavy } from '../ride.js';
 import { CARS, paintFor, GLOWS, TIMES, WEATHER, RIVALS, BRAWLERS, MODES, isPhone } from '../config.js';
 import { U, skyMaterial, roadUniforms, LAMP_H } from './lib.js';
@@ -99,7 +100,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const makeLater = (ms = Infinity) => { const t0 = performance.now(); while (later.length) { if (!later[0](ms)) break; later.shift(); if (performance.now() - t0 >= ms) break; } return !later.length; };
   // the three of them, each in the car that belongs beside yours (racers.js). A car of another class picked in the garage changes theirs, a little at a time
   const rivals = []; let swap = false;
-  const units = []; const field = () => (MODES[cfg.mode]?.brawl ? BRAWLERS : RIVALS), rides = (r, c = cfg) => (MODES[c.mode]?.brawl ? r.car || '' : ridesOf(c)[RIVALS.indexOf(r)] /* field.js: their own, or what you picked for them */); // a street fight has a field of its own, six of them, each on his bike. The last three are only built for it
+  const units = []; const field = (c = cfg) => (MODES[c.mode]?.brawl ? foesOf(c) : RIVALS), rides = (r, c = cfg) => (MODES[c.mode]?.brawl ? r.car || '' : ridesOf(c)[RIVALS.indexOf(r)] /* field.js: their own, or what you picked for them */); // a street fight has a field of its own, six of them, each on his bike. The last three are only built for it
   const wears = (r, c = cfg) => ({ ...(MODES[c.mode]?.brawl ? { body: r.body, stripe: r.stripe } : coatsOf(c)[RIVALS.indexOf(r)] /* another colour beside the same car in nearly the same one */), trim: '#111', flake: 0.5 });
   const hire = (r, i) => { const car = rides(r); if (rivals[i]?.kind !== car) ask('car', car, 0.5, false); later.push(sliced(shapes(car, 0.5)), all(() => { if (car !== rides(r) || rivals[i]?.kind === car) return; const v = createVehicle(car, wears(r), { q: 0.5 }), old = rivals[i]; if (old) { scene.remove(old.root); old.dispose(); } v.root.visible = false; add(v.root); rivals[i] = v; })); };
   /** the patrol's riders (S.patrol): their machines are made with the field of a street fight, as many as come */
@@ -135,7 +136,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   }
   function applyConfig(next) {
     const p = cfg, was = paintOf(); cfg = next; if (cfg.inked === true) ink?.fetch();
-    if (!bare && (!!MODES[next.mode]?.brawl !== !!MODES[p.mode]?.brawl || field().some((r) => rides(r, next) !== rides(r, p)))) { field().forEach(hire); enlist(); swap = later.length > 0; }
+    if (!bare && (!!MODES[next.mode]?.brawl !== !!MODES[p.mode]?.brawl || field(next)[0] !== field(p)[0] || field().some((r) => rides(r, next) !== rides(r, p)))) { field().forEach(hire); enlist(); swap = later.length > 0; }
     if (!bare) field().forEach((r, i) => { const w = wears(r); if (rivals[i] && rivals[i].kind === rides(r) && w.body !== wears(r, p).body) rivals[i].paint(w); });
     if (next.car !== p.car) makePlayer(); else if (paintOf() !== was) me.paint(paintOf());
     setTime(next.time); const W = WEATHER[next.weather] || WEATHER.clear; unit = next.units || 'kmh'; U.uWet.value = W.wet; rain.mesh.visible = !!W.rain; me.roof(!!W.rain); // the open car puts its hard roof on

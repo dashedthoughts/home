@@ -7,6 +7,8 @@ import { mapOf } from './track/circuit.js';
 import { routeArt } from './map.js';
 import { RouteMap } from './Races.jsx';
 import { getBestBy, setBestBy } from '../lib/store.js';
+import LastRider, { lastRider } from './LastRider.jsx';
+import { isLast, lastPatch } from './last.js';
 
 let book = null;
 /** the one season there is, read from the records the first time somebody asks */
@@ -34,13 +36,14 @@ export function bookIn(e) { const bill = season().settle(e); return bill && { ..
 function words(e, b) {
   const Z = season(), name = Z.road(b.road).name, left = Z.roads.filter((r) => !Z.road(r.id, b.level).through).length, togo = `${['', 'One road', 'Two roads', 'Three roads', 'Four roads'][left]} to go on this level.`, short = b.short > 0 ? ' You had less than the bill. They took what there was.' : '';
   if (e.reason === 'wreck') return { title: 'Wrecked', line: `The bike is in the workshop, and so is the bill.${short}` }; if (e.reason === 'busted') return { title: 'Busted', line: `They wrote you a ticket. Cash only.${short}` }; if (!b.place) return { title: 'Off the road', line: 'No flag, no purse.' };
-  const title = b.place === 1 ? 'You won' : `${nth(b.place)} place`; if (b.finished) return { title, line: 'Fifteen roads, and you came through on all of them. That was the season.' }; if (b.opened) return { title, line: `That was the last road of level ${b.level + 1}. Level ${b.opened + 1} is open.` };
+  const title = b.place === 1 ? 'You won' : `${nth(b.place)} place`; if (b.finished) return { title, line: 'Fifteen roads, and you came through on all of them. Now somebody waits for you: the last rider.' }; if (b.opened) return { title, line: `That was the last road of level ${b.level + 1}. Level ${b.opened + 1} is open.` };
   if (!b.passed) return { title, line: Z.road(b.road, b.level).through ? 'You have done better here. The old place stands.' : `Only the first three count. ${name} is still to do.` }; return { title, line: left ? `${b.place === 1 ? `First home on ${name}` : `${name} counts`}. ${togo}` : `${name} again, and through again. This level is done.` };
 }
 
 const Lock = () => <svg viewBox="0 0 12 14" aria-hidden="true"><path d="M3 6V4a3 3 0 0 1 6 0v2h1.5v7h-9V6zM4.6 6h2.8V4a1.4 1.4 0 0 0-2.8 0z" fillRule="evenodd" /></svg>;
 /** the season in the garage. children = what a single race has instead: the maps. coat = the phones' button for paint, which shares a row with the line about the road. onPick(patch) = new settings, turned = something in the book has changed */
-export default function Season({ cfg, onPick, turned, coat, children }) {
+export default function Season({ cfg, onPick, turned, coat, eng, children }) {
+  const [peek, setPeek] = useState(false), last = peek || isLast(cfg); // the tab of the last rider (LastRider.jsx): shut, it is only looked at
   const Z = season(), at = streetOf(cfg), [ask, setAsk] = useState(''), level = at ? at.level : -1, patch = streetPatch(cfg, at);
   useEffect(() => { if (at && (at.map !== mapOf(cfg.map) || at.route.id !== cfg.route || !cfg.street)) onPick(patch); }, [at?.route.id, cfg.map, cfg.route, !cfg.street]); // eslint-disable-line react-hooks/exhaustive-deps -- the settings came from somewhere else, an old save or another mode: put them on the road that is shown
   useEffect(() => { setAsk(''); }, [cfg.street]);
@@ -49,9 +52,10 @@ export default function Season({ cfg, onPick, turned, coat, children }) {
   return (
     <div className="rl-season">
       <div className="rl-seg rl-seg--wide" role="radiogroup" aria-label="Season or single race"><div>
-        {Array.from({ length: LEVELS }, (_, l) => <button key={l} type="button" role="radio" aria-checked={level === l} disabled={!Z.open(l)} title={Z.open(l) ? undefined : `First three on all five roads of level ${l} opens it`} onClick={() => pick(Z.road(at?.id || 0, l))}>Level {l + 1}{!Z.open(l) && <Lock />}</button>)}
-        <button type="button" role="radio" aria-checked={!at} onClick={() => onPick(streetPatch(cfg, null))}>Single race</button></div></div>
-      {!at ? children : <>
+        {Array.from({ length: LEVELS }, (_, l) => <button key={l} type="button" role="radio" aria-checked={!last && level === l} disabled={!Z.open(l)} title={Z.open(l) ? undefined : `First three on all five roads of level ${l} opens it`} onClick={() => { setPeek(false); pick(Z.road(at?.id || 0, l)); }}>Level {l + 1}{!Z.open(l) && <Lock />}</button>)}
+        <button type="button" role="radio" className="rl-last__tab" aria-checked={last} onClick={() => { if (lastRider().open) onPick(lastPatch()); else setPeek(true); }}>Last{!lastRider().open && <Lock />}</button>
+        <button type="button" role="radio" aria-checked={!last && !at} onClick={() => { setPeek(false); onPick(streetPatch(cfg, null)); }}>Single race</button></div></div>
+      {last ? <LastRider cfg={cfg} eng={eng} /> : !at ? children : <>
         <div className="rl-roads" role="radiogroup" aria-label="Road">
           {Z.roads.map((q) => { const r = Z.road(q.id, level); return <button key={q.id} type="button" role="radio" aria-checked={r.id === at.id} className={r.through ? 'done' : ''} title={r.line} onClick={() => pick(r)}><RouteMap route={r.route} /><b>{r.name.split(' ')[0]}<span> {r.name.split(' ')[1]}</span></b><i>{r.place ? nth(r.place) : 'New'}</i></button>; })}
         </div>

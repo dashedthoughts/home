@@ -20,6 +20,7 @@ import {
 } from './track/circuit.js';
 import { raced, planOf, MARKS } from './track/routes.js';
 import { fieldOf } from './field.js';
+import { foesOf, steel } from './last.js';
 import { lookOf, sizeOf } from './road.js';
 
 export const STEP = DT;
@@ -114,9 +115,9 @@ export function createSim(opts = {}) {
     if (!play) { S.auto = driver({ d: S.d, V: home ? HOME.V : Math.min(34, lineSpeed(profile(car), S.d) * 0.94), spec: car, w: car.w, l: car.l }); S.B.V = S.auto.V; }
     if (S.roll) { S.B.V = 50; S.B.gear = 1; while (gearTop(car, S.B.gear) < 52) S.B.gear++; S.B.rpm = 50 / gearTop(car, S.B.gear); }
     if (roam) { S.d = cfg.start?.s ?? HOME.s; sample(main, S.d, P); S.x = -P.bl * 0.5; }
-    if (R.brawl && rivals) { S.rivals = BRAWLERS.map((r, i) => { const c = CARS[r.car], x = i % 2 ? 2.6 : -2.6; return driver({ ...r, idx: i, d: T0 - 12 - 4.5 * i, x, tx: x, spec: inClass(c, CARS[cfg.car]), w: c.w, l: c.l, mass: c.mass }); }); S.field = S.pos = 1 + S.rivals.length; }
+    if (R.brawl && rivals) { S.rivals = foesOf(cfg).map((r, i) => { const c = CARS[r.car], x = i % 2 ? 2.6 : -2.6; return driver({ ...r, idx: i, d: T0 - 12 - 4.5 * i, x, tx: x, spec: inClass(c, CARS[cfg.car]), w: c.w, l: c.l, mass: c.mass }); }); S.field = S.pos = 1 + S.rivals.length; }
     S.nextT = S.d + (roam ? 60 : play ? 260 : 120);
-    police.reset(); wander.reset(); if (duel) head.menu(way); minds.reset(duel); den.reset(); fight.reset(!!R.brawl && rivals); patrol.reset();
+    police.reset(); wander.reset(); if (duel) head.menu(way); minds.reset(duel); den.reset(); fight.reset(!!R.brawl && rivals); if (cfg.fight?.last) steel(S.rivals[0]); patrol.reset();
     settle();
   }
 

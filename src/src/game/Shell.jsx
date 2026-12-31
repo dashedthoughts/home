@@ -9,7 +9,7 @@ import { STORY, ENDS, GOAL, HOW, SLIDE, PAD, ROAM, DUEL } from './story.js';
 import { RaceMenu, RouteMap, RouteLines, raceOf, keyFor, dressed, record, foeOf, beaten, bestOf, figure, about } from './Races.jsx';
 import { Offer, Verdict, Lead, DuelMap } from './Duel.jsx';
 import { planOf } from './track/routes.js';
-import Season, { Bill, bookIn, streetOf, streetPatch, streetTold, standing } from './Season.jsx';
+import Season, { season, Bill, bookIn, streetOf, streetPatch, streetTold, standing } from './Season.jsx';
 import { lensFor, stillFor } from './still.js';
 import { addDecrypted, setRaceConfig, getBestBy, oldTimes, setBestBy } from '../lib/store.js';
 import { useTitle } from '../lib/title.js';
@@ -23,6 +23,8 @@ import { goals, earned, paintOf } from './goals.js';
 import { LATE } from './duel.js';
 import LiveryRow, { nextWrap } from './Livery.jsx';
 import { TRIO, inTrio, open } from './field.js';
+import { isLast, lastTold } from './last.js';
+import { lastEnd, lastLine } from './LastRider.jsx';
 import Dials, { why } from './Dials.jsx';
 import Wait from './Wait.jsx';
 import { MORE } from './lights.js';
@@ -66,7 +68,7 @@ const delta = (d) => `${d < 0 ? '-' : '+'}${Math.abs(d).toFixed(2)}`;
 
 // ---------------------------------------------------------------- the radio: real songs on YouTube's player (songs.js), our own three tracks (music.js), or a link of yours
 /** what the engine is told: the race you picked, whether its own tracks play, and the name of the song for the screen in the car */
-const told = (c, touch, yt, song) => ({ ...dressed(c, touch), ...(c.mode === 'brawl' ? { gears: 'auto', bike: getBestBy('rl:bike') || '', ...streetTold(c) } : {}), raced: getBestBy('rl:raced') || 0, form: getBestBy('rl:form') || 0, radio: yt ? 'songs' : 'synth', song: yt ? song : null }); // song = { name, state } of YouTube's player, for the screen in the car
+const told = (c, touch, yt, song) => ({ ...dressed(c, touch), ...(c.mode === 'brawl' ? { gears: 'auto', bike: getBestBy('rl:bike') || '', ...streetTold(c), ...lastTold(c, season().kit()) } : {}), raced: getBestBy('rl:raced') || 0, form: getBestBy('rl:form') || 0, radio: yt ? 'songs' : 'synth', song: yt ? song : null }); // song = { name, state } of YouTube's player, for the screen in the car
 function Seg({ label, value, options, onChange, wide }) {
   return (
     <div className={`rl-seg ${wide ? 'rl-seg--wide' : ''}`} role="radiogroup" aria-label={label}>
@@ -269,14 +271,14 @@ export default function Shell({ front }) {
     if (sat && fair && e.rec) { const g = getBestBy(ghostKey) || null; if (!g || fair < g.t) setBestBy(ghostKey, { t: fair, rec: e.rec }); } // ghost2: rolling start, race laps too
     const rec = e.mode === 'race' && e.reason === 'finish' ? record(R, c, e) : null; if (e.mode === 'race' && e.reason === 'finish') { setBestBy('rl:raced', (getBestBy('rl:raced') || 0) + 1); setBestBy('rl:form', Math.round((eng()?.sim.minds.form || 0) * 1000) / 1000); } // your first few races are a shade kinder
     const seen = new Set(getBestBy('rl:files') || []); e.found.forEach((i) => seen.add(i)); if (e.found.length) setBestBy('rl:files', [...seen]);
-    const nu = { ...u }; if (e.reason === 'finish' && e.mode === 'race' && e.pos === 1 && !u.win) { nu.win = 1; news.push(prize('win')); } for (const k of earned(diary.get(), [...seen], u)) { nu[k] = 1; news.push(prize(k)); }
+    const nu = { ...u }; if (e.reason === 'finish' && e.mode === 'race' && e.pos === 1 && !u.win) { nu.win = 1; news.push(prize('win')); } const lone = e.mode === 'brawl' ? lastEnd(e) : null; if (lone?.won && !u.last) { nu.last = 1; news.push(prize('last')); } for (const k of earned(diary.get(), [...seen], u)) { nu[k] = 1; news.push(prize(k)); }
     if (news.length) { setBestBy('rl:unlocks', nu); setUnlocks(nu); }
     const k = e.reason === 'wreck' ? 'wreck' : e.reason === 'busted' ? 'busted' : e.reason === 'files' ? 'files' : e.reason === 'park' ? 'park' : e.mode === 'zen' ? 'zen' : e.mode === 'trial' ? (isBest && prev ? 'trialBest' : 'trial') : e.pos === 1 ? 'win' : e.pos === e.field && e.field > 2 ? 'last' : 'podium';
     const other = e.standings.find((s) => s.home && !s.you), apart = other && e.time ? Math.max(0.1, Math.abs(e.time - other.home)) : 0, E = ENDS[k]; // the winner, or whoever came second to you
     const line = k === 'win' ? (apart && apart < 60 ? E.line : E.alone) : k === 'podium' && !(apart && apart < 3) ? E.far : E.files && e.found.length ? `${E.line} ${E.files}` : E.line;
     const m = c.units !== 'mph', his = e.duel && e.standings.find((q) => !q.you)?.home, G = way && e.reason === 'finish' && e.mode === 'race' && (way.kind === 'duel' ? e.duel : ENDS[way.kind]), next = G && G.win && e.standings[Math.max(0, e.pos - 2)], X = ENDS.duel; // a duel, a top speed and a drift are told in their own words
     const told = !G ? null : way.kind === 'duel' ? { title: (e.pos === 1 ? X.won : X.lost).replace('{who}', cap(G.who)), line: (G.late ? X.late : X.line[e.pos === 1 ? 0 : 1]).replace('{who}', cap(G.who)).replace('{gap}', `${Math.max(0.01, Math.abs(e.time - his)).toFixed(2)} s`) } : { title: E.title.replace('{pos}', NTH[e.pos]), line: (e.pos === 1 ? G.win : G.lose).replace('{v}', figure(way.kind, e.value, m)).replace('{who}', cap(next.name)).replace('{m}', figure(way.kind, next.value, m)) };
-    setFinal({ ...e, way, his, rec, plan, k: told && way.kind === 'duel' && e.pos > 1 ? 'podium' : k, best, prev, isBest, splitsOf: splits, news, slow: !!(sat && !(way && !way.loop) && e.slowed[lapI] && (!prev || best < prev.t)), seen: seen.size, title: E.title.replace('{pos}', NTH[e.pos]), line: line.replace('{gap}', `${apart.toFixed(1)} s`).replace('{who}', other ? cap(other.name) : ''), ...told, ...(bill ? { bill, ...bill.said } : null) });
+    setFinal({ ...e, way, his, rec, plan, k: told && way.kind === 'duel' && e.pos > 1 ? 'podium' : k, best, prev, isBest, splitsOf: splits, news, slow: !!(sat && !(way && !way.loop) && e.slowed[lapI] && (!prev || best < prev.t)), seen: seen.size, title: E.title.replace('{pos}', NTH[e.pos]), line: line.replace('{gap}', `${apart.toFixed(1)} s`).replace('{who}', other ? cap(other.name) : ''), ...told, ...(bill ? { bill, ...bill.said } : null), ...(lone ? lone.said : null) });
   }, [diary]);
   /** a goal of free drive reached: the paint is yours at once, and you hear about it when the last message has been read */
   const reward = useCallback(() => {
@@ -579,7 +581,7 @@ export default function Shell({ front }) {
             </div>
             <p className="rl-line"><b>{car.kind}</b> {[`${car.papers[0]} PS`, `${car.papers[1].toLocaleString('en-GB')} kg`, `${car.papers[2].toFixed(1)} s`, `${Math.round(car.papers[3] * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}`, `${car.papers[4].toFixed(2)} g`].map((t) => <i key={t}>{t}</i>)}</p>
             <div className={`rl-looks ${coat ? 'open' : ''}`}><header><h2>Paint and livery</h2><button type="button" className="rl-btn" onClick={() => setCoat(false)}>Done</button></header>{paintsRow}{wrapsRow}</div>
-            {cfg.mode === 'brawl' ? <Season cfg={cfg} coat={coatBtn} onPick={(patch) => { update(patch); eng()?.uiSound('ui'); }} turned={() => { setBook((n) => n + 1); eng()?.uiSound('ui'); }}>{mapsRow}</Season> : mapsRow}
+            {cfg.mode === 'brawl' ? <Season cfg={cfg} eng={eng} coat={coatBtn} onPick={(patch) => { update(patch); eng()?.uiSound('ui'); }} turned={() => { setBook((n) => n + 1); eng()?.uiSound('ui'); }}>{mapsRow}</Season> : mapsRow}
             <Seg wide label="Mode" value={cfg.mode} options={Object.entries(MODES).filter(([, m]) => !m.hidden).map(([k, m]) => [k, m.name])} onChange={(v) => { const own = rideIn(v, cfg.car, getBestBy('rl:bike')), swap = own !== cfg.car; setLeft(swap ? car.name : ''); update({ mode: v, ...(swap ? { car: own } : null), ...(v === 'brawl' ? streetPatch(cfg) : null) }); }} />
             {!street && <div className="rl-pair">{coatBtn}
             {roam ? <button type="button" className="rl-from" onClick={toggleMap}><span>Start at</span><b>{district(start.name)}</b><em>Pick on the map</em></button> : race ? <button type="button" className="rl-from" onClick={() => { setMore(false); setBench(false); setPanel('races'); live.current.panel = 'races'; }}><span>{cfg.mode === 'trial' ? 'Drive' : 'Race'}</span><b>{race.name}</b><em>Pick a race</em></button> : <p className="rl-mode">{cfg.mode === 'brawl' ? left ? `Two wheels only: ${left} stays here, you ride ${car.name}.` : 'Seven motorbikes, one lap, fists out. No money in it, and nothing to lose.' : MODES[cfg.mode].blurb}</p>}</div>}
@@ -590,7 +592,7 @@ export default function Shell({ front }) {
               <g transform={flat.move}>{way ? <RouteLines route={way} k={1} /> : <><Loop {...loop} />{roam ? <g className="rl-pin" transform={`translate(${start.x.toFixed(0)} ${start.z.toFixed(0)}) rotate(${(start.h * 57.2958 + (from?.flip ? 180 : 0)).toFixed(0)}) scale(.62)`}><circle r="70" /><path d="M0 -150L62 -60H-62Z" /></g> : <path className="rl-map__start" d={loop.START} />}</>}</g>
               {!way && flat.NAMES.map(([t, x, y]) => <text key={t} x={x} y={y}>{t}</text>)}
             </svg>
-            {way ? <p><b>{way.name}</b><span>{street ? street.line.replace(/\.$/, '') : about(way)}</span><span>{street ? standing(street) : bestOf(way, cfg, metric) || 'Not raced yet'}</span>{way.map === 'tokyo' && <small className="rl-credit">{credit}</small>}</p> : <p><b>{loop.name}</b><span>{loop.km} km{cuts.length ? `, ${['', 'one shortcut', 'two shortcuts', 'three shortcuts', 'four shortcuts', 'five shortcuts', 'six shortcuts'][cuts.length] || 'many shortcuts'}` : ', no shortcuts'}</span><span>{roam ? ((g) => `${g.n} of ${g.of} roads driven`)(goals(diary.get()).find((g) => g.id === 'roads')) : bestLap ? `Your best ${clock(bestLap.t)}` : 'No lap set yet'}</span>{mapOf(cfg.map) === 'tokyo' && <small className="rl-credit">{credit}</small>}</p>}
+            {way ? <p><b>{way.name}</b><span>{street ? street.line.replace(/\.$/, '') : about(way)}</span><span>{street ? standing(street) : isLast(cfg) ? lastLine() : bestOf(way, cfg, metric) || 'Not raced yet'}</span>{way.map === 'tokyo' && <small className="rl-credit">{credit}</small>}</p> : <p><b>{loop.name}</b><span>{loop.km} km{cuts.length ? `, ${['', 'one shortcut', 'two shortcuts', 'three shortcuts', 'four shortcuts', 'five shortcuts', 'six shortcuts'][cuts.length] || 'many shortcuts'}` : ', no shortcuts'}</span><span>{roam ? ((g) => `${g.n} of ${g.of} roads driven`)(goals(diary.get()).find((g) => g.id === 'roads')) : bestLap ? `Your best ${clock(bestLap.t)}` : 'No lap set yet'}</span>{mapOf(cfg.map) === 'tokyo' && <small className="rl-credit">{credit}</small>}</p>}
           </aside>
         </div>
       )}

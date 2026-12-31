@@ -38,3 +38,10 @@
   .rl-rivals__in--three { grid-template: auto auto auto / minmax(0, 1fr); align-content: center; } .rl-rivals__in--three p { font-size: 1rem; } .rl-rivals__set { gap: 8px; } .rl-rivals__set button { gap: 4px; padding: 4px 14px 12px; } .rl-rivals__set canvas { height: min(128px, 33vh); object-fit: contain; } .rl-rivals__set b { font-size: 1.15rem; } .rl-rivals__set :is(small, em) { font-size: .9rem; margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .rl-rivals canvas { transition: none; } }
+/* the last rider's tab in the season (game/LastRider.jsx) */
+.rl-last { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 14px; border-radius: 4px; background: linear-gradient(90deg, #1d2130, rgba(19, 23, 36, .55)); }
+.rl-last canvas { display: block; width: 100%; height: auto; opacity: 0; transition: opacity 400ms; } .rl-last canvas.on { opacity: 1; } .rl-last.shut canvas { filter: brightness(0); }
+.rl-last b { font: 700 1.4rem / 1 var(--f-display); } .rl-last p { margin: 6px 0; font: 500 1.02rem / 1.3 var(--f-display); color: #cfd0d8; } .rl-last em { font: 600 1.02rem / 1 var(--f-display); color: var(--signal); }
+.rl-last.shut { background: linear-gradient(90deg, #39405a, rgba(19, 23, 36, .55)); } /* light enough behind him for a black shape to be one */
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl-last { grid-template-columns: 120px minmax(0, 1fr); gap: 10px; padding: 6px 10px; } .rl-last b { font-size: 1.15rem; } .rl-last :is(p, em) { font-size: .92rem; } .rl-last p { margin: 4px 0; } }
+@media (prefers-reduced-motion: reduce) { .rl-last canvas { transition: none; } }

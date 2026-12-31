@@ -7,15 +7,15 @@ import { paintFor } from '../config.js';
 
 export const W = 264, H = 156, shelf = new Map(); // car -> its picture. Kept for as long as the page is open: 160 KB each
 let lists = 0; // how many lists are open: the little studio stays up between two of them
-/** booth() = { renderer } or null (engine.js), ids = the cars, the most wanted first, put(id, picture). Hands back what stops it */
+/** booth() = { renderer } or null (engine.js), ids = the cars, the most wanted first (or { key, car, paint } for one in a paint of its own), put(id, picture). Hands back what stops it */
 export function takeAll(booth, ids, put) {
-  let gone = false, t = 0; const todo = []; for (const id of ids) if (shelf.has(id)) put(id, shelf.get(id)); else todo.push(id); const later = (ms) => { t = setTimeout(next, ms); };
-  let id = '', step = null;
+  let gone = false, t = 0; const todo = []; for (const q of ids) { const k = q.key || q; if (shelf.has(k)) put(k, shelf.get(k)); else todo.push(q); } const later = (ms) => { t = setTimeout(next, ms); };
+  let id = '', key = '', own = null, step = null;
   async function next() {
-    if (gone) return; if (!step) { id = todo.shift(); if (!id) return; ask('car', id, 0.5, false); step = slices(shapes(id, 0.5)); }
+    if (gone) return; if (!step) { const q = todo.shift(); if (!q) return; key = q.key || q; id = q.car || q; own = q.paint || null; ask('car', id, 0.5, false); step = slices(shapes(id, 0.5)); }
     if (!booth()) { later(200); return; } if (!step(6)) { later(16); return; } step = null;
-    const v = createVehicle(id, paintFor({ car: id, livery: 0, painted: false, wrap: '' }), { q: 0.5 }), pic = document.createElement('canvas'); pic.width = W; pic.height = H;
-    try { await portrait(booth().renderer, v, paintFor({ car: id, livery: 0, painted: false, wrap: '' }), pic); shelf.set(id, pic); if (!gone) put(id, pic); } catch { /* the name is there without it */ } finally { v.dispose(); }
+    const paint = own || paintFor({ car: id, livery: 0, painted: false, wrap: '' }), v = createVehicle(id, paint, { q: 0.5 }), pic = document.createElement('canvas'); pic.width = W; pic.height = H;
+    try { await portrait(booth().renderer, v, paint, pic); shelf.set(key, pic); if (!gone) put(key, pic); } catch { /* the name is there without it */ } finally { v.dispose(); }
     later(30);
   }
   lists++; if (todo.length) later(60); return () => { if (gone) return; gone = true; lists--; clearTimeout(t); setTimeout(() => { if (!lists) forget(); }, 600); };
