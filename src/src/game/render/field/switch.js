@@ -26,7 +26,7 @@ export function room(t, way) {
 }
 
 export function createSwitch(ctx) {
-  let R = null, at = null, struck = false, t0 = 0; const rows = ctx.U.uRows.value, all = () => rows.set(0, 0, 1e9);
+  let R = null, at = null, struck = false, t0 = 0, quiet = 90; /* pictures of the garage before the room is made: nobody waits for it at the door (test/open.test.mjs) */ const rows = ctx.U.uRows.value, all = () => rows.set(0, 0, 1e9);
   const made = () => (R ||= createRoom(ctx));
   return {
     /** t = milliseconds since the tap, it runs on past HIT until the race starts, null = put everything back. way = 1 in, -1 out. full = false: less movement asked for, t is HIT at once. Rows of light: ctx.U.uRows */
@@ -36,7 +36,7 @@ export function createSwitch(ctx) {
     /** how bright the picture is */
     get light() { if (at && at.way < 0 && at.t >= BLACK && at.t < BLACK + 60) return 0; return at && !(at.way > 0 ? at.t >= BLACK : at.t < BLACK) ? (at.t >= HIT ? 1 : city(at.t, at.way).light) : at && at.way > 0 && at.t < BLACK + 16 ? 0 : 1; },
     /** the garage, while it goes out or comes back */
-    street(me) { const m = made(); m.ready(me); if (!at || at.t >= HIT) { all(); m.dark(null, null); return; } const c = city(at.t, at.way); if (c.far == null) all(); else rows.set(me.root.position.x, me.root.position.z, c.far + 6); m.dark(me.root.position, c.far == null ? null : c.far + 8); },
+    street(me) { if (!R && !at && quiet-- > 0) return; const m = made(); m.ready(me); if (!at || at.t >= HIT) { all(); m.dark(null, null); return; } const c = city(at.t, at.way); if (c.far == null) all(); else rows.set(me.root.position.x, me.root.position.z, c.far + 6); m.dark(me.root.position, c.far == null ? null : c.far + 8); },
     /** the room, one picture. K: see room.js */
     show(me, K, clock) { const m = made(); all(); m.dark(null, null); if (at && at.way > 0 && !struck && at.t < HIT) { struck = true; m.strike(0.5, 0.7, (s) => tipAt(s * 1000)); } m.show(me, at ? room(at.t, at.way) : room(1e6, 1), K, clock); },
     /** a drive begins: nothing of it stays */

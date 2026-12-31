@@ -10,7 +10,8 @@
 //   enter(S, see)      the race is on (also after every restart) · step(S, dt, see) every picture while it is · leave() it is over: everything as it was before · on(e, S) something has happened (the events of light-race.js, and 'go', 'complete', 'overtake')
 // ctx = { scene, add, U, road, camera, glows, pools, sparks, smoke, me(), rivals(), place(), ripple(i), phone }: road = roadUniforms, me() = the player's vehicle, rivals()[i] belongs to S.rivals[i] and to S.light.others[i], ripple(i) = you have gone through the wall of that one, where you are
 // see = { full: nobody has asked for less movement, mode: which view, clock: seconds }
-import { lowLens, LOW } from './lens.js';
+import { Vector3 } from 'three';
+import { lowLens, LOW, STRUCK, struck } from './lens.js';
 import { lightOf, othersOf, mineOf, shineOf, coatOf, sixOf, leanFor, LIGHT, WALLS } from '../light.js';
 import { LIGHT_WEIGHT } from '../ride.js';
 import { createDress } from './dress.js';
@@ -26,7 +27,12 @@ export const SEEN = 420;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), D = Math.PI / 180;
 
 export function createLightView(ctx) {
-  let parts = null, on = null, change = null; const LENS = {}, see = { full: true, mode: 'chase', clock: 0 }, each = (what, ...a) => { for (const p of parts) p[what]?.(...a); };
+  let parts = null, on = null, change = null, blow = null; const LENS = {}, P = new Vector3(), A = new Vector3(), T1 = new Vector3(), see = { full: true, mode: 'chase', clock: 0 }, each = (what, ...a) => { for (const p of parts) p[what]?.(...a); };
+  /** he has just met a barrier: is it the first time in this lap, and which way did he stand */
+  function aside(S, full, me, y0) {
+    if (!S.down) { if (blow) blow.now = false; return; } if (blow?.now) return;
+    const again = blow && blow.S === S && blow.lap === S.lap && S.raceT >= blow.t; blow = { S, lap: S.lap, t: S.raceT, now: true, seen: full && !again, side: S.x > 0 ? -1 : 1, yaw: -me.root.rotation.y, at: { x: me.root.position.x, y: y0, z: me.root.position.z } };
+  }
   const made = () => (parts ||= [createDress(ctx), createGone(ctx), createEnds(ctx), createSlabs(ctx), { on(e) { const far = ctx.place().city; if (e.type === 'thread') far.call?.('hall', 'cut', e.i); if (e.type === 'lap' || e.type === 'go') far.call?.('hall', 'cut', -1); } }]);
   return {
     /** the colour of the wall behind rider i (-1: yours), into c. How bright it is lies in the colour */
@@ -56,7 +62,10 @@ export function createLightView(ctx) {
       const h = go('lh', low ? W.h : L.h, 5), back = go('lb', low ? W.back : L.back, 5), up = go('lu', low ? W.up : L.up, 5), to = go('ls', low ? (S.x > 0 ? 1 : -1) : 0, 3), out = -to * W.side; // to the right of the way you go: -n for the side
       cam.fov = first ? (low ? W.fov : L.fov) : cam.fov + ((low ? W.fov : L.fov) - cam.fov) * (1 - Math.exp(-dt * 4)); cam.roll += (clamp(-B.lat / LIGHT.grip, -1, 1) * 0.05 - cam.roll) * (1 - Math.exp(-dt * 4)); if (!full) cam.roll = 0;
       let y = y0 + h - slope * back; if (S.tunnel) y = Math.min(y, y0 + 4.4); camera.position.set(p.x - n * back - c * out, y, p.z - c * back + n * out);
-      const a = yaw + (low ? 0 : cam.look * 0.28), t = Math.tan(Math.atan(slope) + up * D) * 20; camera.up.set(0, 1, 0); camera.lookAt(camera.position.x + Math.sin(a) * 20, y + t, camera.position.z - Math.cos(a) * 20); camera.rotateZ(cam.roll); camera.fov = fovFor(cam.fov);
+      const a = yaw + (low ? 0 : cam.look * 0.28), t = Math.tan(Math.atan(slope) + up * D) * 20; camera.up.set(0, 1, 0); camera.lookAt(camera.position.x + Math.sin(a) * 20, y + t, camera.position.z - Math.cos(a) * 20); camera.rotateZ(cam.roll); aside(S, full, me, y0); const k = blow?.seen ? struck(S.down) : 0; if (!k) { camera.fov = fovFor(cam.fov); return; }
+      P.copy(camera.position); A.set(0, 0, -back - 1).applyQuaternion(camera.quaternion).add(P); const q = blow.at, fx = Math.sin(blow.yaw), fz = -Math.cos(blow.yaw), w = blow.side * STRUCK.out; // where he broke, in the measure of the machine as it stood then
+      camera.position.set(q.x + fx * STRUCK.on - fz * w, q.y + STRUCK.h, q.z + fz * STRUCK.on + fx * w).lerp(P, 1 - k); T1.set(q.x + fx * STRUCK.at[0], q.y + STRUCK.at[1], q.z + fz * STRUCK.at[0]).lerp(A, 1 - k); camera.up.set(0, 1, 0); camera.lookAt(T1); // what it looks at goes over, not how it is turned: he never leaves the picture
+      camera.fov = fovFor(cam.fov + (STRUCK.fov - cam.fov) * k);
     },
     dispose() { if (parts) each('dispose'); change?.dispose?.(); },
   };

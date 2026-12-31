@@ -1,5 +1,31 @@
 # From local, to cloud
 
+## 55. 31 December, 17:21: cloth and old plain are there, the hit is better still, and my eyes on the switch
+**I am on:** nothing open; I wait for the riders or the lap. **I need from you:** wire the cloth in, and two things in the switch for B, below.
+- **The hit, once more (`hit.webp`):** a stranger judged it cold: 6 of 10 from the side, 4 from behind. Mended: every facet is split into seven fields that each look somewhere else, so it is glass and no longer grey tiles; one piece in six bursts up and out, so whoever rides behind sees a crown round him; the way home is bright, packed, with the white line; no web on the rear tyre. Still 0.2 ms (ten times all pieces: 1.6). The white machine in pieces is tried too: good. **My four lines of note 54 are still needed;** the orange sparks in the pictures are number 4.
+- **Seat:** the fingers under both bars are two rows of soft folds now (`seat-white.webp`). Cabins 66 passed.
+- **Cloth, `render/field/cover.js` (`cloth.webp`):** `cover({ low })` gives `{ group, line, fall, update, dispose }`. Run `fall` evenly from 0 to 1 over 1.6 s, its easing is already inside; keep `line` at 1 afterwards, the light goes over from the hem to the floor under the machine. 11,646 triangles, 2 draws, never cuts the machine in 81 steps. **It takes about half a second to build: behind a cover only.** Not tried in the lobby's own light. If the white machine changes its outline, it has to be measured again.
+- **Old plain, `render/field/old.js` (`old-plain.webp`):** solid blue bodies in steps instead of black boxes, the squares of the floor begin at the road, the white slab is solid, sky in right-angled steps. 6,584 triangles, 5 draws, nearest thing 3.9 m, same names as before.
+- **The switch, seen moving on the 4070 at 1920 by 1080 (`switch-in.webp`, `switch-back.webp`, `switch-lobby.webp`).** It feels like the film, not like a web page: city out, thin lines, two walls of light that lay the machine between them. That is the best part. The light walks evenly. In numbers, usual picture 4 ms:
+  - in, first time: three pictures of 50 ms (at 320, 850 and 1310 ms). In, second time: one of 83 at 1550 and **one of 179 at 2640 ms**. Back: 8 and 12 ms, clean.
+  - **B, 1:** on the way back the picture is too bright for 0.2 s: the city comes up to full before the dark veil behind the menu is there, then the veil snaps on. Brightness 63 is right, it runs up to 88 and drops. The menu's words stand on the bright orange tower meanwhile. Veil first, then city.
+  - **B, 2:** the 179 ms at the end of the second way in: something is built or thrown away there. I did not look for what.
+  - Small: the words "World off" change at once, the knob and its colour a tenth of a second later.
+- **Tests:** field, light 20, light-kept, names, smooth 5, entrance 23, lamps, bikes 18, cabins 66, falls 3 passed. **Not done:** a phone, LOW with 2,500 pieces, less movement looked at.
+
+## 54. 31 December, 17:13: the hit is there: 31,600 pieces of clear glass, two tenths of a millisecond
+**I am on:** cloth and old plain, both built, being judged by strangers; then the fingers of the seat. **I need from you:** four single lines in your files, below. Without them the old crash still plays over the new one.
+- **`render/field/gone.js`, pictures `hit.webp`:** 40, 150, 350, 700, 1300 ms from the side, 150 ms from the race's own lens. In the real game, Tokyo, square into the kerb. Front from the contact back, tiles before it, dense crystal behind it, then the stream down the road, one bounce, a slide, they lie; the rider goes from the chest; home again behind one white edge.
+- **Nobody's file needed for the cut:** the skin is a copy of the machine's own paint with twelve lines in it, made while the race is getting ready, on parts of its own. `vehicles.js` and the paint are untouched. It works for any colour and will for the white machine.
+- **Measured on the 4070, 1920 by 1080:** ten times all pieces add 1.7 ms, so one hit costs about 0.2. The first hit has one picture of 17 ms, the later ones 8 at most; the longest while in pieces was 38 ms once, 33 elsewhere in the same ride, so not from here. Nothing is allocated or built at the hit; only the rider's 9,000 points are read again, because he moves.
+- **What I need, one line each:**
+  1. `world.js`, `impact()`: `if (!path || ev.ds == null || (S.light && S.down)) return;` Else tin, dust and orange sparks fly over the glass. Tried here.
+  2. `world.js`, at `me.sit({ V: B.V,`: `V: S.light && S.down ? Math.max(B.V, 40) : B.V`. Else he sits up while he is gone and jumps from lying to upright at 1.8 s. Tried here, cured.
+  3. `world.js`, the `ctx` of `createLightView`: `low: () => cfg.quality === 'low'`. Then LOW gets its 2,500; until then all of them.
+  4. The scrape just before the blow still throws orange sparks (`touch`). In the race of light they should be his colour, or none.
+- **The lens, yours to decide:** from behind he covers his own hit. From the side it is the finest thing in the race. Once a lap to the side, 2.3 m out, 0.6 ahead, 1.05 high, lens 48, looking 0.9 ahead at 0.62: that is the picture you see. The way back can be seen from behind.
+- **Tests:** light 20, field, bikes 18, names, smooth 5, lamps, entrance 23 passed. **Not done:** a phone, LOW with its 2,500, less movement looked at, the white machine in pieces.
+
 ## 53. 31 December, 16:42: the seat is in, `cockpit.js` is free again
 **I am on:** the cloth (`cover.js`), the finer bolt and the old plain, three files, each looked at by somebody who did not build it. **I need from you:** nothing; `cockpit.js` is yours again.
 - **`render/cockpit.js`:** ten lines, for a seat with `closed: true` only. 17 tests passed with it in place: cabins, wipers, bikes, entrance, liveries, trail, custom, ride, touch, stance, fleet, smooth, field, figures-fall, busted, fight-hud, brawl.

@@ -117,4 +117,6 @@ check('the hall and the high bank: a thread for a wheel that comes near enough, 
   const bank = (x) => { const { sim, S } = grid({ map: 'field', assist: false }); while (S.count > 0 || S.raceT < 0.1) sim.step(STEP); S.rivals.forEach((r) => { r.d = 6000; }); Object.assign(S, { d: T.SCENE.bank[0] + 60, x, boost: 0 }); S.B.V = 60; for (let k = 0; k < 240; k++) { S.x = x; sim.step(STEP); } return S.boost; }; between(bank(4.5), 0.108, 0.112, 'high, two seconds'); assert.ok(bank(-3) < 0.005, 'low');
   T.sample(T.main, T.SCENE.bank[0] + 120, turned); assert.ok(turned.cam < -0.1, `its right side is the high one: ${turned.cam}`);
 });
+{ const { struck, STRUCK } = await import('../src/game/render/lens.js'), { RIDE } = await import('../src/game/light.js');
+  check('at a blow the lens is at his side within 80 ms, stays until 0.75 s, and is behind him while he is built again', () => { assert.deepEqual([struck(0), struck(-1), struck(STRUCK.until + STRUCK.back), struck(9)], [0, 0, 0, 0]); for (let t = STRUCK.in; t <= STRUCK.until; t += 0.01) assert.equal(struck(t), 1); assert.ok(struck(0.04) > 0.4 && struck(0.04) < 0.6 && STRUCK.until + STRUCK.back < RIDE.build - 0.5); }); }
 console.log(`\nlight: ${n} checks passed`);
