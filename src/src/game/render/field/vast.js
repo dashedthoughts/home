@@ -23,7 +23,7 @@ const HAZY = LIGHT_AIR + 'vec3 airAt(float e, vec3 T){ if (uAirZ.w > .5) return 
 const SKY = {
   vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
   fragmentShader: /* glsl */ `${COMMON}
-    varying vec3 vD; uniform vec3 uTone; uniform float uFlash; uniform vec2 uFoot; ${HAZY}
+    varying vec3 vD; uniform vec3 uTone, uGasTc; uniform float uFlash; uniform vec2 uFoot; ${HAZY}
     vec2 rows(vec2 p, float step_, float w, vec2 px){ vec2 g = abs(fract(p / step_ + .5) - .5) * step_, k = max(vec2(w), px * .7); return smoothstep(k + px * .5, k - px * .5, g) * min(vec2(1.), w / k * 1.6) * smoothstep(vec2(3.), vec2(12.), step_ / px); }
     // the city: x its light, y how much of a house stands there. One of them, in the west; far fewer lights in the south-east
     vec2 city(vec2 az, float e, float pa, float pe){ float a = az.x * 57.2958, much = max(smoothstep(-128., -96., a) * smoothstep(-46., -72., a), .55 * smoothstep(108., 126., a) * smoothstep(158., 140., a)); if (much <= 0. || e > .07) return vec2(0.);
@@ -38,12 +38,13 @@ const SKY = {
         c += vec3(.55, .74, 1.) * uFlash * exp(-length(p - uFoot) / 260.) * (.05 + .10 * vn(p * .012));
       } else {
         c = airAt(e, T);
+        c += T * .42 * exp(-e / .13) * sq(max(0., cos(az.x + 1.518))); // one far bank of light, low and very wide, where the city lies
         // two flat still bands, 8 and 14 degrees up. They do not go all the way round
         float a = az.x, b1 = smoothstep(.013, .010, abs(e - .139)) * smoothstep(-.35, .5, sin(a * 1.5 + .7)), b2 = smoothstep(.013, .010, abs(e - .242)) * smoothstep(-.2, .6, sin(a * 1.5 + 2.6)); c += T * .055 * (b1 + b2 * .8);
         vec2 ci = city(az, e, pa, pe); c = mix(c, T * .46, ci.y * .9) + vec3(.80, .92, 1.) * ci.x * .8;
       }
       // the lighter air round the tower
-      vec2 to = vec2(${SPIRE.x.toFixed(1)}, ${SPIRE.z.toFixed(1)}) - cameraPosition.xz; float D2 = length(to); to /= max(D2, 1.); float off = acos(clamp(dot(to, d.xz / flat_), -1., 1.)) * 57.2958 * flat_, tall = clamp((400. - cameraPosition.y) / max(D2, 60.), 0., 2.); c += T * .55 * sq(max(0., 1. - off / 18.)) * step(0., e) * smoothstep(tall + .55, 0., e / flat_) * smoothstep(2600., 1700., D2);
+      vec2 to = vec2(${SPIRE.x.toFixed(1)}, ${SPIRE.z.toFixed(1)}) - cameraPosition.xz; float D2 = length(to); to /= max(D2, 1.); float off = acos(clamp(dot(to, d.xz / flat_), -1., 1.)) * 57.2958 * flat_, tall = clamp((400. - cameraPosition.y) / max(D2, 60.), 0., 2.); c += (uAirZ.w > .5 ? uGasTc * .9 /* in the colour of whoever leads, as the tower itself */ : T * .55) * sq(max(0., 1. - off / 18.)) * step(0., e) * smoothstep(tall + .55, 0., e / flat_) * smoothstep(2600., 1700., D2);
       gl_FragColor = vec4(c + (h21(gl_FragCoord.xy) - .5) / 900., 1.); }`,
 };
 

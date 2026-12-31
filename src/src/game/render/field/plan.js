@@ -90,8 +90,8 @@ export function* planning(M) {
     // what rushes by
     for (let s = at.axis0.s0; s < L + 612; s += 12) { const o = road(s), y = ground(o.x + 14, o.z) - 0.2, big = Math.round((s - at.axis0.s0) / 12) % 6 === 3; for (const k of [-1, 1]) { const x = k * (o.wr + 3.2); solid('axis', cut(o.x + x, o.z, 0.5, 1.1, 0), y, o.y + 2.4, GLASS, { kind: 'rush' }); line('axis', [o.x + x - k * 0.27, o.y + 0.1, o.z + 0.57], [o.x + x - k * 0.27, o.y + 2.4, o.z + 0.57], 0.07, c, 0.55);
       if (big) { const X = k * (o.wr + 7); solid('axis', cut(o.x + X, o.z - 6, 3, 3, 0.8), y, o.y + 26, CONCRETE, { kind: 'rush' }); line('axis', [o.x + X, o.y + 1, o.z - 4.45], [o.x + X, o.y + 26, o.z - 4.45], 0.22, WHITE, 1.2); } } }
-    // the start: two white lines and a bar
-    { const o = road(0); for (const k of [-1, 1]) { solid('axis', cut(k * 13.2, 0, 0.7, 0.7, 0), PLATE - 0.2, o.y + 9.2, GLASS, { kind: 'rush' }); line('axis', [k * 12.8, o.y, 0.4], [k * 12.8, o.y + 9, 0.4], 0.16, WHITE, 1.5); } solid('axis', cut(0, 0, 27.1, 0.7, 0), o.y + 9.2, o.y + 9.9, GLASS, { kind: 'over' }); line('axis', [-12.8, o.y + 9.15, 0.4], [12.8, o.y + 9.15, 0.4], 0.16, WHITE, 1.5); }
+    // the start: two hairs of light and a dark bar
+    { const o = road(0); for (const k of [-1, 1]) { solid('axis', cut(k * 13.2, 0, 0.7, 0.7, 0), PLATE - 0.2, o.y + 9.2, GLASS, { kind: 'rush' }); line('axis', [k * 12.8, o.y, 0.4], [k * 12.8, o.y + 9, 0.4], 0.16, WHITE, 0.5); } solid('axis', cut(0, 0, 27.1, 0.7, 0), o.y + 9.2, o.y + 9.9, GLASS, { kind: 'over' }); }
   }
 
   yield;
@@ -111,7 +111,7 @@ export function* planning(M) {
     for (const [q, n, w, d, high] of [[60, 12, 24, 30, 70], [108, 20, 24, 30, 44], [228, 25, 40, 46, 40], [300, 33, 40, 46, 64], [380, 42, 40, 46, 90], [470, 52, 40, 46, 120]]) for (let k = 0; k < n; k++) {
       const a = ((k + 0.5) / n) * Math.PI * 2, x = X + Math.sin(a) * q, z = Z + Math.cos(a) * q, u = r(), t = r(), A = cut(x, z, w, d, Math.min(w, d) * (0.14 + 0.14 * r()), Math.PI - a), hgt = PLATE + high * (0.8 + 0.4 * u);
       if ((q > 228 && x < -300) || x < -270 || (z > Z && A.some((v) => Math.abs(v[0]) < 30)) || (z > -640) || room(A)[0] < 9) continue; solid('ring', A, PLATE - 0.3, hgt, k % 3 === 1 ? CONCRETE : GLASS);
-      if (q < 120 || t < 0.42) { const I = [...A.keys()].sort((i, j) => (A[i][0] - X) ** 2 + (A[i][1] - Z) ** 2 - (A[j][0] - X) ** 2 - (A[j][1] - Z) ** 2), G = q > 170 ? path(A, I[0], I[1]) : path(A, I[7], I[6]), O = G.map(([gx, gz]) => { const l = Math.hypot(gx - x, gz - z); return [gx + ((gx - x) / l) * 0.12, hgt + 0.05, gz + ((gz - z) / l) * 0.12]; }); run('ring', O, 0.24, c, 0.95); const f = O[O.length - 1]; line('ring', f, [f[0], mix(PLATE, hgt, q < 120 ? 0.02 : 0.4), f[2]], 0.24, c, 0.95); }
+      if (q < 90 || t < 0.12) { const I = [...A.keys()].sort((i, j) => (A[i][0] - X) ** 2 + (A[i][1] - Z) ** 2 - (A[j][0] - X) ** 2 - (A[j][1] - Z) ** 2), G = q > 170 ? path(A, I[0], I[1]) : path(A, I[7], I[6]), O = G.map(([gx, gz]) => { const l = Math.hypot(gx - x, gz - z); return [gx + ((gx - x) / l) * 0.12, hgt + 0.05, gz + ((gz - z) / l) * 0.12]; }); run('ring', O, 0.24, c, 0.95); const f = O[O.length - 1]; line('ring', f, [f[0], mix(PLATE, hgt, q < 120 ? 0.02 : 0.4), f[2]], 0.24, c, 0.95); }
     }
     for (let s = 624; s < 1580; s += 12) { const o = road(s); if (o.x < -298) break; for (const k of [-1, 1]) { const p = spot(o, k * (o.wr + 3.2)), foot = PLATE - 0.2; solid('ring', cut(p[0], p[2], 0.5, 1.1, 0, o.h), foot, p[1] + 2.4, GLASS, { kind: 'rush' }); const q = spot(o, k * (o.wr + 2.93), 0, -0.57); line('ring', [q[0], q[1] + 0.1, q[2]], [q[0], q[1] + 2.4, q[2]], 0.07, c, 0.55); } }
   }
