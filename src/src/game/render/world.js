@@ -7,7 +7,7 @@ import { ridesOf, coatsOf } from '../field.js';
 import { foesOf } from '../last.js';
 import { heavy } from '../ride.js';
 import { COLOURS } from '../line.js';
-import { createLightView, lightOf, othersOf, mineOf, coatOf as coatFor, sixOf, LIGHT_WEIGHT, SEEN } from './light-view.js'; // the race of light
+import { createLightView, lightOf, othersOf, mineOf, coatOf as coatFor, LIGHT_WEIGHT, SEEN } from './light-view.js'; // the race of light
 import { dulled } from './dress.js';
 import { CARS, TRAIL, paintFor, GLOWS, TIMES, WEATHER, RIVALS, BRAWLERS, MODES, isPhone } from '../config.js';
 import { helmetOf } from '../custom.js'; import { fetchHer, herHere } from './her.js'; import { fetchSuit, spare } from './suit/read.js'; import { mineWears, theirWears } from './suit/who.js';
@@ -20,7 +20,7 @@ import { stand, tilt } from './stand.js';
 import { BLOWS, LATE } from '../brawl.js';
 import { shareOf, apart, over, meet, BACK } from './fight.js';
 import { createPlace } from './place.js';
-import { createVehicle, dressedAs, vehicleMaterial, dress, buildTow, shapes, made, manOf, PATROL, SLOT } from './vehicles.js';
+import { createVehicle, dressedAs, vehicleMaterial, dress, buildTow, shapes, machine, made, manOf, PATROL, SLOT } from './vehicles.js';
 import { TIMES as SPELL, liftOf } from './afoot.js';
 const FAR_Q = 0.5; // the far form: the one the rivals wear
 import { cockpitOf, neonAt, seats } from './seats.js';
@@ -94,9 +94,12 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const lidOf = (c = cfg) => (litOf(c) ? mineWears(c) : helmetOf(c, CARS[c.car]?.bike)); // the helmet you have picked for your rider
   spare(lite || isPhone()); const suited = new Set(), suitFor = (car, lid, near, then) => { const k = car + lid + near; if ((car !== 'vektor' && car !== 'white') || suited.has(k)) return; suited.add(k); fetchSuit(lid, near).then((ok) => { suited.delete(k); if (!gone) then(ok); }); }; // the riders of the machines of light come as files (suit/read.js). then: he is dressed anew, when they are here or did not come
   let herWay = false; const wantsHer = (c) => c.rider === 'woman' && !!CARS[c.car]?.bike && c.car !== 'vektor' && c.car !== 'white' /* its rider belongs to the machine */, herOn = () => { if (!wantsHer(cfg)) return false; if (herHere()) return true; if (!herWay) { herWay = true; fetchHer().then((ok) => { herWay = false; if (ok && !gone && wantsHer(cfg)) makePlayer(); }); } return false; }; // the woman rides as soon as she is here, till then he does
-  function seat1(q) { const old = me; me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q, lid: lidOf(), her: herOn() }); me.root.traverse((o) => { o.userData.now = true; }); if (old) { me.root.position.copy(old.root.position); me.root.quaternion.copy(old.root.quaternion); me.root.visible = old.root.visible; scene.remove(old.root); old.dispose(); wipeBands(); } add(me.root); } // now: its shader does not queue (warm.js). It is the one the last car had, so a car picked in the garage is there in the next picture
-  function makePlayer() { const kind = CARS[cfg.car] ? cfg.car : 'wedge', lid = lidOf(), her = herOn(); if (!dressedAs(kind, lid, 1)) suitFor(kind, lid, true, (ok) => { if (cfg.car === kind && lidOf() === lid && (ok || me.due)) makePlayer(); }); const near = made(kind, 1, false, lid, her); seat1(near ? 1 : FAR_Q); if (near) { fine = null; return; } const work = slices(shapes(kind, 1, false, lid, her)), car = cfg.car; fine = (ms) => { if (work(ms)) { if (car === cfg.car && lid === lidOf() && her === herOn()) { seat1(1); me.roof(!!(WEATHER[cfg.weather] || WEATHER.clear).rain); } return true; } return false; }; }
+  function seat1(q) { const old = me; me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q, lid: lidOf(), her: herOn() }); me.root.traverse((o) => { o.userData.now = true; }); if (old) { me.root.position.copy(old.root.position); me.root.quaternion.copy(old.root.quaternion); me.root.visible = old.root.visible; scene.remove(old.root); old.dispose(); wipeBands(); } add(me.root); wardrobe(); } // now: its shader does not queue (warm.js). It is the one the last car had, so a car picked in the garage is there in the next picture
+  /** what you will have on in the world of light, and: fetch it, it will be wanted */
+  const clothesThere = () => { const l = cfg.line || {}; return mineWears({ light: COLOURS[l.colour || 0].id, look: { suit: l.suit, helmet: l.helmet, rider: l.rider } }); }, soon = () => { const lid = clothesThere(); if (!bare && !dressedAs('vektor', lid, 1)) fetchSuit(lid, true); };
+  function makePlayer() { const kind = CARS[cfg.car] ? cfg.car : 'wedge', lid = lidOf(), her = herOn(); if (!dressedAs(kind, lid, 1)) suitFor(kind, lid, true, (ok) => { if (cfg.car === kind && lidOf() === lid && (ok || me.due)) makePlayer(); }); const near = made(kind, 1, false, lid, her), keep = !near && me?.kind === kind && !!me.look; /* he only changes his clothes: until they are made he keeps the old ones on */ if (keep) me.paint(paintOf()); else seat1(near ? 1 : FAR_Q); if (near || (keep && !dressedAs(kind, lid, 1))) { fine = null; return; } const work = slices(shapes(kind, 1, false, lid, her)), car = cfg.car; fine = (ms) => { if (work(ms)) { if (car === cfg.car && lid === lidOf() && her === herOn()) { seat1(1); me.roof(!!(WEATHER[cfg.weather] || WEATHER.clear).rain); } return true; } return false; }; }
   /** the near form of the car you sit in, so many milliseconds at a time. True when it stands */
+  const wardrobe = () => { if (!bare && litOf(cfg) && !me.due) fetchSuit('six-red.man'), fetchSuit('six-rose.woman', true); }; // what one can choose from, and what the others wear: on its way while he stands in the lobby
   const sharpen = (ms) => { if (!fine) return true; const f = fine; if (!f(ms)) return false; if (fine === f) fine = null; return true; };
   makePlayer();
   // ---- the seat: a cabin of its own, drawn over the world (cockpit.js)
@@ -532,7 +535,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
 
   function update(sim, dt, fx) {
     RUSH.on = !!fx.full && !fx.photo && !fx.sweep && !fx.peek && sim.mode === 'play'; RUSH.blur = cfg.blur !== false;
-    if (fine) sharpen(fx.view === 'showroom' ? 0 : 3); // on a page with no garage behind it nobody else asks for the near form
+    if (fine) sharpen(fx.view === 'showroom' ? (me.look ? Math.min(40, dt * 400) /* somebody has just picked his clothes and looks at him */ : 0) : 3); // on a page with no garage behind it nobody else asks for the near form
     const S = (now = sim.S); movers.begin(); place.whole(fx.view !== 'showroom', !fx.peek); clock += dt; U.uTime.value += dt; slowed = fx.pace ?? 1; aimSun(S, dt, fx.view); if (place.cones) place.cones.visible = !!S.wetNow; place.tick(dt, clock, S, !fx.full, camera, park || fx.view === 'showroom' ? 2600 : reach, fx.view === 'showroom'); place.beacons.material.uniforms.uGain.value = 1 + 0.5 * Math.sin(clock * 2.2);
     if (leaving.length && leaving[0].free(5, place)) leaving.shift();
     if (place.shut.length && place.shut[0].visible === linksOpen) for (const m of place.shut) m.visible = !linksOpen; // the barriers across the slip roads
@@ -826,7 +829,8 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     /** when all that is done: the shapes of the cars you have not picked, so that picking one is only a change of paint. True when there are no more */
     sharpen,
     /** what the switch in the garage wants, made before anybody throws it: the machine in the colour that is picked there, its rider, and what stands under the cloth. True when it is there. Asked again after another colour or a race that is won */
-    other: (() => { let work = null, of = '', done = false; return (ms, both) => { if (bare) return true; const id = COLOURS[cfg.line?.colour || 0].id, key = `${id}${!!both}`; if (key !== of) { of = key; done = false; const lid = sixOf(mineOf({ light: id })); work = slices((function* () { yield* shapes('vektor', 1, false, lid); })()); } if (done) return true; if (!work(ms)) return false; return (done = lit6.lay(ms, both)); }; })(),
+    other: (() => { let work = null, of = '', done = false; return (ms, both) => { if (bare) return true; const lid = clothesThere(), here = !!dressedAs('vektor', lid, 1), key = `${lid}${here}${!!both}`; if (!here && cfg.line?.used) soon(); /* who has been in there before gets his clothes ahead of time, anybody else when he throws the switch */ if (key !== of) { of = key; done = false; work = slices(here ? shapes('vektor', 1, false, lid) : machine('vektor', 1)); } if (done) return true; if (!work(ms)) return false; return (done = lit6.lay(ms, both)); }; })(),
+    soon,
     spare: ((rest) => (ms) => sharpen(ms) && rest(ms))(sliced((function* () { for (const k of Object.keys(CARS)) if (k !== cfg.car) yield* shapes(k, 1); })())), wipe: wipe.material,
     /** another map at once, from the menu. circuit.js already has it in use */
     move(laid) { enter?.stop(); const old = place; place = laid || createPlace(mapId, lite, cfg.quality).now(); scene.remove(old.root); old.free(Infinity, place); place.enter(scene); settle(place); if (cfg.weather) applyConfig(cfg); sun.stale(); cam.first = true; skids.clear(); smoke.clear(); police?.clear(); },

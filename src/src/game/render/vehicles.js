@@ -4,7 +4,7 @@
 import { fight, fighter, ware, WARES, createRope, linked, lowWay, markOf, jointsOf } from './fight.js';
 import { REST, buildMan, createBody, dressed, liftFor, lieOn, patrolWord, plain, shellPoints } from './afoot.js';
 import { hullOf } from './suit/press.js'; import { createLife } from './suit/life.js'; import { SUIT_U, SUIT_VERT, SUIT_SET, SUIT_FRAG, clothed } from './suit/cloth.js';
-import { ownOf, sitDown, hangOn, wear as wearRide, CALM, twoHelmets, limbs } from './saddle.js';
+import { ownOf, sitDown, laidDown, hangOn, wear as wearRide, CALM, twoHelmets, limbs } from './saddle.js';
 import { createRide, alive } from '../ride.js';
 import * as THREE from 'three';
 import { U, COMMON, LAMP_H, TUBE_H } from './lib.js';
@@ -682,6 +682,11 @@ const ofSix = (kind, lid, near = false) => (BIKES[kind].sits?.worn ? BIKES[kind]
 let LIVES = 0; const HOTTEST = new THREE.Color(1, 1, 1);
 /** the name of the clothes he gets with this lid just now, '' = those that are drawn with the machine */
 export const dressedAs = (kind, lid, q = 1) => (isBike(kind) ? ofSix(kind, lid, q > 0.6) : '');
+/** one machine for all who ride it, each in his own clothes: piece by piece */
+const bareOf = (kind, q) => once(`bare${kind}${q}`, () => bikeOf_(kind, q));
+/** only the machine, for whoever comes later */
+export function* machine(kind, q) { if (BIKES[kind].sits?.worn) bareOf(kind, q); }
+function* wornSteps(kind, q, lid) { const G = bareOf(kind, q); yield; const hull = once(`hull${kind}${q}`, () => hullOf(G.body, [SLOT.PAINT, SLOT.RUBBER], G.broad)); yield; const man = suited(kind, q, lid); yield; const sat = yield* laidDown(man, G.joints, BIKES[kind].sits, hull); return { ...G, sat, rider: sat.rider, parts: sat.parts, joints0: G.joints, joints: sat.joints }; }
 /** any bike, made once for each fineness */
 const tools = (q, shell = helmet, lid = '') => kitOf({ THREE, Mesh, SLOT, lin, ss, curve, helmet: shell, plain, patrolWord, SKIN, six: sixth(lid), lid: sixth(lid) ? '' : lid /* the helmet he has picked, '' = the one that comes with the machine */ }, q), bikeKey = (kind, q, police, lid = '', her = false) => `${kind}${q}${police && BIKES[kind].force ? 'patrol' : ofSix(kind, lid, q > 0.6)}${her ? ' her' : ''}`; // force: it has a form for the patrol
 /** the suit that belongs to one machine alone (its sits.man), standing, worn in the saddle and on foot */
@@ -689,7 +694,7 @@ const glowing = (man, q, police) => (police ? man : lined(man, SLOT.LINE, q > 0.
 const suited = (kind, q, six = '') => once(`suit${kind}${q > 0.6 ? 1 : 0.5}${six}`, () => BIKES[kind].sits.man(tools(q > 0.6 ? 1 : 0.5, helmet, six), six));
 const ROAD = (m, at, look, q) => helmet(m, at, look, Math.min(q, 0.85)); // on the road he wears the plainer helmet. Up close the full one is drawn in its place (saddle.js, twoHelmets)
 const bikeOf_ = (kind, q, lid = '', police = false) => { const G = BIKES[kind].build(q, tools(q, BIKES[kind].sits ? ROAD : helmet, lid), police); for (const g of G.wheelGeos) { const S = g.attributes.aS; for (let i = 0; i < S.count; i++) if (S.getX(i) < 0.0002) S.setX(i, 0.0005); } /* a hair over PAINT: a livery stays off a disc that turns with the wheel, it goes dark */ return G; };
-const bikeOf = (kind, q, police = false, lid = '', her = false) => once(bikeKey(kind, q, police, lid, her), () => { lid = ofSix(kind, lid, q > 0.6); if (BIKES[kind].sits?.worn && lid) { const G = once(`bare${kind}${q}`, () => bikeOf_(kind, q)), sat = sitDown(suited(kind, q, lid), G.joints, BIKES[kind].sits, once(`hull${kind}${q}`, () => hullOf(G.body, [SLOT.PAINT, SLOT.RUBBER], G.broad))); return { ...G, sat, rider: sat.rider, parts: sat.parts, joints0: G.joints, joints: sat.joints }; } // one machine for all who ride it, each in his own clothes
+const bikeOf = (kind, q, police = false, lid = '', her = false) => once(bikeKey(kind, q, police, lid, her), () => { lid = ofSix(kind, lid, q > 0.6); if (BIKES[kind].sits?.worn && lid) { const w = wornSteps(kind, q, lid); for (;;) { const r = w.next(); if (r.done) return r.value; } }
   if (her) { // the same machine, somebody else on it
     const G = bikeOf(kind, q, police, lid), fit = BIKES[kind].sits; if (!fit || fit.own || fit.man) return G; const sat = sitDown(manOf(q, false, lid, true), G.joints0, { ...fit, sink: 0.016, trunk: fit.trunk && [fit.trunk[0] - 0.024, fit.trunk[1] - 0.026, fit.trunk[2], fit.trunk[3]] }); if (q > 0.6) twoHelmets(sat, new Mesh(), (m) => helmet(m, HERS, lid || 'bike', 1)); return { ...G, sat, rider: sat.rider, parts: sat.parts, joints: sat.joints, fighter: undefined };
   }
@@ -736,6 +741,7 @@ const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel
 export const made = (kind, q = 1, police = false, lid = '', her = false) => !!cache[isBike(kind) ? bikeKey(kind, q, police, lid, her) : carKey(kind, q, police)];
 /** the shapes of a car, made ahead of time and kept: createVehicle finds them ready. Call next() while there is time */
 export function* shapes(kind, q = 1, police = false, lid = '', her = false) {
+  if (isBike(kind) && BIKES[kind].sits?.worn) { const l = ofSix(kind, lid, q > 0.6), k = bikeKey(kind, q, police, lid, her); if (l) { if (!cache[k]) { const G = yield* wornSteps(kind, q, l); cache[k] ||= G; } return; } if (BIKES[kind].sits.worn.due(lid, q > 0.6)) { bareOf(kind, q); return; } } // his clothes are on their way: only the machine, so far
   if (isBike(kind)) { yield* forge((!sixth(lid) && lid) || 'bike', q); yield; if (BIKES[kind].sits?.man) { const l = ofSix(kind, lid); suited(kind, q, sixth(l) && l); yield; } bikeOf(kind, q, police, lid); if (her) { yield; bikeOf(kind, q, police, lid, true); } return; }
   const k = carKey(kind, q, police); if (!cache[k]) { const r = yield* order('car', [kind, q, police], function* () { return { G: yield* carSteps(SPECS[kind], q, { police }), parts: {} }; }); cache[k] ||= r.G; for (const p in r.parts) cache[p] ||= r.parts[p]; }
   for (const [, y, z, sg, w] of cache[k].wheels) { yield; wheelOf(kind, q, y, w); if (q > 0.7) caliperOf(kind, y, w, caliperWay(z, sg, SPECS[kind].brakes)); }

@@ -587,7 +587,7 @@ export function createRedline(canvas, opts = {}) {
     /** straight into a race of light, from wherever you are: id 'light-tokyo' or 'light-field', rider = one of the six or nothing. Nothing of it is kept. Returns S.light */
     light(id = 'light-tokyo', rider = null) { api.lobby(0); api.configure(settingsFor(id, rider)); api.setView('chase'); api.setMode('play'); api.restart(); return sim.S.light; },
     /** the change in the garage: way 1 into the race of light, -1 out of it, 0 = put away. From here on the picture is told the time every frame (render/field/switch.js), and at HIT, 2000 ms, onEvent hears { type: 'lobby', way, hit: true }. on = false in the event that opens it */
-    lobby(way) { if (!way) { if (change) world.light?.change(null, 0, fx.full); change = null; return; } change = { way, t: 0, hit: false }; handle({ type: 'lobby', way, hit: false }); },
+    lobby(way) { if (!way) { if (change) world.light?.change(null, 0, fx.full); change = null; return; } change = { way, t: 0, hit: false }; if (way > 0) world.soon?.(); handle({ type: 'lobby', way, hit: false }); },
     /** how far the change is, ms, and null when there is none. hurry: a press goes straight to its end */
     get changing() { return change ? change.t : null; }, hurry() { if (change && change.t > 200) change.t = Math.max(change.t, change.way > 0 ? HIT : 1200); },
     pause() { hush(); if (!paused) stood = performance.now(); paused = true; audio?.quiet(); radio?.quiet(); audio?.feel(0, false, true); },
