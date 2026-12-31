@@ -1,9 +1,10 @@
 // What each place of VEKTOR FIELD asks of you, ridden on the rules of the whole game: the leap, the block, the ring (deeds.js), and that the picture stands where the rule means it (render/field).   node test/deeds.test.mjs
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-const { createSim, STEP } = await import('../src/game/sim.js'), T = await import('../src/game/track/circuit.js'), { settingsFor, LIGHT, OUT } = await import('../src/game/light.js'), { LEAP, BLOCK, RING, lifted } = await import('../src/game/deeds.js');
+const { createSim, STEP } = await import('../src/game/sim.js'), T = await import('../src/game/track/circuit.js'), { settingsFor, LIGHT, OUT, THREADS } = await import('../src/game/light.js'), { LEAP, BLOCK, RING, lifted } = await import('../src/game/deeds.js');
 const { fieldPlan } = await import('../src/game/render/field/plan.js'), { DRESSED } = await import('../src/game/render/field/places.js');
 const { createAnswers } = await import('../src/game/render/field/answers.js'), { createSlabs } = await import('../src/game/render/field/slab.js'), { corners } = await import('../src/game/snap.js'), { gateOf } = await import('../src/game/render/field/gate.js'), { ranks } = await import('../src/game/render/field/thin.js');
+const { besideLeap, BESIDE } = await import('../src/game/render/field/passby.js');
 let n = 0; const check = (what, f) => { const r = f(); n++; console.log(`ok  ${what}${r ? `: ${r}` : ''}`); }, near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}, not ${b}`);
 T.useMap('field');
 /** on the grid of the field and off it, everybody else out of the way (far = metres ahead of you), and you at s with V m/s */
@@ -75,5 +76,12 @@ check('home first: the gate stands open, you ride straight at it, time slows for
 check('not first: the halves come together, wait, and are shut three tenths of a second before you stand at 300 m, at 80 as at 120', () => {
   for (const V of [80, 100, 120]) { const w = at(0, V, { lap: 2 }), { S, sim } = w; S.d = S.end - 440; S.rivals.forEach((r, i) => { r.d = S.end - 100 - i * 20; r.V = V; }); let gate = 0, shut = 0, rest = 0, was = 0, t = 0; sim.input.auto = true; for (let k = 0; k < 240 * 20 && !rest; k++) { if (!S.done) S.B.V = V; sim.step(STEP); t += STEP; gate = gateOf(S, gate, STEP, false); if (S.done) { assert.ok(gate <= was + 1e-9 || !shut, 'never opens again'); if (!shut && gate === 0) shut = t; if (S.B.V < 0.6) rest = t; } was = gate; }
     assert.ok(!S.light.won && !S.light.out); near(S.d - S.end, 300, 2, 'where he stands'); assert.ok(shut && rest - shut > 0.15 && rest - shut < 0.75, `${V}: shut ${(rest - shut).toFixed(2)} s before`); assert.equal(gateOf(S, 0, 1, true), 0, 'calm: simply shut'); }
+});
+check('lap two is awake: every place by the metre answers as in lap one, the threads hang further out, and over the hole the lens stands beside it for six tenths of a second', () => {
+  const Q = T.SCENE.threads, cut = (lap, wide) => { const w = at(Q[0].s - 20, 90, { lap }), { S, events } = w; let i = 0; ride(w, lap * T.LAP_LENGTH + Q.at(-1).s + 5, () => { S.B.V = 90; while (i < Q.length - 1 && T.wrap(S.d) > Q[i].s) i++; S.x = Q[i].x * wide; S.B.phi = 0; }); return events.filter((e) => e.type === 'thread').length; };
+  assert.equal(cut(0, 1), 24); assert.equal(cut(1, THREADS.wide), 24); assert.equal(cut(0, 0.9), 24); assert.ok(cut(1, 0.9) < 24, 'a little inside of the old curve is not enough any more'); near(Math.max(...Q.map((q) => Math.abs(q.x))) * THREADS.wide, 6, 0.1, 'metres each way');
+  const cam = { position: new THREE.Vector3(), up: new THREE.Vector3(), lookAt() {}, fov: 0 }, me = { root: { position: new THREE.Vector3() } }, seen = (lap, full) => { const w = at(T.GAP.from - 30, 100, { lap }), out = []; let t = 0; ride(w, lap * T.LAP_LENGTH + T.GAP.to - 1, () => { w.sim.input.up = true; if (w.S.light.leap) t += STEP; if (besideLeap(w.S, me, cam, full, (f) => f)) out.push(t); }); return out; };
+  const two = seen(1, true); near(two[0], BESIDE.from, 0.02, 'from'); near(two.at(-1), BESIDE.to, 0.02, 'to'); assert.equal(seen(0, true).length, 0, 'not in the first lap'); assert.equal(seen(1, false).length, 0, 'calm: never');
+  assert.ok(BESIDE.to < 100 / 118, 'behind him again before he lands, at top speed too');
 });
 console.log(`\ndeeds: ${n} checks passed`);

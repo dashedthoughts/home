@@ -35,3 +35,13 @@ export const due = (kept) => wins(kept).every(Boolean) && !kept.seen;
 /** what comes when the switch is thrown, milliseconds after it, by the clock of the picture (render/field/switch.js). in: the dark room, the four that are drawn as lines, everything full. out: the city, everything back */
 export const IN = [500, 1000, 1125, 1250, 1375, 2000], OUT = [500, 750, 1200];
 export const stageOf = (t, way) => (way > 0 ? IN : OUT).filter((x) => t >= x).length;
+
+// ---- the race itself, in numbers for whoever writes them down (LineRace.jsx). S = the state of the race (sim.js), S.light and what is in it: light-race.js
+/** the six in the order they ride in, by their colours. Once somebody is home, it is the order they came in */
+export function runningOrder(S, mine) { const you = { id: mine, d: S.d, home: S.done ? S.raceT : 0 }, L = S.rivals.map((r, i) => ({ id: S.light?.others[i]?.id || r.id, d: r.d, home: r.home || 0 })); return [you, ...L].sort((a, b) => (a.home && b.home ? a.home - b.home : a.home ? -1 : b.home ? 1 : b.d - a.d)).map((q) => q.id); }
+/** 'Lap 1 of 2' where there is more than one, else how far it still is */
+export function togo(S, metric = true) { if (S.laps > 1) return `Lap ${Math.max(1, Math.min(S.lap || 1, S.laps))} of ${S.laps}`; const m = Math.max(0, (S.end || 0) - S.d); if (metric) return m > 950 ? `${(m / 1000).toFixed(1)} km to go` : `${Math.ceil(m / 50) * 50} m to go`; const mi = m / 1609.344; return mi > 0.19 ? `${mi.toFixed(1)} mi to go` : `${Math.ceil((m * 1.0936) / 50) * 50} yd to go`; }
+/** the table at the flag (standings of sim.js) as the card wants it */
+export function placed(e, mine) { const T = e.standings || [], id = (s) => (s.you ? mine : COLOURS.find((c) => c.id === s.name.toLowerCase())?.id), order = T.map(id).filter(Boolean); return { pos: e.pos, time: e.time, order, gap: e.pos > 1 && T[0]?.home ? Math.max(0.01, e.time - T[0].home) : 0 }; }
+/** the moment when both races are won. play({ eng }) returns true when it has begun, and as long as it has not, it stays due. For now: the cloth falls off the white machine (render/field/room.js, unveil). Whoever stages more of it puts it here */
+export const moment = { play: ({ eng }) => !!eng.world.light?.stage?.unveil() };

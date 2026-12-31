@@ -1,7 +1,13 @@
 // The other world of the lobby: what it lays over your settings and gives back, its letters, its clock, its songs. (What it looks like, nobody can test here.)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { COLOURS, PLACES, FIELD, places, LOOKS, offer, offered, FRESH, cleanLine, lined, merge, thrown, wins, win, due, IN, OUT, stageOf } from '../src/game/line.js';
+import { COLOURS, PLACES, FIELD, places, LOOKS, offer, offered, FRESH, cleanLine, lined, merge, thrown, wins, win, due, IN, OUT, stageOf, runningOrder, togo, placed } from '../src/game/line.js';
+import { race as race2 } from './light-ride.mjs';
+import { DOOR, SHUT, shutting, soon, doorAt } from '../src/game/render/field/ends.js';
+import { REST, OUT as WHITE } from '../src/game/light.js';
+import { begins, ARRIVES, RIDE_OUT, lateLens } from '../src/game/way-out.js';
+import { sew, cover } from '../src/game/render/field/cover.js';
+import { dulled } from '../src/game/render/dress.js';
 import { GLYPHS, line, frame } from '../src/game/letters.js';
 import { RIDERS, LIGHTS, lightOf } from '../src/game/light.js';
 import { DEFAULT_CONFIG } from '../src/game/config.js';
@@ -46,5 +52,28 @@ await ok('the switch and the music: its first song in there, and what played bef
   songs.pause(); await tick(10); front.line(true, on); await tick(20); assert.ok(songs.wanted()); front.line(false, thrown(on)); await tick(20); assert.ok(!songs.wanted(), 'it was silent before, and is again'); shut();
 });
 await ok('a visit that begins in that world has no record in front of it', () => { const f = createFront({ make: () => ({}), read: () => thrown({ ...mine }), keep: () => {} }); assert.equal(f.get().wait, false); });
-await ok('its words: no long dashes, nothing smaller than it may be', () => { const s = ['Line.jsx', 'line.js', 'useLine.js'].map((f) => readFileSync(new URL(`../src/game/${f}`, import.meta.url), 'utf8')).join(''); assert.ok(!/[\u2013\u2014]/.test(s)); assert.ok(ARTISTS.length); });
+const ID = COLOURS.map((c) => c.id), race = (d, others, o = {}) => ({ d, end: 10000, laps: 1, lap: 1, done: false, raceT: 130, rivals: others.map((x) => ({ d: x[0], home: x[1] || 0 })), light: { me: {}, others: ID.slice(1).map((id) => ({ id })) }, ...o });
+await ok('the six in the order they ride in, and once the flag is there, in the order they came in', () => {
+  assert.deepEqual(runningOrder(race(500, [[600], [400], [300], [200], [100]]), ID[0]), [ID[1], ID[0], ...ID.slice(2)]);
+  assert.deepEqual(runningOrder(race(10020, [[10400, 126], [10300, 129.5], [9990], [9900], [9800]], { done: true }), ID[0]).slice(0, 3), [ID[1], ID[2], ID[0]]);
+  assert.deepEqual([...runningOrder(race(0, [[1], [2], [3], [4], [5]]), ID[0])].sort(), [...ID].sort());
+});
+await ok('how far it still is: laps where there are some, else in steps the eye can follow', () => { assert.equal(togo(race(0, [], { laps: 2, lap: 2 })), 'Lap 2 of 2'); assert.equal(togo(race(6600, [])), '3.4 km to go'); assert.equal(togo(race(9320, [])), '700 m to go'); assert.equal(togo(race(10300, [])), '0 m to go'); assert.equal(togo(race(6600, []), false), '2.1 mi to go'); });
+await ok('the table at the flag, by colours: who won, and by how much you did not', () => {
+  const name = (id) => { const c = COLOURS.find((q) => q.id === id); return c.name[0].toUpperCase() + c.name.slice(1); }, T = [{ name: name(ID[1]), home: 129.59 }, { name: 'YOU', you: true, home: 130 }, ...ID.slice(2).map((id) => ({ name: name(id), home: 131 }))], e = placed({ pos: 2, time: 130, standings: T }, ID[0]);
+  assert.deepEqual(e.order, [ID[1], ID[0], ...ID.slice(2)]); assert.ok(Math.abs(e.gap - 0.41) < 1e-6); assert.equal(placed({ pos: 1, time: 130, standings: [T[1], T[0]] }, ID[0]).gap, 0);
+});
+await ok('the door: it only ever closes, waits half shut, and is shut before you stand, however fast you came', () => {
+  let last = Infinity, wait = 0, lost = 0; for (let u = 6; u >= 0; u -= 1 / 120) { const g = shutting(u); assert.ok(g <= last + 1e-9 && g >= 0); if (Math.abs(g - DOOR.rest) < 1e-3) wait += 1 / 120; last = g; } assert.ok(wait > 0.8, `${wait}`); assert.equal(shutting(SHUT[3]), 0); assert.equal(shutting(9), DOOR.open); assert.ok(DOOR.open + DOOR.wide > 20 && DOOR.on > 12);
+  for (const pace of [0.62, 0.8]) { let shut = 0, stood = 0, seen = 0; const { S } = race2({ pace, keys: false, after: 16, each: (S) => { if (!S.done) return; if (S.doneT < 0.05) seen = S.B.V; const g = shutting(soon(S)); if (!shut && !g) shut = S.doneT; if (!stood && S.B.V < 0.6) stood = S.doneT; } }); if (S.pos === 1) continue; assert.ok(shut && stood && stood - shut > 0.1 && stood - shut < 0.8, `from ${seen.toFixed(0)}: shut ${shut.toFixed(2)}, stood ${stood.toFixed(2)}`); assert.ok(doorAt(S) - S.d > DOOR.on - 2); lost++; } assert.ok(lost, 'nobody has lost');
+});
+await ok('no copper in the tunnel, and without the dark every lamp keeps its colour to the dot', () => { const c = { r: 1, g: 0.6, b: 0.25, multiplyScalar(k) { this.r *= k; this.g *= k; this.b *= k; return this; } }; dulled(c, 0); assert.deepEqual([c.r, c.g, c.b], [1, 0.6, 0.25]); dulled(c, 1); assert.ok(c.r < 0.2 && c.b > c.r); });
+await ok('the cloth is cut in small slices, and what comes out can be worn', () => { const w = sew(true); let r = w.next(), n = 1; while (!r.done) { r = w.next(); n++; } assert.ok(n > 150, `${n}`); const c = cover({ low: true, sewn: r.value }); c.line(0.1); for (const k of [0, 0.5, 1]) c.fall(k); assert.equal(c.group.children.length, 2); c.dispose(); });
+await ok('back in the street the veil is there before the city, and knob, colour and word of the switch change in one picture', () => { const css = readFileSync(new URL('../src/styles/games/redline-line.css', import.meta.url), 'utf8'); assert.ok(!/sw-back \.rl-garage \{/.test(css) && !/sw-out \.rl-garage \{/.test(css)); assert.ok(!/rlv-tube \.(k|knob) \{[^}]*transition: (stroke|transform)/.test(css)); });
+await ok('home first in the other world: Tokyo is laid in the last half lap for whoever is well in front, on a phone only after the flag, and never for whoever has lost', () => {
+  const S = (o) => ({ light: { won: false }, laps: 2, lap: 2, len: 6000, end: 12000, d: 9500, pos: 1, done: false, over: false, ...o }); assert.ok(begins(S(), false)); assert.ok(!begins(S(), true)); assert.ok(!begins(S({ d: 8000 }), false)); assert.ok(!begins(S({ pos: 5 }), false)); assert.ok(!begins(S({ lap: 1, d: 5900 }), false));
+  assert.ok(begins(S({ done: true, d: 12010, light: { won: true } }), true)); assert.ok(!begins(S({ done: true, d: 12010, pos: 2 }), false)); assert.ok(!begins({ light: null }, false)); assert.equal(ARRIVES.mode, 'roam'); assert.equal(ARRIVES.start.s, WHITE.to.s); assert.ok(RIDE_OUT.round[0] < WHITE.white && RIDE_OUT.word >= 2);
+});
+await ok('not first: his own lens, then the door from the moment it moves until it is shut, then the one beside him', () => assert.deepEqual([3, 2.3, 2.1, 1, 0.3, 0.2, 0].map(lateLens), [0, 0, 1, 1, 1, 2, 2]));
+await ok('its words: no long dashes, nothing smaller than it may be', () => { const s = ['Line.jsx', 'LineRace.jsx', 'line.js', 'useLine.js'].map((f) => readFileSync(new URL(`../src/game/${f}`, import.meta.url), 'utf8')).join(''); assert.ok(!/[\u2013\u2014]/.test(s)); assert.ok(ARTISTS.length); });
 console.log(`${n} checks passed`);

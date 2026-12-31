@@ -40,9 +40,10 @@ import { gearsOf } from './physics.js';
 import { stick, steady } from './hands.js';
 import { lightOf, settingsFor, LIGHTS, RIDERS } from './light.js';
 import { HIT } from './render/field/switch.js';
-import { HUM, humOf, createLightCues } from './light-audio.js';
+import { HUM, humOf, secondOf, createLightCues } from './light-audio.js';
 import { until } from './render/field/ends.js';
 import { OUT } from './light.js';
+import { createWayOut } from './way-out.js';
 
 /** #/play?light=tokyo (and &rider=red, one of the six): the page goes straight into that race of light. For trying it out: nothing on the page leads there, and nothing of it is kept */
 export function askedFor(address = globalThis.location?.hash || '') { const q = new URLSearchParams(address.split('?')[1] || ''), id = q.get('light'), r = LIGHTS.find((l) => l.map === id); return r ? { id: r.id, map: r.map, rider: RIDERS.some((c) => c.id === q.get('rider')) ? q.get('rider') : null } : null; }
@@ -212,11 +213,15 @@ export function createRedline(canvas, opts = {}) {
   /** the same amount goes over in a second whatever the screen: a picture that stands for seven milliseconds takes less than half of what one of sixteen does, and has less than half the time for it, and one of thirty-three takes twice as much, or a slow machine would drive into streets that are not there. While you wait on the grid nothing rushes by, so it may be more */
   const share = [0, 0], gives = () => { if (lite) return GIVE.film; const g = sim.S.count > 0 ? GIVE.grid : GIVE.drive, k = Math.max(0.4, Math.min(2, frameAvg / 16)), quick = card === 'strong' && frameAvg < 12; share[0] = g[0] * k * (quick ? 2.5 : 1); share[1] = g[1] * k * (quick ? 1.4 : 1); return share; }; // quick: a strong card that has its pictures done in time takes more, so that the streets are there before you are. The milliseconds still end it, and nothing goes over before the card has done the last lot (fence)
   let otherwise = false, learnt = 0; // when this map and car were last gone through (sim.js, learn)
+  /** the cars nobody has picked are made, or there is no garage to pick them in: the one of the race of light (its lobby) has one machine */
+  const shelved = () => shelf || !!world.light?.stage?.root.visible;
   function stock() {
+    if (change && !hurried) return; // two seconds that belong to the picture alone (lobby)
     const menu = fx.view === 'showroom' && !lite, rush = menu && hurried; if (menu) warm.some(OPEN.hands); /* it may have opened before the first picture had all of its shaders: those come before everything else */ if (!lite && learnt >= 0) { if (sim.learn(rush ? 12 : menu ? 4 : 1)) learnt = -1; }
     const [bytes, ms] = rush ? GIVE.hurry : menu ? (frameAvg > 14 && frameAvg < 19 ? GIVE.sixty : GIVE.menu) : gives();
     const left = Math.max(4, Math.min(10, 15 - spent)); // what the picture leaves over
-    if (menu && !rush && !shelf && (picked || stocked === 'all')) { shelf = world.spare(left); return; } // the cars nobody has picked yet. Most people take the one that stands there and press Drive, so the road comes first; whoever has picked one will want to see the others
+    if (menu && !rush && (picked || world.place.made) && !world.other(left, !!(fx.wins?.[0] && fx.wins?.[1]))) return;
+    if (menu && !rush && !shelved() && (picked || stocked === 'all')) { shelf = world.spare(left); return; } // the cars nobody has picked yet. Most people take the one that stands there and press Drive, so the road comes first; whoever has picked one will want to see the others
     if (stocked === 'all' && !warm.owes()) { if (menu && !world.wreck(left)) return; if (!lite && !coming) sketch(menu ? left : 1.2); return; } // the roads of the other maps, so that no tunnel has to wait for them
     // whoever comes onto the scene later is handed over as well, before he is near
     if (extras.length && (rush || (otherwise = !otherwise))) { if (extras[0](rush ? 12 : left)) extras.shift(); if (!rush) return; } // every other picture: in between the city goes on
@@ -235,7 +240,7 @@ export function createRedline(canvas, opts = {}) {
   let filling = false;
   function fill() {
     if (filling) return; filling = true; const c = new MessageChannel(), end = () => { filling = false; c.port1.close(); }, on = (late) => { if (late) setTimeout(() => c.port2.postMessage(0), late); else c.port2.postMessage(0); };
-    c.port1.onmessage = () => { if (gone || !running || paused || lost || laying || held || !menu() || world.coming() || (stocked === 'all' && shelf)) { end(); return; } const over = performance.now() - last; if (!stands && over < (hurried ? 20 : 40)) { on(5); return; } /* a picture that is only a little late is left alone */ stock(); on(0); }; on(0);
+    c.port1.onmessage = () => { if (gone || !running || paused || lost || laying || held || !menu() || world.coming() || change || (stocked === 'all' && shelved())) { end(); return; } const over = performance.now() - last; if (!stands && over < (hurried ? 20 : 40)) { on(5); return; } /* a picture that is only a little late is left alone */ stock(); on(0); }; on(0);
   }
   /** the streets, a slice. Their shaders are asked for and their drawings go over while the walls are still being built: page and card work side by side */
   let sheets = false;
@@ -355,7 +360,7 @@ export function createRedline(canvas, opts = {}) {
   }
   function stepOutro(dt) {
     if (!outro) { post.lens.uFade.value = Math.max(0, post.lens.uFade.value - dt * 4); return; }
-    outro.t += dt; const { t } = outro, way = sim.S.light?.out, cut = way ? (way.since >= OUT.hold ? 0 : OUT.most) : outro.cut; if (flag >= 0) flag += dt;
+    outro.t += dt; const { t } = outro, way = sim.S.light?.out, cut = way ? OUT.most /* Tokyo is not there after all: then it is written in the white */ : outro.cut; if (flag >= 0) flag += dt;
     post.lens.uFade.value = sim.S.light ? 0 : t < cut ? Math.max(0, 1 - (cut - t) / 0.28) : Math.max(0, 1 - (t - cut) / 0.45);
     if (!outro.done && t >= cut) { outro.done = true; if (fx.scene) noTake(); if (!sim.S.light) world.setOutro(outro.kind); /* the race of light has no other place to go to: the card comes up over the ride itself */ audio?.quiet(); radio?.quiet(); onEvent({ type: 'outro', kind: outro.kind, free: outro.free }); }
     if (outro.done && outro.kind === 'busted') { // the arrest: cut on sound (busted.js says when), and black between the pictures if nothing may move
@@ -437,7 +442,7 @@ export function createRedline(canvas, opts = {}) {
     const L = listen(S, world.camera, whereIs); radio.update(S.over ? [] : L.units, L.heli, 1 / 60, S.tunnel);
     if (S.brawl) for (const [name, k, what] of cues.step(S, dt)) audio.sfx(name, k, what); if (S.light) for (const e of cuesOfLight(S)) audio.light(e);
     if (B.boosting !== burning) { burning = B.boosting; if (burning) audio.sfx('stage'); else if (S.boost < 0.02 && !S.over) audio.sfx('spent'); }
-    const by = passing(S, paths, SCENE, goesBy); audio.drive({ loud: by.loud, tone: by.tone, hush: by.hush, side: by.side, roof: S.tunnel, wet: S.wet ? 1 : 0, deep: Math.max(S.deep || 0, Math.min(1, 1.2 * (1 - takes.rate()))), rpm: S.count > 0 ? S.revs : B.rpm, load: S.over || S.done ? 0.1 : S.count > 0 ? S.revs : B.throttle, V: Math.abs(B.V), slide: Math.min(1, (B.drift ? 0.5 + B.slip * 0.6 : 0) + B.under * 0.15 + (B.sing || 0) ** 1.5 * 0.28 + (B.spin || 0) * 0.5 + (B.brake > 0.9 && B.V > 20 ? 0.25 : 0)), boost: B.boosting, shift: B.shift > 0, rub: S.rubs && !(S.light && S.down) && S.time - S.rubs.t < 0.05 && S.rubs.v > 2 ? Math.min(1, S.rubs.v / 32) : 0, mat: S.rubs?.mat, siren: 0, foot: S.over || S.done ? 0.1 : S.count > 0 ? (S.pressT > 0 ? 0.75 : 0) : S.held && S.raceT < 0.3 ? Math.max(0.75, B.throttle) : B.throttle, limit: S.count > 0 ? S.revs > 0.985 : B.limT > 0 && B.gear < gearsOf(S.car) && !B.boosting /* with nothing above it, or pushed past it, the car still pulls: no stutter */, gear: B.gear, spool: S.car.lag ? B.spool || 0 : -1, brake: B.brake, seat: world.seated(), bike: !!S.car.bike, voice: S.light ? 'light' : cfg.car, open: S.car.open && cfg.weather !== 'rain' ? (world.seated() ? 1 : 0.45) : 0, hum: humOf(S), air: S.light ? HUM : 1 });
+    const by = passing(S, paths, SCENE, goesBy); audio.drive({ loud: by.loud, tone: by.tone, hush: by.hush, side: by.side, roof: S.tunnel, wet: S.wet ? 1 : 0, deep: Math.max(S.deep || 0, Math.min(1, 1.2 * (1 - takes.rate()))), rpm: S.count > 0 ? S.revs : B.rpm, load: S.over || S.done ? 0.1 : S.count > 0 ? S.revs : B.throttle, V: Math.abs(B.V), slide: Math.min(1, (B.drift ? 0.5 + B.slip * 0.6 : 0) + B.under * 0.15 + (B.sing || 0) ** 1.5 * 0.28 + (B.spin || 0) * 0.5 + (B.brake > 0.9 && B.V > 20 ? 0.25 : 0)), boost: B.boosting, shift: B.shift > 0, rub: S.rubs && !(S.light && S.down) && S.time - S.rubs.t < 0.05 && S.rubs.v > 2 ? Math.min(1, S.rubs.v / 32) : 0, mat: S.rubs?.mat, siren: 0, foot: S.over || S.done ? 0.1 : S.count > 0 ? (S.pressT > 0 ? 0.75 : 0) : S.held && S.raceT < 0.3 ? Math.max(0.75, B.throttle) : B.throttle, limit: S.count > 0 ? S.revs > 0.985 : B.limT > 0 && B.gear < gearsOf(S.car) && !B.boosting /* with nothing above it, or pushed past it, the car still pulls: no stutter */, gear: B.gear, spool: S.car.lag ? B.spool || 0 : -1, brake: B.brake, seat: world.seated(), bike: !!S.car.bike, voice: S.light ? 'light' : cfg.car, open: S.car.open && cfg.weather !== 'rain' ? (world.seated() ? 1 : 0.45) : 0, hum: humOf(S), second: secondOf(S), air: S.light ? HUM : 1 });
     if ((odd = !odd) || dt > 0.03 || S.over) audio.others(hearing(S, world.camera, whereIs)); /* every second picture is enough for them */ audio.tunnel(S.tunnel); audio.feel(Math.min(1, Math.abs(B.V) / 105), !!B.boosting && !S.over, false); dash();
   }
   // the radio's name and its bars for the screen in the car
@@ -476,14 +481,14 @@ export function createRedline(canvas, opts = {}) {
     const every = lite ? EVERY.hero : sim.mode === 'attract' ? EVERY.watch : 0; if (every && now - drew < every - 3) return; // the drive moves on only when a picture is drawn
     raw = Math.max(0.001, Math.min(0.1, (now - last) / 1000 || 0.016)); last = now; if (!stands) drag = raw > 0.05 ? drag + 1 : 0; if (sim.mode === 'play') { const x = HERE.x, z = HERE.z; whereIs(sim.S, HERE); if (!held && Math.hypot(HERE.x - x, HERE.z - z) > 150) { held = now + 8000; world.recut(); } } // set down somewhere else: the old picture stands until that place is there. Seldom more than a few frames, but a slow machine that is let go early starts its race in a street with holes in it
     if (held) { const b = warm.sent(); move(0); warm.wish(warm.view()); aim(); const there = warm.ship(1.6e7, 40, true) && warm.have() &&  (warm.round(260) || (warm.ship(1.6e7, 40), warm.round(260))); warm.settle(); if (!there && now < held) return; held = 0; warm.standIn(true); if (warm.sent() > b) return; } // the old picture stands until the new city can be drawn
-    if (laying && frameAvg > 34) return; if (waits()) return; // a slow machine lays the next map first and draws afterwards
+    if (laying && !laying.waits && frameAvg > 34) return; if (waits()) return; // a slow machine lays the next map first and draws afterwards
     if (sim.mode === 'play') feed(); else if (!lite && fx.view === 'showroom') pollPad();
     const dt = Math.min(raw, world.entering() ? 0.1 : 0.05); // an entrance is as long as it is, on a slow machine too
     if (change) { const full = cfg.effects !== 'reduced', c = change; c.t = full ? c.t + raw * 1000 : HIT; world.light?.change(c.t, c.way, full); if (!c.hit && c.t >= HIT) { c.hit = true; handle({ type: 'lobby', way: c.way, hit: true }); } }
-    if (!greeted) { greeted = true; if (!touched && menu() && !lightOf(cfg)) arrive(); } /* the garage opens: the bike you left there comes in once, unless you are already busy */ advanceSim(dt); entrances(); pass(dt); stepOutro(dt); sound(dt);
+    if (!greeted) { greeted = true; if (!touched && menu() && !lightOf(cfg)) arrive(); } /* the garage opens: the bike you left there comes in once, unless you are already busy */ advanceSim(dt); entrances(); pass(dt); stepOutro(dt); wayOut?.step(sim.S, dt, isPhone(), cfg.effects === 'reduced'); sound(dt);
     frameAvg += (raw * 1000 - frameAvg) * 0.03; tick++; if (lite) turnBack();
     govern(now, raw); const t0 = performance.now(); draw(dt); spent = performance.now() - t0; drew = now; // a new size comes before the picture: it empties the canvas
-    if (!world.coming()) { stock(); rise(); if (menu() && !(stocked === 'all' && shelf)) fill(); } // two and a half seconds that belong to the picture alone: whatever is made behind it waits
+    if (!world.coming()) { stock(); rise(); if (menu() && !change && !(stocked === 'all' && shelved())) fill(); } // two and a half seconds that belong to the picture alone: whatever is made behind it waits
     if (tick % 3 === 0) emitTick();
   }
   /** the home page's drive: a fade at the end of its stretch, and off again from the start */
@@ -541,6 +546,13 @@ export function createRedline(canvas, opts = {}) {
 
   function start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
   // reduced motion on the home page and in the garage: no loop, one settled frame
+  // ---- home first in the other world: on into the real Tokyo, in one ride (way-out.js)
+  let through = 0, came = null; const unlay = () => { laying?.place.free(); laying = null; };
+  const wayOut = lite ? null : createWayOut({ scene: world.scene, player: () => world.player(),
+    lay(next) { if (laying || through || outro?.done) return; laying = { id: mapOf(next.map), next, place: createPlace(mapOf(next.map), lite, lean ? 'low' : cfg.quality), waits: true }; lay(laying); }, ready: () => !!laying?.there && !outro?.done, drop() { if (laying?.waits) unlay(); },
+    cross(next) { came = { ...cfg }; laying.waits = false; through = 1; api.configure(next); const B = sim.S.B; B.V = B.wf = B.wr = OUT.to.V; onEvent({ type: 'through', word: false }); }, there: () => !held && world.place.made && warm.have(), hold() { held = performance.now() + 3000; },
+    lens(f) { if (fx.photo === f) return; fx.photo = f; world.recut(); }, said: () => onEvent({ type: 'through', word: true }) });
+
   const stillNow = () => reduced && sim.mode === 'attract';
   function still() {
     if (fx.view !== 'showroom') for (let i = 0; i < 60; i++) sim.step(STEP);
@@ -553,7 +565,7 @@ export function createRedline(canvas, opts = {}) {
   async function lay(L) { // the same work as in a tunnel (place.js, spread): shaders side by side, drawings in strips, every house once where nobody sees it
     const work = world.beside(L.place); let t = performance.now();
     while (!work(9, null, 4e6)) { await (performance.now() - t < 5 ? pause(8) : breathe()); if (laying !== L || gone) return; t = performance.now(); }
-    if (laying === L) api.configure(L.next);
+    if (laying === L) { L.there = true; if (!L.waits) api.configure(L.next); }
   }
 
   /** no patience at all, for the test hooks: every car, every shader asked for, every wall across */
@@ -582,7 +594,7 @@ export function createRedline(canvas, opts = {}) {
     resume() { api.develop(null); paused = false; if (opening?.at && stood) opening.at += performance.now() - stood; if (stood) world.waited(performance.now() - stood); stood = 0; /* the grid waited too */ if (!mute) unheard = heard1; /* an entrance goes on, and so does its sound */ last = performance.now(); if (!stillNow() && !running) start(); },
     isPaused: () => paused,
     restart(seed) {
-      clearInput(); hush(); shown = false; flag = -1; opening = fx.sweep = null; outro = null; nabbed = null; noTake(); world.setOutro(null); post.lens.uFade.value = 0; pace.clear();
+      wayOut?.stop(); clearInput(); hush(); shown = false; flag = -1; opening = fx.sweep = null; outro = null; nabbed = null; noTake(); world.setOutro(null); post.lens.uFade.value = 0; pace.clear();
       sim.reset(typeof seed === 'number' ? seed : undefined); learnt = 0; world.snap(); paused = false;
       if (stillNow()) { running = false; cancelAnimationFrame(raf); still(); return; }
       if (!running) start(); emitTick();
@@ -603,7 +615,7 @@ export function createRedline(canvas, opts = {}) {
     get booth() { return gone || lost ? null : { renderer, v: world.player(), full: !lite }; },
     /** what the photo mode works with */
     get darkroom() { return { renderer, canvas, fx, sim, world, warm, bloom: post.bloom, sight: post.sight, small: post.small, rungs: post.rungs, on: ladder.on, cfg: () => cfg, still(dt) { move(dt); if (fx.photo && world.outro()) { const c = world.camera; fx.photo(c); c.clearViewOffset(); c.updateProjectionMatrix(); c.updateMatrixWorld(); } /* the closing shot has a lens of its own */ settlePlaces(world.scene); }, fetch, pixelRatio, samples: q().samples, bus: () => audio?.bus() }; },
-    setView(v) { hush(); if (takes.on) noTake(); if (v === 'showroom') { climb(); audio?.quiet(); radio?.quiet(); } fx.view = v; world.snap(v !== 'showroom'); if (stillNow() && !running) still(); },
+    setView(v) { if (v === 'showroom') { if (laying?.waits) unlay(); if (through) api.configure(came); } wayOut?.stop(); hush(); if (takes.on) noTake(); if (v === 'showroom') { climb(); audio?.quiet(); radio?.quiet(); } fx.view = v; world.snap(v !== 'showroom'); if (stillNow() && !running) still(); },
     setMode(m) {
       sim.setMode(m); hurried = 0; if (m === 'play') climb(); if (m === 'play' && self() && card === 'strong') { const s = G.scale; G.reset({ scale: Math.max(s, 1) }); if (ladder.level < ladder.top) ladder.reset(); if (G.scale !== s) resize(); } /* what the card said while it dozed in the garage does not hold for the road */ if (m === 'play') { world.sharpen(Infinity); warm.standIn(true); if (stocked !== 'all') held = performance.now() + 8000; } // nobody drives off in the far form of his car, or into a street of which only the lamps are there: see frame()
       if (m === 'play' && audio) { audio.unlock(); audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (music()) audio.musicStart(); }
@@ -611,7 +623,7 @@ export function createRedline(canvas, opts = {}) {
     },
     /** soon: another map may take its time. It is laid beside the one you look at and changes places with it when it is ready */
     configure(next, soon = false) {
-      if (goes || lightOf({ ...cfg, ...next })) next = settled({ ...cfg, ...next }); const was = cfg.car; if (next.car && next.car !== cfg.car) picked = true; if (world.entering() && (next.effects === 'reduced' || (next.map && mapOf(next.map) !== mapOf(cfg.map)))) { const drive = fx.view !== 'showroom'; world.leave(); hush(); if (drive) onEvent({ type: 'intro', i: -1 }); }
+      through = through === 1 ? 2 : 0; /* 1 = this very call takes him across (wayOut) */ if (!through) wayOut?.stop(); if ((goes && !through) || lightOf({ ...cfg, ...next })) next = settled({ ...cfg, ...next }); const was = cfg.car; if (next.car && next.car !== cfg.car) picked = true; if (world.entering() && (next.effects === 'reduced' || (next.map && mapOf(next.map) !== mapOf(cfg.map)))) { const drive = fx.view !== 'showroom'; world.leave(); hush(); if (drive) onEvent({ type: 'intro', i: -1 }); }
       const to = mapOf(next.map || cfg.map); let laid = null;
       if (soon && running && !shut && to !== mapOf(cfg.map)) { if (laying?.id === to) laying.next = next; else { laying?.place.free(); laying = { id: to, next, place: createPlace(to, lite, lean ? 'low' : cfg.quality) }; lay(laying); onEvent({ type: 'laying', on: true }); } return; }
       if (laying) { if (laying.id === to) { laid = laying.place; if (!laid.half) laid.now(); } else laying.place.free(); laying = null; onEvent({ type: 'laying', on: false }); }
@@ -634,7 +646,7 @@ export function createRedline(canvas, opts = {}) {
     work(on) { if (on != null) { work.on = on; work.worst = work.swap = 0; work.all.length = 0; } return { ...work, building: !!coming, leaving: world.leaving() }; },
     advance(sec, dtDraw = 1 / 30, picture = true) { world.sharpen(Infinity); /* whoever steps the clock by hand is taking a picture: the near form */
       if (stocked !== 'all') everything(); held = 0; feed(); let left = sec;
-      while (left > 1e-6) { const d = Math.min(dtDraw, left); advanceSim(d); entrances(); pass(d); stepOutro(d); move(d); left -= d; } dash();
+      while (left > 1e-6) { const d = Math.min(dtDraw, left); advanceSim(d); entrances(); pass(d); stepOutro(d); wayOut?.step(sim.S, d, isPhone(), cfg.effects === 'reduced'); move(d); left -= d; } dash();
       if (picture) draw(1e-4); emitTick();
     },
     /** the radio, and a way to work its buttons from a click (browsers only allow sound after one) */
@@ -651,7 +663,7 @@ export function createRedline(canvas, opts = {}) {
     ways: () => ways, mapId: () => (goes && wished ? mapOf(wished) : mapId), get lens() { return post.lens; }, get mode() { return sim.mode; },
     /** the sound goes at once, the rest may take its time. Once only: by then another engine may have the radio */
     hush() { if (hushed) return; hushed = true; audio?.quiet(); radio?.quiet(); audio?.musicStop(); },
-    destroy() { for (const k of ['pointerdown', 'keydown']) window.removeEventListener(k, nudge, true); running = false; gone = true; clearTimeout(again); laying?.place.free(); laying = null; cancelAnimationFrame(raf); ro.disconnect(); api.hush(); leave(); post.dispose(); world.dispose(); warm.dispose(); letGo(renderer); },
+    destroy() { wayOut?.dispose(); for (const k of ['pointerdown', 'keydown']) window.removeEventListener(k, nudge, true); running = false; gone = true; clearTimeout(again); laying?.place.free(); laying = null; cancelAnimationFrame(raf); ro.disconnect(); api.hush(); leave(); post.dispose(); world.dispose(); warm.dispose(); letGo(renderer); },
   };
   ro.observe(canvas);
   if (stillNow() && !shut) still();

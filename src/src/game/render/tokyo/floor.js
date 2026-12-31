@@ -39,7 +39,7 @@ export function floorMaterial(paint) {
         else if (kind < 4.5) { float w = vn(vWp.xz * 1.3) * .5 + vn(vWp.xz * 5.) * .3 + vn(vWp.xz * 17.) * .2, tyre = vn(vWp.xz * vec2(.4, .4) + 5.); a = smoothstep(.2, .36, w + .16 - .14 * tyre) * .95; alb = vec3(.56, .55, .51) * (.72 + .3 * blot + .14 * grain) * (.8 + .3 * w); rough = .35; }
         else if (kind < 5.5) { a = texture2D(tWord, p).r * smoothstep(.2, .4, vn(vWp.xz * 1.6) * .5 + vn(vWp.xz * 8.) * .5 + .12) * .92; alb = vec3(.54, .53, .5); rough = .35; }
         else { alb = vec3(.14, .13, .12) * (.8 + .3 * h21(floor(p / vec2(1.2, .6))) + .15 * grain) * (.85 + .3 * blot); alb *= 1. - .6 * gridL(p, vec2(1.2, .6), .006); }
-        if (a < .02) discard;
+        if (a < .02) discard; if (kind > 1.5 && kind < 3.5) alb = mix(vec3(dot(alb, vec3(.2))), alb, lampOn(vWp)); // no yellow in the race of light
         float wet = uWet, pud = smoothstep(.6 - .3 * wet, .8, blot * .7 + vn(vWp.xz * .17) * .42) * wet * (kind > 3.5 && kind < 5.5 ? .3 : 1.);
         vec3 light = uAmb * .8 + mix(uGlowC, vec3(dot(uGlowC, vec3(.33))), .4) * .42 * (1. - uDay * .5) + vec3(1., .62, .42) * uDay * .35 + vec3(1., .95, .84) * headlight(vWp, vec3(0., 1., 0.)) * 5.;
         ${COMMON.includes('airAt') ? 'light += airAt(vWp) * 1.6;' : 'light += vec3(.2, .17, .2);'}

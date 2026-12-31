@@ -1,6 +1,7 @@
 // THE SOUNDS OF THE RACE OF LIGHT: our own, made of a few tones and some filtered noise, and all of them under the song. audio.js lends its instruments and plays none of this in the ordinary game; engine.js says when.
 // Only A, D, E and G, no third: whatever song is on, nothing here is a wrong note. Every rider is a note, his wall an octave lower. Filling climbs one scale, burning falls an octave, and only what pushes you surges.
 import { until } from './render/field/ends.js';
+import { LAP_LENGTH } from './track/circuit.js';
 
 /** the hum of the machine in such a race, and wind and road, against the ordinary game */
 export const HUM = 0.6;
@@ -35,6 +36,7 @@ export function recipe(e, chain = 0) {
     case 'count': return [['T', 'triangle', 440, 440, 0, 3, 170, -13], ['T', 'sine', 220, 220, 0, 3, 170, -13]];
     case 'go': return [['T', 'triangle', 880, 880, 0, 3, 480, -17], ['T', 'sine', 440, 440, 0, 3, 480, -17], ['T', 'sine', 110, 55, 0, 3, 420, -11]];
     case 'gate': return e.how === 'opens' ? [['N', 'bandpass', 500, 2600, 0, 220, 380, -6, 1.4], ['T', 'sine', 659.3, 659.3, 200, 8, 420, -18]] : e.how === 'runs' ? block(-3) : [['T', 'sine', 110, 55, 0, 4, 300, -10], ['T', 'triangle', 220, 196, 0, 3, 200, -18], ['N', 'lowpass', 500, 140, 0, 4, 180, -10, 0.7], ...boom];
+    case 'wakes': return [['T', 'sine', 55, 41, 0, 6, 700, -9]]; // the line of the second lap: one deep hit, and the light stands over the tower
     case 'out': return [['T', 'sine', 110, 110, 0, 3000, 900, -26], ['T', 'sine', 164.8, 164.8, 0, 3000, 900, -28]];
     default: return null;
   }
@@ -48,15 +50,19 @@ export function createTones({ now, tone, noise, bus }) {
 }
 /** what has no event of its own in the rules: read off the race once a picture. Gives a list of the same kind of events */
 export function createLightCues() {
-  let of = null, tank = 0, burns = false, first = -1, led = -9, gate = 0, out = false;
+  let of = null, tank = 0, burns = false, first = -1, led = -9, gate = 0, out = false, lap = false;
   return (S) => {
     const L = S.light, said = []; if (!L) { of = null; return said; } const tenth = Math.floor(S.boost * 10 + 1e-6); let lead = -1, d = S.d; S.rivals.forEach((r, i) => { if (r.d > d) { d = r.d; lead = i; } });
-    if (of !== L) { of = L; tank = tenth; burns = false; first = lead; led = -9; gate = 0; out = false; return said; }
+    if (of !== L) { of = L; tank = tenth; burns = false; first = lead; led = -9; gate = 0; out = false; lap = inTwo(S); return said; }
     if (tenth > tank && !S.done) said.push({ type: 'fill', n: tenth - 1, many: tenth - tank }); tank = tenth; const b = !!S.B.boosting; if (b && !burns && !S.done) said.push({ type: 'burn' }); burns = b;
     if (lead !== first && S.raceT > 3 && S.raceT - led > 3 && !S.done) { first = lead; led = S.raceT; said.push({ type: 'lead', who: lead < 0 ? L.me.id : L.others[lead]?.id }); }
+    if (inTwo(S) && !lap) { lap = true; said.push({ type: 'wakes' }); }
     if (S.end) { if (gate === 0 && S.end - d < 420) { gate = 1; said.push({ type: 'gate', how: 'opens' }); } if (S.done && !L.won) { const u = Math.abs(S.B.V) < 3 ? 0 : until(S); if (gate === 1 && u < 2.1) { gate = 2; said.push({ type: 'gate', how: 'runs' }); } if (gate === 2 && u <= 0.3) { gate = 3; said.push({ type: 'gate', how: 'shut' }); } } if (S.done && L.won && !out) { out = true; said.push({ type: 'out' }); } }
     return said;
   };
 }
 /** how loud the hum of your own machine is now: nothing in the air, nothing while you are in pieces, and it dies when you stand before the gate or ride into the white */
+/** the second lap of a race with a field round it: the world is awake */
+const inTwo = (S) => !!(S.light && S.end && S.d >= S.end - LAP_LENGTH);
+export const secondOf = (S) => (inTwo(S) && !S.done ? 1 : 0);
 export const humOf = (S) => { const L = S.light; return !L ? 1 : S.down || (L.leap && !L.leap.slow) || L.out?.white ? 0 : S.done && !L.won ? HUM * Math.min(1, Math.abs(S.B.V) / 12) : HUM; };

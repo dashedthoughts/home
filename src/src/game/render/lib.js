@@ -226,11 +226,11 @@ export function roadMaterial() {
         if (town > .5) { // a hatched island in the middle where there is room, a lane each way, a bus lane, and blue arrows for bicycles along the kerb
           float ax = abs(x), hb = clamp((wb - 6.6) * .35, 0., 1.), strip = clamp((wb - 5.5) * .32, .35, 1.3), l1 = hb + (wb - hb - strip) * .5, l2 = wb - strip, own = smoothstep(500., 120., dist), wear = .55 + .45 * smoothstep(.2, .6, vn(vP * vec2(1.7, .8)) + .25 * blot);
           float mid = hb > .2 ? line(ax - hb, .07, aa) + step(ax, hb) * smoothstep(.13 + as + aa, .13, abs(mod(s + x * 1.1, 1.5) - .75)) * .8 * smoothstep(130., 40., dist) : line(ax - .13, .055, aa);
-          lanes = line(ax - l1, .07, aa) * dash * far + line(ax - l2, .075, aa) * own * step(.36, strip); inkC = mix(inkC, vec3(.44, .27, .04), step(ax, hb + .3));
+          lanes = line(ax - l1, .07, aa) * dash * far + line(ax - l2, .075, aa) * own * step(.36, strip); float city = lampOn(vWp); inkC = mix(inkC, mix(vec3(.17, .18, .19), vec3(.44, .27, .04), city), step(ax, hb + .3)); // no yellow, red or blue on the ground of the race of light (uDark)
           float bus = step(6.9, wb) * smoothstep(l1 + .12, l1 + .2, ax) * smoothstep(l2 - .12, l2 - .2, ax) * smoothstep(.4, .6, vn(vec2(floor(s / 90.) * 7.3, 2.)) + .1) * smoothstep(0., .4, mod(s, 90.) - 6.);
-          alb = mix(alb, vec3(.115, .034, .024) * (.75 + .5 * blot), bus * .62 * wear);
+          alb = mix(alb, vec3(.115, .034, .024) * (.75 + .5 * blot), bus * .62 * wear * city);
           float cx = (ax - (wb - max(strip * .5, .55))) / .38, cy = mod(x < 0. ? s : -s, 14.), ch = step(abs(cx), 1.) * step(cy, 3.6) * step(mod(cy - abs(cx) * -.55, 1.2), .72) * smoothstep(90., 30., dist);
-          alb = mix(alb, vec3(.02, .1, .36), ch * .85 * wear); lanes += mid; lanes *= wear;
+          alb = mix(alb, vec3(.02, .1, .36), ch * .85 * wear * city); lanes += mid * mix(.4, 1., city); lanes *= wear;
         }
         float paint = clamp(edge + lanes, 0., 1.) * (.72 + .28 * vn(vP * 3.));
         alb = mix(alb, mix(inkC, vec3(.62, .36, .05), pass * step(abs(x), 1.)), paint);

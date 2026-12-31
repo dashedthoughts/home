@@ -197,7 +197,7 @@ function fineMaterial() {
         if (vKd < .5) { Str s = street(vP); vec3 c = vC.rgb * lit(s, vec3(0., 1., 0.), vP.y, .5) + (s.cA + s.cB) * .012; gl_FragColor = vec4(fogged(c, vP) * vC.a, vC.a); return; }
         if (vKd > 3.5) { vec2 q = max(abs(vQ) - vec2(.22, .5), 0.) / vec2(.78, .5); gl_FragColor = vec4(0., 0., 0., (1. - smoothstep(0., 1., length(q))) * vC.a); return; }
         float d = length(vQ), a = max(0., 1. - d); if (vKd < 1.5) a = smoothstep(1., .35, d) * 1.6; else if (vKd < 2.5) a = pow(a, 2.6) * .5 + pow(a, 9.) * .9; else a *= a;
-        float k = uFogD * length(vP - cameraPosition); gl_FragColor = vec4(vC.rgb * a * exp(-k * k), 0.);
+        float k = uFogD * length(vP - cameraPosition); gl_FragColor = vec4(vC.rgb * a * exp(-k * k) * mix(.08, 1., lampOn(vP)), 0.);
       }`,
   });
 }

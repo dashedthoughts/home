@@ -6,11 +6,15 @@ import { main, sample, wrap, mapId, TUNNELS, DISTRICTS } from '../track/circuit.
 import { COMMON, U } from './lib.js';
 import { LIFE, setStreet } from './tokyo/kit/life-lib.js';
 import { trackLight } from './track3d.js';
+import { DOOR, doorAt, soon, SHUT } from './field/ends.js';
 
 /** out: metres the lamps go dark, for so many seconds · back: they return to whoever has won, from, to metres, rows, seconds from one to the next · ahead: metres the lines run before you at the start, for so many seconds */
 export const DARK = { out: 900, for: 2, back: [18, 900, 7, 0.125], ahead: 120, run: 1.5, city: 0.35, street: { a: '#9fd8ff', b: '#9fd8ff', shop: '#20343e', gain: 0.25 } };
 /** the line of light: metres from the edge of the asphalt and over it, by the kind of kerb (track3d.js, wallProfile). core, halo = half heights, thin = the least half height for every metre it is away, so that it never breaks into dots */
 export const KERB = { colour: '#bfe6ff', bright: 1.5, halo: 0.25, core: 0.05, edge: 0.13, thin: 0.0016, step: 4, piece: 480, at: { street: [0.4, 0.1], plaza: [0.4, 0.05], lot: [0.4, 0.42], rail: [0.48, 0.8], tunnel: [0.5, 0.95] } };
+
+/** the light of a lamp (THREE.Color) on whoever rides under it, w = how much of the dark there is: a fifth of it, and of no colour, so that nothing turns copper in the tunnel */
+export const dulled = (c, w) => { const m = (c.r + c.g + c.b) / 3; c.r += (m * 0.9 - c.r) * w; c.g += (m - c.g) * w; c.b += (m * 1.08 - c.b) * w; return c.multiplyScalar(1 - 0.8 * w); };
 
 const lineMaterial = () => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { ...U, uLine: { value: new THREE.Color(KERB.colour).multiplyScalar(KERB.bright) }, uRun: { value: new THREE.Vector4(0, 0, 0, 1) } }, // uRun: where you are along the lap, how far ahead of you it is lit, how much you burn, how long the lap is
@@ -35,7 +39,7 @@ function kerbs(mat) {
 }
 
 export function createDress({ scene, place }) {
-  let lines = null, mat = null, of = '', was = null, sprites = []; const D = U.uDark.value;
+  let lines = null, mat = null, of = '', was = null, sprites = [], since = 0; const D = U.uDark.value;
   const lamps = (k) => { for (const [m, g] of sprites) m.uniforms.uGain.value = g * k; }; // the round glows of the street lamps have no place in the world of their own: they go down together
   return {
     enter(S) {
@@ -45,7 +49,11 @@ export function createDress({ scene, place }) {
     },
     step(S, dt, see) {
       if (!was) return; const t = S.count > 0 ? -1 : S.raceT, R = mat.uniforms.uRun.value; sample(main, wrap(S.d), at);
-      if (S.done && S.light.won) { const [from, to, rows, each] = DARK.back, k = see.full ? Math.floor(S.doneT / each) : rows; D.set(at.x, at.z, -from * (to / from) ** Math.min(1, k / (rows - 1)), k >= rows ? 0 : 1); lamps(Math.min(1, k / rows)); } // home first: the city comes back, away from you
+      if (S.done || (t > DARK.for && first(S))) { // past the flag: behind the door (field/ends.js) the city is lit, and here it is dark
+        const past = S.d - doorAt(S), won = S.light.won; if (past > 0 && won) since += dt; else since = 0;
+        if (since > 0) { const [from, to, rows, each] = DARK.back, k = see.full ? Math.floor(since / each) : rows, u = Math.min(1, k / (rows - 1)); D.set(at.x, at.z, -Math.max(DOOR.lit, from * (to / from) ** u), k >= rows ? 0 : 1); lamps(Math.min(1, k / rows)); } // through it: the light runs on, away from you, row by row
+        else if (S.done && !won && soon(S) <= SHUT[3]) { D.set(0, 0, 1e6, 1); lamps(0); } else { sample(main, wrap(doorAt(S) + DOOR.lit), there); D.set(there.x, there.z, -DOOR.lit, 1); lamps(0); }
+      }
       else if (t < 0) { D.w = 0; lamps(1); } else { const u = see.full ? Math.min(1, t / DARK.for) : 1; D.set(u < 1 ? at.x : 0, u < 1 ? at.z : 0, u < 1 ? 30 + DARK.out * u * u : 1e6, 1); lamps(1 - u); }
       R.x = wrap(S.d); R.y = t < 0 ? -20 : !see.full ? 1e6 : t < DARK.run ? DARK.ahead * (1 - (1 - t / DARK.run) ** 2) : DARK.ahead + (t - DARK.run) * 900; R.y = Math.min(R.y, main.L * 0.5); R.z = S.light.burn; R.w = main.L;
     },
@@ -53,4 +61,4 @@ export function createDress({ scene, place }) {
     dispose() { lines?.traverse((m) => m.geometry?.dispose()); mat?.dispose(); },
   };
 }
-const at = {};
+const at = {}, there = {}, first = (S) => S.d >= S.end || S.rivals.some((r) => r.d >= S.end);
