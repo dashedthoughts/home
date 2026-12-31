@@ -4,7 +4,7 @@
 //   .8 to 1.8    a flat front from nose to tail: the pieces come home, stand packed for half a metre, and the skin shuts over them behind one white line
 // Three draws: the pieces (one instanced list, every place worked out by the card from the time alone), the arcs the light rings break into, the ring in the floor. The skin is cut by a copy of the machine's own paint
 // that throws away what the front has passed. The points are taken from its surface once, in slices, while the race is being made ready; at the moment of the hit only the rider's are read again, because he moves.
-// Reads: light.js (times), the road (track/circuit.js), lib.js.
+// The pieces' glass, the ring and the cut are used by chop.js too. Reads: light.js (times), the road (track/circuit.js), lib.js.
 import * as THREE from 'three';
 import { RIDE } from '../../light.js';
 import { main, sample } from '../../track/circuit.js';
@@ -59,7 +59,7 @@ const PIECE_V = /* glsl */ `
     vP = F + c; vC = position; vS = vec4(seed, h1 < (man > .5 ? .5 : .24) ? 1. : 0., d, line); vH = vec4((back > .5 ? .8 * exp(-d / .5) + .9 * near : .62 * exp(-d / .30) + 1.5 * exp(-d / .07)) * mix(exp(-a / .05), 1., back) * exp(1.9 * (h2 + h7 - 1.)) + step(h5, .1) * step(1e-5, a) * .8 * exp(-a / .9), smoothstep(.1, .45, a) * (1. - back * exp(-d / .6)), h6, near) * vec4(man > .5 && back < .5 ? .5 : 1., 1., 1., 1.);
     gl_Position = size < .002 ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(vP, 1.);
   }`;
-const PIECE_F = /* glsl */ `
+export const PIECE_F = /* glsl */ `
   ${COMMON}
   uniform vec3 uLine, uWallN, uWallC; uniform float uT; varying vec3 vP, vC; varying vec4 vS, vH;
   float slit(vec3 r, vec3 a, vec3 b, float w, float l){ vec3 c = cross(a, b); return smoothstep(w, w * .55, abs(dot(r, b))) * smoothstep(l, l * .8, abs(dot(r, c))) * step(0., dot(r, a)); }
@@ -90,13 +90,13 @@ const ARC_V = /* glsl */ `
     vec3 v = uGo * (3. + 7. * h) + uOut * (.2 + 1.1 * g); float vy = .4 + 1.6 * g - 1.2 * h, H = max(.02, W.y - uO.y - dot(W.xz - uO.xz, uSlope)), tl = (vy + sqrt(max(0., vy * vy + 19.62 * H))) / 9.81, a1 = min(a, tl), a2 = min(a - a1, .5); vec3 F = W + v * (a1 + .55 * (a2 - a2 * a2)); F.y = uO.y + dot(F.xz - uO.xz, uSlope) + max(.015, H + vy * a1 - 4.905 * a1 * a1);
     float w = (3. + 9. * g) * a1; vec3 x = normalize(vec3(h - .5, g - .3, .4 - h)); c = c * cos(w) + cross(x, c) * sin(w) + x * dot(x, c) * (1. - cos(w)); if (a2 > 0.) c.y *= 1. - smoothstep(0., .1, a2); float e = smoothstep(.35, 1.05, a); c *= 1. - .0 * e; vK = age < 0. ? 0. : (1. - e) * (.45 + 1.6 * exp(-age / .10));
     gl_Position = vK <= 0. ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(F + c, 1.); }`;
-const RING_F = /* glsl */ `
+export const RING_F = /* glsl */ `
   ${COMMON} varying vec2 vQ; uniform float uT; uniform vec3 uLine; varying vec3 vP;
   void main(){ float r = length(vQ), R = 16. * uT, px = fwidth(r) + 1e-4, w = max(.010 + .006 * R, px), k = exp(-sq((r - R) / w)) * min(1., (.010 + .006 * R) / px) , trail = exp((r - R) * 5.) * step(r, R); vec2 g = abs(fract(vQ / .125) - .5) * .125, gw = fwidth(vQ) + 1e-4; float seam = (smoothstep(gw.x * 1.2, 0., g.x) * min(1., .002 / gw.x) + smoothstep(gw.y * 1.2, 0., g.y) * min(1., .002 / gw.y));
     float die = exp(-R * .55); vec3 c = (mix(uLine, vec3(1.), .55) * k * 5. + uLine * trail * (.05 + .5 * seam)) * die; gl_FragColor = vec4(c, 1.); }`;
 
 /** the skin: the machine's own paint, cut. In front of the edge it cracks into tiles, behind the edge there is nothing. who: 0 body, 1 and 2 the wheels, 3 the rider */
-function cutOf(mat, who, own) {
+export function cutOf(mat, who, own) {
   const m = new THREE.ShaderMaterial({ uniforms: { ...mat.uniforms, ...own, uWho: { value: who } }, side: mat.side, defines: { ...mat.defines }, vertexShader: mat.vertexShader, fragmentShader: mat.fragmentShader });
   m.fragmentShader = mat.fragmentShader.replace('vec3 V = normalize(cameraPosition - vP), n = normalize(vN);', 'vec3 V = normalize(cameraPosition - vP), n = normalize(vN + gTilt);').replace(/void main\(\)\{ shade\(\);/, /* glsl */ `
       ${FRONT}
