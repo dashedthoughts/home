@@ -21,7 +21,9 @@ import { WORDS as FIGHT, news as fightNews, metres, yen } from './fight-hud.js';
 import PoliceHud, { PoliceMap, policeNews, chaseFigure } from './PoliceHud.jsx';
 import { goals, earned, paintOf } from './goals.js';
 import { LATE } from './duel.js';
-import LiveryRow, { nextWrap } from './Livery.jsx';
+import { nextWrap } from './Livery.jsx';
+import Customise from './Customise.jsx';
+import { garageOf, isReal } from './real.js';
 import Dials, { why } from './Dials.jsx';
 import Wait from './Wait.jsx';
 import { MORE } from './lights.js';
@@ -66,6 +68,8 @@ const delta = (d) => `${d < 0 ? '-' : '+'}${Math.abs(d).toFixed(2)}`;
 // ---------------------------------------------------------------- the radio: real songs on YouTube's player (songs.js), our own three tracks (music.js), or a link of yours
 /** what the engine is told: the race you picked, whether its own tracks play, and the name of the song for the screen in the car */
 const told = (c, touch, yt, song) => ({ ...dressed(c, touch), ...(c.mode === 'brawl' ? { gears: 'auto', bike: getBestBy('rl:bike') || '', ...streetTold(c) } : {}), raced: getBestBy('rl:raced') || 0, form: getBestBy('rl:form') || 0, radio: yt ? 'songs' : 'synth', song: yt ? song : null }); // song = { name, state } of YouTube's player, for the screen in the car
+/** what a tab of Customise is about, and where the lens stands for it: az = how far round the car, 0 = its nose */
+const LOOK_AT = { paint: {}, livery: { az: 0.95 }, wheels: { az: 1.15 }, rear: { az: 2.6 }, plate: { az: 2.85 }, helmet: { az: 0.7 }, seat: { az: 0.9 }, glow: { az: 0.8 }, place: {}, stats: {} };
 function Seg({ label, value, options, onChange, wide }) {
   return (
     <div className={`rl-seg ${wide ? 'rl-seg--wide' : ''}`} role="radiogroup" aria-label={label}>
@@ -217,10 +221,9 @@ export default function Shell({ front }) {
   const [shown, setShown] = useState(false);
   const [nab, setNab] = useState(null); // an arrest: from the first picture of the cut scene until you go on (BustedCard.jsx)
   const [noYT, setNoYT] = useState(front.gone), [song, setSong] = useState(null), yt = !!songs && !noYT && onYT(cfg); // noYT: when YouTube last did not answer. Our own tracks fill in, the choice stays, and the next start asks again
-  const [hint, setHint] = useState(-1); // the locked paint you asked about: how to earn it is said under the liveries, a line every screen has room for
-  const [coat, setCoat] = useState(false); // phones: paint and liveries lie behind one button
+  const [coat, setCoat] = useState(false), [side1, setSide1] = useState(null), [fresh, setFresh] = useState(() => !getBestBy('rl:custom')); // coat: Customise is open. side1: which side of the car its tab is about. fresh: nobody has opened it yet
   const [bench, setBench] = useState(false), dials = useRef(null);
-  useEffect(() => { setBench(false); setCoat(false); }, [phase]); useEffect(() => { setHint(-1); }, [phase, cfg.car, cfg.wrap]);
+  useEffect(() => { setBench(false); setCoat(false); }, [phase]);
   const [unlocks, setUnlocks] = useState(() => getBestBy('rl:unlocks') || {});
   const [touch] = useState(coarse);
   const [stale] = useState(oldTimes); // lap times from before the cars had real figures: said once, in the garage, to whoever has some
@@ -228,7 +231,7 @@ export default function Shell({ front }) {
   useEffect(() => { for (const row of document.querySelectorAll('.rl-panel .rl-cars, .rl-stop :is(.rl-cars, .rl-paints, .rl-wraps > div)')) { const b = row.querySelector('[aria-checked="true"]'); if (!b || row.scrollWidth <= row.clientWidth) continue; const r = row.getBoundingClientRect(), q = b.getBoundingClientRect(); row.scrollTo({ left: row.scrollLeft + q.left - r.left - (r.width - q.width) / 2, behavior: ready ? 'smooth' : 'auto' }); } }, [cfg.car, phase, panel]); // eslint-disable-line react-hooks/exhaustive-deps -- a phone has them in one row to swipe: the one you have is in view
   const diary = useMemo(createDiary, []);
   const game = useRef(null), hud = useRef(null), pad = useRef(null), toastT = useRef(0), shownT = useRef(0), live = useRef({}), rootRef = useRef(null), mainBtn = useRef(null), [keys] = useState(() => fingers(KEYS)), broke = useRef(false), [from0, setFrom0] = useState(''); // keys: which are down. broke: the graphics card was reset in the middle of a drive. from0: where the photo mode goes back to, '' = the road
-  live.current = { cfg, phase, paused, how, final, shown, unlocks, panel, yt, songs, duel, nab, intro: !!intro, pads, from: live.current.from || '', shut: !ready || laying || want, off };
+  live.current = { cfg, phase, coat, paused, how, final, shown, unlocks, panel, yt, songs, duel, nab, intro: !!intro, pads, from: live.current.from || '', shut: !ready || laying || want, off };
   const eng = () => game.current?.engine;
   const input = useCallback(() => eng()?.input, []);
   const grip = useCallback(() => keys.grip(input()), [input, keys]);
@@ -243,9 +246,9 @@ export default function Shell({ front }) {
     const g = eng(); if (!g) return; const w = window.innerWidth, h = window.innerHeight, tall = w / h < 0.9, { phase: p } = live.current;
     g.fx.road = !coarse() || !window.matchMedia(PHONE).matches ? 0 : tall && h < 640 ? 0.08 : 0.04; // on a phone the road lies a little higher in the picture: the thumbs have the lower end
     if (live.current.nab) g.frame(tall ? { x: 0, y: 0.24, zoom: 1 } : { x: 0.17, y: 0.02, zoom: 1 });
-    else if (p === 'garage' || live.current.panel === 'garage') g.frame(lensFor(w, h)); // the still behind the menu is made with the same lens (still.js)
+    else if (p === 'garage' || live.current.panel === 'garage') g.frame(side1 && live.current.coat ? { ...lensFor(w, h), ...(tall ? { y: 0.23, zoom: 1.42 } : null), ...LOOK_AT[side1] } : lensFor(w, h)); // the still behind the menu is made with the same lens (still.js)
     else g.frame(tall ? { x: 0, y: 0.27, zoom: 1.15 } : { x: -0.21, y: 0, zoom: 1.1 });
-  }, []);
+  }, [side1, coat]);
   useEffect(() => { compose(); window.addEventListener('resize', compose); return () => window.removeEventListener('resize', compose); }, [compose, phase, ready, panel, !!nab]);
 
   const face = useMemo(() => createBanner(() => rootRef.current), []), tune0 = useRef(''); tune0.current = cfg.music ? (yt ? song?.name : cfg.track) || '' : ''; // face: on a phone, what stands under the top edge
@@ -308,7 +311,7 @@ export default function Shell({ front }) {
       case 'duel-home': say(fill(DUEL.soon[0], { who: cap(e.who) }), fill(DUEL.soon[1], { n: LATE }), 'slow', 2400); break;
       case 'duel-end': diary.save(eng()?.state(), eng()?.mapId()); setCount(0); setToast(null); setDuel({ ...eng().state().duel }); reward(); break;
       case 'duel-off': setDuel(null); setCount(0); if (e.live) say(DUEL.off, '', '', 1600); break;
-      case 'pad-no': if (L.nab) break; if (L.paused && !L.panel) { step(1); break; } if (L.duel && !L.panel) refuse(); else photo(); break; // down on the cross: no to a race, and otherwise a photo
+      case 'pad-no': if (L.coat) { dressed1('down'); break; } if (L.nab) break; if (L.paused && !L.panel) { step(1); break; } if (L.duel && !L.panel) refuse(); else photo(); break; // down on the cross: no to a race, and otherwise a photo
       case 'zone': case 'camera': case 'out': diary.save(eng()?.state(), eng()?.mapId()); roamNews(e, say, { metric: L.cfg.units !== 'mph' }); reward(); break;
       case 'heading': roamNews(e, say, { chased: eng()?.state().heat > 0 }); break;
       case 'pad-map': if (!L.nab && L.cfg.mode === 'roam' && (L.phase === 'race' || L.phase === 'garage')) toggleMap(); break;
@@ -331,11 +334,11 @@ export default function Shell({ front }) {
       case 'split': { if (e.last) break; const b = getBestBy(keyFor('lap', L.cfg)); if (b?.splits && L.cfg.mode !== 'zen' && L.cfg.mode !== 'free') { const d = e.t - b.splits[e.i]; say(delta(d), cap(e.name), d < 0 ? 'good' : 'slow', 1700); } break; }
       case 'complete': case 'over': setHow(-1); settle(e); if (e.reason === 'finish') { const R = raceOf(L.cfg), D = e.duel; say(D ? (e.pos === 1 ? 'You won' : `${cap(D.who)} won`) : racy(e.mode) ? `${NTH[e.pos]} place` : 'Finish', e.value && R ? figure(R.kind, e.value, L.cfg.units !== 'mph') : clock(e.time), `flag ${e.pos === 1 || !D ? 'good' : 'slow'}`, 2400); } break;
       case 'outro': setToast(null); if (e.kind === 'busted' && arrest.current) { setNab(arrest.current); live.current.nab = arrest.current; if (!e.free) setPhase('end'); break; } setPhase('end'); clearTimeout(shownT.current); shownT.current = setTimeout(() => setShown(true), e.kind === 'win' || L.cfg.mode === 'zen' ? 2200 : 700); break; // the sun comes up in silence first
-      case 'pad-start': if (L.nab) nabKey(true); else if (L.panel) drop(); else if (L.phase === 'race') togglePause(); else begin(); break;
-      case 'pad-up': if (L.paused && !L.panel) step(-1); break;
-      case 'pad-b': if (L.panel) drop(); else if (L.paused) togglePause(false); break;
-      case 'pad-a': if (L.nab) { nabKey(true); break; } if (L.paused && !L.panel) { step(0); break; } if (L.panel) break; skip(); if (L.phase === 'garage' || (L.phase === 'end' && L.shown)) begin(); break;
-      case 'pad-lb': case 'pad-rb': if ((L.phase === 'garage' && !L.panel) || L.panel === 'garage') { update({ wrap: nextWrap(L.cfg.wrap || '', e.type === 'pad-rb' ? 1 : -1, L.unlocks) }); eng()?.uiSound('ui'); } break; // the bumpers walk along the liveries
+      case 'pad-start': if (L.coat) { dressed1('close'); break; } if (L.nab) nabKey(true); else if (L.panel) drop(); else if (L.phase === 'race') togglePause(); else begin(); break;
+      case 'pad-up': if (L.coat) { dressed1('up'); break; } if (L.paused && !L.panel) step(-1); break;
+      case 'pad-b': if (L.coat) { dressed1('close'); break; } if (L.panel) drop(); else if (L.paused) togglePause(false); break;
+      case 'pad-a': if (L.coat) { dressed1('close'); break; } if (L.nab) { nabKey(true); break; } if (L.paused && !L.panel) { step(0); break; } if (L.panel) break; skip(); if (L.phase === 'garage' || (L.phase === 'end' && L.shown)) begin(); break;
+      case 'pad-lb': case 'pad-rb': if (L.coat) { dressed1(e.type === 'pad-rb' ? 'next' : 'back'); break; } if ((L.phase === 'garage' && !L.panel) || L.panel === 'garage') { update({ wrap: nextWrap(L.cfg.wrap || '', e.type === 'pad-rb' ? 1 : -1, L.unlocks) }); eng()?.uiSound('ui'); } break; // the bumpers walk along the liveries
       case 'pad-cam': if (L.nab) nabKey(false); else if (L.phase === 'race' && !L.paused) nextCam(); break;
       case 'chain-lost': if (L.cfg.mode !== 'brawl' && e.pts > 200) say(e.links ? 'Chain lost' : 'Drift lost', `${Math.round(e.pts).toLocaleString('en-US')} points gone`, 'slow', 1200); break;
       case 'shift': if (L.cfg.gears === 'manual' && e.up && e.grade === 'perfect') say('Perfect shift', '', 'good', 650); break;
@@ -375,6 +378,7 @@ export default function Shell({ front }) {
   useEffect(() => { front.use(cfg); }, [front, songs, cfg.radio, cfg.radioLink, cfg.artist]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { songs?.volume(cfg.volume); }, [songs, cfg.volume]);
   useEffect(() => { if (!songs) return; if (!yt || !cfg.music) { if (songs.wanted()) songs.pause(); } else if (live.current.phase === 'race' && !songs.wanted()) songs.play(); }, [songs, yt, cfg.music]);
+  const dressed1 = (w) => window.dispatchEvent(new CustomEvent('rl-custom', { detail: w })); // the pad, while Customise is open
   const fixUp = useCallback(() => { const bike = !!CARS[live.current.cfg.car]?.bike; if (eng()?.fix()) say(bike ? 'Bike as new' : 'Car as new', '', 'good', 900); }, [say]);
   const artist = useCallback((d = 1) => { const s = live.current.songs, id = nextList(live.current.yt ? s?.list().id : '', d); front.pick(id); say(nameOf(id), '', '', 1100); }, [front, say]); // the radio, on to the next artist or playlist
   const nextCam = useCallback(() => { const c = eng()?.cycleCam(); if (!c) return; update({ cam: c }); say(VIEWS[c], '', '', 900); }, [say, update]);
@@ -482,15 +486,15 @@ export default function Shell({ front }) {
 
   const roam = cfg.mode === 'roam', hold = useMemo(() => holder(input), [input]), from = roam ? pickOf(cfg.start) : null, start = from ? placeOn(from.map, from.s) : placeOn(cfg.map, art(cfg.map).home);
   const over = WRAPS.find((w) => w.id === cfg.wrap); // the livery over the paint, if there is one
-  const street = cfg.mode === 'brawl' ? streetOf(cfg) : null, car = CARS[cfg.car], race = raceOf(cfg), way = race && !race.full ? race : null, bestLap = getBestBy(keyFor('lap', cfg)) || null, loop = art(cfg.map), flat = plan(cfg.map), cuts = loop.CUTS.filter((c) => !c.back), metric = cfg.units !== 'mph';
+  const street = cfg.mode === 'brawl' ? streetOf(cfg) : null, car = garageOf(cfg)[cfg.car], race = raceOf(cfg), way = race && !race.full ? race : null, bestLap = getBestBy(keyFor('lap', cfg)) || null, loop = art(cfg.map), flat = plan(cfg.map), cuts = loop.CUTS.filter((c) => !c.back), metric = cfg.units !== 'mph';
   const ofSplit = (i) => { const a = final.splitsOf; return a[i] - (i ? a[i - 1] : 0); }, ofPrev = (i) => { const a = final.prev.splits; return a[i] - (i ? a[i - 1] : 0); };
 
   const options = (
     <>
+      {phase === 'garage' && <Seg label="Stats" value={isReal(cfg) ? 'real' : 'balanced'} options={[['balanced', 'BALANCED'], ['real', 'REAL']]} onChange={(v) => update({ stats: v })} />}
       <Seg label="Rivals" value={cfg.difficulty} options={Object.entries(DIFFICULTY).map(([k, d]) => [k, d.name])} onChange={(v) => update({ difficulty: v })} />
       <Seg label="Sky" value={cfg.time} options={Object.entries(TIMES).map(([k, d]) => [k, d.name])} onChange={(v) => update({ time: v, ownSky: true })} />
       <Seg label="Weather" value={engineCfg.weather} options={Object.entries(WEATHER).map(([k, d]) => [k, d.name])} onChange={(v) => update({ weather: v, ownSky: true })} />
-      <Seg label="Underglow" value={cfg.glow} options={GLOWS.map((g, i) => [i, g.name])} onChange={(v) => update({ glow: v })} />
       <Seg label="Graphics" value={cfg.quality} options={Object.entries(QUALITY).map(([k, d]) => [k, d.name])} onChange={(v) => update({ quality: v })} />
       {hasGears && <Seg label="Gears" value={cfg.gears || 'auto'} options={[['auto', 'AUTOMATIC'], ['manual', 'MANUAL']]} onChange={(v) => update({ gears: v })} />}
       <Seg label="View" value={cfg.cam || 'chase'} options={[['chase', 'CHASE'], ['cockpit', 'SEAT'], ['bonnet', 'BONNET'], ['far', 'FAR']]} onChange={(v) => { update({ cam: v }); eng()?.setCam(v); }} />
@@ -523,16 +527,10 @@ export default function Shell({ front }) {
       {Object.entries(CARS).filter(([, c]) => cfg.mode !== 'brawl' || c.bike /* two wheels only */).map(([k, c]) => <button key={k} type="button" role="radio" aria-checked={cfg.car === k} title={c.kind} onClick={() => { if (c.bike) setBestBy('rl:bike', k); update({ car: k, ...(cfg.mode === 'brawl' && !c.bike ? { mode: 'race' } : {}) }); eng()?.uiSound('ui'); }}><b>{c.name}</b></button>)}
     </div>
   );
-  const wrapsRow = <LiveryRow eng={eng} cfg={cfg} unlocks={unlocks} paintAsked={LIVERIES[hint]} onAsk={() => setHint(-1)} onPick={(wrap) => { update({ wrap }); eng()?.uiSound('ui'); }} />;
   const second = (i) => (CARS[cfg.car].paint === i && CARS[cfg.car].second) || coatOf(cfg, i).stripe; // the other half of the swatch: some vehicles have a colour of their own there
-  const paintsRow = (
-    <div className="rl-paints" role="radiogroup" aria-label="Paint">
-      {LIVERIES.map((_, i) => coatOf(cfg, i)).map((l, i) => { const works = CARS[cfg.car].paint === i /* what it left the works in is always open on it, and only on it */, shut = l.lock && !unlocks[l.lock] && !works; return <button key={l.name} type="button" role="radio" aria-checked={paintNo(cfg) === i} aria-label={shut ? `${l.name}, locked. ${l.how}` : l.name} title={shut ? l.how : l.name} aria-disabled={shut || undefined} className={shut ? 'shut' : ''} style={{ '--a': l.body, '--b': second(i) }} onClick={() => { setHint(shut ? i : -1); if (!shut) update(works ? { livery: 0, painted: false } : { livery: i, painted: true }); }} />; })}
-      <span>{coatOf(cfg).name.toLowerCase()}</span>
-    </div>
-  );
-
-  const coatBtn = <button type="button" className="rl-coat" aria-expanded={coat} onClick={() => { setMore(false); setBench(false); setCoat(true); }}><i style={{ '--a': coatOf(cfg).body, '--b': second(paintNo(cfg)) }} aria-hidden="true" /><span>{over ? 'Livery' : 'Paint'}</span><b>{(over || coatOf(cfg)).name.toLowerCase()}</b></button>;
+  const dress = () => { setMore(false); setBench(false); setCoat(true); if (fresh) { setFresh(false); setBestBy('rl:custom', 1); } }, disc = <i style={{ '--a': coatOf(cfg).body, '--b': second(paintNo(cfg)) }} aria-hidden="true" />;
+  const coatBtn = <button type="button" className={`rl-coat ${fresh ? 'fresh' : ''}`} aria-expanded={coat} onClick={dress}>{disc}<span>{(over || coatOf(cfg)).name.toLowerCase()}</span><b>Customise</b></button>; // phones: it shares a row
+  const dressBtn = <button type="button" className={`rl-cubtn ${fresh ? 'fresh' : ''}`} aria-expanded={coat} onClick={dress}>{disc}<b>Customise{fresh && <em>New</em>}</b><span>Paint, livery, {car.bike ? 'helmet, lamps' : 'wheels, rear, plate'}, background, stats</span></button>;
   const mapsRow = (
     <div className="rl-maps" role="radiogroup" aria-label="Map">
       {Object.entries(MAPS).map(([k, m]) => <button key={k} type="button" role="radio" aria-checked={mapOf(cfg.map) === k} title={m.blurb} onClick={() => { if (mapOf(cfg.map) !== k) { update({ map: k, start: null, route: k }); eng()?.uiSound('ui'); } }}><CircuitMap id={k} /><span><b>{m.name.replace(' Loop', '')}</b><i lang="ja">{m.jp}</i></span></button>)}
@@ -573,11 +571,11 @@ export default function Shell({ front }) {
             <p className={`rl-story${stale ? ' rl-stale' : ''}`}>{stale ? STORY.stale : roam ? ROAM.title : STORY.title}</p>
             {carsRow}
             <div className="rl-about">
-              <p><b>{car.kind}<i>{car.papers[0]} PS, {car.papers[1].toLocaleString('en-GB')} kg</i></b>{car.blurb}</p>
+              <p><b>{car.kind}<i>{isReal(cfg) && <em className="real">Real: </em>}{car.papers[0]} PS, {car.papers[1].toLocaleString('en-GB')} kg</i></b>{car.blurb}</p>
               <dl>{Object.entries(car.stats).map(([k, v]) => <div key={k}><dt>{k.toLowerCase()}</dt><dd style={{ '--v': v }} /><span>{{ SPEED: `${Math.round(car.papers[3] * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}`, LAUNCH: `${car.papers[2].toFixed(1)} s`, GRIP: `${car.papers[4].toFixed(2)} g` }[k]}</span></div>)}</dl>
             </div>
-            <p className="rl-line"><b>{car.kind}</b> {[`${car.papers[0]} PS`, `${car.papers[1].toLocaleString('en-GB')} kg`, `${car.papers[2].toFixed(1)} s`, `${Math.round(car.papers[3] * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}`, `${car.papers[4].toFixed(2)} g`].map((t) => <i key={t}>{t}</i>)}</p>
-            <div className={`rl-looks ${coat ? 'open' : ''}`}><header><h2>Paint and livery</h2><button type="button" className="rl-btn" onClick={() => setCoat(false)}>Done</button></header>{paintsRow}{wrapsRow}</div>
+            <p className="rl-line"><b>{car.kind}</b> {isReal(cfg) && <em className="real">Real: </em>}{[`${car.papers[0]} PS`, `${car.papers[1].toLocaleString('en-GB')} kg`, `${car.papers[2].toFixed(1)} s`, `${Math.round(car.papers[3] * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}`, `${car.papers[4].toFixed(2)} g`].map((t) => <i key={t}>{t}</i>)}</p>
+            {dressBtn}
             {cfg.mode === 'brawl' ? <Season cfg={cfg} coat={coatBtn} onPick={(patch) => { update(patch); eng()?.uiSound('ui'); }} turned={() => { setBook((n) => n + 1); eng()?.uiSound('ui'); }}>{mapsRow}</Season> : mapsRow}
             <Seg wide label="Mode" value={cfg.mode} options={Object.entries(MODES).filter(([, m]) => !m.hidden).map(([k, m]) => [k, m.name])} onChange={(v) => { const own = rideIn(v, cfg.car, getBestBy('rl:bike')), swap = own !== cfg.car; setLeft(swap ? car.name : ''); update({ mode: v, ...(swap ? { car: own } : null), ...(v === 'brawl' ? streetPatch(cfg) : null) }); }} />
             {!street && <div className="rl-pair">{coatBtn}
@@ -629,10 +627,12 @@ export default function Shell({ front }) {
       {panel === 'garage' && phase === 'race' && (
         <section className="rl-stop" role="dialog" aria-modal="true" aria-label="Garage">
           <h2>Garage</h2><p>{car.blurb}</p>
-          {carsRow}{paintsRow}{wrapsRow}
+          {carsRow}{dressBtn}
           <button type="button" className="rl-btn rl-btn--go" onClick={drop} autoFocus>Drive on</button>
         </section>
       )}
+
+      {coat && (phase === 'garage' || panel === 'garage') && <Customise cfg={{ ...cfg, weather: engineCfg.weather }} unlocks={unlocks} metric={metric} eng={eng} update={update} onTab={setSide1} onClose={() => setCoat(false)} driving={phase === 'race'} sound={() => eng()?.uiSound('ui')} circuit={(k) => <CircuitMap id={k} />} />}
 
       {nab && <BustedCard b={nab} touch={touch} pad={pads} main={nab.over ? { text: NAB.again, do: () => begin() } : { text: NAB.drive, do: letGo }}
         others={nab.over ? [{ text: NAB.free, do: letGo }, { text: NAB.garage, do: garage }, { text: NAB.more, do: () => { setNab(null); live.current.nab = null; setShown(true); } }] : [{ text: NAB.garage, do: garage }]} />}

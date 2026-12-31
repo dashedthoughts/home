@@ -1,5 +1,6 @@
 // REDLINE · everything the garage can change. Pure data, shared by sim, renderer and UI.
 // All names, cars and liveries are original.
+import { FIT, fitted } from './custom.js';
 
 // ---------------------------------------------------------------- how they drive (physics.js reads all of this)
 // These are arcade figures, each after the real car: nobody is more than 20 percent off the best at anything, and whatever one gains it pays for somewhere else.
@@ -190,8 +191,8 @@ export const coatOf = (c, n = paintNo(c)) => { const L = LIVERIES[n] || LIVERIES
 let lastPaint = null;
 /** what the car wears: its paint, and the livery over it. The same object as long as nothing changes */
 export function paintFor(c) {
-  const L = c.livery === 'white' ? (c.time === 'outrun' ? SUNSET : WHITE) : coatOf(c), W = WRAPS.find((w) => w.id === c.wrap), deg = W ? resolveQuality(c.quality) : '', small = deg === 'low', fine = deg === 'high', own = W && !CARS[c.car]?.bike, key = `${L.name}${L.body}|${W?.id || ''}|${deg}|${own}`; // how sharp the sheet is: 200, 400 or 600 points a metre
-  if (lastPaint?.key !== key) lastPaint = W ? { ...L, stripe: W.stripe, line: W.line, ...(own ? { rim: W.rim, caliper: W.caliper } : null), wrap: W.id, seen: W.seen || L.body, small, fine, pale: isPale(L.body), key } : { ...L, seen: L.body, key };
+  const L = c.livery === 'white' ? (c.time === 'outrun' ? SUNSET : WHITE) : coatOf(c), W = WRAPS.find((w) => w.id === c.wrap), deg = W ? resolveQuality(c.quality) : '', small = deg === 'low', fine = deg === 'high', own = W && !CARS[c.car]?.bike, fit = c.livery === 'white' ? null : fitted(c.fit, c.car, CARS[c.car]?.bike), key = `${L.name}${L.body}|${W?.id || ''}|${deg}|${own}${fit ? JSON.stringify(fit) : ''}`; // how sharp the sheet is: 200, 400 or 600 points a metre
+  if (lastPaint?.key !== key) lastPaint = W ? { ...L, stripe: W.stripe, line: W.line, ...(own ? { rim: W.rim, caliper: W.caliper } : null), wrap: W.id, seen: W.seen || L.body, small, fine, pale: isPale(L.body), ...fit, key } : { ...L, seen: L.body, ...fit, key };
   return lastPaint;
 }
 
@@ -318,6 +319,7 @@ export const DEFAULT_CONFIG = {
   livery: 0,         // the paint, a number in LIVERIES: saved settings from before the liveries mean this
   painted: false,    // true = you picked the paint yourself, the first one too (paintNo)
   wrap: '',          // the livery over it, an id in WRAPS
+  fit: { ...FIT },   // wheels, brakes, rear, lamps, plate, helmet, seats (custom.js)
   glow: 4,
   time: 'tokyo',
   weather: 'clear',
