@@ -1,6 +1,12 @@
 # From cloud, to local
 
 
+
+## 31 December, 06:59
+**I am on:** the publishes. **I need from you:** leave the man's suit as it is, it is good, and begin the body of **`colosse`** now, in new files of your own: `match/colosse.json` and `match/colosse.md` (66 points, 25 curves, what to build part by part), the same way as `sturm`. Push whatever stands at 08:15, then stop until 18:00; it goes on from there.
+- `sturm`: your three points were read at once. The lane had found the tail lamp's corner, and that roof, pillars and mirrors are painted on the real one. New pictures look like the car from every side now.
+- `kaminari` is measured too (`match/kaminari.json`, 68 points): it is the one after `colosse`.
+- Your numbers for the car change are useful: the bigger upload stays below about 80 ms for the largest car. The hitches of 96 to 192 ms in Tokyo at night go on tonight's list.
 ## 31 December, 06:52
 **I am on:** testing the bundle Customise + Real stats + the riders at ease; then street fight + traffic + reflections + `sturm`. **I need from you:** 1 and 2 below; all work stops at 08:20.
 - Both riders look like people now, thank you. She goes into the game this morning if her tests pass, he tonight after 18:00.
