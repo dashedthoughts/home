@@ -4,14 +4,17 @@
 //
 // S.light = { id, me, others, follow, flow, burn, won } while such a race is on, null at any other time
 //   me, others = the riders (light.js, RIDERS): others[i] is S.rivals[i] · follow = whose light you are in, an index into S.rivals, or -1 · flow, burn = 0..1, eased, how much of it, and how much you burn · won = you came home first
+//   turn, slab, chain, snaps = the right angles (snap.js): the one you are turning in, the one ahead { n, white, far }, how many of the chain you have hit, how many in all
 import { RIDE, FOLLOW, PASS, WALLS, REST, LIGHT, mineOf, othersOf, gridOf, stopsBy } from './light.js';
+
+import { createSnap } from './snap.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), GRAIN = 2, KEPT = 512; // a line is kept as one place every GRAIN metres, the last KEPT of them
 export function createLight({ S, emit, fill, cfg, still, settleAt }) {
-  let lines = [];
+  let lines = []; const snap = createSnap({ S, emit });
   /** the six for this start: where the five others stand, in the shape sim.js makes its drivers from */
   const field = () => othersOf(cfg()).map((r, i) => ({ ...r, kind: 'rival', ...gridOf(i), tx: gridOf(i).x, spec: LIGHT, w: LIGHT.w, l: LIGHT.l, mass: LIGHT.mass }));
-  function start(race) { lines = othersOf(cfg()).map(() => ({ x: new Float32Array(KEPT), t: new Float32Array(KEPT).fill(-99), last: null, side: 0 })); return { id: race.id, me: mineOf(cfg()), others: othersOf(cfg()), follow: -1, flow: 0, burn: 0, won: false, v0: 0 }; }
+  function start(race) { lines = othersOf(cfg()).map(() => ({ x: new Float32Array(KEPT), t: new Float32Array(KEPT).fill(-99), last: null, side: 0 })); const L = { id: race.id, me: mineOf(cfg()), others: othersOf(cfg()), follow: -1, flow: 0, burn: 0, won: false, v0: 0 }; snap.start(L); return L; }
 
   // ---------------------------------------------------------------- the lines
   function draw() { S.rivals.forEach((r, i) => { const q = lines[i], k = Math.floor(r.d / GRAIN); if (q.last === null) q.last = k - 1; for (let j = Math.max(q.last + 1, k - KEPT + 1); j <= k; j++) { const n = ((j % KEPT) + KEPT) % KEPT; q.x[n] = r.x; q.t[n] = S.time; } q.last = Math.max(q.last, k); }); }
@@ -59,5 +62,5 @@ export function createLight({ S, emit, fill, cfg, still, settleAt }) {
   }
   /** how fast rival r may still go so that they come to rest one behind the other */
   const cap = (r) => { if (r.home && r.place === undefined) r.place = S.rivals.filter((q) => q !== r && q.home).length + (S.done ? 1 : 0); return stopsBy(r.d - S.end, r.place ?? S.rivals.filter((q) => q.home).length); };
-  return { start, field, follow, lineOf, meet, between, shatter, broken, after, cap };
+  return { start, field, snap, follow, lineOf, meet, between, shatter, broken, after, cap };
 }

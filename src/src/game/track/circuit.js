@@ -51,7 +51,7 @@ export let links, EXITS, TURNS; // the slip roads to the other maps, and the pla
 export let isOpen = [];        // isOpen[i] = may you turn into ways[i] now
 export let ways, flipped;       // ways[pi - 1] is what paths[pi] belongs to: a shortcut or a link road. flipped = the map is being driven backwards
 export let HOUSES; // safe houses: { id, kind, name, jp, s, side }
-export let SNAPS, GAP; // VEKTOR FIELD: the right angles, [{ s, side, from, to, h }], and the piece of the bridge that is not there, { from, to } or null
+export let SNAPS, GAP, LESSON = null; // LESSON: the first of the right angles, which stands alone (snap.js). VEKTOR FIELD: the right angles, [{ s, side, from, to, h }], and the piece of the bridge that is not there, { from, to } or null
 export let ZONES, CAMERAS, STOPS; // free drive: drift spots, speed cameras, places to stop
 /** flip: the same map with every distance counted from the other end, for a car that goes against the lap (reverseMap in build.js) */
 export function useMap(id, flip = false, way = null) {
@@ -60,7 +60,7 @@ export function useMap(id, flip = false, way = null) {
   if (m === map) { shape(m); joined(); return m; }
   map = m; mapId = m.id; flipped = !!m.flip; shape(m);
   ({ main, branches, corners, LAP_LENGTH, TURN_TOTAL, LINE, LINE_K, LINE_N, LINE_STEP } = m);
-  ({ DISTRICTS, TUNNELS, BURIED, SECTORS, FILE_SPOTS, BLOCKS, POLICE_POSTS, ATTRACT, HOME, waterPoly, ISLANDS, LOOKOUT, GROUND, GANTRIES, KEEP = [], SCENE = null, links = [], EXITS = [], TURNS = [], ZONES = [], CAMERAS = [], STOPS = [], HOUSES = [], SNAPS = [], GAP = null } = m); if (flipped) { SNAPS = []; GAP = null; } // nobody rides that lap backwards
+  ({ DISTRICTS, TUNNELS, BURIED, SECTORS, FILE_SPOTS, BLOCKS, POLICE_POSTS, ATTRACT, HOME, waterPoly, ISLANDS, LOOKOUT, GROUND, GANTRIES, KEEP = [], SCENE = null, links = [], EXITS = [], TURNS = [], ZONES = [], CAMERAS = [], STOPS = [], HOUSES = [], SNAPS = [], GAP = null, LESSON = null } = m); if (flipped) { SNAPS = []; GAP = null; } // nobody rides that lap backwards
   joined();
   return m;
 }

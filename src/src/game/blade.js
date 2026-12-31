@@ -47,7 +47,7 @@ export function blade(B, inp, env, dt, want, drive, air, coast, shove) {
   // ---- where that takes it. A bank holds it only while it leans: upright on a sloping road it runs straight on
   const Vs = Math.max(2.5, Math.abs(B.V));
   B.r = clamp(((B.lat + G * (env.cam || 0) * Math.min(1, Math.abs(u) * 3)) / Vs) * Math.min(1, V / 2) * rev, -6, 6);
-  if (snap) { B.phi = snap.phi; B.beta = 0; B.h = 0; }
+  if (snap) { B.phi = snap.phi; B.beta = snap.beta || 0; B.h = 0; }
   else {
     B.phi = wrapA(B.phi + (B.r - (env.k * V * rev * Math.cos(B.phi)) / Math.max(0.35, 1 - env.x * env.k)) * dt);
     if (!swung && B.beta) { const most = B.skim > 0 ? 4 : R.reach / Vs, m = clamp(14 * B.beta, -most, most) * dt; if (!(B.skim > 0)) B.phi = wrapA(B.phi + m); B.beta = Math.abs(B.beta) < 1e-4 ? 0 : B.beta - m; } // it bites: the way it goes comes round to the way it points. Along a barrier (skim) it is the other way round, or it would ride into it again and again

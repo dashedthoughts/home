@@ -279,7 +279,7 @@ export function createSim(opts = {}) {
   /** one computer driver: follows the racing line at `pace`, passes, defends, makes the odd mistake */
   function stepDriver(R, dt, pace, cap = 999) {
     sample(main, R.d, Q); R.nose = (R.nose || 0) * Math.exp(-dt * 7); if (R.loose > 0 && spun(R, dt)) return;
-    const spec = R.spec || CARS.wedge, W = Q.bl - (R === S.auto ? 1.9 : 1.35), prof = limits(spec, R.d);
+    const spec = R.spec || CARS.wedge, W = Q.bl - (R === S.auto ? 1.9 : 1.35), prof = S.light ? neon.snap.limits(R, limits(spec, R.d), cfg.difficulty === 'chill') : limits(spec, R.d);
     const line = clamp(lineAt(R.d + R.V * 0.3), -W, W);
     let base = line;
     if (R.aim) base = clamp(R.aim.x, -W, W); else if (R.defend > 0) { R.defend -= dt; base = R.side * W * 0.72; } else if (R.plan) base = R.plan.side * W * (R.plan.how === 'dive' ? 0.8 : 0.62); // covering a bend, or on his way past somebody
@@ -315,7 +315,7 @@ export function createSim(opts = {}) {
     want *= 1 - Math.min(0.05, Math.abs(R.x - line) * 0.008) * Math.min(1, Math.abs(Q.k) * 60);
     if (R.wide > 0) { R.wide -= dt; want *= 0.88; }
     if (R.boost > 0) { R.boost -= dt; let k = 0; for (let t = -0.5; t < 2.6; t += 0.5) k = Math.max(k, Math.abs(sample(main, wrap(R.d + R.V * t), KS).k)); want = Math.min(want, lineSpeed(prof, R.d + 30)) + (spec.ride?.over ?? NITROUS.top) * clamp(1 - (k * R.V * R.V) / 7, 0, 1); } // nitrous is for the straights: in a bend the tyres have nothing left to spend it on
-    want = Math.min(want, cap, R.lane ?? 999);
+    want = Math.min(want, cap, R.square ? 999 : R.lane ?? 999);
     if (R.chase || (R.aim && Math.abs(R.d - S.d) < 50)) want = Math.max(want, Math.min(cap, S.B.V * Math.cos(S.B.phi) + (R.chase ? 16 : 11), lineSpeed(prof, R.d + 8) * 1.12)); // at your elbow he takes the bend as you take it (brawl.js)
     let tow = 0; R.held = false;
     for (const o of others) {
@@ -359,7 +359,7 @@ export function createSim(opts = {}) {
     if (S.rivals.length && !S.done && !S.over) minds.watch(dt);
     for (const R of S.rivals) {
       if (S.count > 0) { R.V = R.vx = 0; R.tx = R.x; R.think = 0; R.brake = false; continue; } // before the lights they stand where they were put: the clutch is in, and nothing rolls or turns
-      let pace = S.done || S.over ? R.level || 0.9 : minds.think(R, dt, S.end - R.d);
+      let pace = S.done || S.over ? R.level || 0.9 : minds.think(R, dt, S.end - R.d); if (S.light && neon.snap.rival(R, dt, cfg.difficulty === 'chill')) continue;
       if (S.done || S.over) pace *= 0.82;
       if (S.brawl && R.brawl.down) foot.rival(R, dt); else stepDriver(R, dt, S.brawl && !S.done && !S.over ? fight.pace(R, pace) : pace, S.brawl ? fight.cap(R) : S.light ? neon.cap(R) : 999);
       if (S.brawl && !R.brawl.down && S.time - R.brawl.back < AGAIN.walk && !R.brake) R.V += clamp(Math.min(R.brawl.backV, fight.cap(R)) - R.V, 0, AGAIN.push * dt); // back on his bike he gets the push you get
@@ -896,6 +896,7 @@ export function createSim(opts = {}) {
     if (S.kerb) env.grip *= 0.98;
     if (S.off) env.grip *= 1 - (S.wide && inp.steer * S.x < 0 ? 0.24 : 0.35) * S.off * (S.again > 0 ? 0 : S.sand ? clamp((B.V - 12) / 25, 0.3, 1) : 1); // slow in the gravel, or just off a barrier, the tyres dig in and turn you back to the road
     env.k = P.k; env.x = S.x; env.cam = P.cam; env.slope = P.g; env.az = B.V * B.V * Math.cos(B.phi) ** 2 * rise(paths[S.pi], S.pi ? S.bs : lapS()); env.wet = S.wet; env.kerb = S.kerb; env.draft = S.draft; env.boost = S.boost; env.canBoost = racing; env.locked = !racing; env.manual = cfg.gears === 'manual' && racing; if (S.light) { env.grip = env.brake = 1; env.wet = false; S.daze = 0; } // glued to the road
+    if (S.light) env.snap = neon.snap.step(inp, dt, racing, !!input.auto || !!cfg.assist); // a right angle at full speed (snap.js)
     // Off is off: with no assist nothing here touches the wheel. On, it is a hand worth less than half the lock that follows the lane and catches slides.
     // Zen, and the roll-out after the flag, get a whole chauffeur.
     // It helps a driver, it is not one: two seconds without a touch of the wheel in the bends and it fades to a third, back the moment you steer.
@@ -904,7 +905,7 @@ export function createSim(opts = {}) {
     env.assist = !racing || R.assist || S.scene ? 1 : cfg.assist ? 0.4 * clamp(1 - (S.idle - 2) / 1.5, HANDSOFF * (P.bl < 5.5 ? 0.3 : 1), 1) : 0;
     env.help = env.assist ? hands() : 0;
     if (S.roam && racing) { const top = head.limit(); if (B.V > top) { inp.throttle = 0; inp.boost = false; inp.brake = Math.max(inp.brake, clamp((B.V - top - 1) / 6, 0, 0.75)); } } // rolling up to a start line beside somebody: the pedals wait for him, the wheel is yours
-    if (S.light && racing && cfg.assist && B.V > cruise() * 1.15) { inp.throttle = 0; inp.boost = false; inp.brake = Math.max(inp.brake, 0.7); } // steering help brakes for you as well in there
+    if (S.light && racing && cfg.assist && !(S.light.slab?.far < 260) && !S.light.turn && B.V > cruise() * 1.15) { inp.throttle = 0; inp.boost = false; inp.brake = Math.max(inp.brake, 0.7); } // steering help brakes for you as well in there
     if (racing && R.assist && B.V > cruise() + 1) { inp.throttle = 0; inp.brake = Math.max(inp.brake, 0.6); }
     if (S.daze > 0) { env.grip *= 1 - 0.55 * Math.min(1, S.daze * 2.5); S.daze = Math.max(0, S.daze - dt); } // knocked: for a moment the tyres are still skipping, and hands cannot do much
     env.tc = cfg.tc !== false; env.top = R.assist && cfg.mode === 'zen' ? 0.78 : 1; police.tyres(env);
@@ -963,7 +964,7 @@ export function createSim(opts = {}) {
     if (S.roll && S.d >= S.from) { S.roll = false; emit({ type: 'go', launch: '', rolling: true }); }
     if (racing) S.dist += Math.max(0, B.V * dt);
     S.top = Math.max(S.top, B.V);
-    walls(dt);
+    if (S.light) neon.snap.moved(dt); if (!S.light?.turn) walls(dt);
 
     // ---- everyone else
     gather();

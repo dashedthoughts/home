@@ -36,8 +36,8 @@ export default {
     C(34, -90, { id: 'r3' }),
     S(210, { id: 'rc', w: 8, y: 14 }),
     C(28, -90, { id: 'r4', w: 9 }),
-    S(96, { id: 'rd' }),
-    C(28, 90, { id: 'r5' }),
+    S(96, { id: 'rd', w: 11 }), // as wide as the old plain: a true corner has to fit in
+    C(28, 90, { id: 'r5', w: 11 }),
     S(120, { id: 're', w: 8, y: 6 }),
     // the floor: a black glass lake, open to both sides
     C(120, -62, { id: 'f1', d: 'floor', w: 16, y: 4, bank: 0.2 }),
@@ -66,7 +66,7 @@ export default {
     const snap = (id, next, side) => { const s = mid(at[id]); return { id, s, side, from: s - 18, to: s - 2, h: P(mid(at[next])).h }; };
     return {
       SECTORS: [{ s: at.bridge.s0, name: 'THE SPIRE' }, { s: at.r1.s0, name: 'THE FIRE WALL' }, { s: at.hall.s0, name: 'THE BLACK FLOOR' }, { s: L, name: 'THE OLD PLAIN' }],
-      SNAPS: [snap('o1', 'oa', 1), snap('o2', 'ob', -1), snap('o3', 'oc', -1)], GAP: { from: at.gap.s0, to: at.gap.s1 },
+      SNAPS: [snap('o1', 'oa', 1), snap('o2', 'ob', -1), snap('o3', 'oc', -1)], LESSON: snap('r5', 're', 1), GAP: { from: at.gap.s0, to: at.gap.s1 },
       ATTRACT: [100], HOME: { s: 60, V: 40, hold: 0 }, LOOKOUT: P(100), SCENE: { field: true },
       GROUND: { y: -400, cut: -999, box: [0, 0, 64, 64] }, waterPoly: [[-9001, -9001], [-9000, -9001], [-9000, -9000]], // no town and no sea below: what there is to stand on is built by render/field
       TUNNELS: [], BURIED: [], FILE_SPOTS: [], BLOCKS: [], POLICE_POSTS: [], ISLANDS: [], GANTRIES: [], LABELS: [], ZONES: [], CAMERAS: [], STOPS: [],

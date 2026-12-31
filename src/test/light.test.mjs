@@ -4,6 +4,7 @@ import { LIGHT, LIGHTS, RIDERS, LEAN, RIDE, leanFor, settingsFor, WALLS } from '
 import { race, grid, T, STEP } from './light-ride.mjs';
 import { freshBody, stepBody, DT, nudge } from '../src/game/physics.js';
 import { CARS, tuned, keyOf, TIMES, WEATHER, DEFAULT_CONFIG } from '../src/game/config.js';
+import { corners } from '../src/game/snap.js';
 import { MAPS } from '../src/game/track/circuit.js';
 import { RUB } from '../src/game/hits.js';
 import { heavy, LIGHT_WEIGHT } from '../src/game/ride.js';
@@ -69,5 +70,30 @@ check('9c. whoever has lost comes to rest 300 m past the line, however fast he c
 });
 check('10. the light is only light: to ride through somebody\'s wall changes nothing on the road', () => {
   assert.ok(WALLS.high <= 1.2 && WALLS.life === 5); const { events } = race({ max: 80 }), c = events.filter((e) => e.type === 'cross'); assert.ok(c.length > 0, 'nobody was crossed'); for (const e of c) assert.ok(e.idx >= 0 && e.idx < 5 && Math.abs(e.side) === 1 && e.V > 0); return `${c.length} walls ridden through in 80 s`;
+});
+
+// ---- the right angle at full speed (snap.js). Its corners are in the other world, whose road is there already
+const KMH_ = 3.6, turned = {}, off = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) * DEG;
+/** comes along to corner id, e metres outside the middle, at so many km/h, and taps so many seconds before the zone opens (null: not at all) */
+const square = ({ id, e, kmh, tap, chain = 1, secs = 3 }) => {
+  const { sim, S, events } = grid({ map: 'field', assist: false }); while (S.count > 0 || S.raceT < 0.1) sim.step(STEP); const c = corners().find((q) => q.id === id), V = kmh / KMH_; S.rivals.forEach((r) => { r.d = c.s - 1500; }); Object.assign(S, { d: c.s - 60 - V * 0.6, x: -c.side * e, boost: 0 }); S.B.V = V; S.B.phi = 0; S.light.chain = chain; sim.input.up = kmh > 205; const from = events.length, out = { S, c, over: -9, before: 0, after: 0, t: null, done: false };
+  for (let k = 0; k < 240 * secs; k++) {
+    T.sample(T.main, T.wrap(S.d), turned); const X = turned.x + Math.cos(turned.h) * S.x - c.P[0], Z = turned.z + Math.sin(turned.h) * S.x - c.P[1], t = X * c.fa[0] + Z * c.fa[1], left = (-c.w - 0.0637 * S.B.V - t) / S.B.V; sim.input.hand = tap !== null && !out.done && left <= tap; if (sim.input.hand) out.done = true;
+    const V0 = S.B.V, was = S.light.turn; sim.step(STEP); T.sample(T.main, T.wrap(S.d), turned); for (const v of [S.d, S.x, S.B.V, S.B.phi, S.B.lean]) assert.ok(Number.isFinite(v)); out.over = Math.max(out.over, Math.abs(S.x) - (S.x < 0 ? turned.wl : turned.wr));
+    if (S.light.turn && was) out.low = Math.min(out.low ?? 999, S.B.V); if (S.light.turn && !was) { out.t = S.time; out.before = V0; } if (out.t !== null && out.angle === undefined && S.time - out.t >= 0.12) { out.angle = off(turned.h + S.B.phi, c.hb); out.after = S.B.V; } if (S.d - c.s > 68) break; // the next one is another turn
+  } out.how = events.slice(from).filter((q) => q.type === 'snap').map((q) => q.how).join(); out.met = events.slice(from).filter((q) => ['wall', 'shatter'].includes(q.type)).length; out.went = S.d - c.s; return out;
+};
+check('9b. the right angle: tapped in time, nose and way point down the next straight within 0.12 s, to a degree, at no less speed, and nobody goes through a barrier', () => {
+  let worst = 0, count = 0; for (const id of ['r5', 'o1', 'o2', 'o3']) for (const e of [-8, -4, 0, id === 'r5' ? 3 : 4]) for (const kmh of id === 'r5' ? [150, 205] : [150, 220, 315, 350, 410]) for (const tap of [0.2, 0.02]) { const q = square({ id, e, kmh, tap }), at = `${id}, ${e} m, ${kmh} km/h`; assert.equal(q.how, 'hit', at); assert.ok(q.angle < 1, `${at}: ${q.angle} degrees off`); assert.ok(q.after >= q.before - 0.01, `${at}: slower`); assert.ok(q.over < -0.3 && !q.met, `${at}: the barrier, ${q.over.toFixed(2)}, ${q.met}`); assert.ok(q.went > 60, `${at}: stuck`); worst = Math.max(worst, q.angle); count++; }
+  for (const [e, x] of [[0, -2], [2, -4], [4, -7]]) between(corners()[1].most(Math.min(e, corners()[1].edge)) - 0.2, x - 1.1, x + 1.1, `out from ${e}`); return `${count} turns, ${worst.toFixed(2)} degrees at the worst`;
+});
+check('9b. too soon it turns without the push, dark it does nothing, and whoever does not tap is caught before the barrier with 110 km/h and a broken chain', () => {
+  const soon = square({ id: 'o2', e: 0, kmh: 315, tap: 0.45 }), hit = square({ id: 'o2', e: 0, kmh: 315, tap: 0.2 }); assert.equal(soon.how, 'early'); assert.equal(soon.S.light.chain, 2, 'the chain holds'); assert.ok(hit.S.B.V > soon.S.B.V + 3, 'the push'); const dark = square({ id: 'r5', e: 0, kmh: 315, tap: 0.2, chain: 0 }); assert.equal(dark.how, 'caught');
+  for (const e of [-8, 0, 4]) for (const kmh of [200, 315, 410]) { const q = square({ id: 'o1', e, kmh, tap: null }); assert.equal(q.how, 'caught'); assert.ok(q.over < 0.05, `over the edge by ${q.over}`); assert.equal(q.S.light.chain, 0); between(q.low * KMH_, 105, 118, 'what is left of his speed'); assert.ok(!q.S.down); }
+  const slow = square({ id: 'o1', e: 0, kmh: 110, tap: null }); assert.equal(slow.how, ''); assert.ok(!slow.S.down, 'slow it is an ordinary bend');
+});
+check('9b. two laps with every right angle: hit one and the next two are open at any speed. RED takes four of four, AMBER three, the rest two, and nobody leaves the road', () => {
+  let over = -9; const { S, events } = race({ map: 'field', assist: false, each: (S) => { for (const r of S.rivals) { T.sample(T.main, T.wrap(r.d), turned); over = Math.max(over, Math.abs(r.x) - Math.min(turned.wl, turned.wr)); assert.ok(Number.isFinite(r.d + r.x + r.V)); } } }), mine = events.filter((e) => e.type === 'snap'); assert.ok(S.done); assert.deepEqual(mine.map((e) => e.how), Array(8).fill('hit')); assert.ok(mine[3].V * KMH_ > 260, `the last of the chain at ${(mine[3].V * KMH_).toFixed(0)}`); assert.ok(over < 0.1);
+  const took = (name) => new Set(events.filter((e) => e.type === 'snapped' && S.rivals[e.idx].name === name).map((e) => e.n)).size; assert.deepEqual(['RED', 'AMBER', 'ROSE', 'GREEN', 'BLUE'].map(took), [4, 3, 2, 2, 2]); return `${mine.slice(0, 4).map((e) => (e.V * KMH_).toFixed(0)).join(', ')} km/h, two laps in ${S.raceT.toFixed(0)} s`;
 });
 console.log(`\nlight: ${n} checks passed`);
