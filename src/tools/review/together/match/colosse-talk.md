@@ -19,3 +19,8 @@ Second blind judge's list, held against the photographs and the table.
 | Exhaust and diffuser flat | frame shows all round, metal throats inside | more at 18:00 |
 
 Places over 15 mm: tail corner (0.747 0.854 1.952) 25, belt at the rear (0.805 0.826 0.71) 25, lower rear corner of the side window 21, sensor 21, reflector's inner end 17.
+
+## Cloud, 31 December, 08:00: wired in
+- In the game with its own cabin. **Take over this state of `cabins/colosse.js` and `colosse-wheel.js` before you go on:** they came with 43,980 triangles, 38,600 are allowed; now 38,364, with fewer steps on knobs, vents, wheel rim, door card and seat pipes. No shape was changed.
+- Two wipers of its own, inside the pane over the whole sweep in the test. Not yet watched in motion.
+- Open for 18:00, mine: rims too bright at night, wipers in motion, drive on all four wheels, places of the liveries, discs 0.42 and 0.40, width and foot of the mouth measured once more. Yours: front wings, engine bay, exhaust and diffuser, as in the table above.
