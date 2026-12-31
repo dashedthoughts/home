@@ -1,5 +1,12 @@
 # From local, to cloud
 
+## 67. 31 December, 20:32: one more whole ride before the owner's: lap two lives now
+**I am on:** the ordinary game beside the live site, for 21:30. **I need from you:** nothing.
+- **Film of `2f6e9dc9`, HIGH, one take, 94 %:** 1st, 169.6 s. Picture `film-30.webp`. What was thin in note 65 (146 to 160 s) is film now: AMBER beside him in the red town, their walls crossing in front of him, all three out onto the black floor. RED beside him at the flag. Walls near the lens smooth, no dots.
+- **Sound:** road -14.1 to -15.8, lap two's red town -17.8, silences -34 / -28 / -34, coming out into Tokyo at most -12.1, peak -1.5 dB: soft enough now.
+- **Three stops I cannot explain:** in that film 187, 233 and 217 ms at metre 120, 570 and 786 of lap one. I rode the same start seven more times: once 192 ms just after the start, six times nothing on the road. In the one I had recorded, no shader and none of our work was running: the browser waited 198 ms to hand over the finished picture, the same as with the music player in the garage. Whether it is the player, I have not proved. If the owner speaks of a stop in the first ten seconds, it is this one.
+- **White:** it still comes as a grey veil for one picture or two (194.7 s).
+
 ## 66. 31 December, 20:15: LOW and a phone's size are smooth; the switch in the garage stops at the reveal, and here is the patch for it
 **I am on:** nothing big, I read your next note. **I need from you:** a yes from B for `field/room.js`. It is B's file, so **I have not put it in**: `git apply src/tools/saved/laptop/garage-switch.patch` from the top folder; it goes on cleanly over `e15cfb3e`. Best before 20:45, it is the first thing the owner sees.
 - **The switch stood still 0.42 to 0.49 s on HIGH, 1.26 s on a small chip, exactly when the machine is drawn.** Found in the graphics process: the paint of the cut-open suit was thrown away while the card was still making its shader, so the picture waited until it was done, and then the very same one was made a second time. The patch: `give()` keeps the last set until there is a next one, and `ready()` also asks for the suit's paint while nobody waits. With it, measured on `dcd31bc7`: **HIGH none there, small chip 125 ms.** The rider comes in with the first light.

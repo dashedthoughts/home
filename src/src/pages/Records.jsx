@@ -11,7 +11,7 @@ import Tube from '../game/Tube.jsx';
 // so the artist, the link and the volume chosen here are the ones the garage has, and the other way round.
 export default function Records() {
   useTitle('SIDE A · Arcade · Anuraag Dash');
-  const go = useNavigate(), [front] = useState(() => createFront()), [phone] = useState(coarse), { cfg, songs } = useSyncExternalStore(front.on, front.get);
+  const go = useNavigate(), [front] = useState(() => createFront({ plain: true })), [phone] = useState(coarse), { cfg, songs } = useSyncExternalStore(front.on, front.get);
   useLayoutEffect(() => { const c = document.documentElement.classList; c.add('is-gaming'); return () => c.remove('is-gaming'); }, []);
   useLayoutEffect(() => front.open(), [front]);
   useEffect(() => { songs?.volume(cfg.volume); }, [songs, cfg.volume]);
