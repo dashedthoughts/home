@@ -366,7 +366,8 @@ export function createRedline(canvas, opts = {}) {
   function stepOutro(dt, wall = 0) {
     { const G = world.races?.group; if (G && G.visible === !!through) G.visible = !through; } // home through the gate: no frames of other races over the street
     if (!outro) { post.lens.uFade.value = Math.max(0, post.lens.uFade.value - dt * 4); return; }
-    outro.t += sim.S.light?.out ? Math.max(dt, wall) /* on a slow machine the white lasts no longer than anywhere else */ : dt; const { t } = outro, way = sim.S.light?.out, cut = way ? OUT.most /* Tokyo is not there after all: then it is written in the white */ : outro.cut; if (flag >= 0) flag += dt;
+    const way = sim.S.light?.out; outro.t += dt; if (way?.white >= 1) outro.white = (outro.white || 0) + Math.max(dt, wall) /* counted from full white, not from the flag: whoever is slow, or has a slow machine, still has to get there. And the white lasts no longer there than anywhere else */;
+    const t = way ? outro.white || 0 : outro.t, cut = way ? OUT.most /* Tokyo is not there after all: then it is written in the white */ : outro.cut; if (flag >= 0) flag += dt;
     post.lens.uFade.value = sim.S.light ? 0 : t < cut ? Math.max(0, 1 - (cut - t) / 0.28) : Math.max(0, 1 - (t - cut) / 0.45);
     if (!outro.done && t >= cut && sim.S.light?.won && !way && !lite) { stays(); return; }
     if (!outro.done && t >= cut) { outro.done = true; if (fx.scene) noTake(); if (!sim.S.light) world.setOutro(outro.kind); /* the race of light has no other place to go to: the card comes up over the ride itself */ audio?.quiet(); radio?.quiet(); onEvent({ type: 'outro', kind: outro.kind, free: outro.free }); }
