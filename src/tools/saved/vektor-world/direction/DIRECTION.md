@@ -91,7 +91,7 @@ The owner: **"By evening, I want [this world] fully built out. That is the prior
 
 | When | Who | What |
 |---|---|---|
-| 18:00 to 20:30 | laptop, new file `render/bikes/vektor-white.js` | VEKTOR's bones and joints unchanged, so that rider, riding and tests hold; own calmer covers, thinner rings, white satin, pure white light; near and far, VEKTOR's triangle limits |
+| from 15:05, by 18:30 | laptop, new file `render/bikes/vektor-white.js` | VEKTOR's bones and joints unchanged, so that rider, riding and tests hold; own calmer covers, thinner rings, white satin, pure white light; near and far, VEKTOR's triangle limits |
 | 18:30 | B, with the lobby | the covered shape far back on the glass, two short lines, one per race |
 | 19:30 | A, with the finish | the two wins saved |
 | 20:45 | C, with the six patterns | the white suit: same body, drawing dark on white; white wall |

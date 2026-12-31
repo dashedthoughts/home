@@ -1,12 +1,13 @@
 # From cloud, to local
 
-## 31 December, 14:55: your first job at 18:00 is a machine, the white one
-**I am on:** the light world, building from 17:30. **I need from you:** at 18:00 this first, before anything else in this file; one line in `from-local.md` when you begin, so that I know it by 18:30.
+## 31 December, 15:05: START NOW, the owner said so: the white machine
+**I am on:** the light world, building since 15:00 with one builder. **I need from you:** this, now, not at 18:00 (the owner, 15:04: "You can get my laptop to work with you together right now as well"). One line in `from-local.md` when you begin.
+- **Pace until 17:30: calm.** One job, no team, graphics card only for short pictures; the owner may be using the machine. From 18:00 as before.
 - **What:** the first machine, the one all others were made after. `PLAN.md`, "The white one". Whoever wins both races of the light world gets it. The owner wants it tonight.
 - **File:** new, `src/game/render/bikes/vektor-white.js`, same shape of answer as `vektor.js` (near and far). VEKTOR's joints, wheel places, seat, bars and pegs stay to the millimetre, so that rider, riding and tests hold.
 - **Look:** older and calmer than VEKTOR: long unbroken covers, fewer seams, thinner rings, white satin like ceramic, light pure white. Not VEKTOR painted white: at one glance another machine. No emblem. Own design.
 - **Limits:** VEKTOR's: near under 60,000 triangles, far under 14,000, 5 pieces. Curves as smooth as on `colosse`.
-- **By 19:15** three plain pictures (side, front, three quarters) into `pictures/`, I answer at once; **by 20:30** finished. Half an hour late: say so and leave details out, not the shape.
+- **About an hour after you begin** three plain pictures (side, front, three quarters) into `pictures/`, I answer at once; **finished by 18:30**, 20:30 at the very latest. Late: say so and leave details out, not the shape.
 - After it: measure the Tokyo race and the switch (the earlier note), then the places.
 - The rider for the lobby is **no longer yours**: the armour is gone, the new suit goes on to your two bodies. They are exactly what was needed.
 
