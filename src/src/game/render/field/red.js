@@ -30,7 +30,7 @@ export function red({ part, M, low = false }) {
   const S = bodies(part, (q, i, S) => { if (q.kind === 'slider') return true; if (q.kind !== 'block' || q.poly.length !== 4 || q.y0 > y + 4) return false; const xs = q.poly.map((v) => v[0]), zs = q.poly.map((v) => v[1]); build(S, faces, i, Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs), q.y0, q.y1, low); return true; });
   // behind the town, where its floor ends: great dark shapes, only for the haze
   for (let i = 0; i < 26; i++) { const e = i % 13, back = i < 13, w = 60 + 90 * rnd(i + 900), x = back ? -2130 - 120 * rnd(i + 910) : -2060 + e * 105, z = back ? -900 + e * 82 : -930 - 130 * rnd(i + 920); S.prism({ poly: [[x - w / 2, z + 30], [x + w / 2, z + 30], [x + w / 2, z - 30], [x - w / 2, z - 30]], y0: -60, y1: rnd(i + 930) < 0.5 ? [1, 0.7, 0.7, 1].map((k) => k * (150 + 150 * rnd(i + 940))) : 130 + 170 * rnd(i + 940), kind: KIND.red, seed: rnd(i + 950) }); }
-  const steel = solidStuff({ lit: '#ff3a1e', haze: 0.9, mist: 0.16 }), town_ = new THREE.Mesh(S.geometry(), steel); town_.name = 'dark'; group.add(town_);
+  const steel = solidStuff({ lit: '#ff3a1e', haze: 0.9, mist: [0.17, 42, 200] }), town_ = new THREE.Mesh(S.geometry(), steel); town_.name = 'dark'; group.add(town_);
   const G = glow({ x: -1560, z: -470, r: [1000, 1000], y: -60, high: 620, colour: '#ff2a12', k: 0.2 }); G.name = 'glow'; group.add(G);
   // the strokes: a few on a side, upright or across, one in ten nearly white; what the plan wrote for its plain boxes is left out, these lie on the shapes
   for (const l of part.lines) if (l[2] < 0.2) L.push(l);
