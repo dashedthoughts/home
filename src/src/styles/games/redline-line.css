@@ -1,0 +1,64 @@
+/* The other world of the lobby (game/Line.jsx): the switch in the corner of both lobbies, and the column of its own. Black glass, long lines of light, nothing that bounces. */
+.rlv-ln { display: block; overflow: visible; }
+.rlv-ln path { stroke-linejoin: miter; }
+/* ---- the switch: always in the very corner, the same pixel in both lobbies */
+.rlv-sw { --k: #8ff2ff; position: relative; order: 9; box-sizing: border-box; width: 220px; height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border: 0; border-radius: 0; text-align: left; color: #eaf6ff; background: rgba(7, 14, 18, .9); cursor: pointer; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px)); transition: background-color 160ms; }
+.rlv-sw.on { --k: #ff8839; } .rlv-sw:hover { background: rgba(13, 27, 34, .96); }
+.rlv-tube { flex: none; width: 92px; height: 52px; margin: 0 -14px; overflow: visible; } .rlv-tube .k { stroke: var(--k); transition: stroke 60ms; } .rlv-tube .knob { transform: translateX(0); transition: transform 120ms cubic-bezier(.3, 0, .2, 1); } .rlv-sw.on .knob { transform: translateX(30px); }
+.rlv-sw__txt { display: grid; gap: 6px; } .rlv-sw small { font: 500 1rem / 1 'Chakra Petch', var(--f-body); color: #9dbccb; white-space: nowrap; }
+.rlv-sw:focus-visible { outline: none; } .rlv-sw:focus-visible::after { content: ''; position: absolute; inset: 3px; border: 2px solid var(--k); }
+.rlv-tube .glint { stroke: #fff; stroke-dasharray: .12 2; stroke-dashoffset: .12; opacity: 0; } .rlv-sw.fresh .glint { animation: rlv-glint 8s linear infinite 3s; }
+@keyframes rlv-glint { 0% { stroke-dashoffset: .12; opacity: 1; } 6.2% { stroke-dashoffset: -1; opacity: 1; } 6.3%, 100% { stroke-dashoffset: -1; opacity: 0; } }
+.rl-top:has(.rlv-sw) { align-items: flex-start; } .rl-top > a { min-height: 52px; }
+/* ---- the old panel goes, its lowest rows first, and comes back */
+.rl--sw-out .rl-garage > :is(.rl-panel, .rl-loop) { animation: rlv-out 500ms steps(4, end) both; } .rl--sw-out .rl-top > a, .rl--sw-out :is(.rl-slit, .rl-fm) { opacity: 0; transition: opacity 90ms 250ms; }
+@keyframes rlv-out { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); } }
+.rl--sw-out .rl-garage, .rl--sw-back .rl-garage { background: none; }
+.rl--sw-back .rl-garage > :is(.rl-panel, .rl-loop) { animation: rlv-in 450ms steps(4, start) both; } @keyframes rlv-in { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+.rl--sw-dark .rl-garage > :not(.rl-top), .rl--sw-dark .rl-top > a, .rl--sw-dark :is(.rl-slit, .rl-fm) { visibility: hidden; }
+/* ---- the lobby of that world */
+.rl--line .rl-garage { background: linear-gradient(90deg, rgba(2, 5, 7, .74) min(400px, 24vw), transparent min(700px, 41vw)); transition: none; } .rl--line .rl-top > a { visibility: hidden; }
+.rl--line .rl-still { background: #020405 !important; } .rl--line .rl-load i { background: var(--sig, #8ff2ff); }
+.rlv-col { --ink: #eaf6ff; --dim: #9dbccb; position: absolute; left: var(--g); top: 0; bottom: var(--g); width: 440px; max-width: calc(100vw - 2 * var(--g)); display: flex; flex-direction: column; justify-content: space-between; color: var(--ink); font: 500 1rem / 1.25 'Chakra Petch', var(--f-body); }
+.rlv-name { margin: 40px 0 0; font-size: 0; line-height: 0; } .rlv-sets { display: grid; gap: 22px; }
+.rlv-row p { margin: 0; display: flex; justify-content: space-between; color: var(--dim); } .rlv-row p b { font-weight: 500; color: var(--ink); }
+.rlv-col button { position: relative; margin: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; cursor: pointer; } .rlv-col button:focus-visible { outline: 2px solid #f2fbff; outline-offset: 5px; }
+.rlv-six { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; } .rlv-six button { height: 48px; padding: 0; display: grid; align-items: center; } .rlv-six button:focus-visible { outline-offset: -4px; }
+.rlv-six i { display: block; height: 4px; background: var(--c); opacity: .8; transition: height 90ms; } .rlv-six button:hover i { opacity: 1; height: 6px; } .rlv-six [aria-checked='true'] i { height: 12px; opacity: 1; background: linear-gradient(#fbfeff, #fbfeff) center / calc(100% - 4px) 6px no-repeat, var(--c); box-shadow: 0 0 16px 2px color-mix(in srgb, var(--c) 60%, transparent); }
+.rlv-looks { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 8px; } .rlv-looks button { min-height: 58px; padding: 7px 0 9px; display: grid; align-content: space-between; justify-items: start; text-align: left; } .rlv-looks span { color: var(--dim); line-height: 1.15; } .rlv-looks b { font-weight: 500; line-height: 1.15; }
+.rlv-looks em { display: flex; gap: 4px; width: 100%; } .rlv-looks em i { flex: 1; height: 2px; background: #2f4a55; } .rlv-looks em i.on { background: #f2fbff; box-shadow: 0 0 8px var(--sig); } .rlv-looks button:hover b { color: #fff; }
+.rlv-places { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; } .rlv-places button { height: 176px; padding: 14px 16px 10px; display: grid; grid-template-rows: 1fr auto; gap: 8px; text-align: left; } .rlv-places [aria-checked='true'] { background: linear-gradient(0deg, rgba(13, 32, 40, .74), rgba(7, 16, 20, .5)); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
+.rlv-places span { display: grid; gap: 1px; color: var(--dim); } .rlv-places b { font: 700 1.25rem / 1.2 'Chakra Petch', var(--f-body); } .rlv-places small { font-size: 1rem; } .rlv-places [aria-checked='true'] :is(b, small) { color: var(--ink); }
+.rlv-lap { width: 100%; height: 100%; min-height: 0; overflow: visible; stroke-linejoin: miter; } .rlv-lap .edge { stroke: #5d7a87; stroke-width: 2; } .rlv-lap .glow, .rlv-lap .core { stroke: none; } [aria-checked='true'] .rlv-lap .glow { stroke: var(--sig); stroke-width: 6; opacity: .4; filter: blur(3px); } [aria-checked='true'] .rlv-lap .edge { stroke: var(--sig); } [aria-checked='true'] .rlv-lap .core { stroke: #f2fbff; stroke-width: 1; }
+.rlv-fr { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; } .rlv-fr .edge { stroke: #2f4a55; } .rlv-fr.on .edge { stroke: var(--sig); } .rlv-fr .glow { stroke: var(--sig); opacity: .45; filter: blur(4px); } .rlv-fr .core { stroke: #f2fbff; opacity: .9; }
+.rlv-start { height: 72px; padding: 0; display: grid; place-items: center; } .rlv-start:hover { background: rgba(143, 242, 255, .07) !important; } .rlv-start[aria-busy='true'] :is(.edge, .core, .glow) { stroke-dasharray: .3 .7; animation: rlv-round 1.6s linear infinite; } @keyframes rlv-round { to { stroke-dashoffset: -1; } }
+/* while the world comes in, each part of the column draws itself at six tenths of its light. At the hit all of it is full, in one picture */
+.rlv-col.part { opacity: .6; } .rlv-col.s0 > *, .rlv-col.s1 .rlv-sets > *, .rlv-col.s2 .rlv-sets > :nth-child(n + 2), .rlv-col.s3 .rlv-sets > :nth-child(n + 3) { visibility: hidden; }
+.rlv-col.part :is(.rlv-ln, .rlv-fr) path { stroke-dasharray: 1 1; animation: rlv-draw 380ms linear both; } @keyframes rlv-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } } .rlv-col.part .rlv-six { animation: rlv-wide 240ms linear both; } @keyframes rlv-wide { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.rl--sw-leave .rlv-col { animation: rlv-out 250ms steps(4, end) both reverse; animation: rlv-gone 250ms steps(4, end) both; } @keyframes rlv-gone { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(100% 0 0 0); } }
+/* ---- the songs */
+.rlv-slit { position: absolute; right: var(--g); bottom: var(--g); width: 372px; max-width: calc(100vw - 2 * var(--g)); height: 56px; display: flex; align-items: center; gap: 14px; color: #eaf6ff; font: 500 1rem / 1.2 'Chakra Petch', var(--f-body); }
+.rlv-eq { flex: none; height: 24px; display: flex; align-items: flex-end; gap: 4px; } .rlv-eq i { width: 2px; height: calc(24px * var(--h)); background: var(--sig, #8ff2ff); transform-origin: 50% 100%; transform: scaleY(.25); opacity: .55; } .rlv-slit.live .rlv-eq i { opacity: 1; animation: rlv-eq 700ms var(--d) ease-in-out infinite alternate; } @keyframes rlv-eq { from { transform: scaleY(.22); } to { transform: scaleY(1); } }
+.rlv-slit p { flex: 1; min-width: 0; margin: 0; display: grid; } .rlv-slit p * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; } .rlv-slit p span { color: #9dbccb; }
+.rlv-slit > div:last-child { display: flex; } .rlv-slit button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; background: none; color: inherit; cursor: pointer; } .rlv-slit button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; } .rlv-slit button:hover { background: rgba(143, 242, 255, .12); } .rlv-slit button:focus-visible { outline: 2px solid #f2fbff; outline-offset: -3px; } .rlv-slit button[aria-pressed='true'] svg { stroke: var(--sig, #8ff2ff); }
+.rl:has(.rlv-col.part) .rlv-slit { visibility: hidden; }
+.rl--line ~ .rl-tube.on p, body:has(.rl--line) .rl-tube.on:not(.ad) p { color: #fff; background: #0a1418; }
+/* ---- low windows */
+@media (max-height: 760px) and (min-height: 521px) { .rlv-name { margin-top: 28px; } .rlv-sets { gap: 14px; } .rlv-places button { height: 138px; padding: 10px 14px 8px; } .rlv-start { height: 64px; } }
+/* ---- a phone on its side */
+@media (max-height: 520px) {
+  .rlv-sw { width: 206px; height: 44px; } .rl-top > a { min-height: 44px; } .rl-top:not(:has(a:nth-of-type(2):not([hidden]))) a { min-height: 44px; }
+  .rlv-col { left: var(--gl, 14px); bottom: var(--gb, 14px); width: min(330px, 42vw); } .rlv-name { margin-top: 18px; } .rlv-name .rlv-ln { zoom: .5; } .rlv-sets { gap: 8px; } .rlv-six { gap: 6px; } .rlv-six button { height: 44px; } .rlv-row--colour { line-height: 1; } .rlv-row--colour > p { margin-bottom: -4px; }
+  .rlv-looks { margin-top: 0; } .rlv-looks button { min-height: 48px; padding: 4px 0 6px; } .rlv-row--place > p { display: none; } .rlv-places { margin-top: 0; } .rlv-places button { height: 64px; padding: 8px 10px; grid-template: 1fr / 48px 1fr; align-items: center; gap: 10px; } .rlv-places b { font-size: 1.05rem; } .rlv-places.one { grid-template-columns: 1fr; } .rlv-start { height: 52px; } .rlv-start .rlv-ln { zoom: .8; }
+  .rlv-slit { right: var(--gr, 14px); bottom: calc(var(--gb, 14px) - 4px); width: min(330px, 40vw); height: 44px; gap: 10px; }
+}
+/* ---- a phone upright: the songs on top, then the name and the switch, the machine, and everything to press within the reach of a thumb */
+@media (max-aspect-ratio: 9/10) {
+  .rlv-sw { position: absolute; right: 0; top: 58px; width: 150px; height: 44px; padding: 0 10px; gap: 8px; } .rlv-sw .rlv-tube { width: 78px; margin: 0 -12px 0 -10px; } .rlv-sw .rlv-sw__txt { gap: 4px; } .rlv-sw .rlv-sw__txt .rlv-ln { zoom: .62; } .rlv-sw small { font-size: .82rem; } .rl-top:has(.rlv-sw) { left: var(--gl); right: var(--gr); } .rlv-sw.on { width: 84px; } .rlv-sw.on .rlv-sw__txt { display: none; } .rl--sw-out .rlv-sw.on { width: 84px; }
+  .rl--line .rl-garage { background: linear-gradient(0deg, rgba(2, 5, 7, .9) 300px, transparent 430px); }
+  .rlv-col { left: var(--gl, 14px); right: var(--gr, 14px); bottom: var(--gb, 14px); width: auto; } .rlv-name { margin-top: calc(var(--gt, 14px) + 66px); } .rlv-name .rlv-ln { zoom: .5; } .rlv-sets { gap: 14px; } .rlv-row--colour > p { margin-bottom: -2px; }
+  .rlv-row--place > p { display: none; } .rlv-places { margin-top: 0; } .rlv-places button { height: 84px; padding: 10px 12px; grid-template: 1fr / 60px 1fr; align-items: center; gap: 12px; } .rlv-places.one { grid-template-columns: 1fr; } .rlv-start { height: 64px; }
+  .rlv-slit { left: var(--gl, 14px); right: var(--gr, 14px); top: var(--gt, 14px); bottom: auto; width: auto; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .rlv-tube .knob, .rlv-sw { transition: none; } .rlv-sw.fresh .glint, .rlv-slit.live .rlv-eq i, .rlv-start[aria-busy='true'] :is(.edge, .core, .glow) { animation: none; } .rlv-slit.live .rlv-eq i { transform: scaleY(1); } }
+.rl--calm .rlv-tube .knob { transition: none; } .rl--calm :is(.glint, .rlv-eq i) { animation: none !important; }

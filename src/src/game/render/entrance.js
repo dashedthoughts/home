@@ -9,7 +9,7 @@ import { BURSTS, LONG, RINGS, enters, ride, drawn, body, lens, BONES, clamp, mix
 const V3 = THREE.Vector3, { sin, cos, abs, min, max, hypot, atan2, asin, exp, PI } = Math, WAIT = 1300, BEAM = [[1.5, 0.7, 0.55], [2.5, 1.1, 0.5], [3.8, 1.7, 0.42], [5.6, 2.4, 0.3]]; // WAIT: longer nobody looks at an empty stand, milliseconds. BEAM: the wedge of light before a lamp, [metres ahead, how wide, how bright]
 
 /** lines of light in the air, n of them. Each has two ends, the moment the light reaches each of them, how long it burns (0 = for good), a width and a colour */
-function createStrokes(n) {
+export function createStrokes(n) {
   const geo = new THREE.InstancedBufferGeometry(), D = new Float32Array(n * 16), L = new THREE.InstancedInterleavedBuffer(D, 16, 1).setUsage(THREE.DynamicDrawUsage); geo.setAttribute('position', new THREE.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 0, 1, 0, 1, 1, 0], 3)); geo.setIndex([0, 1, 2, 2, 1, 3]);
   ['aA', 'aB', 'aC', 'aD'].forEach((k, i) => geo.setAttribute(k, new THREE.InterleavedBufferAttribute(L, 4, i * 4))); geo.instanceCount = 0;
   const u = { uT: { value: 0 }, uK: { value: 1 }, uFront: { value: new THREE.Vector4(0, 0, 0, -1) } }, mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
