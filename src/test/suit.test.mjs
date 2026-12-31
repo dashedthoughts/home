@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 import { createVehicle, dressedAs, SLOT } from '../src/game/render/vehicles.js';
 import { fetchSuit, suitHere, buildSuit, look, WEARS } from '../src/game/render/suit/read.js';
 import { mineWears, theirWears, SUITS } from '../src/game/render/suit/who.js';
-import { RIDERS, othersOf } from '../src/game/light.js';
+import { RIDERS, othersOf, coatOf } from '../src/game/light.js';
 import { createRide, heavy, LIGHT_WEIGHT } from '../src/game/ride.js';
 import { createLife } from '../src/game/render/suit/life.js';
 import { LIVERIES } from '../src/game/config.js';
@@ -26,4 +26,6 @@ check('he lives: his head goes into the bend before his weight does, he lies fla
   assert.ok(run(() => ({ V: 80, to: 0.9, lean: 0.9, burn: 1, lift: 2, calm: true }), 1).every((q) => ['breath', 'lead', 'weight', 'flat', 'rise', 'give'].every((k) => q[k] === 0)), 'who wants less movement gets none of it'); });
 check('small and slow: riding straight on nothing of him moves faster than 3 cm a second, in the hardest change of sides his head stays under 1.3 metres a second, and he never comes into the hood', () => { const v = createVehicle('vektor', LIVERIES[2], { q: 0.5 }), P = v.rider.children[0].geometry.attributes.position.array, [, a, b] = v.man.parts.find((p) => p[0] === 'head'), mid = () => { const o = [0, 0, 0]; for (let i = a; i < b; i++) for (let e = 0; e < 3; e++) o[e] += P[i * 3 + e] / (b - a); return o; }, o = {}; let was = null, calm = 0, most = 0, low = 9;
   for (let k = 0, t = 0; k < 60 * 12; k++, t += 1 / 60) { const to = t > 6 && t < 7.5 ? 0.9 : t >= 7.5 && t < 9 ? -0.9 : 0, lean = heavy(o, to, 1 / 60, ...LIGHT_WEIGHT); v.ride(lean, 0, null, 0, v.sit({ V: 80, throttle: 1, lean, to, burn: t > 10 ? 1 : 0, lift: 0, bump: 0 }, 1 / 60)); const h = mid(), d = was ? Math.hypot(...h.map((x, i) => x - was[i])) * 60 : 0; was = h; if (t > 3 && t < 6) calm = Math.max(calm, d); most = Math.max(most, d); low = Math.min(low, h[1]); } assert.ok(calm > 0.001 && calm < 0.03, `straight on ${calm.toFixed(3)}`); assert.ok(most < 1.3, `${most.toFixed(2)}`); assert.ok(low > 0.87, low.toFixed(3)); });
+check('in the world of light his machine has no mirrors and its tail burns in his colour; the ordinary one keeps both', () => { const v = createVehicle('vektor', coatOf(RIDERS[0]), { q: 0.5 }), n = v.whole.index.count, C = v.mat.uniforms.uCol.value[SLOT.TAIL], reach = () => { const I = v.whole.index.array, P = v.whole.attributes.position.array; let x = 0; for (const i of I) if (P[i * 3 + 1] > 0.78) x = Math.max(x, P[i * 3]); return x; };
+  assert.ok(reach() < 0.36, `out to ${reach()}`); v.brake(0); assert.ok(C.b > C.r); const r = C.r; v.brake(1); assert.ok(C.r > r + 0.2, 'white hot when he brakes'); v.paint(LIVERIES[2]); v.brake(1); assert.ok(v.whole.index.count > n && reach() > 0.4 && C.r > 0.9 && C.b < 0.1, 'the ordinary one'); });
 console.log(`\nsuit: ${n} checks passed`);

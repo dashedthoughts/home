@@ -48,7 +48,7 @@ export function createWayOut(h) {
   const still = (c) => { const L = late1(c); sample(main, wrap(c0), at); const n = Math.sin(at.h), q = Math.cos(at.h); c.position.set(at.x, at.y + L.low, at.z); c.up.set(0, 1, 0); c.lookAt(at.x + n * 330, at.y + L.up, at.z - q * 330); c.fov = L.fov; c.updateProjectionMatrix(); }; let c0 = 0;
   const beside = (c) => { const p = h.player().root.position, n = Math.sin(at.h), q = Math.cos(at.h), L = late1(c); c.position.set(p.x - n * L.back + q * L.side, p.y + L.low, p.z + q * L.back + n * L.side); c.up.set(0, 1, 0); c.lookAt(p.x + n * 5 - q * L.left, p.y + L.over, p.z - q * 5 - n * L.left); c.fov = L.near; c.updateProjectionMatrix(); };
   return {
-    stop, get t() { return t; },
+    stop, get t() { return t; }, /** seconds since he came out into the city, -1 = still in the white over there, null = neither */ get city() { return waits >= 0 ? -1 : t >= 0 ? t : null; },
     /** once a picture */
     step(S, dt, small, calm) {
       if (seen.on) seen.t += Math.min(dt, 0.05);

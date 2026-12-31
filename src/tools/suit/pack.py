@@ -51,3 +51,4 @@ put('you.js', 'You: the man for the road, the relief of his suit, the full drawi
 put('you-near.js', 'The man close up.', dict(body=dict(man=dict(near=body('body-male-near')))))
 put('six.js', 'The others: the woman for the road, the other drawings on both of them, two more helmets.', dict(body=dict(woman=dict(road=body('body-female-road'))), maps=dict(woman=maps('female')), light=dict(man={w.lower(): drawing(w, 'male') for w in W[1:]}, woman={w.lower(): drawing(w, 'female') for w in W}), lid={k.lower(): dict(near=lid(k, 'near'), road=lid(k, 'road')) for k in ('VISOR', 'BLADE')}))
 put('woman-near.js', 'The woman close up.', dict(body=dict(woman=dict(near=body('body-female-near')))))
+put('white.js', 'Where the white suit is graphite: gloves, boots, the soft parts.', dict(graphite=dict(man=grey(np.asarray(Image.open(G + 'suit-graphite-male.png').convert('L')), 70))))
