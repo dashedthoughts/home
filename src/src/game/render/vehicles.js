@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { U, COMMON, LAMP_H, TUBE_H } from './lib.js';
 import { COAT } from './coat.js';
 import { ENV, THIN } from './env.js';
-import { MARQUES, WHEELS, tag } from './marques.js';
+import { MARQUES, WHEELS } from './marques.js';
 import { COPS } from './cops/cops.js';
 import { ATLAS, drawWrap } from './liveries.js'; import { bannerOf, headOf } from './banner.js';
 import { helmet, forge } from './helmet.js';
@@ -647,62 +647,9 @@ export function buildCaliper(r, w, way = 1) { const m = new Mesh(), R = r * 0.77
 /** which end of its axle a brake sits at: [front, rear], 1 behind, -1 in front. Most cars have both in the middle of the car, and a car that differs says so (brakes). On the left the whole wheel is turned half round, so there the other end is meant */
 export const caliperWay = (z, sg, brakes = [1, -1]) => brakes[z < 0 ? 0 : 1] * (sg < 0 ? -1 : 1);
 
-// ---------------------------------------------------------------- vans and trucks
-export function buildBox(kind) {
-  const m = new Mesh(), g = new Mesh(), van = kind === 'van', L = van ? 5 : 7.6, W = van ? 1.94 : 2.32, H = van ? 2.15 : 3.15, z0 = -L / 2, z1 = L / 2, r = van ? 0.34 : 0.44, lamps = { head: [], tail: [] };
-  const cabL = van ? 1.5 : 1.75, y0 = van ? 0.32 : 0.55, cabH = van ? H : 2.45;
-  const pr = curve(van ? [[0, z0 + 0.03], [0.32, z0], [0.45, z0 + 0.1], [0.92, z0 + 0.72], [1, z0 + 0.95]] : [[0, z0 + 0.02], [0.45, z0], [0.95, z0 + 0.22], [1, z0 + 0.36]]);
-  const wx = (v) => (W / 2) * (1 - 0.09 * v * v), F = (u, v) => [u * wx(v) * (1 - 0.0), y0 + (cabH - y0) * v, pr(v) + 0.07 * Math.abs(u) ** 6];
-  m.surf(F, lin(-1, 1, 11), lin(0, 1, 9), PAINT);
-  const ze = van ? z1 : z0 + cabL;
-  for (const s of [-1, 1]) { const D = (t, v) => { const a = F(s, v); return [a[0], a[1], a[2] + (ze - a[2]) * t]; }; m.surf(D, lin(0, 1, 6), lin(0, 1, 7), PAINT); const sd = new THREE.Vector3(s, 0, 0), on = (c, slot, lift = 0.005, a = 3, b = 2) => m.patch(D, c, slot, lift, a, b, sd);
-    if (van) { // cab door glass, two sash windows in the load bay, each in its rubber; the sliding door with its rail and handle; a black sill
-      on([[0.075, 0.475], [0.315, 0.475], [0.305, 0.885], [0.16, 0.885]], RUBBER, 0.005); on([[0.095, 0.505], [0.3, 0.505], [0.29, 0.855], [0.175, 0.855]], LENS, 0.012); on([[0.137, 0.5], [0.146, 0.5], [0.196, 0.86], [0.187, 0.86]], RUBBER, 0.014, 2);
-      for (const [a, b] of [[0.37, 0.62], [0.66, 0.93]]) { on([[a, 0.51], [b, 0.51], [b, 0.87], [a, 0.87]], RUBBER, 0.005); on([[a + 0.012, 0.535], [b - 0.012, 0.535], [b - 0.012, 0.845], [a + 0.012, 0.845]], LENS, 0.012); const c = (a + b) / 2; on([[c - 0.004, 0.53], [c + 0.004, 0.53], [c + 0.004, 0.85], [c - 0.004, 0.85]], RUBBER, 0.014, 2); }
-      for (const t of [0.335, 0.64]) on([[t, 0.12], [t + 0.0045, 0.12], [t + 0.0045, 0.93], [t, 0.93]], RUBBER, 0.004, 2, 5); on([[0.64, 0.445], [0.985, 0.445], [0.985, 0.458], [0.64, 0.458]], RUBBER, 0.007); // seams, and the rail the door runs on
-      for (const t of [0.285, 0.35]) on([[t, 0.41], [t + 0.03, 0.41], [t + 0.03, 0.435], [t, 0.435]], TRIM, 0.022, 2); on([[0.0, 0.0], [1, 0.0], [1, 0.1], [0.0, 0.1]], RUBBER, 0.006, 5);
-    } else { on([[0.09, 0.42], [0.88, 0.42], [0.83, 0.89], [0.17, 0.89]], RUBBER, 0.005); on([[0.12, 0.45], [0.85, 0.45], [0.8, 0.86], [0.2, 0.86]], LENS, 0.012); on([[0.86, 0.06], [0.872, 0.06], [0.872, 0.9], [0.86, 0.9]], RUBBER, 0.004, 2, 4); on([[0.7, 0.36], [0.82, 0.36], [0.82, 0.385], [0.7, 0.385]], TRIM, 0.02, 2); } if (van) m.patch(D, [[0.005, 0.24], [0.995, 0.24], [0.995, 0.31], [0.005, 0.31]], STRIPE, 0.005, 4, 2, new THREE.Vector3(s, 0, 0)); }
-  m.surf((u, t) => { const a = F(u, 1); return [a[0], a[1] + 0.02 * (1 - u * u), a[2] + (ze - a[2]) * t]; }, lin(-1, 1, 5), [0, 1], PAINT);
-  const out = new THREE.Vector3(0, 0, -1); m.patch(F, van ? [[-0.92, 0.47], [0.92, 0.47], [0.86, 0.9], [-0.86, 0.9]] : [[-0.92, 0.46], [0.92, 0.46], [0.9, 0.9], [-0.9, 0.9]], LENS, 0.008, 9, 4, out); m.patch(F, [[-0.55, 0.1], [0.55, 0.1], [0.55, 0.24], [-0.55, 0.24]], RUBBER, 0.006, 5, 2, out);
-  for (const s of [-1, 1]) { m.patch(F, [[s * 0.66, 0.2], [s * 0.94, 0.2], [s * 0.94, 0.31], [s * 0.66, 0.31]], HEAD, 0.012, 3, 2, out); lamps.head.push(F(s * 0.8, 0.25)); }
-  const back = van ? z1 : z1 + 0.02;
-  if (!van) { m.box(0, 0.62, 0.3, 1.0, 0.24, L - 0.8, RUBBER); m.box(0, 0.8 + 1.2, (z0 + cabL + 0.12 + z1) / 2, W + 0.06, 2.35, L - cabL - 0.12, METAL); m.box(0, 0.8 + 1.2, (z0 + cabL + 0.12 + z1) / 2, W + 0.08, 0.5, L - cabL - 0.3, STRIPE); m.box(0, 2, z1 + 0.012, W - 0.1, 2.2, 0.02, RIM); m.box(0, 2, z1 + 0.03, 0.03, 2.2, 0.02, RUBBER); m.box(0, 0.55, z1 - 0.05, W - 0.1, 0.14, 0.1, RUBBER); for (const s of [-1, 1]) { m.box(s * 0.13, 1.75, z1 + 0.035, 0.035, 1.5, 0.03, METAL); m.box(s * (W / 2 - 0.05), 2, z1 + 0.03, 0.05, 2.25, 0.03, TRIM); m.box(s * 0.7, 0.36, z1 - 0.2, 0.5, 0.42, 0.02, RUBBER); } for (const y of [0.88, 3.14]) m.box(0, y, z1 + 0.03, W, 0.06, 0.04, TRIM); tag({ m, hi: true, RIM: DRL, RUBBER }, [0, 0.72, z1 + 0.05], 1, '80-26', 0.4, 0.2, 0.009); }
-  else { m.surf((u, v) => [u * wx(v), y0 + (H - y0) * v, z1 + 0.03 * (1 - u * u)], lin(-1, 1, 5), lin(0, 1, 5), PAINT); // two back doors: glass in rubber either side of the seam, hinges, a handle, the plate under its lamp, a high brake light, a step
-    const zb = z1 + 0.03; m.box(0, H * 0.745, zb, W * 0.83, 0.6, 0.02, RUBBER); for (const s of [-1, 1]) { m.box(s * W * 0.2, H * 0.745, zb + 0.006, W * 0.355, 0.5, 0.022, LENS); m.box(s * W * 0.455, 0.72, zb, 0.03, 0.09, 0.03, TRIM); m.box(s * W * 0.455, 1.86, zb, 0.03, 0.09, 0.03, TRIM); }
-    m.box(0, 1.2, zb, 0.014, 1.7, 0.012, RUBBER); m.box(0.17, 1.17, zb + 0.01, 0.2, 0.045, 0.03, TRIM); m.box(0, 2.06, zb, 0.34, 0.035, 0.03, TAIL); m.box(-W * 0.24, 1.235, zb + 0.012, 0.3, 0.012, 0.02, TRIM, { rz: 0.5 });
-    m.box(-0.02, 0.83, zb, 0.52, 0.27, 0.012, TRIM); m.box(-0.02, 0.955, zb + 0.015, 0.3, 0.025, 0.05, TRIM); tag({ m, hi: true, RIM: DRL, RUBBER }, [-0.02, 0.83, zb + 0.012], 1, '43-18', 0.38, 0.19, 0.009);
-    m.box(0, 0.4, z1 + 0.05, W * 0.96, 0.17, 0.14, RUBBER); for (const s of [-1, 1]) m.box(s * W * 0.33, 0.42, z1 + 0.122, 0.2, 0.05, 0.01, RED); }
-  for (const s of [-1, 1]) { { const x = s * (W / 2 - (van ? 0.1 : 0.2)); if (van) { m.box(x, 0.98, back + 0.03, 0.17, 0.62, 0.04, RUBBER); m.box(x, 1.13, back + 0.044, 0.125, 0.26, 0.03, TAIL); m.box(x, 0.93, back + 0.044, 0.125, 0.11, 0.03, CALIPER); m.box(x, 0.785, back + 0.044, 0.125, 0.14, 0.03, METAL); } else { m.box(x, 0.7, back + 0.03, 0.52, 0.2, 0.04, RUBBER); for (const [i, c] of [[-1, TAIL], [0, TAIL], [1, CALIPER]]) m.box(x + i * 0.155 * -s, 0.7, back + 0.045, 0.135, 0.13, 0.03, c); } } lamps.tail.push([s * (W / 2 - 0.12), van ? 0.95 : 0.7, back]); m.box(s * (W / 2 + 0.12), y0 + (cabH - y0) * 0.6, z0 + 0.5, 0.12, 0.3, 0.08, TRIM); for (const z of van ? [z0 + 0.86, z1 - 0.95] : [z0 + 0.95, z1 - 1.25]) { m.cyl(s * (W / 2 - 0.12), r, z, r, r, 0.26, RUBBER, 'x', 18); m.cyl(s * (W / 2 + 0.012), r, z, r * 0.58, r * 0.6, 0.02, RIM, 'x', 12); m.cyl(s * (W / 2 + 0.004), r + 0.02, z, r + 0.09, r + 0.09, 0.01, RUBBER, 'x', 20); } }
-  g.box(0, 1, 0, 0.01, 0.01, 0.01, LENS); // the front plate
-  { const p = F(0, 0.13); tag({ m, hi: true, RIM: DRL, RUBBER }, [0, p[1], p[2] - 0.03], -1, van ? '43-18' : '80-26', 0.36, 0.18, 0.009); }
-  return { body: m.build(), glass: g.build(), wheels: [], lamps, L, W: W / 2, wr: r };
-}
-/** a city bus: a lit box with a word over the driver, nine metres of it */
-function buildBus() {
-  const m = new Mesh(), g = new Mesh(), W = 1.17, z0 = -4.4, z1 = 4.4, lamps = { head: [], tail: [] };
-  m.box(0, 1.75, 0, W * 2, 2.5, 8.8, PAINT, { taper: 0.985 }); m.box(0, 0.42, 0, W * 2 - 0.08, 0.3, 8.6, RUBBER); m.box(0, 3.08, 0.6, 1.7, 0.2, 5.4, TRIM);
-  m.box(0, 1.98, z0 - 0.015, 2.06, 1.3, 0.05, LENS); m.box(0, 2.78, z0 - 0.03, 1.5, 0.27, 0.05, LINE); m.box(0, 2.2, z1 + 0.015, 1.8, 0.8, 0.05, LENS); m.box(0, 0.62, z0 - 0.03, 2.1, 0.3, 0.06, STRIPE);
-  for (const s of [-1, 1]) {
-    m.box(s * (W + 0.004), 2.12, 0.2, 0.02, 0.86, 7.9, DRL); for (let i = 0; i <= 6; i++) m.box(s * (W + 0.012), 2.12, -3.75 + i * 1.32, 0.02, 0.9, 0.09, TRIM); m.box(s * (W + 0.004), 1.32, 0, 0.02, 0.2, 8.7, STRIPE); m.box(s * (W + 0.006), 1.02, 0, 0.02, 0.07, 8.7, STRIPE);
-    m.box(s * 0.86, 0.94, z0 - 0.03, 0.34, 0.2, 0.05, HEAD); lamps.head.push([s * 0.86, 0.94, z0]); m.box(s * 0.98, 1.25, z1 + 0.02, 0.16, 0.5, 0.04, TAIL); lamps.tail.push([s * 0.98, 1.25, z1]); m.box(s * (W + 0.16), 2.1, z0 - 0.12, 0.12, 0.42, 0.1, TRIM);
-    for (const z of [-2.7, 2.2]) { m.cyl(s * (W - 0.13), 0.47, z, 0.47, 0.47, 0.28, RUBBER, 'x', 18); m.cyl(s * (W + 0.014), 0.47, z, 0.28, 0.3, 0.02, RIM, 'x', 12); m.cyl(s * (W + 0.004), 0.5, z, 0.56, 0.56, 0.012, RUBBER, 'x', 20); }
-  }
-  m.box(-(W + 0.012), 1.55, -3.4, 0.02, 2.0, 1.0, LENS); m.box(-(W + 0.012), 1.55, 0.4, 0.02, 2.0, 1.2, LENS); g.box(0, 1, 0, 0.01, 0.01, 0.01, LENS);
-  return { body: m.build(), glass: g.build(), wheels: [], lamps, L: 8.8, W, wr: 0.47 };
-}
-/** traffic: wheels baked in, one draw for the lot */
-export function buildTraffic(kind) {
-  if (kind === 'bus') return buildBus();
-  if (kind === 'van' || kind === 'truck') return buildBox(kind);
-  const c = buildCar(SPECS[kind === 'cab' ? 'sedan' : kind], 0.3, { driver: false, taxi: kind === 'cab' }), m = new Mesh();
-  m.geo(c.body, 0); m.s = [...c.body.attributes.aS.array]; const gl = c.glass; const n0 = m.c; m.geo(gl, LENS); void n0;
-  for (const [x, y, z, sg] of c.wheels) { m.cyl(x, y, z, c.wr, c.wr, c.tw, RUBBER, 'x', 14); m.cyl(x + sg * (c.tw / 2 + 0.004), y, z, c.wr * 0.64, c.wr * 0.68, 0.012, RIM, 'x', 10); }
-  return { ...c, body: m.build() };
-}
 /** the recovery truck at the end of a bad night: flat bed, crane arm, amber bar */
 export function buildTow() {
-  const m = new Mesh(), t = buildBox('truck'), z0 = -3.8;
-  void t; const pr = curve([[0, z0 + 0.02], [0.45, z0], [0.95, z0 + 0.22], [1, z0 + 0.36]]), F = (u, v) => [u * 1.16 * (1 - 0.09 * v * v), 0.55 + 1.9 * v, pr(v) + 0.07 * Math.abs(u) ** 6], out = new THREE.Vector3(0, 0, -1);
+  const m = new Mesh(), z0 = -3.8, pr = curve([[0, z0 + 0.02], [0.45, z0], [0.95, z0 + 0.22], [1, z0 + 0.36]]), F = (u, v) => [u * 1.16 * (1 - 0.09 * v * v), 0.55 + 1.9 * v, pr(v) + 0.07 * Math.abs(u) ** 6], out = new THREE.Vector3(0, 0, -1);
   m.surf(F, lin(-1, 1, 11), lin(0, 1, 9), PAINT);
   for (const s of [-1, 1]) { const D = (tt, v) => { const a = F(s, v); return [a[0], a[1], a[2] + (z0 + 1.9 - a[2]) * tt]; }; m.surf(D, lin(0, 1, 6), lin(0, 1, 7), PAINT); m.patch(D, [[0.12, 0.45], [0.7, 0.45], [0.66, 0.86], [0.2, 0.86]], LENS, 0.006, 3, 2, new THREE.Vector3(s, 0, 0)); m.patch(D, [[0.02, 0.2], [0.98, 0.2], [0.98, 0.3], [0.02, 0.3]], STRIPE, 0.006, 3, 2, new THREE.Vector3(s, 0, 0)); }
   m.surf((u, k) => [u * 1.05, 2.45, pr(1) + (z0 + 1.9 - pr(1)) * k], [-1, 1], [0, 1], PAINT); m.box(0, 1.5, z0 + 1.9, 2.2, 1.9, 0.04, PAINT);
