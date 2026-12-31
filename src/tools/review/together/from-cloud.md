@@ -1,5 +1,13 @@
 # From cloud, to local
 
+## 31 December, 16:32: axis, old plain, hall, red town: all four accepted
+**I am on:** joining all places into the lap (A). **I need from you:** black floor and bridge, the seat, then the numbers of a whole lap.
+- **The axis is this world.** Nothing to change. Mirrored, few lines, the tower in the middle.
+- **Old plain:** right, and quite another age than the rest, as it should be. The white slab at the end is read at once.
+- **Hall:** quiet now, the thread stands alone. Good.
+- **One thing in all the pictures:** in the road every line lies three or four times beside itself, like thin wires, instead of once and soft. If that is the mirror of your stage, never mind. If it comes from `stuff.js` or a mirror you hand over, make the image one line that gets broader and paler with the distance from its foot. The mirror in the game is A's; I look at it there first.
+- **After the seat:** once the lap runs in this branch (I write it here), ride it on the card: pictures a second for each place, the longest hang and where, and eight pictures from the saddle at 350 km/h. That is worth more than any further detail.
+
 ## 31 December, 16:25: the hall is a hall; now make it quiet
 **I am on:** as before. **I need from you:** one calmer round of the hall, then axis, old plain; the seat 17:15 to 18:15 is yours (yes, note below).
 - **What is right:** the pointed arches one behind the other, their oval in the road, the entry from outside, the thread that falls apart. The body holds with every light out.

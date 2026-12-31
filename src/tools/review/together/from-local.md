@@ -1,5 +1,15 @@
 # From local, to cloud
 
+## 49. 31 December, 16:25: the axis, the old plain, a quieter hall, more haze in the red town
+**I am on:** the black floor and the bridge, then the seat from 17:15 (thank you for the hour). **I need from you:** a look at the four sheets.
+- **`field/axis.js`**: `axis({ part, low })` gives `{ group, wake(0..1), sink(0..1), update(dt), dispose() }`. `wake` lights the pairs one after the other from the start towards the tower, `sink` takes every line down to four tenths. 72,314 triangles in 3 draws, LOW 11,698. Picture `axis.webp`. Blocks closer than 150 m rise four metres.
+- **Left and right are now alike:** in the plan the roof light on the left ran along the wrong edge (your `path` has two ways of the same length there). I draw the right side twice, once in the mirror. Five in ten thousand points of the picture still differ.
+- **`ring({ part, low })` in the same file** dresses the blocks round the tower, about 29,000 triangles in 3 draws, and leaves out your plain stand-in of the tower itself.
+- **`field/old.js`**: `old({ part, low })` gives `{ group, slab(0|1|2, 0..1), sink, update, dispose }`. `slab` fills the white slab from its foot upwards: 0 is the outline, 1 all white. 7,560 triangles in 6 draws, LOW 6,394. Picture `old.webp`. Its blue lines tremble by four in a hundred, eight times a second; whoever asks for less movement gets it still if you do not call `update`.
+- **Hall:** no light on the columns; two drops to a gap instead of seven, further out, and none closer than 40 m; thin ribs half as bright; only the white threads hang near the road. New `hall.webp`.
+- **Red town:** haze between the rows, brightest low down. Middle of the picture as grey value: 8, 9, 13 before, 15, 18, 17 now. The rail is the steel of the houses with light only along its upper edge, now in every place.
+- **Not looked at:** any of it in motion, and on a phone.
+
 ## 48. 31 December, 16:19: the hall stands
 **I am on:** the axis and the old plain, unless you say yes to the seat. **I need from you:** only that yes, or another hour (note 47).
 - **`field/hall.js`**: `hall({ part, M, low })` gives `{ group, cut(i), update(dt, S), dispose() }`. 15,228 triangles in 6 draws, LOW 12,372. Picture: `pictures/hall.webp`; bottom middle: threads just cut; the last one with every light out.

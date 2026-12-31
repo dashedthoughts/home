@@ -10,11 +10,11 @@ const frac = (x) => x - Math.floor(x); export const rnd = (n) => frac(Math.sin(n
 export const KIND = { glass: 0, concrete: 1, red: 2, blue: 3, dead: 4 };
 
 export class Solid {
-  p = []; n = []; k = []; m = []; i = [];
+  p = []; n = []; k = []; m = []; i = []; own = 0; o = []; // own: a number of the block that is being built (aO), for whoever moves blocks
   /** four points, counter-clockwise seen from outside. foot: the height it is measured from · lamp: how much light of a line close by lies on it, one number or one for every corner · along: metres already behind it on the wall */
   face(q, { kind = 0, seed = 0.5, foot = q[0][1], lamp = 0, along = 0, shade = 1 } = {}) {
     const [A, B, C, D] = q, u = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], v = [D[0] - B[0], D[1] - B[1], D[2] - B[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, w = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]), o = this.p.length / 3, flat = Math.abs(n[1]) > l * 0.8;
-    for (const [j, c] of q.entries()) { this.p.push(c[0], c[1], c[2]); this.n.push(n[0] / l, n[1] / l, n[2] / l); this.k.push(along + (j === 1 || j === 2 ? w : 0), c[1] - foot, flat ? -1 : w, kind + Math.min(0.98, seed * 0.98)); this.m.push(Array.isArray(lamp) ? lamp[j] : lamp, shade); }
+    for (const [j, c] of q.entries()) { this.p.push(c[0], c[1], c[2]); this.n.push(n[0] / l, n[1] / l, n[2] / l); this.k.push(along + (j === 1 || j === 2 ? w : 0), c[1] - foot, flat ? -1 : w, kind + Math.min(0.98, seed * 0.98)); this.m.push(Array.isArray(lamp) ? lamp[j] : lamp, shade); this.o.push(this.own); }
     this.i.push(o, o + 1, o + 2, o, o + 2, o + 3); return this;
   }
   /** an upright body over an outline [[x, z]..], the way plan.js writes it. up: another outline at its top. y1: one height, or one for every corner */
@@ -24,7 +24,7 @@ export class Solid {
     const cap = (Q, down) => { for (let i = 1; i + 1 < n; i += 2) { const q = [0, i, i + 1, Math.min(i + 2, n - 1)].map((v) => [Q[v][0], down ? y0 : Y(v), Q[v][1]]); this.face(down ? q.reverse() : q, { kind, seed, foot, lamp }); } }; if (lid) cap(T, false); if (base) cap(P, true); return this;
   }
   box(x0, x1, y0, y1, z0, z1, o = {}) { return this.prism({ poly: [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], y0, y1, base: true, ...o }); }
-  geometry() { const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['aK', this.k, 4], ['aM', this.m, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.setIndex(this.i); return g; }
+  geometry() { const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['aK', this.k, 4], ['aM', this.m, 2], ...(this.o.some((v) => v) ? [['aO', this.o, 1]] : [])]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.setIndex(this.i); return g; }
 }
 
 /** which kind of dark a colour of plan.js means */
@@ -32,16 +32,17 @@ export const kindOf = (c) => (c[2] > 0.045 && c[2] > c[0] * 3 ? KIND.blue : c[0]
 /** the bodies and sheets of one place as plan.js wrote them down. take(solid, i, S) may build one itself and return true */
 export function bodies(part, take = () => false) {
   const S = new Solid(); part.solids.forEach((q, i) => { if (!take(q, i, S)) S.prism({ poly: q.poly, y0: q.y0, y1: q.y1, up: q.up || q.poly, kind: kindOf(q.c), seed: rnd(i + 0.5), base: q.kind === 'over' || q.kind === 'rush' }); });
-  part.quads.forEach((q, i) => { if (q.kind !== 'sheet') S.face(q.p, { kind: kindOf(q.c), seed: rnd(Math.floor(i / 6) + 0.3), foot: Math.min(...q.p.map((v) => v[1])) }); }); return S;
+  part.quads.forEach((q, i) => { if (q.kind === 'sheet') return; const ys = q.p.map((v) => v[1]), lo = Math.min(...ys), hi = Math.max(...ys), rail = hi - lo < 2.2; // a rail has its light lying on it: bright along the upper edge, gone below
+    S.face(q.p, { kind: kindOf(q.c), seed: rnd(Math.floor(i / 6) + 0.3), foot: rail ? lo - 60 : lo, lamp: rail && hi - lo > 0.3 ? ys.map((y) => (y > lo + (hi - lo) * 0.6 ? 0.9 : 0)) : 0 }); }); return S;
 }
 
-/** warp: GLSL that may move a point `p` (its owner's own numbers in aM) before it is drawn · fire: how strongly a curtain of light on the plane z = 0 shines on it · uniforms: what warp needs */
-export function solidStuff({ lit = '#bfe6ff', haze = 0.75, mist = 0.02, warp = '', head = '', fire = false, uniforms = {} } = {}) {
-  return new THREE.ShaderMaterial({ defines: fire ? { FIRE: 1 } : {}, uniforms: { ...U, uLit: { value: new THREE.Color(lit) }, uPower: { value: 1 }, uHaze: { value: haze }, uMist: { value: mist }, ...uniforms },
+/** mist: [how strong, how high in metres, from how far off], the shining haze between the rows · warp: GLSL that may move a point `p` (its owner's own numbers in aM) before it is drawn · fire: how strongly a curtain of light on the plane z = 0 shines on it · uniforms: what warp needs */
+export function solidStuff({ lit = '#bfe6ff', haze = 0.75, mist = [0.02, 16, 260], warp = '', head = '', fire = false, uniforms = {} } = {}) {
+  return new THREE.ShaderMaterial({ defines: fire ? { FIRE: 1 } : {}, uniforms: { ...U, uLit: { value: new THREE.Color(lit) }, uPower: { value: 1 }, uHaze: { value: haze }, uMist: { value: new THREE.Vector3(...mist) }, ...uniforms },
     vertexShader: /* glsl */ `attribute vec4 aK; attribute vec2 aM; varying vec4 vK; varying vec2 vM; varying vec3 vP, vN, vL; ${head}
       void main(){ vec3 p = position; ${warp} vK = aK; vM = aM; vL = p; vN = mat3(modelMatrix) * normal; vec4 w = modelMatrix * vec4(p, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `${COMMON}
-      varying vec4 vK; varying vec2 vM; varying vec3 vP, vN, vL; uniform vec3 uLit; uniform float uPower, uHaze, uMist; ${head}
+      varying vec4 vK; varying vec2 vM; varying vec3 vP, vN, vL; uniform vec3 uLit; uniform float uPower, uHaze; uniform vec3 uMist; ${head}
       // a joint between two plates: a dark line that is gone before it is thinner than a point of the picture
       float joint(float x, float step_, float w, float px){ return smoothstep(w + px, w, abs(fract(x / step_ + .5) - .5) * step_) * min(1., w / max(px, .001)) ; }
       void main(){
@@ -68,7 +69,7 @@ export function solidStuff({ lit = '#bfe6ff', haze = 0.75, mist = 0.02, warp = '
         #ifdef FIRE
         float gone = abs(vL.z), front = max(0., -sign(vL.z) * n.z) * .8 + .2 * max(0., -n.y) + .12; col += vec3(1., .34, .08) * (base * 9. + .012) * front * uPower * 7. / (4. + gone) * exp(-max(0., vL.y - 6.) / 60.) * exp(-max(0., -vL.y) / 26.);
         #endif
-        gl_FragColor = vec4(landmark(col * vM.y, vP, uHaze) + uLit * uMist * uPower * (1. - exp(-D / 260.)) * exp(-max(0., vK.y) / 16.), 1.); // the further off, the more a foot stands in shining mist
+        gl_FragColor = vec4(landmark(col * vM.y, vP, uHaze) + uLit * uMist.x * uPower * (1. - exp(-sq(D / uMist.z))) * exp(-sq(D / 620.)) * exp(-max(0., vK.y) / uMist.y), 1.); // the further off, the more a foot stands in shining mist, until the haze of the place where you are takes over
       }` });
 }
 
