@@ -5,6 +5,7 @@ import { COLOURS, PLACES, FIELD, places, LOOKS, offer, offered, FRESH, cleanLine
 import { race as race2 } from './light-ride.mjs';
 import { DOOR, SHUT, shutting, soon, doorAt } from '../src/game/render/field/ends.js';
 import { REST } from '../src/game/light.js';
+import { sew, cover } from '../src/game/render/field/cover.js';
 import { dulled } from '../src/game/render/dress.js';
 import { GLYPHS, line, frame } from '../src/game/letters.js';
 import { RIDERS, LIGHTS, lightOf } from '../src/game/light.js';
@@ -66,5 +67,7 @@ await ok('the door: it only ever closes, waits half shut, and is shut before you
   for (const pace of [0.62, 0.8]) { let shut = 0, stood = 0, seen = 0; const { S } = race2({ pace, keys: false, after: 16, each: (S) => { if (!S.done) return; if (S.doneT < 0.05) seen = S.B.V; const g = shutting(soon(S)); if (!shut && !g) shut = S.doneT; if (!stood && S.B.V < 0.6) stood = S.doneT; } }); if (S.pos === 1) continue; assert.ok(shut && stood && stood - shut > 0.1 && stood - shut < 0.8, `from ${seen.toFixed(0)}: shut ${shut.toFixed(2)}, stood ${stood.toFixed(2)}`); assert.ok(doorAt(S) - S.d > DOOR.on - 2); lost++; } assert.ok(lost, 'nobody has lost');
 });
 await ok('no copper in the tunnel, and without the dark every lamp keeps its colour to the dot', () => { const c = { r: 1, g: 0.6, b: 0.25, multiplyScalar(k) { this.r *= k; this.g *= k; this.b *= k; return this; } }; dulled(c, 0); assert.deepEqual([c.r, c.g, c.b], [1, 0.6, 0.25]); dulled(c, 1); assert.ok(c.r < 0.2 && c.b > c.r); });
+await ok('the cloth is cut in small slices, and what comes out can be worn', () => { const w = sew(true); let r = w.next(), n = 1; while (!r.done) { r = w.next(); n++; } assert.ok(n > 150, `${n}`); const c = cover({ low: true, sewn: r.value }); c.line(0.1); for (const k of [0, 0.5, 1]) c.fall(k); assert.equal(c.group.children.length, 2); c.dispose(); });
+await ok('back in the street the veil is there before the city, and knob, colour and word of the switch change in one picture', () => { const css = readFileSync(new URL('../src/styles/games/redline-line.css', import.meta.url), 'utf8'); assert.ok(!/sw-back \.rl-garage \{/.test(css) && !/sw-out \.rl-garage \{/.test(css)); assert.ok(!/rlv-tube \.(k|knob) \{[^}]*transition: (stroke|transform)/.test(css)); });
 await ok('its words: no long dashes, nothing smaller than it may be', () => { const s = ['Line.jsx', 'LineRace.jsx', 'line.js', 'useLine.js'].map((f) => readFileSync(new URL(`../src/game/${f}`, import.meta.url), 'utf8')).join(''); assert.ok(!/[\u2013\u2014]/.test(s)); assert.ok(ARTISTS.length); });
 console.log(`${n} checks passed`);

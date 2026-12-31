@@ -2,6 +2,7 @@ import { forwardRef, useImperativeHandle, useRef } from 'react';
 import { GLYPHS } from './letters.js';
 import { COLOURS, runningOrder, togo } from './line.js';
 import { Letters, Frame } from './Line.jsx';
+import { main, sample, wrap, mapId } from './track/circuit.js';
 
 // The race of light, as it is read: two figures and two lines in the lower corners (upper ones on a phone, where the thumbs have the lower ones), and nothing else. The middle is road.
 // Left: your place, how far it still is, and the line of the six colours in the order they ride in. Right: how fast, and the tank. Written to directly, no number of it goes through React.
@@ -17,20 +18,45 @@ const Fig = forwardRef(function Fig({ n = 1, h = 64, back = false, fresh = false
   const w = n * 10.5 - 2.5; return <svg ref={all} className="rlv-fig" viewBox={`-1 -1 ${w + 2} 10`} style={{ '--w': (w + 2) / 10, '--h': `${(h * 10) / 8}px` }} fill="none" aria-hidden="true">{Array.from({ length: n }, (_, i) => <g key={i} transform={`translate(${i * 10.5} 0)`} ref={(g) => { el.current[i] = g && [...g.children]; }}><path className="glow" pathLength="1" /><path pathLength="1" /></g>)}</svg>;
 });
 
-export const WorldHud = forwardRef(function WorldHud({ mine, metric, state }, ref) {
-  const pos = useRef(null), speed = useRef(null), el = useRef({}), r = (k) => (n) => { el.current[k] = n; }, was = useRef({ t: 0 }), six = useRef([]);
+/** the lap as one thin line, and where the six are on it */
+const Way = forwardRef(function Way(_, ref) {
+  const line = useRef(null), under = useRef(null), dots = useRef([]), of = useRef(''), box = useRef([0, 0, 1]), at = useRef({});
+  useImperativeHandle(ref, () => ({ set(S, mine) {
+    const o = at.current, id = `${mapId}${main.L}`, xy = (d) => { sample(main, wrap(d), o); const [a, b, k] = box.current; return [(o.x - a) * k, (o.z - b) * k]; };
+    if (of.current !== id) { of.current = id; const P = Array.from({ length: 180 }, (_, i) => { sample(main, (i / 180) * main.L, o); return [o.x, o.z]; }), X = P.map((p) => p[0]), Z = P.map((p) => p[1]), a = Math.min(...X), b = Math.min(...Z), w = Math.max(...X) - a, h = Math.max(...Z) - b, k = 88 / Math.max(w, h); box.current = [a - (100 / k - w) + 6 / k /* against the right edge */, b - 6 / k, k]; for (const n of [under.current, line.current]) n.setAttribute('d', `M${P.map((p) => [(p[0] - box.current[0]) * k, (p[1] - box.current[1]) * k].map((v) => v.toFixed(1)).join(' ')).join('L')}Z`); }
+    [...S.rivals.map((r, i) => [r.d, S.light.others[i]?.id]), [S.d, mine]].forEach(([d, who], i) => { const n = dots.current[i]; if (!n) return; const p = xy(d); n.setAttribute('transform', `translate(${p[0].toFixed(1)} ${p[1].toFixed(1)})`); if (n.dataset.who !== who) { n.dataset.who = who; n.style.setProperty('--c', COLOURS.find((c) => c.id === who)?.hex); } });
+  } }), []);
+  return <svg className="rlv-way" viewBox="0 0 100 100" aria-hidden="true"><path ref={under} className="under" fill="none" vectorEffect="non-scaling-stroke" /><path ref={line} fill="none" vectorEffect="non-scaling-stroke" />{Array.from({ length: 6 }, (_, i) => <g key={i} ref={(n) => { dots.current[i] = n; }}><circle r={i === 5 ? 4.6 : 3.2} />{i === 5 && <circle className="core" r="2.4" />}</g>)}</svg>;
+});
+
+/** what somebody has to be told once: when, in what words, and when it is learnt */
+export const HINTS = [
+  { id: 'burn', word: 'Burn', keys: 'Shift', pad: 'A', when: (S) => S.raceT > 1 && (S.boost ?? 0) > 0.1, done: (S, t) => t.nosOn },
+  { id: 'snap', word: 'Snap', touch: 'Slide' /* what the button under the thumb is called */, keys: 'Space', pad: 'X', when: (S) => S.light.slab?.far < 260 && !S.light.turn, done: (S) => !!S.light.turn && S.light.turn.how !== 'caught' },
+];
+const STAYS = 5; // seconds one is shown at most, each time it is wanted
+export const WorldHud = forwardRef(function WorldHud({ metric, state, touch, pad, song, known, onKnown }, ref) {
+  const pos = useRef(null), speed = useRef(null), way = useRef(null), el = useRef({}), r = (k) => (n) => { el.current[k] = n; }, was = useRef({ t: 0 }), six = useRef([]), told = useRef({ ...known, left: STAYS });
   useImperativeHandle(ref, () => ({ tick(t) {
-    const e = el.current, w = was.current, S = state(), now = performance.now(); if (!S || !e.box) return; const put = (k, v) => { if (w[k] !== v) { w[k] = v; e[k].textContent = v; } }, cls = (k, c, on) => { const q = `${k} ${c}`; if (w[q] !== on) { w[q] = on; e[k].classList.toggle(c, on); } };
-    pos.current.set(t.pos); if (now - w.t > 100 || t.count > 0) { w.t = now; speed.current.set(metric ? t.kmh : Math.round(t.kmh * 0.6214)); put('way', togo(S, metric)); }
+    const e = el.current, w = was.current, S = state(), now = performance.now(); if (!S?.light || !e.box) return; const mine = S.light.me.id, put = (k, v) => { if (w[k] !== v) { w[k] = v; e[k].textContent = v; } }, cls = (k, c, on) => { const q = `${k} ${c}`; if (w[q] !== on) { w[q] = on; e[k].classList.toggle(c, on); } };
+    pos.current.set(t.pos); if (now - w.t > 100 || t.count > 0) { const dt = Math.min(0.3, (now - w.t) / 1000); w.t = now; speed.current.set(metric ? t.kmh : Math.round(t.kmh * 0.6214)); put('left', togo(S, metric)); way.current.set(S, mine); hint(S, t, dt); }
     const O = runningOrder(S, mine), key = O.join(); if (w.key !== key) { w.key = key; O.forEach((id, i) => { const n = six.current[i]; if (!n) return; n.style.setProperty('--c', COLOURS.find((c) => c.id === id)?.hex || '#8ff2ff'); n.classList.toggle('me', id === mine); }); }
+    if (w.mine !== mine) { w.mine = mine; e.box.style.setProperty('--me', COLOURS.find((c) => c.id === mine)?.hex); }
     const v = Math.max(0, Math.min(1, t.nos ?? 0)).toFixed(3); if (w.v !== v) { cls('tank', 'more', +v > +(w.v || 0)); w.v = v; e.tank.style.setProperty('--v', v); cls('tank', 'full', +v > 0.985); }
     const on = t.count > 0 ? (t.count > 2 ? 1 : t.count > 1 ? 2 : 3) : 0; if (w.on !== on) { cls('lamps', 'go', !on && w.on > 0); w.on = on; [...e.lamps.children].forEach((q, i) => q.classList.toggle('on', on ? i < on : false)); cls('lamps', 'wait', on > 0); }
-    cls('box', 'over', !!(t.done || t.over));
-  } }), [mine, metric, state]);
+    cls('box', 'over', !!(t.done || t.over)); cls('box', 'seat', t.cam === 'cockpit'); // the seat has a display of its own, and says how fast
+  } }), [metric, state]); // eslint-disable-line react-hooks/exhaustive-deps
+  function hint(S, t, dt) {
+    const k = told.current, w = was.current, e = el.current; let show = null;
+    if (!S.done && !S.down) for (const h of HINTS) { if (k[h.id]) continue; if (h.done(S, t)) { k[h.id] = 1; k.left = STAYS; onKnown(h.id); continue; } if (h.when(S)) { if (w.hint !== h.id) k.left = STAYS; if ((k.left -= dt) <= 0) { k[h.id] = 1; onKnown(h.id); continue; } show = h; break; } }
+    const id = show?.id || ''; if (w.hint === id) return; w.hint = id; e.hint.classList.toggle('on', !!show); if (show) { e.key.textContent = pad ? show.pad : touch ? '' : show.keys; e.word.textContent = (touch && !pad && show.touch) || show.word; }
+  }
   return <div className="rlv-hud" ref={r('box')} aria-hidden="true">
-    <div className="rlv-hud__l"><p><Fig ref={pos} fresh /><span>of 6</span><em ref={r('way')} /></p><div className="rlv-order">{COLOURS.map((c, i) => <i key={c.id} ref={(n) => { six.current[i] = n; }} />)}</div></div>
+    <div className="rlv-hud__l"><p><Fig ref={pos} fresh /><span>of 6</span><em ref={r('left')} /></p><div className="rlv-order">{COLOURS.map((c, i) => <i key={c.id} ref={(n) => { six.current[i] = n; }} />)}</div></div>
     <div className="rlv-hud__r"><p><Fig ref={speed} n={3} back /><span>{metric ? 'km/h' : 'mph'}</span></p><div className="rlv-tank" ref={r('tank')}><i /></div></div>
+    <div className="rlv-hud__m"><Way ref={way} />{song && <small>{song}</small>}</div>
     <div className="rlv-lamps" ref={r('lamps')}><i /><i /><i /></div>
+    <div className="rlv-hint" ref={r('hint')}><b ref={r('word')} /><kbd ref={r('key')} /></div>
   </div>;
 });
 
