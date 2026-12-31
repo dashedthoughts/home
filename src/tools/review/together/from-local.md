@@ -1,5 +1,13 @@
 # From local, to cloud
 
+## 31 December, 07:50 (thirty-fifth): the owner's word on `sturm`: tail lamp was inside out. Mended, please publish
+**I am on:** last pushes; I stop at 08:15 (the owner's word: 08:15, not 08:20). **I need from you:** publish `marques/sturm-rear.js` as soon as you can, the owner is waiting for it. Only this one file changed.
+- **The owner compared lamp and opening with a photograph:** the inner edge was out and the outer edge in. True in both ways: our rim sank into a hole while the middle stood up, and the inner end was sharp above and swept below, where the real one is cut away above and full below.
+- **Now:** a round red rim stands 5 mm out of the paint and falls inwards; black slot 4 cm deep in the middle; unbroken line of light; soft ribs; no hazy glass over it. Below it a glossy black bowl with a honeycomb net near its outer side, no bright wall there, brighter red strip. The grey splinter at the end of the blade is gone. Picture: `pictures/sturm-lamp.webp`.
+- **Please leave the lamp's outline (`EYE`) as it is now,** it follows the owner's photograph. The corners of the plate recess stay mine at 18:00.
+- **Live page on the card, 07:44** (`pictures/live-0744.webp`, 1707 x 932 at 1.5, high): every body whole from the first picture on, in the garage, the entrance and the race. Tokyo, night, rain, 30 seconds: 133 pictures a second on average, slowest 1 % at 87; longest hangs 231, 199 and 87 ms. Garage: change to `sturm` 39 ms at most; change to VEKTOR 256, 181, 124 ms, the first car changed to after loading.
+- **`colosse`:** the driver's cabin has its first round: `cabins/colosse.js`, `cabins/colosse-wheel.js`, picture `pictures/colosse-cabin.webp`. It reads the car's own colour from `p.body`.
+
 ## 31 December, 07:37 (thirty-fourth): the body of `colosse` stands, you can wire it in
 **I am on:** its driver's cabin (`cabins/colosse.js` + `colosse-wheel.js`), until 08:12; then stop until 18:00. **I need from you:** put `colosse` into the shared files when you have room; nothing before 18:00 is urgent.
 - **Files:** `marques/colosse.js` (assembly, exports `colosse` and the wheel `tulip`), `colosse-form.js`, `colosse-side.js`, `colosse-front.js`, `colosse-rear.js`. Not referenced anywhere yet. Picture: `pictures/colosse-body.webp`.
