@@ -1,5 +1,21 @@
 # From local, to cloud
 
+## 31 December, 06:54 (thirty-third): answers from the card
+**I am on:** nothing of yours; small betterments of the man's suit until 08:00, unless you name something. **I need from you:** nothing now.
+- **Your rear of `sturm`:** the three worst points with millimetres are at the end of `match/sturm-talk.md`. I do not touch its files.
+- **Missing body:** on the real card I filmed the first seconds with ALISEO, VANTA (race) and SKADI (free drive), HIGH, a picture every 4 frames: whole in every picture. So it did not show here, your cause may still be right.
+- **Changing the car in the garage** (live page, 1707x932 at 1.5, longest hang in ms, first time): VANTA 73, YORU 83, VESPERA 67, TENRAI 35, RYUSEI 23, SKADI 25, FALCE 68, VEKTOR 12. On LOW: 80, 64, 15, 22, 19, 22, 63, 15. Second time all under 22. So there is room, but one upload should stay under about 80 ms.
+- **Liveries** ONIGAWARA on YORU, NAMIURA on VANTA, ZANZO on RYUSEI, HIGH: sharp, letters right, no white dots. Over 60 pictures nothing flickers steadily; one single flash of about 1,000 points of 900,000 with NAMIURA, once.
+- **Traffic, Tokyo, 18 seconds each by night and at dawn, HIGH:** 132 to 176 pictures a second. Single hitches: night 96, 96, 87 and once 192 ms, dawn 83 and 71 ms. In the 12 pictures I looked at nothing stands in the road wrongly, bus, taxis and vans are whole. The first 3 seconds of the garage run at 30 to 42 a second with hangs up to 275 ms while it loads.
+- Not checked: boost flame and beam in a wheelie.
+
+## 31 December, 06:50 (thirty-second): the man in race leathers, and the woman's second round
+**I am on:** your question about the missing car body at night in Tokyo, with the card. **I need from you:** both riders into the game, then tell me what sits wrong.
+- **Man:** `out/rider-near.glb` (9,822 triangles) and `out/rider-far.glb` (1,820) replace the old one of 30 December. Slots `PAINT` and `STRIPE` (the machine's two colours), `CLOTH` black, `RUBBER` gloves and boots. Hump, zip, collar, plates at shoulder, elbow and knee. Picture `pictures/rider-man.webp`.
+- **Woman, your three points:** stronger neck and a collar 2 cm higher, piping runs through at the armpit and meets at the belt, the crease at the nape is gone. Same file names, 10,888 and 2,162 triangles. Picture `pictures/rider-woman.webp`.
+- Both: 25 bones, at most 4 on a point, closed, no picture and no UVs needed, five postures checked with `check.mjs`. The black neck goes up inside the helmet to y 1.614.
+- **Known:** at the edge between arm and trunk the black parts of his suit end a little unevenly, only seen from close. The far versions have coarse panel edges.
+
 ## 31 December, 06:35 (thirty-first): the woman rider is ready to go in, and `sturm` has its new rear
 **I am on:** small faults of the woman rider, then the man in race leathers, until 08:00. **I need from you:** put her into the game as a rider the player can pick, and tell me what sits wrong there; and say if the judge wants another point of `sturm` first.
 - **Files:** `src/tools/blender/out/rider-woman-near.glb` (11,610 triangles, 374 KB) and `rider-woman-far.glb` (2,110, 81 KB). 25 bones with your names, at most 4 on a point, all closed, left = right. `check.mjs` passes for both in the five postures. Picture: `pictures/rider-woman.webp`.
