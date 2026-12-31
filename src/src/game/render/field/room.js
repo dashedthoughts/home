@@ -10,11 +10,17 @@ const LONG = 2.56, AWAY = 6, EYE = 0.6, SIDE = 0.78, clamp = (v, a, b) => (v < a
 
 /** how the picture is cut: bw = how long the machine is in it, cx = where its middle stands, wy = where its wheels touch the glass. Shares of the width and the height; a = width / height */
 export function cut(a) {
-  if (a < 0.9) return { bw: Math.min(0.84, 0.34 / a), cx: 0.5, wy: 0.405 }; const short = a > 1.95; // a phone upright; a phone on its side
-  return { bw: Math.min(0.445, 1.06 / a), cx: short ? 0.7 : 0.637, wy: short ? 0.66 : 0.68 };
+  if (a < 0.9) return { bw: Math.min(0.84, 0.34 / a), cx: 0.5, wy: 0.452 }; const short = a > 1.95; // a phone upright; a phone on its side
+  return { bw: Math.min(0.445, 1.06 / a), cx: short ? 0.675 : 0.637, wy: short ? 0.66 : 0.68 };
 }
 /** the lens for it: degrees, and how far the picture is moved aside */
 export function lensOf(a) { const c = cut(a), s = (c.bw * a) / LONG, f = s * AWAY; return { fov: (2 * Math.atan(0.5 / f) * 180) / Math.PI, x: c.cx - 0.5, y: 0.5 - (c.wy - EYE * s) }; }
+
+/** where the covered thing stands: whole and small between the front wheel and the edge of the picture, on the glass far behind. Upright there is no room beside the machine: there it stands on a black block over the rear wheel. x, z in metres from the machine, y = how high the block is */
+export function farOf(a) {
+  const c = cut(a), m = (c.bw * AWAY) / LONG; if (a < 0.9) { const D = 28; return { x: ((-0.33 * c.bw) * D) / m - 0.3, y: EYE + (0.2 * D) / AWAY, z: AWAY - D }; } // m: a metre at one metre from the lens, in widths of the picture
+  const edge = c.cx + c.bw / 2, gap = 1 - edge, D = clamp((3.35 * m) / (gap * 0.84), 28, 44); return { x: (((edge + 1) / 2 - c.cx) * D) / m - 0.3, y: 0, z: AWAY - D };
+}
 
 const NOISE = `float h1(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float vn2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + vec2(1., 1.)), f.x), f.y); }
@@ -60,7 +66,8 @@ export function createRoom(ctx) {
   // ---- far back on the glass: something under a cover. A thin white line shows under its hem, and beside it stand two short lines, one for each race. The one that is won is white
   const cover = mesh((() => { const N = 40, K = 10, p = [], ix = [], top = (x) => { const e = Math.max(0, 1 - (Math.abs(x) / 1.36) ** 5); return Math.sqrt(e) * (0.84 + 0.23 * Math.exp(-((x - 0.1) ** 2) / 0.16) + 0.03 * Math.cos(x * 4.2)); /* one sheet over the outline of a machine 2.55 m long, 1.15 high and 0.6 wide: a rise in the middle, round at both ends */ }; for (let i = 0; i <= N; i++) for (let j = 0; j <= K; j++) { const x = -1.36 + (2.72 * i) / N, t = (j / K) * Math.PI, y = top(x) * Math.sin(t) ** 0.45, f = 0.02 * Math.sin(x * 23 + 2 * Math.sin(x * 7)) * (1 - Math.sin(t)); p.push(x, 0.05 + y, Math.cos(t) * (0.3 + 0.12 * (1 - Math.sin(t))) + f); } for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) { const a = i * (K + 1) + j, b = a + K + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; })(), `varying vec3 vN; void main(){ vec3 n = normalize(vN); if (n.z < 0.) n = -n; float up = max(0., n.y), rim = 1. - abs(n.z); gl_FragColor = vec4(vec3(.0016, .0026, .0034) + vec3(.02, .042, .052) * (up * up * .8 + rim * rim * rim * .9) + vec3(.5, .56, .6) * .10 * exp(-max(0., vL.y - .05) * 16.), 1.); }`, { vert: 'varying vec3 vL, vN; void main(){ vL = position; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }' });
   const marks = mesh(quad(-1.5, 0, 0, 2.1, 0, 0, -1.5, 0.5, 0), `uniform vec2 uWins; void main(){ float hem = band(vL.y - .035, .008) * step(abs(vL.x), 1.3) * .9; vec2 q = vL.xy; float a = band(q.x - 1.72, .016) * step(.05, q.y) * step(q.y, .42), b = band(q.x - 1.92, .016) * step(.05, q.y) * step(q.y, .42);
-    gl_FragColor = vec4(vec3(.95, .99, 1.) * hem + a * mix(vec3(.05, .09, .11), vec3(1.7, 1.8, 1.9), uWins.x) + b * mix(vec3(.05, .09, .11), vec3(1.7, 1.8, 1.9), uWins.y), 1.); }`, { mat: ADD, order: 5 }); marks.position.z = 0.6; cover.add(marks); root.remove(marks); cover.scale.setScalar(1);
+    gl_FragColor = vec4(vec3(.95, .99, 1.) * hem + a * mix(vec3(.05, .09, .11), vec3(1.7, 1.8, 1.9), uWins.x) + b * mix(vec3(.05, .09, .11), vec3(1.7, 1.8, 1.9), uWins.y), 1.); }`, { mat: ADD, order: 5 }); marks.position.z = 0.6; cover.add(marks); root.remove(marks);
+  const block = mesh(quad(-1.7, -1.6, 0.5, 2.3, -1.6, 0.5, -1.7, 0, 0.5), 'void main(){ gl_FragColor = vec4(vec3(.0012, .002, .0026) + uLine * .16 * band(vL.y + .02, .012), 1.); }'); cover.add(block); root.remove(block);
   ctx.add(root); root.remove(floor); floor.position.set(...AT); floor.visible = false; ctx.add(floor, { mirror: false }); // the glass does not see itself: it is put away while its mirror is drawn
 
   // ---- the machine, drawn: long clean strokes of its real form ahead of the light, its lamps behind it, and then its covers, which shut one after the other from the rider outwards
@@ -103,7 +110,7 @@ export function createRoom(ctx) {
     show(me, k, K, clock) {
       root.visible = floor.visible = true; if (tidy.root !== ctx.place().root) { if (tidy.root) tidy.root.visible = true; tidy.root = ctx.place().root; } tidy.root.visible = false; if (K.wipe) { const w = K.wipe.uniforms.h; if (w.value !== tidy.set) { tidy.h = w.value; tidy.wipe = w; w.value = tidy.set = tidy.h * 0.12; } }
       const L = lensOf(ctx.camera.aspect), c = ctx.camera; u.uT.value = clock; u.uHaze.value = k.haze; u.uSeam.value = k.seam; u.uRing.value = k.ring; u.uGlass.value = k.glass; u.uTip.value.set(k.tip[0], 0.01, k.tip[1]); rod.visible = k.tip[1] > 0; u.uSheet.value.set(k.draw ? k.draw.x : 0, k.draw ? k.draw.sheet : 0); sheet.visible = u.uSheet.value.y > 0.001; u.uWave.value.set(...k.wave); motes.visible = k.motes > 0; u.uLeft.value = c.aspect < 0.9 ? -60 : -3;
-      u.uLine.value.copy(me.mat.uniforms.uCol.value[14]); { const v = u.uLine.value, m = Math.max(v.r, v.g, v.b, 0.01); v.multiplyScalar(1 / m); } u.uWins.value.set(K.wins?.[0] ? 1 : 0, K.wins?.[1] ? 1 : 0); cover.visible = k.cover > 0; if (c.aspect < 0.9) cover.position.set(2.35, 0, -10); else cover.position.set(c.aspect > 1.95 ? 6.3 : 6.9, 0, -20);
+      u.uLine.value.copy(me.mat.uniforms.uCol.value[14]); { const v = u.uLine.value, m = Math.max(v.r, v.g, v.b, 0.01); v.multiplyScalar(1 / m); } u.uWins.value.set(K.wins?.[0] ? 1 : 0, K.wins?.[1] ? 1 : 0); cover.visible = k.cover > 0; { const f = farOf(c.aspect); cover.position.set(f.x, f.y, f.z); block.visible = f.y > 0; }
       // the machine on its mark
       me.root.visible = !k.empty; me.root.position.set(AT[0], AT[1], AT[2]); me.root.rotation.set(0, -HEAD, 0, 'YXZ'); me.root.userData.roll = 0; const m = me.mat.uniforms; m.uRp.value.set(...AT); m.uRd.value.set(1, 0); m.uRc.value.set(0.35, 0.75, 0.85); m.uEnv.value.set(0.25, 9, 0, 1); m.uLamp.value = 0.22; m.uRs.value.set(0, 0, 7, 38); me.root.updateMatrixWorld();
       me.pose(0, 0, 0, 0, 0); me.brake(0); me.leanNow = 0; me.ride(0, 0, null, 0); me.root.updateMatrixWorld();

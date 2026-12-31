@@ -156,13 +156,13 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     fragmentShader: 'uniform sampler2D t; uniform float h; varying vec2 vUv; void main(){ vec3 a = vec3(0.); float s = 0.; for (int i = -6; i < 7; i++) { float f = float(i), w = exp(-f * f * .07); vec3 q = textureLod(t, vUv + vec2(0., f * h), 0.).rgb; if (q.r + q.g + q.b >= 0.) a += min(q, vec3(6.)) * w; s += w; } gl_FragColor = vec4(a / s, 1.); }' })); const mCam = new THREE.PerspectiveCamera(); mCam.matrixAutoUpdate = true;
   const mp = new THREE.Vector3(), mn = new THREE.Vector3(0, 1, 0), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), plane = new THREE.Plane(), clip = new THREE.Vector4(), qv = new THREE.Vector4(), rot = new THREE.Matrix4();
   const bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
-  let mk = 0;
+  let mk = 0, lent = null; // lent: what the mirror was before the black glass of the other garage asked for a finer one
   function applyQuality(q) {
-    sun.stale(); reach = q.reach; mk = q.mirror; roadUniforms.uMirror.value = mk ? 1 : 0; cabin?.sizeRear(mk); rain.density(mk ? 1 : 0.5); U.uAir.value = q.reach > 1000 ? 3 : mk ? 2 : 1;
+    sun.stale(); reach = q.reach; mk = q.mirror; lent = null; roadUniforms.uMirror.value = mk ? 1 : 0; cabin?.sizeRear(mk); rain.density(mk ? 1 : 0.5); U.uAir.value = q.reach > 1000 ? 3 : mk ? 2 : 1;
     if (!mk && mirror) { mirror.dispose(); soft.dispose(); mirror = soft = null; }
   }
   function sizeMirror(w, h) { if (!mk) return; const W = Math.max(64, Math.round(w * mk)), H = Math.max(64, Math.round(h * mk)); if (!mirror) { mirror = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4, resolveDepthBuffer: false }); /* a thin slanted light without it is a row of dashes, and the road draws each dash long */ soft = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false }); } else { mirror.setSize(W, H); soft.setSize(W, H); } wipe.material.uniforms.t.value = mirror.texture; wipe.material.uniforms.h.value = 2.6 / H; roadUniforms.tMirror.value = soft.texture; }
-  let lent = false; const lend = (on) => { if (on && !mk) { mk = 0.35; lent = true; renderer.getDrawingBufferSize(size2); sizeMirror(size2.x, size2.y); roadUniforms.uMirror.value = 1; } else if (!on && lent) { lent = false; if (mk === 0.35) { mk = 0; mirror?.dispose(); soft?.dispose(); mirror = soft = null; roadUniforms.uMirror.value = 0; } } }, size2 = new THREE.Vector2(); // the black glass of the other garage is a mirror on every machine
+  const lend = (on) => { if (on === (lent !== null)) return; const w = on ? (mk >= 0.5 ? 0.7 : mk || 0.35) : lent; lent = on ? mk : null; if (w === mk) return; mk = w; renderer.getDrawingBufferSize(size2); if (mk) sizeMirror(size2.x, size2.y); else { mirror?.dispose(); soft?.dispose(); mirror = soft = null; } roadUniforms.uMirror.value = mk ? 1 : 0; }, size2 = new THREE.Vector2(); // the black glass of the other garage is a mirror on every machine
   const unseen = [];
   function renderMirror() {
     if (!mk || !mirror) return;

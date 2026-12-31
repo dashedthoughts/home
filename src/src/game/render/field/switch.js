@@ -20,9 +20,9 @@ export function room(t, way) {
   const o = { draw: null, tip: [0, 0], haze: 1, seam: 1, ring: 1, glass: 1, wave: [-1, 0], motes: 1, cover: 1, empty: false, sparks: null };
   if (way < 0) { const k = 1 - smooth(250, 500, t); Object.assign(o, { motes: 0, haze: k, seam: k, ring: k, cover: k > 0.5 ? 1 : 0 }); if (t > 200) o.draw = { x: 1.42 * (1 - smooth(230, 490, t)), shut: 1 - smooth(200, 330, t), lamps: 0.62, sheet: 0, cut: 0.8, strokes: 0.5 * k }; return o; }
   if (t >= HIT) { const a = (t - HIT) / 1000; if (a < 0.7) { const d = a < 0.3 ? a * 40 : 12 + (a - 0.3) * 6; o.wave = [d, a < 0.3 ? 1 : 0.4 * (1 - smooth(0.3, 0.7, a))]; } return o; }
-  const come = smooth(640, 1010, t), x = along(WAY, t), sheet = t < 700 ? 0 : smooth(700, 760, t) * (1 - 0.5 * smooth(1000, 1300, t)) * (1 - smooth(1330, 1440, t));
+  const come = smooth(640, 1010, t), x = along(WAY, t), half = 1 - 0.5 * smooth(880, 1000, t) /* where it meets the tyres it would burn out */, sheet = t < 700 ? 0 : smooth(700, 760, t) * half * (1 - 0.3 * smooth(1000, 1300, t)) * (1 - smooth(1330, 1440, t));
   Object.assign(o, { haze: 0.08 + 0.5 * come, seam: 0.6 * come, ring: 0.45 * smooth(1300, 1800, t), motes: 0, cover: 0, glass: 1, sparks: t / 1000, tip: [tipAt(t), t < 500 ? 0 : t < 700 ? 1 : 0.16 + 0.84 * Math.exp(-(t - 700) / 90) - 0.16 * smooth(1200, 1500, t)] });
-  o.empty = t < 660; o.draw = { x, shut: clamp((t - 1340) / 540, 0, 1), lamps: 0.62, sheet, cut: t < 700 ? 0 : 1 - smooth(1360, 1440, t), strokes: smooth(700, 860, t) * (1 - 0.6 * smooth(1500, 1900, t)) }; return o;
+  o.empty = t < 660; o.draw = { x, shut: clamp((t - 1340) / 540, 0, 1), lamps: 0.62, sheet, cut: t < 700 ? 0 : half * (1 - smooth(1360, 1440, t)), strokes: smooth(700, 860, t) * (1 - 0.6 * smooth(1500, 1900, t)) }; return o;
 }
 
 export function createSwitch(ctx) {
