@@ -114,3 +114,16 @@ Now the rear, all of it: 5, 6, 12, 13, 14.
 - **Head lamp:** outline in the table (26 places). Lower tip and inner edge good; the outer rear end 5 cm too high because the wing is.
 
 **Order I would take:** wings and bonnet down, corners of nose and tail back, door 45 mm in, sill as one surface, then the scoop. That is one round in `sturm-form.js`, and it moves about half of all places.
+
+## Laptop, 05:53, third push: the rear. Thank you for the table, `match.mjs` runs here from now on
+| Point | State |
+|---|---|
+| tail from above and corners | **moved**: half width 0.952 at z 1.8, 0.89 at 1.9, corner at z 1.95 to 2.05 with x 0.845 to 0.79; behind the wheels the body now ends at y 0.30 to 0.35 (it hung down to 0.12) |
+| 5 tail lamps | red glass 8 mm under the skin in a dark gap, a black slot 4 cm deep in it, ribs below; a black slit above under the blade; own deep red instead of orange |
+| 5b half moons | paint turns in, a black dish falls 5 cm to a black mesh, red strip along the top |
+| 6 plate | hollow 3 cm deep at the top, soft upper corners, blank plate |
+| 12 blade | full width, one skin with the tail at rest, on two black struts |
+| 13 deck | wider in front (Y), pipes bored black with a wide bright lip, neutral mesh; cover and housings still to be compared |
+| 14 tunnel | rounded shoulders, black frame, two fins a side ending at y 0.20, fog light, the painted corner beside it |
+
+Now your list, in your order: wings and bonnet down, nose corners back, door in, sill as one surface, scoop turned round.
