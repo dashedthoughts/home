@@ -138,6 +138,11 @@ Real names stand only here. The bodies are drawn by our own code from numbers re
 
 Known to be off: the swift's head lamp is 60 to 100 mm too narrow on its inner side where it runs back over the wing, and its overall length comes to 4,740 with the lip; the patrol car's tail ends up to 50 mm short of the photograph, which is taken with perspective; the heavy one is about 30 mm too wide between shoulder and belt, and its mirrors stand 40 mm too high. The elite is 15 mm long because of its plate.
 
+## New cars being measured: shape and size
+Real names stand only here. The points are in `together/match/<id>.json`; the photographs they come from are not in the repository.
+
+- **colosse**: Bugatti Chiron, 2016 on, the first version without later aero parts. 4,544 x 2,038 x 1,212 mm, wheelbase 2,711: https://en.wikipedia.org/wiki/Bugatti_Chiron and https://autotijd.be/en/dimensions/bugatti/chiron-2016-2024. Track 1,749 and 1,661, one source only: https://autotijd.be/en/dimensions/bugatti/chiron/w16-1500-hp-awd-3586. Tyres 285/30 R20 and 355/25 R21: https://www.autocar.co.uk/node/68621. All read in search results, the pages were not opened. One source counts the width with mirrors; the photographs say without. Photographs: two cars in a dealer's catalogue, https://www.tomhartleyjnr.com/?p=99959 (light blue and black, 2017) and https://www.tomhartleyjnr.com/?p=87888 (dark, for the straight front and the high view).
+
 ## The cars on the road: shape and size
 Real names stand only here. Drawn by our own code (`src/src/game/render/road/`) from numbers read off the sheets below; no drawing or photograph is in the repository, and nothing on the cars names a maker or a firm. `src/src/game/road.js` gives the rules the same sizes, and `node test/road.test.mjs` holds length, width, height, wheelbase and tyres to within two in a hundred.
 

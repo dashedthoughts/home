@@ -38,18 +38,18 @@ function Tiles({ label, list, value, onPick, onTell, open, small }) {
 const kph = (v, metric) => `${Math.round(v * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}`;
 const LINES = (metric) => [['Power', (p) => `${p[0].toLocaleString('en-GB')} PS`, 0, 1], ['Weight', (p) => `${p[1].toLocaleString('en-GB')} kg`, 1, 0], ['0 to 100', (p) => `${p[2].toFixed(1)} s`, 2, 0], ['Top speed', (p) => kph(p[3], metric), 3, 1], ['Grip', (p) => `${p[4].toFixed(2)} g`, 4, 1]];
 export const STATS = {
-  balanced: { name: 'Balanced', line: 'Every car is within 20% of the best at everything. Any of them can win.' },
-  real: { name: 'Real', line: 'True power, weight, grip and brakes. Some are far quicker than others.' },
+  balanced: { name: 'Balanced', line: (it) => `Every ${it} is within 20% of the best at everything. Any of them can win.` },
+  real: { name: 'Real', line: (it) => `The true power, weight, grip and brakes of each ${it}. Some are far quicker than others.` },
 };
 
 export default function Customise({ cfg, unlocks, metric, eng, update, onTab, onClose, driving, sound, circuit }) {
   const bike = !!CARS[cfg.car].bike, fit = cfg.fit || FIT, can = (k) => fits(k, cfg.car, bike), paint = paintFor(cfg);
-  const tabs = useMemo(() => [['paint', 'Paint'], ['livery', 'Livery'], can('rim') && ['wheels', 'Wheels'], ['rear', 'Rear'], can('plate') && ['plate', 'Plate'], can('helmet') && ['helmet', 'Helmet'], can('seat') && ['seat', 'Seats'], ['glow', 'Glow'], ['place', 'Background'], ['stats', 'Stats']].filter(Boolean), [cfg.car]); // eslint-disable-line react-hooks/exhaustive-deps -- can() asks for the car only
+  const tabs = useMemo(() => [['paint', 'Paint'], ['livery', 'Livery'], can('rim') && ['wheels', 'Wheels'], ['rear', 'Rear'], can('plate') && ['plate', 'Plate'], can('helmet') && ['helmet', 'Helmet'], can('seat') && ['seat', 'Seats'], ['glow', 'Glow'], ['place', 'Background'], !driving && ['stats', 'Stats']].filter(Boolean), [cfg.car, driving]); // eslint-disable-line react-hooks/exhaustive-deps -- can() asks for the car only. Not on the road: a lap belongs to one of the two
   const [tab0, setTab] = useState('paint'), tab = tabs.some(([k]) => k === tab0) ? tab0 : 'paint', [told, setTold] = useState(null), past = useRef([]), [n, setN] = useState(0), root = useRef(null), nav = useRef(null), now = useRef({}), stats = isReal(cfg) ? 'real' : 'balanced';
   const change = (patch) => { past.current.push(Object.fromEntries(Object.keys(patch).map((k) => [k, cfg[k]]))); if (past.current.length > 60) past.current.shift(); setN(past.current.length); setTold(null); update(patch); sound(); };
   const undo = () => { const p = past.current.pop(); setN(past.current.length); if (p) { setTold(null); update(p); sound(); } };
   const put = (k) => (o) => change({ fit: { ...fit, [k]: o.id } }), open = (o) => !o.lock || !!unlocks[o.lock] || o.own;
-  const stock = { livery: 0, painted: false, wrap: '', glow: 4, fit: { ...FIT }, stats: 'balanced' }, asBuilt = Object.entries(stock).every(([k, v]) => (k === 'fit' ? Object.keys(FIT).every((q) => (fit[q] || '') === '') : (cfg[k] ?? v) === v));
+  const stock = { livery: 0, painted: false, wrap: '', glow: 4, fit: { ...FIT }, stats: 'balanced' }, asBuilt = Object.entries(stock).every(([k, v]) => (k === 'stats' && driving) || (k === 'fit' ? Object.keys(FIT).every((q) => (fit[q] || '') === '') : (cfg[k] ?? v) === v));
   useEffect(() => { onTab(tab); root.current?.querySelector('.rl-cu__body')?.scrollTo(0, 0); const b = nav.current?.querySelector('[aria-selected="true"]'); if (b) nav.current.scrollTo({ left: b.offsetLeft - nav.current.clientWidth / 2 + b.clientWidth / 2, behavior: 'instant' }); setTold(null); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { past.current = []; setN(0); nav.current?.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true }); return () => onTab(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -95,7 +95,7 @@ export default function Customise({ cfg, unlocks, metric, eng, update, onTab, on
   const tabKey = (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const i = tabs.findIndex(([k]) => k === tab), j = (i + d + tabs.length) % tabs.length; setTab(tabs[j][0]); nav.current.children[j].focus(); };
   const a = CARS[cfg.car].papers, b = REAL[cfg.car].papers;
   return (
-    <section ref={root} className="rl-cu" role="dialog" aria-label="Customise" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); } }}>
+    <section ref={root} className="rl-cu" role="dialog" aria-label="Customise" onPointerDownCapture={() => root.current.classList.remove('keys')} onKeyDownCapture={() => root.current.classList.add('keys')} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); } }}>
       <style>{css}</style>
       <header><h2>Customise<small>{CARS[cfg.car].name}</small></h2><button type="button" className="rl-btn" disabled={!n} onClick={undo}>Undo</button><button type="button" className="rl-btn rl-cu__done" onClick={onClose}>Done</button></header>
       <nav ref={nav} role="tablist" aria-label="What to change" onKeyDown={tabKey}>{tabs.map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={k === tab} tabIndex={k === tab ? 0 : -1} onClick={() => { setTab(k); sound(); }}><Icon d={I[k]} />{t}</button>)}</nav>
@@ -105,11 +105,11 @@ export default function Customise({ cfg, unlocks, metric, eng, update, onTab, on
         {tab === 'seat' && <p className="rl-cu__note">You see them from the driver&apos;s seat: change the view while you drive.</p>}
         {tab === 'livery' && cfg.wrap && <p className="rl-cu__note">{WRAPS.find((w) => w.id === cfg.wrap)?.note}</p>}
         {tab === 'stats' && <>
-          <div className="rl-cu__stats" role="radiogroup" aria-label="Stats">{Object.entries(STATS).map(([k, s]) => <button key={k} type="button" role="radio" aria-checked={stats === k} onClick={() => stats !== k && change({ stats: k })}><b>{s.name}</b><span>{s.line}</span></button>)}</div>
+          <div className="rl-cu__stats" role="radiogroup" aria-label="Stats">{Object.entries(STATS).map(([k, s]) => <button key={k} type="button" role="radio" aria-checked={stats === k} onClick={() => stats !== k && change({ stats: k })}><b>{s.name}</b><span>{s.line(bike ? 'bike' : 'car')}</span></button>)}</div>
           <table className="rl-cu__table"><thead><tr><th>{CARS[cfg.car].name}</th><th className={stats === 'balanced' ? 'on' : ''}>Balanced</th><th className={stats === 'real' ? 'on' : ''}>Real</th></tr></thead><tbody>{LINES(metric).map(([t, f]) => <tr key={t}><th>{t}</th><td className={stats === 'balanced' ? 'on' : ''}>{f(a)}</td><td className={stats === 'real' ? 'on' : ''}>{f(b)}</td></tr>)}</tbody></table>
           <p className="rl-cu__note">Your rivals drive by the same rule. Lap times, ghosts and records are kept apart for the two.</p>
         </>}
-        <button type="button" className="rl-btn rl-cu__back" disabled={asBuilt} onClick={() => change(stock)}>Back to default</button>
+        <button type="button" className="rl-btn rl-cu__back" disabled={asBuilt} onClick={() => { const { stats: _, ...rest } = stock; change(driving ? rest : stock); }}>Back to default</button>
       </div>
       <p role="status" aria-live="polite">{told && <><b>{told.name}</b> is locked. {told.how} to open it.</>}</p>
     </section>

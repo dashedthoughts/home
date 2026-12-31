@@ -2,7 +2,9 @@
 // canopy you can see into, and details laid ON the surfaces so they follow the shape. Forward is -z, right is +x, metres.
 // One shader paints everything: a vertex carries a slot number, a slot is a colour plus how it shines (or glows).
 import { fight, fighter, ware, WARES, createRope, linked, lowWay, markOf, jointsOf } from './fight.js';
-import { buildMan, createBody, dressed, liftFor, lieOn, patrolWord, plain, shellPoints } from './afoot.js';
+import { REST, buildMan, createBody, dressed, liftFor, lieOn, patrolWord, plain, shellPoints } from './afoot.js';
+import { sitDown, hangOn, wear as wearRide, CALM, twoHelmets, limbs } from './saddle.js';
+import { createRide } from '../ride.js';
 import * as THREE from 'three';
 import { U, COMMON, LAMP_H, TUBE_H } from './lib.js';
 import { COAT } from './coat.js';
@@ -17,6 +19,7 @@ import { BIKES, isBike } from './bikes/index.js';
 import { kitOf, room, VIEW } from './bikes/kit.js';
 import { OUTSIDE, createWipers, screenOf } from './wipers.js';
 import { createDamage, worked, wreckSteps, damageUniforms, DAMAGE_DECL, DAMAGE_VERT, DAMAGE_MOVE, DAMAGE_FRAG, DAMAGE_PAINT, DAMAGE_GLASS } from './damage.js';
+const WAITS = { V: 0, ease: 1, side: -1 }; // how a rider waits (ride.js)
 
 export const SLOT = { PAINT: 0, STRIPE: 1, TRIM: 2, RUBBER: 3, METAL: 4, HEAD: 5, TAIL: 6, CLOTH: 7, DRL: 8, LENS: 9, CALIPER: 10, RED: 11, BLUE: 12, RIM: 13, LINE: 14 };
 const { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, CLOTH, DRL, LENS, CALIPER, RED, BLUE, RIM, LINE } = SLOT;
@@ -150,7 +153,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         #ifndef FLEET
           bool panel = uWrap.w < -9.5 && abs(slot - ${SKIN}) < .0006; if (uWrap.x > 0. && (k <= ${STRIPE} || panel)) { if (panel || (k == ${STRIPE} && uWrap.w < -9.5)) slot = 0.; bool cab = uWrap.w > -9.5 && abs(position.x) < .62 && abs(position.z - .22) < .58; k = cab && k == ${STRIPE} && position.y < 1.02 ? ${STRIPE} : cab && position.y < .92 || (slot > .0002 && slot < .0009) ? ${TRIM} : ${PAINT}; } // under a livery the car's own stripe is painted over, but not the seats, and what is painted under the back window goes dark: no second number in there. Nor on the doors: the car's own (a hair over PAINT) goes
         #endif
-        vC = uCol[k]; vM = uMt[k]; vL = position; vK = k == 0 ? 1. : 0.; vec3 pos = position; float sh = slot - float(k); vec3 nrm = normal; if (sh > .001) { sh = sh < .32 ? 1. - 2.6 * sh : 1. + 50. * (sh - .32); vC *= sh; vM.w *= sh; } // a slot and a fraction is a shade of it: up to .3 darker, from .35 lighter
+        vC = uCol[k]; vM = uMt[k]; vL = position; vK = k == 0 ? 1. : 0.; vec3 pos = position; float sh = slot - float(k); vec3 nrm = normal; if (k <= ${STRIPE} && abs(sh - .12) < .004) { vM = vec4(.045, .46, 0., 0.); vK = 0.; sh = .04; vec3 big = uCol[0], thin = uCol[1]; if (max(big.r, max(big.g, big.b)) < .06) { big = thin; thin = vec3(.42, .43, .45); } /* on a dark machine he wears its second colour, or nobody would see him */ if (max(big.r, max(big.g, big.b)) < .06) big = vec3(.2, .21, .23); vC = k == 0 ? big : thin; } /* the leather of a rider in the colours of his machine: satin, no lacquer and no flake */ if (sh > .001) { sh = sh < .32 ? 1. - 2.6 * sh : 1. + 50. * (sh - .32); vC *= sh; vM.w *= sh; } // a slot and a fraction is a shade of it: up to .3 darker, from .35 lighter
         #ifndef FLEET
         ${instanced ? '' : DAMAGE_MOVE}
         #endif
@@ -615,7 +618,10 @@ export function buildWheel(r, w, q = 1, style = 'gt', tread = false) {
   m.cyl(h - dish + 0.012, 0, 0, 0.034, 0.046, 0.03, TRIM, 'x', 14);
   return m.build();
 }
-export function buildCaliper(r, w) { const m = new Mesh(), R = r * 0.77 * 0.72; m.surf((a, x) => [w / 2 - 0.15 + x * 0.075, Math.cos(a) * R + 0, Math.sin(a) * R], lin(0.9, 1.75, 7), [0, 1], CALIPER); m.surf((a, t) => [w / 2 - 0.075, Math.cos(a) * (R + 0.045 * (t - 0.8)), Math.sin(a) * (R + 0.045 * (t - 0.8))], lin(0.9, 1.75, 7), [-1, 1], CALIPER); return m.build(); }
+/** a brake caliper. way = which end of the wheel's own z it sits at (caliperWay): 1 behind the axle, -1 in front of it, as built for the car's right side */
+export function buildCaliper(r, w, way = 1) { const m = new Mesh(), R = r * 0.77 * 0.72, A = lin(0.9, 1.75, 7), turn = (v) => (way < 0 ? v.reverse() : v); m.surf((a, x) => [w / 2 - 0.15 + x * 0.075, Math.cos(a) * R, way * Math.sin(a) * R], A, turn([0, 1]), CALIPER); m.surf((a, t) => [w / 2 - 0.075, Math.cos(a) * (R + 0.045 * (t - 0.8)), way * Math.sin(a) * (R + 0.045 * (t - 0.8))], A, turn([-1, 1]), CALIPER); return m.build(); }
+/** which end of its axle a brake sits at: [front, rear], 1 behind, -1 in front. Most cars have both in the middle of the car, and a car that differs says so (brakes). On the left the whole wheel is turned half round, so there the other end is meant */
+export const caliperWay = (z, sg, brakes = [1, -1]) => brakes[z < 0 ? 0 : 1] * (sg < 0 ? -1 : 1);
 
 // ---------------------------------------------------------------- vans and trucks
 export function buildBox(kind) {
@@ -697,14 +703,21 @@ function sitBack(geo, G, up, brake = 0) {
 }
 
 /** any bike, made once for each fineness */
-const tools = (q, lid = '') => kitOf({ THREE, Mesh, SLOT, lin, ss, curve, helmet, plain, patrolWord, SKIN, lid }, q), bikeKey = (kind, q, police, lid = '') => `${kind}${q}${police && BIKES[kind].force ? 'patrol' : lid}`; // force: it has a form for the patrol
-/* lid = the helmet he has picked, '' = the one that comes with the machine */ const bikeOf = (kind, q, police = false, lid = '') => once(bikeKey(kind, q, police, lid), () => { const G = BIKES[kind].build(q, tools(q, lid), police); for (const g of G.wheelGeos) { const S = g.attributes.aS; for (let i = 0; i < S.count; i++) if (S.getX(i) < 0.0002) S.setX(i, 0.0005); } return G; }); // a hair over PAINT: a livery stays off a disc that turns with the wheel, it goes dark
+const tools = (q, shell = helmet, lid = '') => kitOf({ THREE, Mesh, SLOT, lin, ss, curve, helmet: shell, plain, patrolWord, SKIN, lid /* the helmet he has picked, '' = the one that comes with the machine */ }, q), bikeKey = (kind, q, police, lid = '') => `${kind}${q}${police && BIKES[kind].force ? 'patrol' : lid}`; // force: it has a form for the patrol
+const ROAD = (m, at, look, q) => helmet(m, at, look, Math.min(q, 0.85)); // on the road he wears the plainer helmet. Up close the full one is drawn in its place (saddle.js, twoHelmets)
+const bikeOf = (kind, q, police = false, lid = '') => once(bikeKey(kind, q, police, lid), () => {
+  const fit = BIKES[kind].sits, G = BIKES[kind].build(q, tools(q, fit ? ROAD : helmet, lid), police); for (const g of G.wheelGeos) { const S = g.attributes.aS; for (let i = 0; i < S.count; i++) if (S.getX(i) < 0.0002) S.setX(i, 0.0005); } /* a hair over PAINT: a livery stays off a disc that turns with the wheel, it goes dark */
+  if (!fit) return G; // sits: the man of afoot.js rides it, and saddle.js moves him
+  const sat = fit.own ? hangOn(G, fit) : sitDown(once(`sat${q > 0.6 ? 1 : 0.5}${police}${!!fit.trunk}${police ? '' : lid}`, () => buildMan({ ...tools(q > 0.6 ? 1 : 0.5, helmet, lid), flat: !!fit.trunk }, police, patrolWord, 0.72)), G.joints, fit);
+  if (q > 0.6) twoHelmets(sat, new Mesh(), (m) => { helmet(m, fit.own ? G.joints.head : { x: 0, y: REST.head[1], z: REST.head[2] }, (!police && lid) || 'bike', 1); if (police) plain(m.s, 0, SLOT); }, fit.own);
+  return Object.assign(G, { sat, rider: sat.rider, parts: sat.parts, joints: sat.joints });
+});
 /** only the helmet, for the small pictures: look = whose, '' = the one that comes with this machine */
-export const helmetShape = (kind, look = '') => once(`lid${look || kind}`, () => { if (look) { const m = new Mesh(); helmet(m, {}, look, 0.5); return m.build(); }
+export const helmetShape = (kind, look = '') => once(`lid${look || kind}`, () => { const fit = BIKES[kind].sits; if (look || (fit && !fit.own)) { const m = new Mesh(); helmet(m, {}, look || 'bike', 0.5); return m.build(); }
   const G = bikeOf(kind, 0.5), g = new THREE.BufferGeometry(), I = G.rider.index.array, [, a, b] = G.parts.find(([n]) => n === 'head'), tri = []; for (let i = 0; i < I.length; i += 3) if (I[i] >= a && I[i] < b) tri.push(I[i] - a, I[i + 1] - a, I[i + 2] - a);
   for (const k of ['position', 'normal', 'aS']) { const A = G.rider.attributes[k]; g.setAttribute(k, new THREE.BufferAttribute(A.array.slice(a * A.itemSize, b * A.itemSize), A.itemSize)); } g.setIndex(tri); const P = g.attributes.position, lo = [9, 9, 9], hi = [-9, -9, -9]; for (const i of tri) for (let c = 0; c < 3; c++) { const v = P.getComponent(i, c); lo[c] = Math.min(lo[c], v); hi[c] = Math.max(hi[c], v); } g.translate(...lo.map((v, c) => -(v + hi[c]) / 2)); return g; });
 /** a rider standing on his own feet, the same for every machine: he wears the colours of whoever it is (afoot.js). Made once for each fineness */
-export const manOf = (q, police = false) => once(`man${q > 0.6 ? 1 : 0.5}${police}`, () => buildMan(tools(q > 0.6 ? 1 : 0.5), police, patrolWord));
+export const manOf = (q, police = false, lid = '') => once(`man${q > 0.6 ? 1 : 0.5}${police}${police ? '' : lid}`, () => buildMan(tools(q > 0.6 ? 1 : 0.5, helmet, lid), police, patrolWord));
 const wareOf = (name) => once(`ware-${name}`, () => { const m = new Mesh(), long = ware(m, name, SLOT, lin); return { geo: m.build(), long }; });
 /** the paint of the patrol: white and midnight blue */
 export const PATROL = { name: 'PATROL', body: '#dfe4ea', stripe: '#0d1830', trim: '#111', line: '#9fb0c4', flake: 0 };
@@ -729,27 +742,28 @@ function bellyOf(G) {
 }
 const cache = {}, NONE = [];
 const once = (k, f) => (cache[k] ||= f()), carKey = (kind, q, police) => `${kind}${q}${!!police}`;
-const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style, SPECS[kind].tread && w > 0.28)), caliperOf = (kind, r, w) => once(`c${kind}${r}${w}`, () => buildCaliper(r, w - 2 * (WHEELS[SPECS[kind].wheel]?.deep || 0)));
+const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style, SPECS[kind].tread && w > 0.28)), caliperOf = (kind, r, w, way) => once(`c${kind}${r}${w}${way}`, () => buildCaliper(r, w - 2 * (WHEELS[SPECS[kind].wheel]?.deep || 0), way));
 /** is this form of a car made already? */
 export const made = (kind, q = 1, police = false, lid = '') => !!cache[isBike(kind) ? bikeKey(kind, q, police, lid) : carKey(kind, q, police)];
 /** the shapes of a car, made ahead of time and kept: createVehicle finds them ready. Call next() while there is time */
 export function* shapes(kind, q = 1, police = false, lid = '') {
   if (isBike(kind)) { yield* forge(lid || 'bike', q); yield; bikeOf(kind, q, police, lid); return; }
   const k = carKey(kind, q, police); if (!cache[k]) { const r = yield* order('car', [kind, q, police], function* () { return { G: yield* carSteps(SPECS[kind], q, { police }), parts: {} }; }); cache[k] ||= r.G; for (const p in r.parts) cache[p] ||= r.parts[p]; }
-  for (const [, y, , , w] of cache[k].wheels) { yield; wheelOf(kind, q, y, w); if (q > 0.7) caliperOf(kind, y, w); }
+  for (const [, y, z, sg, w] of cache[k].wheels) { yield; wheelOf(kind, q, y, w); if (q > 0.7) caliperOf(kind, y, w, caliperWay(z, sg, SPECS[kind].brakes)); }
 }
 /** a whole car for the workshop: its body, its wheels and brakes by their names in the cache, and what is worked out from the points once for each kind */
 export function carForm(kind, q, police) {
   const G = once(carKey(kind, q, police), () => buildCar(SPECS[kind], q, { police })), parts = {}; G.belly ||= bellyOf(G); worked(G, SPECS[kind]);
-  for (const [, y, , , w] of G.wheels) { wheelOf(kind, q, y, w); if (q > 0.7) caliperOf(kind, y, w); } for (const k in cache) if (k.startsWith(`w${kind}${q}`) || (q > 0.7 && k.startsWith(`c${kind}`))) parts[k] = cache[k];
+  for (const [, y, z, sg, w] of G.wheels) { wheelOf(kind, q, y, w); if (q > 0.7) caliperOf(kind, y, w, caliperWay(z, sg, SPECS[kind].brakes)); } for (const k in cache) if (k.startsWith(`w${kind}${q}`) || (q > 0.7 && k.startsWith(`c${kind}`))) parts[k] = cache[k];
   return { G, parts };
 }
 export function wreckForm(kind) { const { G } = carForm(kind, 1, false), w = wreckSteps(G, SPECS[kind], kind, SLOT); let r = w.next(); while (!r.done) r = w.next(); return r.value; }
+let riders = 0;
 export function createVehicle(kind, paint, { q = 1, police = false, ghost = false, lid = '' } = {}) {
   const root = new THREE.Group(), body = new THREE.Group(), bike = isBike(kind), frame = bike ? new THREE.Group() : root; if (bike) root.add(frame); frame.add(body); // a bike lifts a wheel as one piece, so all of it hangs in a frame
   const dim = (m) => { if (SPECS[kind]?.blind && m.uniforms) { const on = U.uHeadI.value > 0.05, q = m.uniforms.uMt.value; q[BLUE].w = on ? 0.75 : 0; q[TAIL].w = (on ? 0.65 : 0) + (v?.stop || 0) * 2.2; } }; let v = null; // lamps behind a blind are dark till they are lit
   const amber = (m) => { const hue = SPECS[kind]?.hue; if (hue) { m.uniforms.uCol.value[BLUE].set(hue[0]); m.uniforms.uMt.value[BLUE].set(...hue.slice(1)); } if (SPECS[kind]?.amber) { m.uniforms.uCol.value[BLUE].set('#ff7a14'); m.uniforms.uMt.value[BLUE].set(0.04, 0.1, 0, 0.55); dim(m); } return m; }; // a car with no blue lamp may use that slot for its amber ones
-  const force = bike && police; const O = SPECS[kind]?.opts || BIKES[kind]?.opts || {}, own = (p) => { const t = (SPECS[kind] || BIKES[kind])?.tint?.[p.name]; return t ? { ...p, ...(typeof t === 'string' ? { stripe: t } : t) } : p; }; // some cars wear a stripe or a wheel of their own
+  const force = bike && police; const O = SPECS[kind]?.opts || (BIKES[kind]?.sits && !BIKES[kind].sits.own ? { cloth: '#25262d', ...BIKES[kind].opts } /* his suit takes some light */ : BIKES[kind]?.opts) || {}, own = (p) => { const t = (SPECS[kind] || BIKES[kind])?.tint?.[p.name]; return t ? { ...p, ...(typeof t === 'string' ? { stripe: t } : t) } : p; }; // some cars wear a stripe or a wheel of their own
   const mat = amber(dress(vehicleMaterial(), own(paint), O)), glass = dress(vehicleMaterial({ glass: true }), own(paint), O);
   mat.uniforms.uBend.value = O.bend || 0; if (force) patrolled(mat);
   glass.uniforms = { ...glass.uniforms, uRp: mat.uniforms.uRp, uRd: mat.uniforms.uRd, uRs: mat.uniforms.uRs, uRc: mat.uniforms.uRc, uEnv: mat.uniforms.uEnv, uLamp: mat.uniforms.uLamp, uSg: mat.uniforms.uSg, uSgC: mat.uniforms.uSgC, uSee: mat.uniforms.uSee }; if (!bike) for (const k in damageUniforms()) glass.uniforms[k] = mat.uniforms[k]; // the covers of the lamps fold with the metal round them
@@ -760,15 +774,18 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const add = (geo, mt, parent = body) => { const o = new THREE.Mesh(geo, mt); parent.add(o); return o; };
   const skin = add(G.body, mat);
   const rider = bike ? new THREE.Group() : null;
-  const rideGeo = bike ? G.rider.clone() : null; let hung = 0, rose = 0, sat = 0, fought = false;
-  if (bike) { body.add(rider); add(rideGeo, mat, rider); }
+  const rideGeo = bike ? G.rider.clone() : null; let hung = 0, rose = 0, sat = 0, fought = false, still = null, sprung = null, idle = null, downs = null, worn = null; const foot_ = (++riders * 7) % 5 < 2 ? 1 : -1 /* the foot he puts down when he waits */, eye = { drawn: false, unseen: 0, far: 0, close: 0, full: true, tick: riders }; // eye: how the lens sees him: riders far away or behind it are not worked out in every picture
+  if (bike) {
+    body.add(rider); const o = add(rideGeo, mat, rider), T = G.sat?.tris; if (T) rideGeo.setDrawRange(...T.road);
+    if (G.sat) o.onBeforeRender = (_, scene, lens) => { if (!lens.isPerspectiveCamera) return; const e = o.matrixWorld.elements, c = lens.matrixWorld.elements, h = J.head, d = Math.hypot(e[4] * h.y + e[8] * h.z + e[12] - c[12], e[5] * h.y + e[9] * h.z + e[13] - c[13], e[6] * h.y + e[10] * h.z + e[14] - c[14]); eye.drawn = true; eye.unseen = 0; eye.far = d; if (T) { if (d * Math.tan(lens.fov * 0.00873) < 1.2) eye.close = 20; const t = eye.close > 0 && eye.full ? T.close : T.road; rideGeo.setDrawRange(t[0], t[1]); } };
+  }
   const gl = add(G.glass, glass); gl.renderOrder = 6; let band = null; const banner = (p) => { const on = !!p.wrap && !bike && q > 0.7 && !police && !ghost; if (on && !band) { const g = (G.band ??= bannerOf(G.glass, PAINT) || false); if (g) { band = add(g, mat); band.name = 'band'; } } if (band) band.visible = on; }; banner(paint); // a livery with a name has it on the windscreen too
   const wipers = q > 0.7 && !police && OUTSIDE[kind] ? createWipers(kind, (G.screen ||= screenOf(G.glass, G.body)), OUTSIDE) : null; if (wipers) add(wipers.geometry, mat).name = 'wipers'; // they lie at rest until somebody moves them (wipe)
   const wheels = G.wheels.map(([x, y, z, sg, tw = G.tw, camber = 0], i) => {
     const hub = new THREE.Group(); hub.position.set(x, y, z); hub.rotation.z = sg * camber; frame.add(hub);
     const spin = new THREE.Group(); hub.add(spin);
     const geo = bike ? G.wheelGeos[i] : wheelOf(kind, q, y, tw); const o = add(geo, mat, spin); if (sg < 0) o.rotation.y = Math.PI;
-    if (!bike && q > 0.7) { const c = add(caliperOf(kind, y, tw), mat, hub); if (sg < 0) { c.rotation.y = Math.PI; } }
+    if (!bike && q > 0.7) { const c = add(caliperOf(kind, y, tw, caliperWay(z, sg, SPECS[kind].brakes)), mat, hub); if (sg < 0) { c.rotation.y = Math.PI; } }
     return { hub, spin, disc: o, front: z < 0, y, sg, r: y, tw, a: 0 };
   });
   /** the wheels a livery brings: the car's own finish everywhere else, one colour changed. The plate and the cooler share the slot of the rims, so the wheels get a palette of their own, and share all the rest */
@@ -786,8 +803,16 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   /** one drawing for each thing, in the light of the bike it is on */
   function armoury() { if (arms) return arms; const m = dress(vehicleMaterial(), { body: '#a8713c', stripe: '#201d1d', trim: '#111', flake: 0 }), c = m.uniforms.uCol.value, t = m.uniforms.uMt.value; for (const [k, hue, f0, r] of WARES) { c[SLOT[k]].set(hue); t[SLOT[k]].set(f0, r, 0, 0); } for (const k of ['uRp', 'uRd', 'uRs', 'uRc', 'uEnv', 'uLamp', 'uSg', 'uSgC', 'uSee', 'uSt']) m.uniforms[k] = mat.uniforms[k]; return (arms = { mat: m, all: {}, name: null, rope: null, t: 0 }); }
   const swap = { k: 1, hand: 0, from: [0, 0, 0], at: [0, 0, 0], for: 0.12 }, UPY = new THREE.Vector3(0, 1, 0), DV = new THREE.Vector3(), place = (grip, st) => { const o = arms.all[arms.name]; if (arms.name === 'chain') { linked(o.geometry, wareOf('chain').geo, (arms.rope ||= createRope()).step(grip.at, grip.dir, st.dt || 0, st.pull || 0, st.V || 0, 0.02, st.man || null)); } else { o.position.set(...grip.at); o.quaternion.setFromUnitVectors(UPY, DV.set(...grip.dir)); } };
+  /** how far a leaning bike has to come up so that its round tyres stand on the road and not in it, metres: front and back, from the tyres as they are drawn. A step is EDGE radians */
+  const EDGE = 0.05, tread = () => (G.tread ||= G.wheels.map(([, y], i) => { const P = G.wheelGeos[i].attributes.position.array, l = []; for (let a = 0; a < 1.4; a += EDGE) { const c = Math.cos(a), s = Math.sin(a); let far = 0; for (let k = 0; k < P.length; k += 3) far = Math.max(far, Math.hypot(P[k + 1], P[k + 2]) * c + Math.abs(P[k]) * s); l.push(far - y * c); } return l.map((q) => q - l[0]); }));
+  const edgeOf = (i, lean) => { if (G.broad) return Math.max(0, G.broad[0] * Math.sin(Math.abs(lean)) - G.broad[1] * Math.cos(lean)); /* one whose flanks reach the road first comes up on those */ const l = tread()[i], a = Math.min(Math.abs(lean) / EDGE, l.length - 1.001), k = Math.floor(a); return l[k] + (l[k + 1] - l[k]) * (a - k); };
+  /** the whole bike about its road line: up on one wheel (tip), and up on the edge of its tyres when it leans. Each tyre touches the road */
+  function onTyres() {
+    const tip = v.tip || 0, on = wheels[tip < 0 ? 0 : 1], zt = on.hub.position.z, up = on.y, c = Math.cos(hung), zf = wheels[0].hub.position.z, zr = wheels[1].hub.position.z, F = edgeOf(0, hung), R = edgeOf(1, hung), nod = ((R - F) / ((zf - zr) * c)) * Math.max(0, 1 - Math.abs(tip) / 0.1), h = (tip < 0 && !nod ? F : R + zr * nod * c);
+    frame.rotation.x = tip + nod; frame.position.set(-Math.sin(hung) * h, zt * Math.sin(tip) + up * (1 - Math.cos(tip)) + (tip > 0 ? (G.heel || 0) * Math.min(1, tip / 0.8) : 0) + h * c, zt * (1 - Math.cos(tip)) - up * Math.sin(tip));
+  }
   v = {
-    root, body, mat, joints: J, glass, wheels, rider, kind, spec, bike, view: bike ? { ...VIEW, ...G.view } : null, trail: G.trail, lamps: hurt ? hurt.lamps : G.lamps, broad: G.broad, man: bike ? { geo: rideGeo, rest: G.rider, parts: G.parts, J: G.joints } : null /* its rider, for whoever wants to move him (entrance.js) */, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0,
+    root, body, mat, joints: J, glass, wheels, rider, kind, spec, bike, view: bike ? { ...VIEW, ...G.view } : null, trail: G.trail, lamps: hurt ? hurt.lamps : G.lamps, broad: G.broad, man: bike ? { geo: rideGeo, rest: G.rider, parts: G.sat?.all || G.parts, J: G.joints } : null /* its rider, for whoever wants to move him (entrance.js) */, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0, rise: bike ? (lean) => (edgeOf(0, lean) + edgeOf(1, lean)) / 2 : null,
     paint(p) { banner(p); wear(mat, p, kind, G); amber(dress(mat, own(p), { ...O, ...v.opts })); dress(glass, own(p), { ...O, ...v.opts }); shoe(p); fit?.set(p); }, fit,
     /** for the pictures on the livery buttons (portrait.js): the sheet of p for this car at the size k, and the colours of p in the material m */
     sheet(p, k) { const on = !!band?.visible; banner(p); if (band) band.visible = on; const S = sheetOf(p, kind, G, k); return S && { ...S, panel: BIKES[kind]?.measure?.faired ? SKIN : 0 }; }, tone: (m, p, wheel) => { amber(dress(m, own(p), { ...O, ...v.opts })); return wheel ? rimmed(m, p) : m; }, near: q > 0.7,
@@ -813,10 +838,9 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
       for (const w of wheels) w.a = (w.a - (w.front ? front : rear) / w.r) % (Math.PI * 2); v.steer = steer;
       if (bike) {
         // the fork: under the brakes the front sinks and the back stays where it is; under power the back sinks
-        const zp = wheels[pitch < 0 ? 1 : 0].hub.position.z, on = wheels[tip < 0 ? 0 : 1], zt = on.hub.position.z, up = on.y; v.tip = tip;
+        const zp = wheels[pitch < 0 ? 1 : 0].hub.position.z, on = wheels[tip < 0 ? 0 : 1], zt = on.hub.position.z, up = on.y; v.tip = tip; onTyres();
         body.rotation.set(pitch, 0, 0); body.position.set(0, heave + zp * Math.sin(pitch), zp * (1 - Math.cos(pitch)));
-        frame.rotation.x = tip; frame.position.set(0, zt * Math.sin(tip) + up * (1 - Math.cos(tip)) + (tip > 0 ? (G.heel || 0) * Math.min(1, tip / 0.8) : 0), zt * (1 - Math.cos(tip)) - up * Math.sin(tip)); // about the axle of the tyre that stays down: it is round, so its lowest point stays on the road however far the bike goes up
-        if (G.broad) { const s = Math.sin(Math.abs(hung)), c = Math.cos(hung), up = Math.max(0, G.broad[0] * s - G.broad[1] * c); frame.position.x -= Math.sign(hung) * up * s; frame.position.y += up * c; }
+        // about the axle of the tyre that stays down: it is round, so its lowest point stays on the road however far the bike goes up
         for (const w of wheels) { w.spin.rotation.x = w.a; w.hub.rotation.y = w.front ? -steer * (G.turn ?? 0.4) : 0; w.hub.position.y = w.y; } return; }
       pitch = soft(pitch, SWAY[0]); roll = soft(roll, SWAY[1]); // it leans on its springs as far as they go, and then they are at the stop
       const cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll); let low = 9; for (let i = 0; i < belly.length; i += 3) low = Math.min(low, (belly[i + 1] * cr - belly[i] * sr) * cp - belly[i + 2] * sp);
@@ -842,21 +866,32 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     get hull() { return (hull ||= G.hull ||= shellPoints([[G.body.attributes.position.array, 0, 0, 0], ...G.wheels.map(([x, y, z], i) => [G.wheelGeos[i].attributes.position.array, x, y, z])])); },
     lies(side) { const k = side < 0 ? 'lieL' : 'lieR'; return (G[k] ||= lieOn(v.hull, side < 0 ? -1 : 1)); },
     /** lay it on its side by k (0 stands, 1 lies): its root stands on the road already. Its lowest point touches the road, whatever the angle. up = how far it hops, nod = its nose up for a moment */
-    lay(side, k, up = 0, nod = 0) { const L = v.lies(side), r = L.roll * k, p = L.pitch * k + nod, h = liftFor(v.hull, r, p) + up; DV.set(0, h, 0).applyQuaternion(root.quaternion); root.position.add(DV); root.rotateX(p); root.rotateZ(-r); v.laid = [r, p, h]; root.updateMatrixWorld(); },
+    lay(side, k, up = 0, nod = 0) { if (hung) { hung = 0; onTyres(); } const L = v.lies(side), r = L.roll * k, p = L.pitch * k + nod, h = liftFor(v.hull, r, p) + up; DV.set(0, h, 0).applyQuaternion(root.quaternion); root.position.add(DV); root.rotateX(p); root.rotateZ(-r); v.laid = [r, p, h]; root.updateMatrixWorld(); },
     /** a place on the machine as it lies or stands, in the frame of the road under it */
     onRoad(p) { const [r, q, h] = v.laid || [0, 0, 0], c = Math.cos(r), n = Math.sin(r), x = p[0] * c + p[1] * n, y = p[1] * c - p[0] * n; return [x, y * Math.cos(q) - p[2] * Math.sin(q) + h, p[2] * Math.cos(q) + y * Math.sin(q)]; },
     afoot_: () => legs_,
     /** the man on his own feet: { root: stands on the road where he is, step(f, dt, bike) }. One drawing, for which the one in the saddle goes away */
     afoot() {
-      if (legs_) return legs_; const man = manOf(q, force), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(man.geo.attributes.position.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('normal', new THREE.BufferAttribute(man.geo.attributes.normal.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aS', man.geo.attributes.aS); geo.setIndex(man.geo.index); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
+      if (legs_) return legs_; const man = manOf(q, force, lid), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(man.geo.attributes.position.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('normal', new THREE.BufferAttribute(man.geo.attributes.normal.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aS', man.geo.attributes.aS); geo.setIndex(man.geo.index); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
       const m = vehicleMaterial(); m.uniforms.uCol.value = mat.uniforms.uCol.value; m.uniforms.uMt.value = mat.uniforms.uMt.value; const o = new THREE.Mesh(geo, m), at = new THREE.Group(), who = createBody(); at.add(o); at.name = 'afoot'; o.userData.now = true; at.visible = false;
       const B = bike ? { J, side: 1, at: (p) => v.onRoad(p) } : null;
       return (legs_ = { root: at, mesh: o, mat: m, W: 0.3, L: 0.6, bike: true, wheels: [], body: who, bones: null, reset: () => who.reset(), step(f, dt, side) { at.updateMatrixWorld(); if (B) { B.side = side || 1; B.sat = null; if (!who.pose && f.phase === 'fly') { const K = jointsOf((G.fighter ||= fighter(G.rider.attributes.position.array, G.parts, J)), rideGeo.attributes.position.array), mid = (a, b) => a.map((x, i) => (x + b[i]) / 2); B.sat = { hands: [K['arm-1'][2], K.arm1[2]], shoulders: mid(K['arm-1'][0], K.arm1[0]), hips: mid(K['leg-1'][0], K.leg1[0]) }; } } this.bones = who.step(f, dt, at.matrixWorld, B); dressed(man, this.bones, geo); } });
     },
+    /** he moves on by dt on his own springs (../ride.js): what the machine does goes in, where he is comes out, for ride() below. null = this one has a rider of its own kind */
+    /** how he fits this machine (saddle.js) */
+    seat_: () => G.sat?.F || null,
+    worn: () => G.sat, wornTris: () => { const [a, n] = G.sat.tris?.road || [0, G.rider.index.count]; return G.rider.index.array.subarray(a, a + n); }, // his points, their bones and the triangles he has on the road: for the tests
+    sit(i, dt) { if (!G.sat) return null; i.side ??= foot_; return (sprung ||= createRide()).step(i, dt); },
+    /** set down somewhere else: he sits there at once as he is to sit, and does not have to get there */
+    afresh() { sprung?.forget(); v.heavy_ = null; },
+    /** he waits, one foot on the road and a hand on his thigh: for ride() where nothing moves (the garage, the arrest). After an entrance (v.came) both his feet are up: with dt he puts the one down from there, in his own time */
+    wait(dt = 0) { if (!G.sat) return null; if (v.came && dt) { v.came = false; downs = createRide(); downs.rest(CALM); } if (downs && dt) return downs.step(WAITS, dt); return (idle ||= createRide().rest(WAITS)); },
+    /** WHERE A SKINNED RIDER TAKES OVER: the 25 bones of how he sat at the last ride(), as matrices (saddle.js, limbs). null = there is none, or he is fighting just now: then the points of rider.children[0] are what is drawn */
+    limbs(out) { return G.sat && !fought && !arms?.name ? limbs(G.sat.F, worn || (still ||= createRide()).rest({ ...CALM, lean: hung, up: rose, brake: sat }), hung, v.rise(hung), out) : null; },
     /** the rider's weight, lean in radians (right +) */
-    ride(lean, up = 0, f = null, brake = 0) { // up = how far the front is off the road because he wants it there · f = what he is doing with his arms and legs besides (fight.js), null = riding
-      if (up < 0.24) up = 0; /* the small lift under power is the bike's own affair */ if (!bike || (!f && !fought && !arms?.name && Math.abs(lean - hung) < 0.002 && Math.abs(up - rose) < 0.004 && (up > 0) === (rose > 0) && Math.abs(brake - sat) < 0.01 && (brake > 0) === (sat > 0))) return;
-      hung = lean; rose = up; sat = brake; const rest = G.rider.attributes.position.array, N = rideGeo.attributes.normal; G.swing(rideGeo, rest, G.parts, lean, G.broad ? Math.max(0, G.broad[0] * Math.sin(Math.abs(lean)) - G.broad[1] * Math.cos(lean)) : 0); if (up || brake) sitBack(rideGeo, G, up, brake); if (f || fought) { N.array.set(G.rider.attributes.normal.array); N.needsUpdate = true; } fought = !!f;
+    ride(lean, up = 0, f = null, brake = 0, s = null) { // s = where he is on his springs (../ride.js). Without it he sits as he would after a while // up = how far the front is off the road because he wants it there · f = what he is doing with his arms and legs besides (fight.js), null = riding
+      if (up < 0.24) up = 0; /* the small lift under power is the bike's own affair */ if (!bike) return; if (G.sat && s && s !== idle && eye.drawn) { const every = eye.unseen++ > 2 && eye.far > 8 /* your own arm is wanted also when the lens sits in your head */ ? 10 : eye.far > 45 ? 6 : 1; if (++eye.tick % every) return; } if (eye.close > 0) eye.close--; if ((!f && !fought && !arms?.name && !(s && G.sat && (s !== idle || worn !== idle)) && !(worn === idle && s !== idle) && (eye.full || !eye.close) && Math.abs(lean - hung) < 0.002 && Math.abs(up - rose) < 0.004 && (up > 0) === (rose > 0) && Math.abs(brake - sat) < 0.01 && (brake > 0) === (sat > 0))) return;
+      hung = lean; rose = up; sat = brake; worn = s; const rest = G.rider.attributes.position.array, N = rideGeo.attributes.normal; const edge = v.rise(lean); onTyres(); if (G.sat) { const T = G.sat.tris; eye.full = !T || (!f && (eye.close > 0 || !s)); if (!s && !lean && !up && !brake) { rideGeo.attributes.position.array.set(rest); N.array.set(G.rider.attributes.normal.array); rideGeo.attributes.position.needsUpdate = N.needsUpdate = true; } else wearRide(G.sat, s || (still ||= createRide()).rest({ ...CALM, lean, up, brake }), lean, edge, rideGeo, eye.full ? undefined : G.sat.points); } else { G.swing(rideGeo, rest, G.parts, lean, edge); if (up || brake) sitBack(rideGeo, G, up, brake); } if (!G.sat && (f || fought)) { N.array.set(G.rider.attributes.normal.array); N.needsUpdate = true; } fought = !!f;
       const F = (f || arms?.name) && (G.fighter ||= fighter(rest, G.parts, J)); if (f) { f.arm = arms?.name || null; fight(F, rideGeo.attributes.position.array, f, N.array); }
       if (arms?.name) { const s = f?.hand || v.hand || 1, h = J.wrist || J.hand, far = f && (f.show > 0 || (f.u < 1 && f.side === s)); if (!far) { F.grip.at = [h[0] * s, h[1], h[2]]; F.grip.dir = lowWay(J, arms.name, s); } const st = f || v.air_ || NONE, h2 = f?.side && f.u < 1 ? f.side : s; if (swap.hand && swap.hand !== h2 && !(swap.k < 1)) { swap.k = 0; swap.from = [...swap.at]; } swap.hand = h2;
         if (swap.k < 1) { swap.k = Math.min(1, swap.k + (st.dt || 0) / swap.for); const k = swap.k * swap.k * (3 - 2 * swap.k), a = F.grip.at; F.grip.at = [0, 1, 2].map((e) => swap.from[e] + (a[e] - swap.from[e]) * k + (e === 1 ? (swap.taken ? 0.24 : 0.12) * Math.sin(Math.PI * k) : 0)); if (swap.taken) { const g = F.grip.dir, q = [g[0] * k + (swap.hand || 1) * 0.7 * Math.sin(Math.PI * k), g[1] * k + 1 - k, g[2] * k], l = Math.hypot(...q) || 1; F.grip.dir = q.map((x) => x / l); } /* he held it up, it comes over and down */ } else { swap.for = 0.12; swap.taken = false; } /* from one hand to the other in front of the tank, or out of somebody else's into his (take) */ swap.at = [...F.grip.at]; place(F.grip, st); v.grip = F.grip; } },

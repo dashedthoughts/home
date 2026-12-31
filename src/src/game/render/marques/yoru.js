@@ -108,7 +108,7 @@ function* body(c) {
 
 export const yoru = {
   opts: { rim: '#c4c7cc', caliper: '#47351f' }, // a polished rim, bronze spokes
-  L: 4.514, wr: 0.322, zf: -1.335, zr: 1.215, tw: 0.255, twR: 0.29, arch: 0.35, wheel: 'dish', camber: [-0.012, -0.018], poke: [0.05, 0.063], amber: true,
+  L: 4.514, wr: 0.322, zf: -1.335, zr: 1.215, tw: 0.255, twR: 0.29, arch: 0.35, wheel: 'dish', brakes: [1, 1], camber: [-0.012, -0.018], poke: [0.05, 0.063], amber: true,
   hw: [[-2.25, 0.6], [-1.335, 0.9], [0, 0.872], [1.215, 0.905], [2.25, 0.6]], body,
 };
 

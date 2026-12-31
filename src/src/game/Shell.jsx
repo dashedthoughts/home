@@ -24,6 +24,7 @@ import { LATE } from './duel.js';
 import { nextWrap } from './Livery.jsx';
 import Customise from './Customise.jsx';
 import { garageOf, isReal } from './real.js';
+import { TRIO, inTrio, open } from './field.js';
 import Dials, { why } from './Dials.jsx';
 import Wait from './Wait.jsx';
 import { MORE } from './lights.js';
@@ -229,7 +230,7 @@ export default function Shell({ front }) {
   const [stale] = useState(oldTimes); // lap times from before the cars had real figures: said once, in the garage, to whoever has some
   const [panel, setPanel] = useState(null), sideBtn = useRef(null); // panel: 'map' | 'garage' | 'photo' over the road, 'map' | 'races' | 'photo' in the garage
   useEffect(() => { for (const row of document.querySelectorAll('.rl-panel .rl-cars, .rl-stop :is(.rl-cars, .rl-paints, .rl-wraps > div)')) { const b = row.querySelector('[aria-checked="true"]'); if (!b || row.scrollWidth <= row.clientWidth) continue; const r = row.getBoundingClientRect(), q = b.getBoundingClientRect(); row.scrollTo({ left: row.scrollLeft + q.left - r.left - (r.width - q.width) / 2, behavior: ready ? 'smooth' : 'auto' }); } }, [cfg.car, phase, panel]); // eslint-disable-line react-hooks/exhaustive-deps -- a phone has them in one row to swipe: the one you have is in view
-  const diary = useMemo(createDiary, []);
+  const diary = useMemo(createDiary, []); useEffect(() => { if (live.current.phase !== 'race') diary.open(isReal(cfg)); }, [diary, cfg.stats]); // eslint-disable-line react-hooks/exhaustive-deps -- its own speeds to beat on each of the two
   const game = useRef(null), hud = useRef(null), pad = useRef(null), toastT = useRef(0), shownT = useRef(0), live = useRef({}), rootRef = useRef(null), mainBtn = useRef(null), [keys] = useState(() => fingers(KEYS)), broke = useRef(false), [from0, setFrom0] = useState(''); // keys: which are down. broke: the graphics card was reset in the middle of a drive. from0: where the photo mode goes back to, '' = the road
   live.current = { cfg, phase, coat, paused, how, final, shown, unlocks, panel, yt, songs, duel, nab, intro: !!intro, pads, from: live.current.from || '', shut: !ready || laying || want, off };
   const eng = () => game.current?.engine;
@@ -273,7 +274,7 @@ export default function Shell({ front }) {
     const seen = new Set(getBestBy('rl:files') || []); e.found.forEach((i) => seen.add(i)); if (e.found.length) setBestBy('rl:files', [...seen]);
     const nu = { ...u }; if (e.reason === 'finish' && e.mode === 'race' && e.pos === 1 && !u.win) { nu.win = 1; news.push(prize('win')); } for (const k of earned(diary.get(), [...seen], u)) { nu[k] = 1; news.push(prize(k)); }
     if (news.length) { setBestBy('rl:unlocks', nu); setUnlocks(nu); }
-    const k = e.reason === 'wreck' ? 'wreck' : e.reason === 'busted' ? 'busted' : e.reason === 'files' ? 'files' : e.reason === 'park' ? 'park' : e.mode === 'zen' ? 'zen' : e.mode === 'trial' ? (isBest && prev ? 'trialBest' : 'trial') : e.pos === 1 ? 'win' : e.pos === e.field ? 'last' : 'podium';
+    const k = e.reason === 'wreck' ? 'wreck' : e.reason === 'busted' ? 'busted' : e.reason === 'files' ? 'files' : e.reason === 'park' ? 'park' : e.mode === 'zen' ? 'zen' : e.mode === 'trial' ? (isBest && prev ? 'trialBest' : 'trial') : e.pos === 1 ? 'win' : e.pos === e.field && e.field > 2 ? 'last' : 'podium';
     const other = e.standings.find((s) => s.home && !s.you), apart = other && e.time ? Math.max(0.1, Math.abs(e.time - other.home)) : 0, E = ENDS[k]; // the winner, or whoever came second to you
     const line = k === 'win' ? (apart && apart < 60 ? E.line : E.alone) : k === 'podium' && !(apart && apart < 3) ? E.far : E.files && e.found.length ? `${E.line} ${E.files}` : E.line;
     const m = c.units !== 'mph', his = e.duel && e.standings.find((q) => !q.you)?.home, G = way && e.reason === 'finish' && e.mode === 'race' && (way.kind === 'duel' ? e.duel : ENDS[way.kind]), next = G && G.win && e.standings[Math.max(0, e.pos - 2)], X = ENDS.duel; // a duel, a top speed and a drift are told in their own words
@@ -328,7 +329,7 @@ export default function Shell({ front }) {
       case 'mistake': say(STORY.mistake.replace('{who}', cap(e.who)), 'Go now', 'good', 1500); break;
       case 'drift-end': if (L.cfg.mode !== 'brawl' && e.t > 1.4 && !eng()?.state().chain) say(`${e.t.toFixed(1)} s drift`, '', '', 1100); break;
       case 'nearmiss': break;
-      case 'wheelie': if (e.t > 0.8) { const was = getBestBy('rl:wheelie') || 0, best = e.t > was; if (best) setBestBy('rl:wheelie', Math.round(e.t * 10) / 10); say(`Wheelie ${e.t.toFixed(1)} s`, best && was ? 'Your best yet' : was ? `Best ${was.toFixed(1)} s` : '', best ? 'good' : '', 1500); } break;
+      case 'wheelie': if (e.t > 0.8) { const was = getBestBy(isReal(L.cfg) ? 'rl:wheelie:real' : 'rl:wheelie') || 0, best = e.t > was; if (best) setBestBy(isReal(L.cfg) ? 'rl:wheelie:real' : 'rl:wheelie', Math.round(e.t * 10) / 10); say(`Wheelie ${e.t.toFixed(1)} s`, best && was ? 'Your best yet' : was ? `Best ${was.toFixed(1)} s` : '', best ? 'good' : '', 1500); } break;
       case 'wheelie-far': say('Too far back', coarse() ? 'Touch Brake' : 'Touch the brake', 'slow', 1000); break;
       case 'lap': say(e.final ? 'Final lap' : `Lap ${e.lap}`, clock(e.t), '', 2400); break;
       case 'split': { if (e.last) break; const b = getBestBy(keyFor('lap', L.cfg)); if (b?.splits && L.cfg.mode !== 'zen' && L.cfg.mode !== 'free') { const d = e.t - b.splits[e.i]; say(delta(d), cap(e.name), d < 0 ? 'good' : 'slow', 1700); } break; }
@@ -395,7 +396,7 @@ export default function Shell({ front }) {
     tilt.take(); tilt.straight(); // first of all: an iPhone listens only while the tap is still going on
     const g = eng(); if (!g) { if (patch && patch.mode) update(patch); if (live.current.off) game.current?.wake(); /* it had stopped: Drive means try again */ setWant(true); return; } const c = { ...live.current.cfg, ...(patch && patch.mode ? patch : {}) }; if (patch && patch.mode) update(patch); if (patch && patch.mode && !atGate) origin.current = null;
     if (live.current.phase === 'garage' && (mapOf(c.map) !== mapOf(g.mapId()) || g.stocking(true))) { setWant(true); return; } // the road is still being laid, or a car on it is still being painted: it starts by itself in a moment
-    setNoYT((t) => (t && performance.now() - t > 3e4 ? 0 : t)); setPanel(null); live.current.panel = null; setDuel(null); if (c.mode === 'roam') { c.marks = diary.open(); if (c.start && c.start.map !== mapOf(c.map)) c.start = null; }
+    setNoYT((t) => (t && performance.now() - t > 3e4 ? 0 : t)); setPanel(null); live.current.panel = null; setDuel(null); if (c.mode === 'roam') { c.marks = diary.open(isReal(c)); if (c.start && c.start.map !== mapOf(c.map)) c.start = null; }
     const fresh = live.current.phase === 'garage' || atGate; setIntro(null); live.current.intro = false; // the grid is shown once, not every time you try again
     clearTimeout(shownT.current); setNab(null); live.current.nab = null; setFinal(null); setShown(false); setMore(false); setToast(null); setPaused(false); setHow(-1); setCount(0);
     const R = raceOf(c), way = R && !R.full ? R : null; g.configure(told(c, touch, live.current.yt, song)); if (live.current.yt && c.music && !songs.wanted()) songs.play();
@@ -524,12 +525,12 @@ export default function Shell({ front }) {
 
   const carsRow = (
     <div className="rl-cars" role="radiogroup" aria-label="Vehicle">
-      {Object.entries(CARS).filter(([, c]) => cfg.mode !== 'brawl' || c.bike /* two wheels only */).map(([k, c]) => <button key={k} type="button" role="radio" aria-checked={cfg.car === k} title={c.kind} onClick={() => { if (c.bike) setBestBy('rl:bike', k); update({ car: k, ...(cfg.mode === 'brawl' && !c.bike ? { mode: 'race' } : {}) }); eng()?.uiSound('ui'); }}><b>{c.name}</b></button>)}
+      {Object.entries(CARS).filter(([, c]) => cfg.mode !== 'brawl' || c.bike /* two wheels only */).map(([k, c]) => <button key={k} type="button" role="radio" aria-checked={cfg.car === k} title={c.kind} onClick={() => { if (c.bike) setBestBy('rl:bike', k); update({ car: k, three: false, ...(cfg.mode === 'brawl' && !c.bike ? { mode: 'race' } : {}) }); eng()?.uiSound('ui'); }}><b>{c.name}</b></button>)}
     </div>
   );
   const second = (i) => (CARS[cfg.car].paint === i && CARS[cfg.car].second) || coatOf(cfg, i).stripe; // the other half of the swatch: some vehicles have a colour of their own there
   const dress = () => { setMore(false); setBench(false); setCoat(true); if (fresh) { setFresh(false); setBestBy('rl:custom', 1); } }, disc = <i style={{ '--a': coatOf(cfg).body, '--b': second(paintNo(cfg)) }} aria-hidden="true" />;
-  const coatBtn = <button type="button" className={`rl-coat ${fresh ? 'fresh' : ''}`} aria-expanded={coat} onClick={dress}>{disc}<span>{(over || coatOf(cfg)).name.toLowerCase()}</span><b>Customise</b></button>; // phones: it shares a row
+  const coatBtn = <button type="button" className={`rl-coat ${fresh ? 'fresh' : ''}`} aria-expanded={coat} onClick={dress}>{disc}<span>{((n) => n[0].toUpperCase() + n.slice(1).toLowerCase())((over || coatOf(cfg)).name)}</span><b>Customise</b></button>; // phones: it shares a row
   const dressBtn = <button type="button" className={`rl-cubtn ${fresh ? 'fresh' : ''}`} aria-expanded={coat} onClick={dress}>{disc}<b>Customise{fresh && <em>New</em>}</b><span>Paint, livery, {car.bike ? 'helmet, lamps' : 'wheels, rear, plate'}, background, stats</span></button>;
   const mapsRow = (
     <div className="rl-maps" role="radiogroup" aria-label="Map">
@@ -552,7 +553,7 @@ export default function Shell({ front }) {
       {yt && <SongPanel songs={songs} on={cfg.music} mode={paused ? 'pause' : phase} touch={touch} link={cfg.radio === 'link' ? cfg.radioLink : ''} hush={(phase === 'end' && !shown) || more || bench || !!panel} onPlay={() => update({ music: true })} onPause={() => { songs.pause(); update({ music: false }); }} onLink={front.tune} onArtist={() => artist()} muteKey={cfg.mode !== 'roam'} />}
       {ready && !yt && <Radio eng={eng} on={cfg.music} mode={paused ? 'pause' : phase} touch={touch} onSet={setRadio} muteKey={cfg.mode !== 'roam'} hush={(phase === 'end' && !shown) || more || bench || !!panel} />}
       {phase === 'race' && count !== 0 && <div className={`rl-count ${count < 0 ? 'go' : ''}`} role="status"><i className="on" /><i className={count < 3 ? 'on' : ''} /><i className={count < 2 ? 'on' : ''} /><b>{count < 0 ? 'Go' : duel ? `Beside ${cap(duel.who)}, to the line` : `Rev with ${pads ? PAD.rev : touch ? 'Nitro' : '↑'}, be in the green at Go`}</b>{count > 0 && !duel && <u ref={gauge} style={{ '--a': LAUNCH.perfect[0], '--b': LAUNCH.perfect[1] }} />}</div>}
-      {phase === 'race' && intro && !paused && <Intro key={intro.i} e={intro} race={race} way={way} car={car} />}
+      {phase === 'race' && intro && !paused && <Intro key={intro.i} e={intro} race={open(race) && inTrio(cfg) ? { ...race, name: TRIO.name } : race} way={way} car={car} />}
       {phase === 'race' && intro && !paused && <small className="rl-skip">{pads ? PAD.skip : touch ? 'Tap to skip' : 'Any key skips'}</small>}
       {anew && phase === 'race' && <div className="rl-again" role="status"><kbd>R</kbd><b>Keep holding to restart</b><i style={{ animationDuration: `${AGAIN}ms` }} /></div>}
       {toast && !anew && phase === 'race' && <div className={`rl-toast ${toast.tone} ${how >= 0 ? 'low' : ''}`} key={toast.k} role="status"><b>{toast.text}</b>{toast.sub && <span>{toast.sub}</span>}</div>}
@@ -622,7 +623,7 @@ export default function Shell({ front }) {
 
       {bench && phase === 'garage' && <section className="rl-more" aria-label="Tune the car"><header><h2>Tune</h2><button type="button" className="rl-x" aria-label="Close" onClick={() => setBench(false)}>×</button></header>{hasGears && <Seg label="Gears" value={cfg.gears || 'auto'} options={[['auto', 'AUTOMATIC'], ['manual', 'MANUAL']]} onChange={(v) => update({ gears: v })} />}<Tune tune={cfg.tune} onChange={(tune) => update({ tune })} /></section>}
       {panel === 'map' && <WorldMap duel={phase === 'race' && duel ? duel.route : null} diary={diary} files={getBestBy('rl:files') || []} metric={metric} pick={phase === 'garage' ? from || { map: mapOf(cfg.map), s: art(cfg.map).home, flip: false } : null} you={phase === 'race' ? where() : null} go={phase === 'garage' ? 'Start here' : 'Go there'} onGo={goTo} onRace={(id, map) => begin({ mode: 'race', map, route: id })} onClose={drop} />}
-      {panel === 'races' && phase === 'garage' && race && <RaceMenu cfg={cfg} metric={metric} onGo={(r) => pickRace(r, true)} onClose={(r) => pickRace(r, false)} />}
+      {panel === 'races' && phase === 'garage' && race && <RaceMenu cfg={cfg} metric={metric} eng={eng} onRivals={(p) => { update(p); eng()?.uiSound('ui'); }} onGo={(r) => pickRace(r, true)} onClose={(r) => pickRace(r, false)} />}
       {panel === 'photo' && <PhotoRoom game={game} garage={phase === 'garage'} end={phase === 'end'} back={from0 === 'Pause' || from0 === 'Results' ? 'Back' : from0} touch={touch} calm={cfg.effects === 'reduced'} onClose={drop} />}
       {panel === 'garage' && phase === 'race' && (
         <section className="rl-stop" role="dialog" aria-modal="true" aria-label="Garage">
