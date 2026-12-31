@@ -50,12 +50,12 @@ export function frontIn(F) {
   if (some) {
     // the frame: a bright band, inside it a chrome funnel that runs back to the plate the four sit in, outside it a black glossy shell just under the glass
     const A = lin(0, 2 * PI, far(45, 17)), SKY = [0, 0.4, -1], safe = (x, y, z, d) => max(z, noseZ(x, y) + d), at = (a, k, d) => { const [x, y] = RINGS(a, k); return [x, y, safe(x, y, LEAN(y) + d, 0.006 + d)]; }, back = (a, k, z) => { const [x, y] = RINGS(a, k); return [x, y, z]; };
-    S((a, k) => at(a, 1 - 0.07 * k, 0.003 * k), A, [0, 1], BLUE + 0.4, SKY); S((a, k) => { const p = at(a, 0.93, 0.003), q = back(a, 0.86, EYE + 0.012); return [0, 1, 2].map((d) => mix(p[d], d === 2 ? max(q[d], p[d] + 0.004) : q[d], k)); }, A, [0, 0.35, 0.7, 1], RIM + 0.4, SKY);
+    S((a, k) => at(a, 1 - 0.07 * k, 0.003 * k), A, [0, 1], BLUE + 0.4, SKY); S((a, k) => { const p = at(a, 0.93, 0.003), q = back(a, 0.86, EYE + 0.012); return [0, 1, 2].map((d) => mix(p[d], d === 2 ? max(q[d], p[d] + 0.004) : q[d], k)); }, A, [0, 0.35, 0.7, 1], RIM + 0.2, SKY);
     S((a, k) => back(a, 0.865 * k + 0.01, EYE + 0.012), lin(0, 2 * PI, far(29, 13)), [0, 0.5, 1], TRIM, SKY);
     { const ray = (a) => { const [qx, qy] = RINGS(a, 1); return reach(qx - MID[0], qy - MID[1]); };
       S((a, k) => { const t = max(1.004, ray(a) - 0.03), [x, y] = RINGS(a, mix(1, t, k)); const g = at(a, 1, 0.002), d0 = max(0.008, g[2] - noseZ(g[0], g[1])); return [x, y, noseZ(x, y) + mix(0.008, d0, (1 - k) ** 1.6)]; }, lin(0, 2 * PI, far(61, 21)), [0, 0.2, 0.45, 0.72, 1], TRIM, [0, 1, -0.7]); }
     // the four projectors look straight ahead, each in its own tube; two bars tie them together
-    for (const [x, y] of EYES) { const f = frame([x, y, EYE - 0.006], [0.03, 0.02, -1]); m.mirrorX(() => { barrel(m, f, 0.0205, F.c, { tint: null, fine: hi, n: far(22, 10), eye: 0.9 }); if (hi) lathe(m, f, [[0.0205, -0.002], [0.0222, 0.0036], [0.0242, 0.0032], [0.025, -0.0085]], BLUE + 0.34, { n: 22 }); if (hi) lathe(m, f, [[0.0242, -0.0085], [0.026, -0.03]], TRIM, { n: 18 }); }); }
+    for (const [x, y] of EYES) { const f = frame([x, y, EYE - 0.006], [0.03, 0.02, -1]); m.mirrorX(() => { barrel(m, f, 0.0205, F.c, { tint: null, fine: hi, n: far(22, 10), eye: 0.62 }); if (hi) lathe(m, f, [[0.0205, -0.002], [0.0222, 0.0036], [0.0242, 0.0032], [0.025, -0.0085]], BLUE + 0.34, { n: 22 }); if (hi) lathe(m, f, [[0.0242, -0.0085], [0.026, -0.03]], TRIM, { n: 18 }); }); }
     if (hi) for (const [a, b] of [[0, 1], [2, 3]]) { const [p, q] = [EYES[a], EYES[b]]; for (const h of [-0.011, 0.011]) S((t, k) => [mix(p[0] - 0.025, q[0] + 0.025, t), p[1] + h + 0.0016 * k, EYE - 0.004], [0, 1], [-1, 1], BLUE + 0.4, SKY); }
     // the fine ribs in the lower front corner of the frame
     if (hi) for (let i = 0; i < 6; i++) S((t, k) => { const x = 0.672 + 0.1 * t, y = 0.549 - 0.0035 * i; return [x, y + 0.0009 * k, LEAN(y) + 0.02 + 0.004 * i]; }, lin(0, 1, 3), [-1, 1], BLUE + 0.4, SKY);
