@@ -81,6 +81,7 @@ export function sight(pa, sa, xa, pb, sb, xb) {
 }
 
 export function createPolice(ctx) {
+  const specOf = ctx.unit || ((role) => UNITS[role]); // on real figures they are scaled with you (real.js)
   const { S, input, emit, rnd, contact, profile, lineSpeed, fill } = ctx;
   const ev = {}, inp = { steer: 0, throttle: 0, brake: 0, hand: false, boost: false }, env = { grip: 1, brake: 1, k: 0, x: 0, cam: 0, slope: 0, wet: false, kerb: false, draft: 0, boost: 0, canBoost: false, assist: 0, help: 0, top: 1, locked: false };
   let hides = null, onMap = null, H = {};
@@ -167,7 +168,7 @@ export function createPolice(ctx) {
   /** null when every car of this kind is already out */
   function add(role, o) { if (!room(role)) return null; const u = unit(role, o); S.cops.push(u); return u; }
   function unit(role, o) {
-    const spec = UNITS[role], B = freshBody(spec), pool = NAMES[role], n = (H.names[role] = (H.names[role] || 0) + 1) - 1;
+    const spec = specOf(role), B = freshBody(spec), pool = NAMES[role], n = (H.names[role] = (H.names[role] || 0) + 1) - 1;
     let name = pool[n % pool.length]; if (role === 'elite') name = S.cops.some((c) => c.name === CAPTAIN) ? pool[1] : pool[0];
     B.V = o.V || 0; if (B.V > 5) while (B.gear < 6 && B.V > gearTop(spec, B.gear) * 0.9) B.gear++;
     B.phi = o.phi || 0;
@@ -401,7 +402,7 @@ export function createPolice(ctx) {
       const d = ahead ? S.d + 190 + k * 60 + rnd() * 50 : S.d - 130 - k * 26; if (!unseenAt(d) || !clearOf(d, 16) || !plain(d)) continue;
       sample(TRACK.main, d, W); const wide = W.br;
       if (ahead) { const sg = rnd() < 0.5 ? -1 : 1; sweep(d, 22); if (!add(role, { d, x: sg * (wide - 1.3), V: 0, job: 'trap', lights: false })) break; }
-      else { const x = clamp(lineAt(d), -wide + 2, wide - 2); sweep(d, 14); if (!add(role, { d, x, V: Math.min(UNITS[role].top * 0.9, lineSpeed(profile(UNITS[role]), d) * 0.92, Math.max(26, S.B.V + 9)) })) break; }
+      else { const x = clamp(lineAt(d), -wide + 2, wide - 2); sweep(d, 14); if (!add(role, { d, x, V: Math.min(specOf(role).top * 0.9, lineSpeed(profile(specOf(role)), d) * 0.92, Math.max(26, S.B.V + 9)) })) break; }
       H.call = T.every * (0.8 + 0.5 * rnd()); if (role === 'heavy') say('heavy', 'Control', 2); return;
     }
     H.call = 0.8;
@@ -421,7 +422,7 @@ export function createPolice(ctx) {
   }
   /** as many cars as leave a way past. On a mountain road that is one */
   function rollingBlock(d, wl, wr) {
-    const role = S.heat > 3 ? 'swift' : 'patrol', w = UNITS[role].w + 0.3, n = Math.max(1, Math.min(lvl().rolling, Math.floor((wl + wr - PASS) / w))), left = (rnd() * (n + 1)) | 0, top = Math.max(24, S.B.V * 0.62); sweep(d, 60);
+    const role = S.heat > 3 ? 'swift' : 'patrol', w = specOf(role).w + 0.3, n = Math.max(1, Math.min(lvl().rolling, Math.floor((wl + wr - PASS) / w))), left = (rnd() * (n + 1)) | 0, top = Math.max(24, S.B.V * 0.62); sweep(d, 60);
     const K = { V: top, top, d, w, gap: -wl + left * w + PASS / 2 + rnd() * (wl + wr - PASS - n * w), to: 99, t: S.time, cars: [] };
     for (let i = 0; i < n; i++) { const u = add(role, { d: d + (i % 2) * 1.2, row: (i % 2) * 1.2, hand: i < left ? -1 : 1, V: top, job: 'roll', block: K }); if (u) K.cars.push(u); }
     lay(K, wl, wr, d - S.d, 0); for (const u of K.cars) u.x = u.tx = u.slot;

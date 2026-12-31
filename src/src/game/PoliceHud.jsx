@@ -3,7 +3,7 @@
 import { forwardRef, useImperativeHandle, useRef } from 'react';
 import { spot } from './map.js';
 import { POLICE_WORDS as W } from './radio.js';
-import { getBestBy, setBestBy } from '../lib/store.js';
+import { getBestBy, setBestBy, getRaceConfig } from '../lib/store.js';
 
 const money = (n) => Math.round(n).toLocaleString('en-GB');
 const cap = (n) => n.toLowerCase().replace(/(^| )\w/g, (c) => c.toUpperCase()), mins = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -76,7 +76,8 @@ export const PoliceMap = forwardRef(function PoliceMap(_, ref) {
   );
 });
 
-function remember(r) { const old = getBestBy('rl:chase'), best = !old || r.bounty > old.bounty; if (best) setBestBy('rl:chase', { bounty: Math.round(r.bounty), time: r.time, heat: r.heat }); return { old, best }; }
+const chaseKey = () => (getRaceConfig().stats === 'real' ? 'rl:chase:real' : 'rl:chase'); // Balanced and Real are kept apart
+function remember(r) { const old = getBestBy(chaseKey()), best = !old || r.bounty > old.bounty; if (best) setBestBy(chaseKey(), { bounty: Math.round(r.bounty), time: r.time, heat: r.heat }); return { old, best }; }
 /** the bigger moments, as one line each. Keeps the best chase */
 export function policeNews(e, say) {
   const fill = ([a, b], n) => [a, b.replace('{n}', money(n))];
@@ -96,6 +97,6 @@ export function policeNews(e, say) {
 }
 /** one figure for the results card: what this run earned from the police */
 export function chaseFigure(final) {
-  const c = final.chase, best = getBestBy('rl:chase')?.bounty || 0; if (!(final.bounty > 0) && !c) return null;
+  const c = final.chase, best = getBestBy(chaseKey())?.bounty || 0; if (!(final.bounty > 0) && !c) return null;
   return { label: W.bounty, value: money(final.bounty), best, note: c ? (c.kept ? (final.reason === 'park' ? W.slipped : W.flag) : W.kept).replace('{n}', money(c.bounty)) : '' };
 }
