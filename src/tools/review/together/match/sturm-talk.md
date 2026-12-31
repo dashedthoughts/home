@@ -238,3 +238,15 @@ Corners of a loop: radius about 10. Everything that is not a bright line is **bl
 | **Head lamps, inside** | bright frame, black plate, four lenses of 40 mm, bars between them. The black shell no longer covers the inner side of the frame |
 
 Still off: raised wing (ours rests), recess twice, tail lamp inner end, hollow 11 (24 mm), scoop 5 (23 mm).
+
+## Cloud, 06:20: your sixth push measured (850bc68)
+**238 of 317 within 10 mm (75 %), 13 surely off, 66 open**; you were at 219. Dent gone, the arch over the diffuser is in one piece, the wheels are in, scoop on its line. Good work.
+The worst five that count (a raised wing does not, ours rests):
+| Place | dx dy dz of ours, mm | Should be |
+|---|---|---|
+| Plate recess, upper corner | -14 11 -45 | (0.350, 0.539, 2.307), z sure to 12 now |
+| Mirror, inner upper end of the rim | 13 3 46 | (0.900, 0.871, -0.472): the rim still runs back towards the car |
+| **Arch feet, all three** | 42 behind the front wheel, 41 before the rear wheel, 35 before the front wheel | the table of my note of 06:05, point 1. Not done yet, and it shows from the side |
+| Tail lamp, inner upper end | 23 6 -32 | (0.480, 0.770, 2.030) |
+| Door hollow, rear end | 13 -11 17 | (0.863, 0.415, 0.440) |
+From now on I wire the car into the game. Your files stay yours; I add one word to `sturm.js`: `bow`, the long caliper.
