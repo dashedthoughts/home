@@ -15,7 +15,8 @@
 // see = { full: nobody has asked for less movement, mode: which view, clock: seconds }
 import { Vector3 } from 'three';
 import { SCENE } from '../track/circuit.js';
-import { lowLens, LOW, STRUCK, struck } from './lens.js';
+import { LOW, STRUCK, struck } from './lens.js';
+import { createSeat } from './light-lens.js';
 import { lightOf, othersOf, mineOf, shineOf, coatOf, sixOf, leanFor, LIGHT, WALLS } from '../light.js';
 import { LIGHT_WEIGHT } from '../ride.js';
 import { createDress } from './dress.js';
@@ -42,7 +43,7 @@ const LAMP = 14; // the lines of light on a machine (vehicles.js, SLOT.LINE)
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), D = Math.PI / 180;
 
 export function createLightView(ctx) {
-  const air = createLightAir(ctx); let parts = null, chop = null, on = null, change = null, blow = null; const LENS = {}, P = new Vector3(), A = new Vector3(), T1 = new Vector3(), see = { full: true, mode: 'chase', clock: 0 }, each = (what, ...a) => { for (const p of parts) p[what]?.(...a); };
+  const air = createLightAir(ctx); let parts = null, chop = null, on = null, change = null, blow = null; const seat = createSeat(), P = new Vector3(), A = new Vector3(), T1 = new Vector3(), see = { full: true, mode: 'chase', clock: 0 }, each = (what, ...a) => { for (const p of parts) p[what]?.(...a); };
   /** he has just met a barrier: is it the first time in this lap, and which way did he stand */
   function aside(S, full, me, y0) {
     if (!S.down) { if (blow) blow.now = false; return; } if (blow?.now) return;
@@ -75,12 +76,12 @@ export function createLightView(ctx) {
     inside(lit) { return (change ||= createSwitch(ctx)).inside(lit); }, street(me) { change?.street(me); }, lay(ms, both) { return (change ||= createSwitch(ctx)).lay(ms, both); }, room(me, K, clock) { air.room(); change.show(me, K, clock); }, get bright() { return change ? change.light : 1; }, get stage() { return change?.room || null; },
     /** where the lens stands. cam = the lens as world.js remembers it: yaw, pitch and look are eased there, nothing here is thrown or swung. o = the road where you are, side = which way there is more room, 1 = left */
     lens(S, me, cam, o, mode, dt, full, fovFor) {
-      const camera = ctx.camera, B = S.B, won = S.light.won ? Math.max(0, S.d - S.end) : 0, L = lowLens(Math.abs(B.V), won, !full, LENS), first = cam.first, go = (k, to, r) => { cam[k] = first || !Number.isFinite(cam[k]) ? to : cam[k] + (to - cam[k]) * (1 - Math.exp(-dt * r)); return cam[k]; }, W = LOW.wheel, low = mode === 'far';
-      const T = S.light.turn, Q = S.light.swing; if (Q && Q !== cam.square) { cam.square = Q; cam.from = cam.yaw; cam.by = Math.atan2(Math.sin(Q.c.hb - cam.yaw), Math.cos(Q.c.hb - cam.yaw)); cam.v = clamp(((cam.rate || 0) * TURN.lens) / (cam.by || 1), -0.2, 1); cam.look0 = cam.look; } // a right angle: round with him in one arc. It knows when he is about to turn and sets off a touch before him, at the pace it had, and comes to rest where he points, never beyond it
+      const camera = ctx.camera, B = S.B, L = seat.step(S, dt, cam.first, !full), first = cam.first, go = (k, to, r) => { cam[k] = first || !Number.isFinite(cam[k]) ? to : cam[k] + (to - cam[k]) * (1 - Math.exp(-dt * r)); return cam[k]; }, W = LOW.wheel, low = mode === 'far';
+      const T = S.light.turn, Q = S.light.swing; if (Q && Q !== cam.square) { cam.square = Q; cam.from = cam.yaw; cam.by = Math.atan2(Math.sin(Q.c.hb - cam.yaw), Math.cos(Q.c.hb - cam.yaw)); cam.v = clamp(((cam.rate || 0) * TURN.lens) / (cam.by || 1), -0.2, 1); cam.look0 = cam.look; cam.from -= (cam.by * cam.v * Q.t) / TURN.lens; } // a right angle: round with him in one arc. It knows when he is about to turn and sets off a touch before him, at the pace it had, and comes to rest where he points, never beyond it
       if (Q && !first) { const u = clamp(Q.t / TURN.lens, 0, 1), u3 = u * u * u; cam.yaw = cam.from + cam.by * (full ? u3 * (u * (u * 6 - 15) + 10) + cam.v * (u - u3 * (6 - u * (8 - 3 * u))) : Q.on > TURN.time / 2 ? 1 : 0); cam.look = cam.look0 * (1 - u) * (1 - u) * (1 + 2 * u); } /* less movement: no sweep, one cut half way round */ cam.rate = first || !dt || !Number.isFinite(cam.yawWas) ? 0 : clamp(Math.atan2(Math.sin(cam.yaw - cam.yawWas), Math.cos(cam.yaw - cam.yawWas)) / dt, -1.5, 1.5); cam.yawWas = cam.yaw;
       const p = me.root.position, y0 = p.y - (me.laid?.[2] || 0) - lifted(S) + follows(S, cam), turned = low || !full ? 0 : aroundTower(S.d, camera.aspect), yaw = cam.yaw + turned * AROUND.stand, n = Math.sin(yaw), c = -Math.cos(yaw), slope = Math.tan(cam.pitch);
       const h = go('lh', low ? W.h : L.h, 5), back = go('lb', low ? W.back : L.back, 5), up = go('lu', low ? W.up : L.up, 5), to = go('ls', low ? (S.x > 0 ? 1 : -1) : 0, 3), out = -to * W.side; // to the right of the way you go: -n for the side
-      const wide = full && T?.how === 'hit' && B.kt > 0 ? 5 : 0; /* the shove opens it a little */ cam.fov = first ? (low ? W.fov : L.fov) : cam.fov + ((low ? W.fov : L.fov) + wide - cam.fov) * (1 - Math.exp(-dt * 4)); cam.roll += (clamp(T || Q ? -B.lean : -B.lat / LIGHT.grip, -1, 1) * 0.05 - cam.roll) * (1 - Math.exp(-dt * 4)); if (!full) cam.roll = 0;
+      const wide = full && T?.how === 'hit' && B.kt > 0 ? 4 : 0; /* the shove opens it a little */ cam.fov = first ? (low ? W.fov : L.fov) : cam.fov + ((low ? W.fov : L.fov) + wide - cam.fov) * (1 - Math.exp(-dt * 4)); cam.roll += (clamp(T || Q ? -B.lean : -B.lat / LIGHT.grip, -1, 1) * 0.05 - cam.roll) * (1 - Math.exp(-dt * 4)); if (!full) cam.roll = 0;
       let y = y0 + h - slope * back; if (S.tunnel) y = Math.min(y, y0 + 4.4); camera.position.set(p.x - n * back - c * out, y, p.z - c * back + n * out);
       const a = cam.yaw + turned + (low ? 0 : cam.look * 0.28), t = Math.tan(Math.atan(slope) + up * D) * 20; camera.up.set(0, 1, 0); camera.lookAt(camera.position.x + Math.sin(a) * 20, y + t, camera.position.z - Math.cos(a) * 20); camera.rotateZ(cam.roll); aside(S, full, me, y0); if (!low && besideLeap(S, me, camera, full, fovFor)) return; /* the eased lens goes on behind him all the while, so that it is where it belongs when the picture cuts back */ const k = blow?.seen ? struck(S.down) : 0; if (!k) { camera.fov = fovFor(cam.fov + AROUND.fov * Math.abs(turned / AROUND.turn)); return; }
       P.copy(camera.position); A.set(0, 0, -back - 1).applyQuaternion(camera.quaternion).add(P); const q = blow.at, fx = Math.sin(blow.yaw), fz = -Math.cos(blow.yaw), w = blow.side * STRUCK.out; // where he broke, in the measure of the machine as it stood then

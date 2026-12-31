@@ -1,7 +1,7 @@
 // Somebody who rides the race of light from the lights to the end, on keys or on a stick, for light.test.mjs and for whoever wants to look at a whole race: node test/light-ride.mjs [seed] [pace]
 import { createSim, STEP } from '../src/game/sim.js';
 import * as T from '../src/game/track/circuit.js';
-import { corners, createSnap } from '../src/game/snap.js';
+import { corners, createSnap, TURN } from '../src/game/snap.js';
 export { T, STEP };
 /** a sim that stands on the grid of it */
 export function grid({ map = 'tokyo', seed = 1, difficulty = 'street', weather = 'clear', light = 'ice', assist = true, hard = false } = {}) {
@@ -14,7 +14,7 @@ export function race({ pace = 0.92, keys = true, stand = false, max = 400, after
   while (S.time < max && !(S.done && S.doneT > after)) {
     n++; const V = Math.max(6, S.B.V), k = T.curvature(T.main, S.d + V * 0.2), want = (k * V * V) / (S.car.grip + 0.0004 * V * V) + ((aside(T.lineAt(S.d + V * 0.35)) - S.x) * (o.hard ? 0.1 : 0.05) - S.B.phi) * V * (o.hard ? 0.16 : 0.1), aim = at(S.d + V * 0.12) * (square && S.light.slab?.far < 130 ? 1 : pace);
     if (keys) { const on = Math.abs(want) > 0.08 + (0.8 * (n % 11)) / 11; i.left = on && want < 0; i.right = on && want > 0; } else i.axis = Math.max(-1, Math.min(1, want));
-    i.down = !stand && V > aim + 1; i.up = !stand && !i.down && V < aim; i.boost = !stand && S.boost > 0.3 && Math.abs(k) < 0.002 && V < aim - 5; if (square) { const K = S.light.slab, c = K && corners()[K.n], left = K ? (c.u + K.far - c.w - 0.064 * V) / V : 9; i.hand = !!K?.white && left < snap; if (left < 0.3 || S.light.turn) { i.left = i.right = false; i.axis = 0; } }
+    i.down = !stand && V > aim + 1; i.up = !stand && !i.down && V < aim; i.boost = !stand && S.boost > 0.3 && Math.abs(k) < 0.002 && V < aim - 5; if (square) { const K = S.light.slab, c = K && corners()[K.n], left = K ? (c.u + K.far - c.w - 0.5 * TURN.time * V) / V : 9; i.hand = !!K?.white && left < snap; if (left < 0.3 || S.light.turn) { i.left = i.right = false; i.axis = 0; } }
     sim.step(STEP); if (each?.(S, sim, n) === false) break;
   }
   return { sim, S, events };
