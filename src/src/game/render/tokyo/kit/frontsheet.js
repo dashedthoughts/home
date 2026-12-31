@@ -7,7 +7,7 @@ import { letter, icon } from './lettering.js';
 let sheet = null; const W = 2048;
 export function frontSheet({ quality = 'high' } = {}) {
   if (sheet) return sheet;
-  const k = quality === 'low' ? 0.5 : 1, c = document.createElement('canvas'); c.width = c.height = W * k; const g = c.getContext('2d'), r = rng(404), uv = {}; let px = 4, py = 4, row = 0;
+  const k = quality === 'low' ? 0.5 : 1, c = document.createElement('canvas'); c.width = c.height = W * k; const g = c.getContext('2d', { willReadFrequently: true }), r = rng(404), uv = {}; let px = 4, py = 4, row = 0;
   const cell = (key, w, h, draw) => { if (px + w + 4 > W) { px = 4; py += row + 8; row = 0; } g.save(); g.scale(k, k); g.translate(px, py); g.beginPath(); g.rect(-3, -3, w + 6, h + 6); g.clip(); draw(w, h); g.restore(); uv[key] = [(px + 0.5) / W, 1 - (py + h - 0.5) / W, (px + w - 0.5) / W, 1 - (py + 0.5) / W]; px += w + 8; row = Math.max(row, h); };
   const F = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); }, pick = (a) => a[(r() * a.length) | 0], T = (s, y, a, b, w, h, style, color, x = {}) => letter(g, s, y, a, b, w, h, { style, color, rnd: r, ...x });
   const PACK = ['#e2262e', '#f6c31c', '#2a62c8', '#f4efe4', '#2f9a4a', '#e8742a', '#7a3a96', '#f08ab0', '#58c0d8', '#3a2418'];

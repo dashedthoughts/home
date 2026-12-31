@@ -25,7 +25,7 @@ const LOOK = {
 };
 let type = null;
 function typeSheet() { // ten figures and four lines, white on black, as a mask
-  if (type) return type; const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 512);
+  if (type) return type; const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 512);
   for (let i = 0; i < 10; i++) letter(g, String(i), String(i), i * 102.4 + 8, 6, 86, 146, { style: 'fat', color: '#fff' });
   LINES.forEach(([s, y], i) => letter(g, s, y, 12, 164 + i * 87, 1000, 78, { style: i % 2 ? 'min' : 'fat', color: '#fff' }));
   type = new THREE.CanvasTexture(c); type.wrapS = THREE.RepeatWrapping; type.anisotropy = 4; return type;

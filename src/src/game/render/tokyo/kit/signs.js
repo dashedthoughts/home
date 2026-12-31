@@ -82,7 +82,7 @@ let atlas = null;
  *  so): signAtlas({ lazy: true }) returns at once, and .step(ms) paints for that long and says when it is done */
 export function signAtlas({ quality = 'high', lazy = false } = {}) {
   if (atlas) return atlas;
-  const k = quality === 'high' ? 1 : 0.5, c = document.createElement('canvas'); c.width = c.height = W * k; const g = c.getContext('2d'), r = rng(77), uv = {}, list = [];
+  const k = quality === 'high' ? 1 : 0.5, c = document.createElement('canvas'); c.width = c.height = W * k; const g = c.getContext('2d', { willReadFrequently: true }), r = rng(77), uv = {}, list = [];
   g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); let px = 6, py = 6, row = 0; const todo = [];
   const cell = (key, [w, h], draw) => { if (px + w + 6 > W) { px = 6; py += row + 12; row = 0; } const x = px, y = py; todo.push(() => { g.save(); g.scale(k, k); g.beginPath(); g.rect(x - 5, y - 5, w + 10, h + 10); g.clip(); g.translate(x, y); draw(w, h); g.restore(); }); uv[key] = [(px + 1) / W, 1 - (py + h - 1) / W, (px + w - 1) / W, 1 - (py + 1) / W]; px += w + 12; row = Math.max(row, h); };
   const brk = () => { px = 6; py += row + 12; row = 0; };
