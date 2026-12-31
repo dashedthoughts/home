@@ -1,10 +1,10 @@
-// VEKTOR FIELD, the skeleton: a place made of light lines and black glass, for VEKTOR alone. The lap only, not joined to the game yet (circuit.js does not know it).
+// VEKTOR FIELD: a place made of light lines and black glass, for VEKTOR alone. It stands in HIDDEN (circuit.js), never in a menu.
 // Eight places, each with its own light: see "Two places" in tools/review/together/PLAN.md. A drawing from above goes with it.
 //   the axis    mirrored to the metre, the spire dead ahead     the red town   no two blocks alike, square turns
 //   the spire   once round the centre, climbing                 the floor      an open lake of glass, sixteen metres either side
 //   the bridge  the best part of a kilometre over nothing       the hall       ribs, and light that falls like water
 //   the gate    down through a wall of fire                     the old plain  squares and right angles
-import { S, C } from './build.js';
+import { S, C, sample } from './build.js';
 
 const zone = (name, color, o = {}) => ({ name, jp: '', color, lamp: color, wall: 'none', env: [0.55, 22], gap: 0, ...o });
 const DISTRICTS = {
@@ -18,11 +18,14 @@ export default {
   lap: [
     // the capital, on its axis: both sides the same, the spire dead ahead
     S(620, { id: 'axis', d: 'axis', w: 11, y: 40 }),
-    C(90, 62.4, { id: 'in', d: 'ring', w: 9, y: 40 }),
-    C(170, -214.8, { id: 'ring', y: 58, bank: 1 }),
-    C(90, 62.4, { id: 'out', y: 62 }),
-    // the bridge over nothing
-    S(640, { id: 'bridge', d: 'bridge', w: 8, y: 62, free: 'a' }),
+    C(90, 62.4, { id: 'in', d: 'ring', w: 9, y: 43 }), // up a little first: the low side of the bank must stay above the plate
+    C(170, -214.8, { id: 'ring', y: 58, bank: 10 }), // seventeen degrees: you ride round the spire on a wall
+    C(90, 62.4, { id: 'out', y: 62, bank: 1 }),
+    // the bridge over nothing, and the hundred metres of it that are not there
+    S(360, { id: 'bridge', d: 'bridge', w: 8, y: 62, free: 'a' }),
+    S(30, { id: 'ramp', y: 63.2 }),
+    S(100, { id: 'gap', y: 62 }),
+    S(435, { id: 'land', y: 62 }),
     // down through the wall of fire into the red town: square turns, never two alike
     C(240, -40, { id: 'fall', d: 'gate', y: 44 }),
     S(130, { id: 'gate', w: 9, y: 34 }),
@@ -57,5 +60,16 @@ export default {
     S(200, { id: 'axis0', d: 'axis', w: 11, y: 40 }),
   ],
   branches: () => [],
-  data: () => ({}),
+  data({ main, at, LAP_LENGTH: L }) {
+    const P = (s) => { const o = sample(main, s, {}); return { x: o.x, y: o.y, z: o.z, h: o.h, g: o.g }; }, mid = (p) => (p.s0 + p.s1) / 2;
+    // a right angle for each snap: s is its middle, the square of light that calls it lies on the floor before that, h is where the straight behind it points
+    const snap = (id, next, side) => { const s = mid(at[id]); return { id, s, side, from: s - 18, to: s - 2, h: P(mid(at[next])).h }; };
+    return {
+      SECTORS: [{ s: at.bridge.s0, name: 'THE SPIRE' }, { s: at.r1.s0, name: 'THE FIRE WALL' }, { s: at.hall.s0, name: 'THE BLACK FLOOR' }, { s: L, name: 'THE OLD PLAIN' }],
+      SNAPS: [snap('o1', 'oa', 1), snap('o2', 'ob', -1), snap('o3', 'oc', -1)], GAP: { from: at.gap.s0, to: at.gap.s1 },
+      ATTRACT: [100], HOME: { s: 60, V: 40, hold: 0 }, LOOKOUT: P(100), SCENE: { field: true },
+      GROUND: { y: -400, cut: -999, box: [0, 0, 64, 64] }, waterPoly: [[-9001, -9001], [-9000, -9001], [-9000, -9000]], // no town and no sea below: what there is to stand on is built by render/field
+      TUNNELS: [], BURIED: [], FILE_SPOTS: [], BLOCKS: [], POLICE_POSTS: [], ISLANDS: [], GANTRIES: [], LABELS: [], ZONES: [], CAMERAS: [], STOPS: [],
+    };
+  },
 };

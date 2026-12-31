@@ -12,7 +12,7 @@
 //   rain
 //   pace    how hard the others drive it, times what the map says (1 = nothing taken off). The climb is all hairpins, where keys lose most
 //   marks   speed (km/h) and drift (points): what the three couriers did there. Harder difficulty, higher marks (MARKS)
-import { getMap, sample, MAPS } from './circuit.js';
+import { getMap, sample, MAPS, HIDDEN } from './circuit.js';
 import { STREETS } from '../config.js';
 import { ROAD } from '../last.js';
 
@@ -101,4 +101,4 @@ export function planOf(r) {
   return (plans[r.id] = { from, len, laps: r.laps || (r.full ? 2 : 1), sectors, high, low, up, down, line, start: { ...sample(m, r.full ? 0 : r.from, {}) } });
 }
 /** where its lit gate stands in free drive: metres along the lap the usual way round. A full lap starts at its own arch */
-export const GATES = Object.fromEntries(Object.keys(MAPS).map((id) => [id, routesOf(id).map((r) => ({ route: r.id, name: r.name, kind: r.kind, s: r.full ? 0 : r.from, back: !!r.back, r: 34 }))]));
+export const GATES = Object.fromEntries([...Object.keys(MAPS), ...Object.keys(HIDDEN)].map((id) => [id, routesOf(id).map((r) => ({ route: r.id, name: r.name, kind: r.kind, s: r.full ? 0 : r.from, back: !!r.back, r: 34 }))]));
