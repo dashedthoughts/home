@@ -6,7 +6,7 @@
 //   me, others = the riders (light.js, RIDERS): others[i] is S.rivals[i] · follow = whose light you are in, an index into S.rivals, or -1 · flow, burn = 0..1, eased, how much of it, and how much you burn · won = you came home first
 //   fire = the gate in the wall of fire (light.js, FIRE), or null: side = which half is bright, 1 right, -1 left · t = seconds since it changed
 //   threads = how many of the threads you have cut in this row
-//   turn, slab, chain, snaps = the right angles (snap.js): the one you are turning in, the one ahead { n, white, far }, how many of the chain you have hit, how many in all
+//   turn, slab, chain, snaps = the right angles (snap.js): the one you are turning in, the one ahead { n, white, far, due: tapped, so it turns by itself }, how many of the chain you have hit, how many in all · swing = the clock of the lean and of the lens in one of them { c, t, on }, from a touch before the nose moves
 import { RIDE, FOLLOW, PASS, WALLS, REST, LIGHT, FIRE, BANK, THREADS, mineOf, othersOf, gridOf, stopsBy } from './light.js';
 
 import { createSnap } from './snap.js';

@@ -66,8 +66,8 @@ export function createSnap({ S, emit }) {
     const p = seen(c); if (Math.abs(gap(p.h - c.ha)) > 1.2) { K.due = null; return null; } // round it already, on his own
     const e = Math.min(p.e, c.edge), on = p.t + reach(c, p.h, slowing(V, K.due, free)), front = -c.w - on, wait = front / Math.max(1, V); // on: how far along the first line he is when he is round, front: metres to where the zone opens
     if (wait < TURN.arm) inp.hand = false; // from here the hand brake is only the tap
-    if (tap && V > 8 && wait <= TURN.arm) { spent = true; if (K.white && wait <= TURN.early) K.due = 'hit'; else K.due ||= 'early'; K.cap = K.white ? TURN.holds : TURN.white; } // tapped too soon he may tap again when it is white, and that one counts
-    if ((K.due || V * KMH > TURN.must) && front < TURN.lead && p.e > c.edge) { const w = p.e - c.edge; S.x += c.side * Math.min(w, ((w * V * dt) / (Math.max(0, front) + 4)) * clamp((TURN.lead - front) / 25, 0, 1)); }
+    if (tap && V > 8 && wait <= TURN.arm) { spent = true; if (!K.due) emit({ type: 'armed', n: c.n, side: c.side, white: K.white, V }); if (K.white && wait <= TURN.early) K.due = 'hit'; else K.due ||= 'early'; K.cap = K.white ? TURN.holds : TURN.white; } // tapped too soon he may tap again when it is white, and that one counts
+    if ((K.due || V * KMH > TURN.must) && front < TURN.lead && p.e > c.edge) { const w = p.e - c.edge; S.x += c.side * Math.min(w, 9 * dt, ((w * V * dt) / (Math.max(0, front) + 4)) * clamp((TURN.lead - front) / 25, 0, 1)); }
     if (!K.due) { const T = slowing(V, 'caught'); if (V * KMH <= TURN.must || p.t + reach(c, p.h, T) < c.most(e) - V * dt * 1.01) return null; begin(c, p, V, 'caught'); return step(inp, dt, racing, help); }
     const left = aimOf(c, e) - on, soon = left / Math.max(1, V), cap = K.cap / KMH; // left: metres until the nose has to move
     if (!free) { K.slow = true; K.was = V; if (V > cap + 0.2) { K.a = Math.min(K.a + 900 * dt, clamp((V * V - cap * cap) / (2 * Math.max(1, left)), ...TURN.brake)); inp.brake = 1; inp.throttle = 0; } inp.boost = false; } // hard and evenly, and there it stays
@@ -97,19 +97,19 @@ export function createSnap({ S, emit }) {
       let was = prof[ix(a)]; for (let i = a - 1; i > a - 400 / step; i--) { const p = prof[ix(i)]; if (p < was - 0.01) break; was = p; out[ix(i)] = Math.max(p, Math.min(130, Math.sqrt(V * V + 2 * 30 * (a - i) * step))); } }
     return (kept[key] = out);
   }
-  const Q = {}, IN = 40, OUT = 36; // metres before the middle of the bend at which he leaves the road's own line, and behind it at which he has it again
+  const Q = {}, IN = 50, OUT = 36; // metres before the middle of the bend at which he leaves the road's own line, and behind it at which he has it again
   /** one of them in one of these corners: a straight line, the same small arc as yours, a straight line. He is moved in the world, and the road is looked up under him. True while this moves him, sim.js leaves him alone then */
   function rival(R, dt, easy) {
     const all = corners(); if (!all.length || R.V < 20) { R.turn = null; return false; }
     R.square = all.some((q) => { const g = lapOf(q.s - R.d); return g > -40 && g < (q.chain ? 170 : 105); }); // the bend of the road is no bend to him
     if (!R.turn) {
       const c = all.find((q) => { const g = lapOf(R.d - q.s + IN); return g >= 0 && g < Math.max(3, R.V * dt * 2); }); if (!c || c.n === R.snapped) return false; const r = sample(main, wrap(R.d), Q), X = r.x + Math.cos(r.h) * R.x - c.P[0], Z = r.z + Math.sin(r.h) * R.x - c.P[1], e = X * c.out[0] + Z * c.out[1], to = Math.min(e, c.edge);
-      R.turn = { c, d0: R.d, t: X * c.fa[0] + Z * c.fa[1], e, by: to - e, on: 0, a: -1, out: aimOf(c, to), snaps: takes(R, c, easy), skew: Math.atan2(R.vx || 0, Math.max(8, R.V)) + (R.yaw || 0) + (R.nose || 0) }; R.snapped = c.n; // skew: what his nose still pointed aside when he came, let go softly
+      const t = X * c.fa[0] + Z * c.fa[1], out = aimOf(c, to), snaps = takes(R, c, easy); R.turn = { c, d0: R.d, t, e, by: to - e, on: 0, far: Math.max(12, out - R.V * (snaps ? TURN.time : SLIDE.time) * ON - t), a: -1, out, snaps, skew: Math.atan2(R.vx || 0, Math.max(8, R.V)) + (R.yaw || 0) + (R.nose || 0) }; R.snapped = c.n; // skew: what his nose still pointed aside when he came, let go softly
     }
     const T = R.turn, c = T.c, go = R.V * dt, time = T.snaps ? TURN.time : SLIDE.time, all_ = Math.abs(gap(c.hb - c.ha));
     if (T.a < 0 && T.t + R.V * time * ON >= T.out) { T.a = 0; if (T.snaps) emit({ type: 'snapped', idx: S.rivals.indexOf(R), n: c.n, V: R.V }); }
     const turnAt = (a) => (a < 0 ? 0 : all_ * soft(clamp(a / time, 0, 1))), mid = turnAt(T.a < 0 ? -1 : T.a + dt / 2); T.t += go * Math.cos(mid); T.e -= go * Math.sin(mid); if (T.a >= 0) { T.a += dt; if (T.snaps && T.a > time && T.a < time + TURN.push) R.V += 18 * dt; }
-    { const was = soft(clamp(T.on / 16, 0, 1)); T.on += go; T.e += T.by * (soft(clamp(T.on / 16, 0, 1)) - was); } T.skew *= Math.exp(-dt * 10);
+    { const was = soft(clamp(T.on / T.far, 0, 1)); T.on += go; T.e += T.by * (soft(clamp(T.on / T.far, 0, 1)) - was); } T.skew *= Math.exp(-dt * 10);
     const q = beside(c.P[0] + c.fa[0] * T.t + c.out[0] * T.e, c.P[1] + c.fa[1] * T.t + c.out[1] * T.e, R.d, Q); R.d = q.d; R.x = clamp(q.x, -(q.wl - 0.6), q.wr - 0.6); sample(main, wrap(R.d), o);
     R.vx = R.V * Math.tan(clamp(gap(c.ha + c.side * turnAt(T.a) - o.h) + T.skew, -1.2, 1.2)); R.yaw = R.yawR = R.nose = 0; R.beta = T.snaps || T.a < 0 ? 0 : c.side * SLIDE.over * Math.sin(Math.PI * clamp(T.a / 0.7, 0, 1)) ** 2; R.tx = R.x; R.brake = false;
     if (R.d - T.d0 > IN + OUT && T.a > time) R.turn = null; return true;

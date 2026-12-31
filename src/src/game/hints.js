@@ -2,7 +2,7 @@
 /** at = the place it is about, or null: a corner counts from 1.8 seconds before it · stays = seconds it is there, times = at so many different places (then it is known, whether he did it or not) */
 export const HINTS = [
   { id: 'burn', word: 'Burn', keys: 'Shift', pad: 'A', stays: 4, times: 2, at: (S) => (S.raceT > 1 && (S.boost ?? 0) > 0.1 ? (S.d - (S.from || 0) < (S.end - (S.from || 0)) * 0.4 ? 'start' : 'half') : null), done: (S, t) => t.nosOn },
-  { id: 'snap', word: 'Snap', keys: 'Space', pad: 'X', stays: 1.5, times: 2, at: (S) => { const L = S.light, c = L.slab; return c && !L.turn && c.far / Math.max(12, Math.abs(S.B.V)) < 1.8 ? c.n : null; }, done: (S) => !!S.light.turn && S.light.turn.how !== 'caught' },
+  { id: 'snap', word: 'Snap', keys: 'Space', pad: 'X', stays: 1.5, times: 2, at: (S) => { const L = S.light, c = L.slab; return c && !L.turn && c.far / Math.max(12, Math.abs(S.B.V)) < 1.8 ? c.n : null; }, done: (S) => !!S.light.slab?.due || (!!S.light.turn && S.light.turn.how !== 'caught') },
 ];
 /** known = { burn: 1 } from other races, learn(id) = it is known from now on. step: once in a while, with the seconds since; gives the hint that is to be seen, or null */
 export function createHints(known, learn) {
