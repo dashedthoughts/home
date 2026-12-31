@@ -14,6 +14,7 @@
 // Road space: s along the road, x to the side. V = speed (negative when reversing), phi = direction of travel against the road,
 // beta = how far the nose is turned away from that (the slide). heading = phi + beta. r = yaw rate, clockwise (right) +.
 import { GEARBOX, SHIFT, NITROUS, TYRES } from './config.js';
+import { blade } from './blade.js';
 
 export const DT = 1 / 120;
 export const BOOST_TOP = NITROUS.top, BOOST_ACC = NITROUS.shove;
@@ -151,7 +152,7 @@ export function stepBody(B, inp, env, dt, ev) {
 
   // ---- nitrous: a short purge, then the shove
   const press = env.canBoost && inp.boost && env.boost > 0 && V > 5;
-  if (press) { if (B.boostOff > 0.5) { B.purge = NITROUS.purge; ev.purge = true; } B.boostOff = 0; } else B.boostOff += dt;
+  if (press) { if (B.boostOff > 0.5 && !car.ride) { B.purge = NITROUS.purge; ev.purge = true; } B.boostOff = 0; } else B.boostOff += dt;
   if (B.purge > 0) B.purge -= dt;
   B.boosting = press && B.purge <= 0;
 
@@ -165,13 +166,14 @@ export function stepBody(B, inp, env, dt, ev) {
   if (car.lag) { const r = V / gearTop(car, B.gear), to = B.throttle * clamp((Math.max(r, B.gear === 1 ? 0.4 : 0) - 0.12) / 0.38, 0, 1); B.spool += (to - B.spool) * (1 - Math.exp(-dt / (to > B.spool ? car.lag[1] : 0.12))); }
   if (B.throttle > 0.02 && B.shift <= 0) drive = thrustAt(car, V, B.gear) * B.throttle * (1 - 0.45 * B.bog) * (car.lag ? 1 - car.lag[0] * (1 - B.spool) : 1);
   // the engine has to get its push through the tyres; the nitrous shoves the car itself, and still costs the tyres some of their sideways hold
-  let shove = B.boosting ? BOOST_ACC * clamp((top + BOOST_TOP - V) / 12, 0, 1) : 0;
+  let shove = B.boosting ? (car.ride ? car.ride.surge : BOOST_ACC) * clamp((top + (car.ride ? car.ride.over : BOOST_TOP) - V) / 12, 0, 1) : 0;
   if (B.kick > 0) { const k = Math.min(B.kick, dt * 1.6); B.kick -= k; if (V < top + 6) drive += (k / dt) * 3; }
   if (env.top && env.top < 1) { const k = clamp((top - V) / 5, 0, 1); drive *= k; shove *= k; }
   const air = drag(car) * V * V * (1 - 0.6 * env.draft) + 0.15;
   const coast = B.throttle < 0.05 && !B.clutch ? (0.35 + 1.25 * clamp(V / gearTop(car, B.gear), 0, 1.1)) : 0;
 
-  if (car.bike) bike(B, inp, env, dt, ev, want, drive, air, coast, shove);
+  if (car.ride) blade(B, inp, env, dt, want, drive, air, coast, shove); // the race of light (light.js)
+  else if (car.bike) bike(B, inp, env, dt, ev, want, drive, air, coast, shove);
   else for (let i = 0; i < SUB; i++) carStep(B, inp, env, dt / SUB, drive, air, coast, shove);
 
   wheels(B, inp, env, dt);

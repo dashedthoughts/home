@@ -56,6 +56,7 @@ export const HOURS = {
   tokyo: { even: 0.8, more: 5.5, light: '#606888', k: 0.19 }, midnight: { even: 0.8, more: 5.5, light: '#4a78b8', k: 0.28 }, dusk: { even: 0.8, more: 5, light: '#c07a78', k: 0.22 },
   dawn: { even: 0.78, more: 7, light: '#f0a878', k: 0.36 }, outrun: { even: 0.8, more: 5.5, light: '#e0507a', k: 0.22 },
 };
+Object.defineProperty(HOURS, 'lines', { value: { even: 0.8, more: 7, light: '#2c5a66', k: 0.1 } }); // the race of light
 let open = 1, shot = -1;
 /** once a picture (world.js): where the mist lies now. y: the height of the road under the car, cut: counts up when the lens jumps, and then the mist is there at once. park: the garage looks over kilometres of low town and water, a third of the mist is plenty there */
 export function airLies({ map, time, y, tunnel = false, rain = false, park = false, dt = 0, cut = 0 }) {

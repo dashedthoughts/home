@@ -28,6 +28,11 @@ export const MANNERS = {
   mira: { extra: -0.004, solo: -0.004, late: 0, exit: 0, how: 'tow', guard: 0.3, rest: 18, nerve: 3.4, slip: 0.3, err: 0.05, shot: 2.4, keep: 0.3 },
   kurogane: { extra: 0.004, solo: 0.004, late: 0.13, exit: -0.01, how: 'dive', guard: 0.85, rest: 12, nerve: 4.5, slip: 0.22, err: 0.035, shot: 1.5, keep: 0.4 },
 };
+/** the race of light (light.js), by colour: RED dives, AMBER sits in your light, and the three behind them are there for the picture of six */
+const LIT = { red: { ...MANNERS.kurogane, extra: 0.004 }, amber: { ...MANNERS.mira, extra: 0 }, rose: { ...MANNERS.mira, extra: -0.01 }, green: { ...MANNERS.kurogane, extra: -0.015 }, blue: { ...MANNERS.otto, extra: -0.02 } };
+const mannerOf = (S, R) => (S.light && LIT[R.manner]) || MANNERS[R.manner || R.id];
+/** and there everybody is given half as much road again before he is held back or helped on. burn = metres ahead of you at which nobody burns any more, last = the end of the race that is nobody's but yours */
+const WIDER = { near: 45, ahead: 270, behind: 300, burn: 60, last: 500 };
 /** the level of a race: even = the form you tie with · floor, roof = as badly and as well as they ever drive · start = what they expect of you before they have seen you drive
  *  chase = how much of a move on they get when you are out of their sight: on Easy hardly any, a lead somebody new has earned is his to keep
  *  keep = how much of what you are better or worse than that they are too: on Hard they drive their own race
@@ -39,7 +44,7 @@ export const LEVELS = {
 };
 /** what keys make of the road and of the machine, so that a race is as close everywhere: in the streets ordinary cars hold the three up more than you, on a circuit nobody is in their way, and on two wheels, or in the one that slides,
  *  a person on keys gets less out of it than they do. A share of the pace, raced with scripted hands (0 on the mountain, and one against one) */
-const EVEN = { street: 0.012, circuit: -0.01, two: -0.01, slide: -0.006 }, evened = (car) => (car.bike ? EVEN.two : car.hang ? EVEN.slide : TRACK.SCENE?.pass ? 0 : TRACK.SCENE?.circuit ? EVEN.circuit : EVEN.street);
+const EVEN = { street: 0.012, circuit: -0.01, two: -0.01, slide: -0.006 }, evened = (car, lit) => (lit ? 0.008 /* six of the same machine */ : car.bike ? EVEN.two : car.hang ? EVEN.slide : TRACK.SCENE?.pass ? 0 : TRACK.SCENE?.circuit ? EVEN.circuit : EVEN.street);
 const TANK = { start: 0.35, burn: 0.34, fill: 0.02, tow: 0.06 }; // the same bottle as yours
 
 /** races are run in one class. Each of them has a car for every class, and turns up in the one that belongs beside yours */
@@ -71,14 +76,14 @@ export function createRacers(ctx) {
   }
   /** how hard he drives this moment, as a share of the best there is. Also sets what he is up to: R.plan, R.defend, R.wide, R.boost, R.late */
   function think(R, dt, left) {
-    const M = MANNERS[R.manner || R.id], L = F.L, duel = F.duel, t = duel ? S.duel.t : S.raceT, g = R.d - S.d, V = Math.max(20, R.V), [c, cd] = bend(R.d), mine = !S.pi && t > 3, lean = clamp((F.lean - 0.06) / 0.1, 0, 1);
+    const M = mannerOf(S, R), lit = S.light ? WIDER : null, L = F.L, duel = F.duel, t = duel ? S.duel.t : S.raceT, g = R.d - S.d, V = Math.max(20, R.V), [c, cd] = bend(R.d), mine = !S.pi && t > 3, lean = clamp((F.lean - 0.06) / 0.1, 0, 1);
     // ---- the level
     const own = !(R.hit > 0) && !R.held; if (t > 6 && own) R.form = learn(R.form ?? F.form, R.d, R.V, dt, R.spec, F.over);
-    const near = duel ? 22 : 32, off = Math.max(0, Math.abs(g) - near), hand = g > 0 ? -(duel ? 0.075 : 0.065) * clamp(off / (duel ? 140 : 180), 0, 1) : (L.chase + (1 - L.chase) * lean) * (duel ? 0.07 : 0.05) * clamp(off / (duel ? 90 : 200), 0, 1); // out of your sight he looks after himself, or gets a move on
-    const mean = clamp(L.even + L.keep * (F.form - L.even) + (duel ? M.solo : M.extra) - F.kind - F.soft + (duel ? 0 : evened(S.car)) - (L.gift || 0) * (1 - lean), L.floor, L.roof) + hand;
+    const near = duel ? 22 : lit ? lit.near : 32, off = Math.max(0, Math.abs(g) - near), hand = g > 0 ? -(duel ? 0.075 : 0.065) * clamp(off / (duel ? 140 : lit ? lit.ahead : 180), 0, 1) : (L.chase + (1 - L.chase) * lean) * (duel ? 0.07 : 0.05) * clamp(off / (duel ? 90 : lit ? lit.behind : 200), 0, 1); // out of your sight he looks after himself, or gets a move on
+    const mean = clamp(L.even + L.keep * (F.form - L.even) + (duel ? M.solo : M.extra) - F.kind - F.soft + (duel ? 0 : evened(S.car, lit)) - (L.gift || 0) * (1 - lean), L.floor, L.roof) + hand;
     // a lead of four seconds is yours to keep. From there to eight it stops growing: they drive about as well as you do, and there is still somebody in the mirror on the last lap
     const want = Math.max(mean, mean + (Math.min(0.97, F.form - 0.012 - F.kind - F.soft) - mean) * clamp((-g - 250) / 250, 0, 1)), least = Math.max(L.floor - 0.03, 0.78 * lean); // somebody who only leans on the walls is waited for by nobody
-    const rate = duel ? 0.012 : 0.006; if (left > 260) { if (own) R.trim = clamp((R.trim || 0) + clamp(Math.max(least, want) - R.form, -0.05, 0.05) * dt * 0.05, -0.03, 0.06); /* held up behind somebody he learns nothing: he would come out of it faster than he should be */ R.level = R.level ? R.level + clamp(Math.max(least, want) - R.level, -rate * dt, rate * dt) : want; } // the last stretch is nobody's but yours
+    const rate = duel ? 0.012 : 0.006; if (left > (lit ? lit.last : 260)) { if (own) R.trim = clamp((R.trim || 0) + clamp(Math.max(least, want) - R.form, -0.05, 0.05) * dt * 0.05, -0.03, 0.06); /* held up behind somebody he learns nothing: he would come out of it faster than he should be */ R.level = R.level ? R.level + clamp(Math.max(least, want) - R.level, -rate * dt, rate * dt) : want; } // the last stretch is nobody's but yours
     let pace = Math.min(1.03, R.level + R.trim);
     // ---- who is in front of him, and who is behind
     const seen = mine && g > 3 && g < 26, lights = seen && S.B.V > V * 0.8; R.guarded = Math.max(0, R.guarded - dt); R.planCd -= dt; R.late = M.late;
@@ -97,7 +102,7 @@ export function createRacers(ctx) {
       if (how && ov > 9 && R.V > ov - 6) { const side = how === 'dive' ? c.dir : ox > 0 ? -1 : 1; R.plan = { how, side, of: prey, you, t: how === 'dive' ? cd / V + 1.6 : 4 }; } else if (how !== false) R.planCd = 0.5;
     }
     // ---- nitrous, out of a bottle no bigger than yours
-    const free = cd > 170 || (c && c.level < 2 && cd > 90), last = left < 520; R.tank = Math.min(1, R.tank + (TANK.fill + TANK.tow * R.tow) * dt);
+    const free = (cd > 170 || (c && c.level < 2 && cd > 90)) && !(lit && g > lit.burn), last = left < 520; R.tank = Math.min(1, R.tank + (TANK.fill + TANK.tow * R.tow) * dt);
     if (R.boost > 0) { R.tank -= TANK.burn * dt; if (R.tank <= 0) R.boost = 0; }
     else if (free && t > 4 && R.tank > (last ? 0.15 : 0.34 + M.keep) && (last || R.plan || R.smell > 0 || g < -14 || lights || R.tank > 0.95)) R.boost = Math.min(M.shot, R.tank / TANK.burn);
     return pace;

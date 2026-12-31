@@ -8,8 +8,9 @@ import tokyo from './tokyo.js';
 import kite from './kitebay.js';
 import suzuka from './suzuka.js';
 import pass from './pass.js';
+import field from './field.js';
 
-const DEFS = { tokyo, kite, suzuka, pass };
+const DEFS = { tokyo, kite, suzuka, pass, field };
 /* global __ROADS__ */ // { tokyo: { lens, line } ... } from tools/roads.mjs: the build has done the searching. Without it (the tests) every map searches for itself, and finds the same
 const KNOWN = typeof __ROADS__ === 'string' ? JSON.parse(__ROADS__) : {};
 const known = (id) => { const k = KNOWN[id]; if (!k) return null; const b = atob(k.line), u = new Uint8Array(b.length); for (let i = 0; i < u.length; i++) u[i] = b.charCodeAt(i); return { lens: k.lens, line: new Float64Array(u.buffer) }; };
@@ -23,6 +24,8 @@ export const MAPS = {
   // tight: how much more of its lap a bike loses here than on the other maps
   pass: { rivals: 0.97, tight: 1.8, name: 'Foxfire Pass', jp: '狐火峠', blurb: 'A mountain road, two cars wide. Six stacked hairpins, a blind summit, a wood with no lamps, and the city far below.' },
 };
+/** a place no menu, sheet or season knows of: only a race that names it gets there. Its roads are worked out when it is asked for, never in idle time */
+export const HIDDEN = { field: { name: 'VEKTOR FIELD', jp: '' } };
 export const mapOf = (id) => (DEFS[id] ? id : DEFAULT_MAP);
 
 const built = {}, turned = {}, loops = {}, drafts = {};
@@ -36,7 +39,7 @@ export function getMap(id) { id = mapOf(id); while (!built[id]) step(id); return
 function step(id) { const r = (drafts[id] ||= mapSteps(DEFS[id], known(id))).next(); if (!r.done) return; built[id] = r.value; delete drafts[id]; shape(built[id]); }
 /** the roads of the other maps, worked out before anybody drives there: ms milliseconds of it. first = the one that is wanted soonest. True when all of them, or that one with only, are there */
 export function sketch(ms, first = null, only = false) {
-  const t0 = performance.now(), left = first && !built[first] ? first : only ? null : Object.keys(DEFS).find((k) => !built[k]); if (!left) return true;
+  const t0 = performance.now(), left = first && !built[first] ? first : only ? null : Object.keys(MAPS).find((k) => !built[k]); if (!left) return true;
   while (!built[left]) { if (performance.now() - t0 >= ms) return false; step(left); } return sketch(ms - (performance.now() - t0), first, only);
 }
 
@@ -48,6 +51,7 @@ export let links, EXITS, TURNS; // the slip roads to the other maps, and the pla
 export let isOpen = [];        // isOpen[i] = may you turn into ways[i] now
 export let ways, flipped;       // ways[pi - 1] is what paths[pi] belongs to: a shortcut or a link road. flipped = the map is being driven backwards
 export let HOUSES; // safe houses: { id, kind, name, jp, s, side }
+export let SNAPS, GAP, LESSON = null; // LESSON: the first of the right angles, which stands alone (snap.js). VEKTOR FIELD: the right angles, [{ s, side, from, to, h }], and the piece of the bridge that is not there, { from, to } or null
 export let ZONES, CAMERAS, STOPS; // free drive: drift spots, speed cameras, places to stop
 /** flip: the same map with every distance counted from the other end, for a car that goes against the lap (reverseMap in build.js) */
 export function useMap(id, flip = false, way = null) {
@@ -56,7 +60,7 @@ export function useMap(id, flip = false, way = null) {
   if (m === map) { shape(m); joined(); return m; }
   map = m; mapId = m.id; flipped = !!m.flip; shape(m);
   ({ main, branches, corners, LAP_LENGTH, TURN_TOTAL, LINE, LINE_K, LINE_N, LINE_STEP } = m);
-  ({ DISTRICTS, TUNNELS, BURIED, SECTORS, FILE_SPOTS, BLOCKS, POLICE_POSTS, ATTRACT, HOME, waterPoly, ISLANDS, LOOKOUT, GROUND, GANTRIES, KEEP = [], SCENE = null, links = [], EXITS = [], TURNS = [], ZONES = [], CAMERAS = [], STOPS = [], HOUSES = [] } = m);
+  ({ DISTRICTS, TUNNELS, BURIED, SECTORS, FILE_SPOTS, BLOCKS, POLICE_POSTS, ATTRACT, HOME, waterPoly, ISLANDS, LOOKOUT, GROUND, GANTRIES, KEEP = [], SCENE = null, links = [], EXITS = [], TURNS = [], ZONES = [], CAMERAS = [], STOPS = [], HOUSES = [], SNAPS = [], GAP = null, LESSON = null } = m); if (flipped) { SNAPS = []; GAP = null; } // nobody rides that lap backwards
   joined();
   return m;
 }

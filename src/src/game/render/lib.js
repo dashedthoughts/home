@@ -27,6 +27,8 @@ export const U = {
   uHeliP: { value: new THREE.Vector3() }, uHeliD: { value: new THREE.Vector3(0, -1, 0) }, uHeliI: { value: 0 },
   uRain: { value: 0 },          // how hard it is raining on the road (rings in the puddles)
   uDay: { value: 0 },           // 0 night .. 1 sunrise
+  uDark: { value: new THREE.Vector4() }, // the race of light puts out the lamps of the city (dress.js): x, z of the middle, radius, how much. Dark inside the radius; below zero: lit inside it and dark beyond. how much 0 = the city as it is, to the dot
+  uRows: { value: new THREE.Vector3(0, 0, 1e9) }, // and those of the garage: x, z, radius. Whatever lies farther out is black. 1e9 = nothing is
   uMastL: { value: 1e6 },       // a circuit's lap length: its floodlight masts are counted from the line, see MASTS
   uDeep: { value: 1 },          // how much of the city's light the sky holds: 1 downtown, less out at the circuit and over the bay
   uCity: { value: 1 },          // how tall the painted skyline stands: 1 downtown, 0.3 a country town
@@ -73,7 +75,7 @@ export const LEAN = isPhone();
 /** in front of COMMON in a vertex shader (rain.js), where gl_FragCoord and dFdx do not exist */
 export const VERTEX = '\n#define VERTEX\n';
 export const COMMON = /* glsl */ `${LEAN ? '\n#define LEAN' : ''}
-uniform vec3 uFog, uFogTop, uAmb, uGlowC, uHeadP, uHeadD;
+uniform vec3 uFog, uFogTop, uAmb, uGlowC, uHeadP, uHeadD, uRows; uniform vec4 uDark;
 uniform float uTime, uFogD, uHeadI, uHigh, uWet, uDay, uAir, uRain; uniform sampler2D tAir; uniform vec4 uAirBox; uniform vec3 uSunD, uSunC;
 float spow(float a, float b){ return pow(max(a, 1e-6), b); }
 vec3 spow(vec3 a, vec3 b){ return pow(max(a, vec3(1e-6)), b); }
@@ -84,15 +86,17 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix
 float agg(vec2 p, float px){ return .5 + (vn(p * 30.) - .5) * .9 * (1. - smoothstep(.3, .9, px * 30.)) + (vn(p * 78. + 7.) - .5) * .8 * (1. - smoothstep(.3, .9, px * 78.)); } // the stones in asphalt, round and no smaller than a dot of the picture (px metres). It was squares of four centimetres, and looked like a small picture blown up
 /* the same noise on a band that closes: n cells round the sky, so no seam where south meets itself */
 float vw(vec2 p, float n){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); float a = mod(i.x, n), b = mod(i.x + 1., n); return mix(mix(h21(vec2(a, i.y)), h21(vec2(b, i.y)), f.x), mix(h21(vec2(a, i.y + 1.)), h21(vec2(b, i.y + 1.)), f.x), f.y); }
+// how much of its light a lamp at p still gives (uDark, dress.js), 0..1
+float lampOn(vec3 p){ if (uDark.w <= 0.) return 1.; float R = abs(uDark.z), k = smoothstep(R - 30., R, length(p.xz - uDark.xy)); return 1. - uDark.w * (uDark.z < 0. ? k : 1. - k); }
 // the coloured light that signs and lamps leave in the air at a place
 vec3 airAt(vec3 p){
   vec2 m = (p.xz - uAirBox.xy) / uAirBox.zw; if (uAir < .5 || m.x < 0. || m.y < 0. || m.x > 1. || m.y > 1.) return vec3(0.);
-  vec4 a = textureLod(tAir, m, 0.); float h = p.y - a.a; return a.rgb * exp(-sq(h / (h > 0. ? 26. : 15.)));
+  vec4 a = textureLod(tAir, m, 0.); float h = p.y - a.a; return a.rgb * exp(-sq(h / (h > 0. ? 26. : 15.))) * lampOn(p);
 }
 // the same light where it lands on a wall: only a wall that looks at the light gets it, and it is gone a few floors up
 vec3 airOn(vec3 p, vec3 n){
   vec2 m = (p.xz + n.xz * 9. - uAirBox.xy) / uAirBox.zw; if (uAir < .5 || m.x < 0. || m.y < 0. || m.x > 1. || m.y > 1.) return vec3(0.);
-  vec4 a = textureLod(tAir, m, 0.); float h = p.y - a.a; return mix(vec3(dot(a.rgb, vec3(.33))), a.rgb, .6) * exp(-sq(h / (h > 0. ? 13. : 15.)));
+  vec4 a = textureLod(tAir, m, 0.); float h = p.y - a.a; return mix(vec3(dot(a.rgb, vec3(.33))), a.rgb, .6) * exp(-sq(h / (h > 0. ? 13. : 15.))) * lampOn(p);
 }
 // what of it lies between the lens and here
 vec3 airGlow(vec3 wp){
@@ -115,7 +119,7 @@ vec3 fogged(vec3 col, vec3 wp){
   vec3 fc = mix(uFog, uFogTop, clamp(v.y / max(d, 1.) * 3.2 + .1, 0., 1.));
   fc += uSunC * .34 * spow(max(0., dot(v / max(d, 1.), uSunD)), 5.);
   fc = airTint(fc, v / max(d, .01), d);                             // AIR
-  return mix(col, fc, f) + airGlow(wp) * airLit();
+  col = mix(col, fc, f) + airGlow(wp) * airLit(); if (uRows.z < 1e8) col *= smoothstep(uRows.z, uRows.z - 6., length(wp.xz - uRows.xy)); return col;
 }
 // what may stand out of the haze from a kilometre off (haze: how much of it it takes) still has its feet in the mist
 vec3 landmark(vec3 col, vec3 wp, float haze){ vec3 f = fogged(col, wp); return mix(col, f, max(haze, min(.92, gMist * 1.3))); } // AIR
@@ -299,7 +303,7 @@ export function roadMaterial() {
         if (uFxNight > 0. && beam > .001) beam *= mix(1., beamSeen(vWp), uFxNight); // NIGHT
 #endif
         if (pass < .5) e *= rake(N, Ng, normalize(vec3(-vD.y, 0., vD.x) * lampL.x + vec3(vD.x, 0., vD.y) * lampL.z + vec3(0., lampL.y, 0.))); // RELIEF
-        vec3 light = uAmb * (.42 + .9 * pass) * (1. - .45 * hid) + lampW * e * 1.75 * (1. - uDay * .7) + vec3(1., .62, .42) * uDay * .35;
+        vec3 light = uAmb * (.42 + .9 * pass) * (1. - .45 * hid) + lampW * e * 1.75 * (1. - uDay * .7) * lampOn(vWp) + vec3(1., .62, .42) * uDay * .35;
         vec3 near = airAt(vWp); near = max(vec3(0.), mix(vec3(dot(near, vec3(.33))), near, 1.5)) * (1. - .75 * hid); /* the signs hang over the same kerbs as the lamps: a car that hides one hides a good part of the other */
         light += vec3(1., .96, .88) * beam * raked * 6.2 + near * (.7 + .5 * town + 2.6 * open) + beacons(vWp, N) * 8.;
         if (pass > .5) light += moonOn(vWp, N) * 3.4;
@@ -311,7 +315,7 @@ export function roadMaterial() {
         // reflections: a real mirror of the city, pulled long and broken up by the surface
         float fres = .03 + .97 * spow(1. - max(0., dot(N, V)), 5.);
         vec3 sky = mix(uFogTop, uFog, .35) * .8 + uGlowC * uDay * .25;
-        vec3 refl = sky + (vT * min(spec, 1.4) * mix(1.5 * smoothstep(3., 16., dist), 2.1 * smoothstep(2., 9., dist), low) * (1. - uMirror) + shops * .7 * low) * (1. - uDay);
+        vec3 refl = sky + (vT * lampOn(vWp) * min(spec, 1.4) * mix(1.5 * smoothstep(3., 16., dist), 2.1 * smoothstep(2., 9., dist), low) * (1. - uMirror) + shops * .7 * low) * (1. - uDay);
         if (low > .01) refl *= mix(1., .45 + 1.1 * vn(vP * vec2(1.6, 5.) + 11.), low * smoothstep(50., 12., dist));
         if (uMirror > .5) {
           vec4 mp = uMirrorM * vec4(vWp, 1.);
@@ -372,7 +376,7 @@ export function structMaterial({ side = THREE.FrontSide, haze = 1, moving = fals
           // RELIEF: the row of tubes over the road, standing in the glaze as one long light that every tile bends a little its own way. It hangs about five metres out from the wall and 4.6 over your lamps
           vec3 r = reflect(-V, n); float o = dot(r, gl_FrontFacing ? n0 : -n0), up = vWp.y + r.y / max(o, .05) * 5. - uHeadP.y - 4.65;
           glaze = uFxRelief * step(.02, o) * (exp(-sq(up / .34)) + .34 * exp(-sq(up / 1.3))) * (.05 + .95 * spow(1. - max(0., o), 5.)) * smoothstep(170., 60., length(vWp - uHeadP)) * (1. - .8 * grout * a); }
-        vec3 col = vC.a > .02 ? vC.rgb * (1. + vC.a * 5.) : vC.rgb * g * (1. + uDay * vec3(1.3, .8, .6)) + vC.rgb * (vec3(1., .95, .85) * headlight(vWp, n) * 4. + airOn(vWp, n) * 1.7 + sunOn(gl_FrontFacing ? n : -n, normalize(cameraPosition - vWp)) * 2.2 * seen) + (vC.rgb + .012) * beacons(vWp, n) * 5.5;
+        float on = lampOn(vWp); vec3 col = vC.a > .02 ? vC.rgb * (1. + vC.a * 5.) * on : vC.rgb * g * mix(.25, 1., on) * (1. + uDay * vec3(1.3, .8, .6)) + vC.rgb * (vec3(1., .95, .85) * headlight(vWp, n) * 4. + airOn(vWp, n) * 1.7 + sunOn(gl_FrontFacing ? n : -n, normalize(cameraPosition - vWp)) * 2.2 * seen) + (vC.rgb + .012) * beacons(vWp, n) * 5.5;
         if (vC.a <= .02) col += vC.rgb * g * sunFall(vWp, gl_FrontFacing ? n : -n, seen) * .8; // SUN
         if (vC.a <= .02) col *= cav;                                 // RELIEF
         col += vC.rgb * glaze * 9.;                                  // RELIEF
@@ -466,7 +470,7 @@ export function signMaterial(tex) {
     fragmentShader: /* glsl */ `
       ${COMMON}
       uniform sampler2D map; varying float vG; varying vec2 vUv; varying vec3 vWp;
-      void main(){ vec4 t = texture2D(map, vUv); if (t.a < .4) discard; if (!gl_FrontFacing) t.rgb = vec3(.012, .013, .018) / max(vG, .1); gl_FragColor = vec4(fogged(t.rgb * vG, vWp), 1.); }`,
+      void main(){ vec4 t = texture2D(map, vUv); if (t.a < .4) discard; if (!gl_FrontFacing) t.rgb = vec3(.012, .013, .018) / max(vG, .1); gl_FragColor = vec4(fogged(t.rgb * vG * lampOn(vWp), vWp), 1.); }`,
   });
 }
 
@@ -746,7 +750,7 @@ export function groundMaterial(mask, box, sea = false) {
         vec3 c = vec3(.012, .013, .02) * (.7 + .6 * vn(p * .11));
         float lamps = exp(-sq(length(vec2(q.x - 37., mod(p.y, 19.) - 9.5)) / 6.)) + exp(-sq(length(vec2(q.y - 29., mod(p.x, 19.) - 9.5)) / 6.));
         c = mix(c, vec3(.02, .021, .026) * (.75 + .5 * vn(p * .35)), mk.g);
-        c += (1. - mk.g) * street * (vec3(.03, .028, .03) + vec3(1., .66, .38) * lamps * .2);
+        c += (1. - mk.g) * street * (vec3(.03, .028, .03) + vec3(1., .66, .38) * lamps * .2 * lampOn(vWp));
         c += uAmb * .06 + vec3(1., .95, .85) * headlight(vWp, vec3(0., 1., 0.)) * .1;
         c += c * sunFall(vWp, vec3(0., 1., 0.), sunSeen(vWp, vec3(0., 1., 0.))); // SUN
         gl_FragColor = vec4(fogged(c, vWp), 1.);

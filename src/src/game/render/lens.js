@@ -54,3 +54,12 @@ export function surface(S, scene) {
   const circuit = !!scene?.circuit, pass = !!scene?.pass; G.rough = circuit ? 0.55 : pass ? 1.2 : S.tunnel ? 0.75 : 1; G.loud = circuit ? 0.75 : pass ? 1.15 : 1; G.tone = circuit ? 0.8 : S.tunnel ? 1.25 : 1; G.joints = circuit || pass || S.tunnel ? 0 : 1;
   if (S.kerb) { G.rough = 1.9; G.loud *= 1.5; G.tone = 0.6; } if (S.off > 0.3) { G.rough = 2.2; G.loud = S.sand ? 2.1 : 1.5; G.tone = S.sand ? 1.5 : 0.45; G.joints = 0; } return G;
 }
+
+// ---- THE RACE OF LIGHT (light.js). Low, close and perfectly still: nothing in it shakes, bobs or swings past where it is going. The speed is told by the lines at the kerb
+export const LOW = { h: 1.35, back: 5, up: 3.4, from: 55, to: 70, best: 118, // metres, metres, degrees the lens looks up, its angle standing and at `best` m/s
+  wheel: { h: 0.45, side: 1.05, back: 1.75, up: 1.5, fov: 62 }, // the third view: beside the back wheel, a hand's breadth over the road
+  home: { h: 0.45, back: 7, by: 500 } }; // for whoever has won: it sinks and falls back a little, all the way until so many metres past the line
+/** past = metres since the line, for the winner only. calm: somebody has asked for less movement, so the angle does not open */
+export function lowLens(V, past = 0, calm = false, to = {}) {
+  const q = calm ? 0.35 : soft(over(V, 0, LOW.best)), w = soft(over(Math.max(0, past), 0, LOW.home.by)); to.fov = LOW.from + (LOW.to - LOW.from) * q; to.h = LOW.h + (LOW.home.h - LOW.h) * w; to.back = LOW.back + (LOW.home.back - LOW.back) * w; to.up = LOW.up; return to;
+}
