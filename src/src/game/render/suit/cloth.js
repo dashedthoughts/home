@@ -19,9 +19,7 @@ export const SUIT_FRAG = /* glsl */ `
         if (uSuitW > .5) { float gr = smoothstep(.4, .6, g.z), on = 1. - smoothstep(.145, .18, w); alb = mix(alb, vec3(.012, .014, .016), gr); alb = mix(alb, vec3(.0045), on); mt.y = mix(mt.y * .72, .12, on); lit = vec3(0.); return; } // the white one gives no light
         float on = 1. - smoothstep(.145, .18, w); alb *= 1. - on; mt.y = mix(mt.y, .95, on); lit += uSuitL * uSuitM.w * mix(uSuitK.w, 1., smoothstep(.1, .25, min(uSuitL.r, min(uSuitL.g, uSuitL.b)))) * 1.6 * on; // under a strip the cloth is as bright as the strip: where a fold swallows a piece of it nothing is missing
       }`;
-/** his helmet (lid.js): vSuit - 2 says which part, vU where on it, metres. Mirror and glass live from what they see, and the hall of light is dark: so they see that hall as one draws it for a polished thing. A sharp horizon, two rows of
- *  lamps overhead that go by with the road, tall lights to the sides, the glow of his own machine from below. What really hangs there (city, signs) is added. No map, no loop. Lines are drawn from vU: never narrower than a
- *  pixel, and paler for it, so that from afar they neither crawl nor break into dots */
+/** his helmet (lid.js, helmet-edge.js): vSuit - 2 says which part, vU.x how far from the light, millimetres (on the light itself: how far across it, -1 to 1). Glass lives from what it sees, and the hall of light is told here in a few lines */
 export const SUIT_LID = /* glsl */ `
       vec3 hall(vec3 r, vec3 p, vec3 hue, vec3 own, float b, float mist){ // mist: how soft the horizon is
         float al = dot(r.xz, uRd), ac = dot(r.xz, vec2(-uRd.y, uRd.x)), s = uRs.x + dot(p.xz - uRp.xz, uRd), e = .006 + b * .5 + mist, ab = max(abs(ac), .06), up = max(r.y, .05);
@@ -35,31 +33,20 @@ export const SUIT_LID = /* glsl */ `
       }
       float panes(vec3 r, float s){ // two broad lights over the road, one to each side, each of two fields
         vec2 q = vec2(abs(dot(r.xz, vec2(-uRd.y, uRd.x))), dot(r.xz, uRd)) / max(r.y + .45, .08); float e = .03 + s; return smoothstep(-.1, .25, r.y) * smoothstep(.24 - e, .24 + e, q.x) * smoothstep(.74 + e, .74 - e, q.x) * (1. - smoothstep(.05 + e, .05 - e, abs(q.y - .16)) * (1. - s)) * smoothstep(1.05 + e, 1.05 - e, abs(q.y - .1)); }
-      float line(float d, float w, float px){ float W = max(w, .62 * px); return (1. - smoothstep(W - .5 * px, W + .5 * px, abs(d))) * mix(1., w / W, .55); }
-      vec3 lid(vec3 n, vec3 V, vec3 seenC, float px, float b, float key){
-        float part = floor(vSuit - 1.5), nv = clamp(dot(n, V), 0., 1.), f5 = spow(1. - nv, 5.) * .7, hi = max(uSuitL.r, max(uSuitL.g, uSuitL.b)); vec3 R = reflect(-V, n), own = uSuitL / max(hi, .001), hue = mix(vec3(.62, .84, 1.), own, .3), lamp = uSuitW > .5 ? vec3(1.) : own;
-        vec3 m = hall(part < .5 ? normalize(R + vec3(0., .05, 0.)) : R, vP, hue, lamp, b, 0.) /* so that the edge of the floor lies under the lights of the helmet and not on them */ + seenC * (uEnv.w > .5 ? 0. : .35), L = lamp * key; bool white = uSuitW > .5; vec3 P = vU; float X = abs(P.x), lit = 0., halo = 0., dark = 0.; vec3 c;
-        float az = atan(X, -P.z), k = clamp(az / 1.693, 0., 1.); k = k * k * (3. - 2. * k); // how far round, as lid.js has the glass
-        float joint = .012 + .03 * smoothstep(-.02, .13, P.y) - .03 * smoothstep(.02, .13, -P.y); // the edge of the tall one's glass (lid.js, FACE)
-        if (part < .5) { // the mirror. White: a pearl, that shines by itself and mirrors like lacquer
-          float J = -P.y - .036; if (J > 0.) dark = line(P.z - .024 + .30 * J, .0008, px); // the joint from the ear down to the hem
-          if (P.z > .02) { float d = (P.y + .002 - .80 * (P.z - .0177)) * .781; lit = line(d, .0029, px); halo = exp(-abs(d) * 95.); dark = max(dark, line(d, .0048, px)); } // the line from one ear up over the back of the crown to the other: seen from behind over his shoulders
-          if (white) { float up = n.y * .5 + .5; c = vec3(.60, .62, .66) * (.16 + .62 * up) + vec3(.02, .0, .03) * f5 * 4. + m * (.05 + .95 * f5) * .8; } else c = m * mix(vec3(.44, .48, .54), vec3(1.), f5) + vec3(.004, .005, .006);
-        } else if (part < 1.5) { // the wide glass, and behind it a slim band of light from ear to ear
-          float y = mix(.006, .003, k), d = P.y - y; lit = line(d, .0033, px) * (.86 + .14 * smoothstep(.0, .4, abs(fract(az * 38.) - .5))); halo = exp(-abs(d) * 75.) + .35 * line(d + .013, .0012, px); c = vec3(.0012, .0016, .002) + m * (.036 + .964 * f5) * 1.3;
-        } else if (part < 2.5) c = m * mix(vec3(.62, .67, .74), vec3(1.), f5) + .006; // the rim: brighter metal
-        else if (part < 3.5) c = vec3(.0025) + m * .012;
-        else if (part < 4.5) { vec3 q = P - vec3(sign(P.x) * .117, -.002, .0177); float d = length(q.yz) - .0251; lit = line(d, .0026, px); halo = .8; c = vec3(.002) + m * .02; } // the ring on the ear
-        else if (part < 5.5) { float d = (P.y + .045 - .95 * (P.z - .008)) * .725; lit = line(d, .0028, px); halo = exp(-abs(d) * 90.); dark = max(line(P.z - joint - .0006, .0008, px), line(d, .0046, px)); c = (white ? vec3(.55, .57, .6) * (.2 + .6 * (n.y * .5 + .5)) : vec3(.004)) + m * (.03 + .5 * f5); } // the shell of the tall one: satin
-        else if (part < 6.5) { c = vec3(.0012, .0016, .002) + m * (.042 + .958 * f5) * 1.5; if (X < .108) { float u = clamp((P.z + .118) / .13, 0., 1.), d = (P.y + .112 - .070 * spow(max(u, .0001), 1.6)) / sqrt(1. + .74 * u); lit = line(d, .0028, px); halo = exp(-abs(d) * 90.); dark = line(P.z - joint + .0006, .0008, px); } } // the tall glass (and, farther out than it is wide, the lens on an ear of the mirror): one stroke along the jaw, closed at the chin, from the ear on up over the back of the crown
-        else if (part < 7.5) c = vec3(.004) + m * (.035 + .3 * f5); // the hem
-        else if (part < 9.5 || part > 12.5 && part < 13.5) { // the plates of the edge: matt, so they show their form by the way they face. The broken edges between them are bare metal and catch the light
-          float up = n.y * .5 + .5, front = dot(n.xz, uRd) * .5 + .5; c = (white ? vec3(.62, .64, .68) : vec3(.036, .040, .046)) * (.10 + (white ? .8 : .42) * up * up + .25 * front) + panes(R, .5) * (white ? .10 : .022) + vec3(.03, .036, .042) * f5;
-          if (part > 8.5) c = c * 1.5 + panes(R, .2) * .16 + .022 * up; if (part > 9.5) c += L * .55; }
-        else if (part < 10.5) c = vec3(.0025, .003, .0035);
-        else if (part < 11.5) { c = vec3(0.); lit = 1.; }
-        else if (part < 12.5) c = L * .42 + .004;
-        else { float d = part > 14.5 ? .22 : 1.; c = vec3(.0012, .0016, .002) + lamp * .016 * spow(1. - nv, 1.5) * d + (hall(normalize(R + vec3(0., .34, 0.)), vP, hue, lamp, b, .3) * .5 + panes(R, .0) * mix(vec3(.80, .93, 1.), lamp, .15) * 4. * (.45 + .55 * smoothstep(.15, .75, R.y))) * (.045 + .955 * f5) * d; } // the great glass: black, a breath of his colour in it where it turns away, two broad clear lights on it
-        c *= 1. - .93 * dark; return c * (1. - lit) + L * (lit * 2.1 + halo * .055); }`;
+      vec3 lid(vec3 n, vec3 V, float b){
+        float part = floor(vSuit - 1.5), nv = clamp(dot(n, V), 0., 1.), f5 = spow(1. - nv, 5.) * .7, hi = max(uSuitL.r, max(uSuitL.g, uSuitL.b)), up = n.y * .5 + .5; bool white = uSuitW > .5; vec3 R = reflect(-V, n), own = uSuitL / max(hi, .001), hue = mix(vec3(.62, .84, 1.), own, .3), L = white ? vec3(1.) : own;
+        if (part < 3.5) return vec3(.0025); // the pad
+        if (part < 7.5) return vec3(.0045, .005, .006) * (.5 + up) + f5 * .012; // the collar
+        if (part > 9.5 && part < 10.5) return vec3(.0022, .0026, .003); // what is seen in the gaps
+        if (part > 10.5 && part < 11.5) { float k = 1. - smoothstep(.0, 1., abs(vU.x)); return mix(L, vec3(1.), .55 * k * k) * mix(.62, 2.9, k); } // the light: hot in the middle, falling off to its edges
+        if (part > 11.5 && part < 12.5) return L * .24 + .003; // the walls it lies between
+        if (part > 13.5) { // the great glass, and the small one under it: black, his colour in it where it turns away, the lights over the road on it, with a trace of the air's own colour and gone farther down
+          bool under = part > 14.5; float w = panes(R, under ? .30 : .085), high = smoothstep(.02, .85, R.y); vec3 lamp = mix(vec3(.30, .74, .84), vec3(.86, .97, 1.), w * high) * w * mix(.10, 1., high);
+          return vec3(.0012, .0016, .002) + L * (under ? .010 : .016) * spow(1. - nv, 1.5) + (hall(normalize(R + vec3(0., .34, 0.)), vP, hue, L, b, .3) * .5 + lamp * 4.2) * (.045 + .955 * f5) * (under ? .42 : 1.); }
+        float front = dot(n.xz, uRd) * .5 + .5; vec3 c = (white ? vec3(.62, .64, .68) * (.10 + .8 * up * up + .25 * front) : vec3(.0125, .0142, .0165) * (.35 + .9 * up * up + .5 * front)) + panes(R, .5) * (white ? .10 : .008) + vec3(.020, .026, .031) * f5; // the plates: matt, almost black
+        if (part > 8.5) { float g = max(smoothstep(.90, .995, dot(n, normalize(V + normalize(vec3(uRd.x * .5 - uRd.y * .55, .75, uRd.y * .5 + uRd.x * .55))))), smoothstep(.90, .995, dot(n, normalize(V + normalize(vec3(uRd.x * .5 + uRd.y * .55, .75, uRd.y * .5 - uRd.x * .55)))))); c = c * 1.2 + vec3(.80, .92, 1.) * g * .14; } // their broken edges: bare metal, bright only where one of the two lights over the road is caught
+        if (part > 9.5) c += L * .40;
+        return c + L * .115 * exp(-vU.x * .115) * step(0., vU.x); } // and the light falls on the plates beside it
+`;
 /** the material of the machine's own rider: everything the machine has, and his maps */
 export function clothed(m, mat, look, LINE) { const U = m.uniforms; if (mat) for (const k in mat.uniforms) U[k] = mat.uniforms[k]; Object.assign(U, mapsOf(look)); U.uSuitW.value = look.white ? 1 : 0; U.uSuitL.value = U.uCol.value[LINE]; U.uSuitM.value = U.uMt.value[LINE]; return m; }
