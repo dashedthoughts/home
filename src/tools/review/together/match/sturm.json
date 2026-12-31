@@ -973,6 +973,34 @@
    "note": "one picture from the side, black car"
   },
   {
+   "name": "scoop behind the front wheel, upper edge",
+   "u": 0.006,
+   "by": "edge",
+   "pts": [
+    [0.897, 0.719, -0.985],
+    [0.89, 0.721, -0.96],
+    [0.888, 0.72, -0.92],
+    [0.886, 0.717, -0.86],
+    [0.884, 0.715, -0.8],
+    [0.883, 0.715, -0.76]
+   ],
+   "note": "three pictures; height and z sure to 2 mm, x between the ends drawn in, about 20 mm"
+  },
+  {
+   "name": "scoop behind the front wheel, lower edge",
+   "u": 0.005,
+   "by": "edge",
+   "pts": [
+    [0.908, 0.702, -0.985],
+    [0.91, 0.677, -0.96],
+    [0.911, 0.657, -0.93],
+    [0.909, 0.643, -0.9],
+    [0.91, 0.635, -0.86],
+    [0.915, 0.635, -0.8]
+   ],
+   "note": "three pictures; height and z sure to 3 mm. Black and deepest right behind the tip, up to z about -0.88, then it runs out to nothing towards the door"
+  },
+  {
    "name": "bonnet seam, front",
    "u": 0.005,
    "by": "edge",

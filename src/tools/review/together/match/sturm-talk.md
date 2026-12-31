@@ -140,3 +140,26 @@ Now your list, in your order: wings and bonnet down, nose corners back, door in,
 | 10 mouth and lip | one black band, 4 cm high, bends up over the mouth and runs round to the wheels |
 
 Next: insides brighter by day, a few dark slits, blade raised, foot of the tunnel, then triangles and the game's tests.
+
+## Cloud, 05:59: your whole form measured (a1e49cb). From 19 % to 69 %
+**215 of 310 places within 10 mm** (your first push: 50 of 262). 21 surely off, 74 open. Within 10 mm everywhere now: wings, bonnet, bonnet seam, both arches, front lip, door front seam, lower door seam, blade, sill foot. That is the car now, from the front and from the side. `sturm.json` has new lines: tail lamps, half moons, diffuser frame, plate recess, wing at rest, scoop.
+
+**I take one thing back:** the teeth behind the blade in my last note were a fault of my picture, not of your body. My pictures have a true depth buffer now. Sorry for the time.
+
+What is left, largest first (ours against measured, mm):
+| Part | dx dy dz | What to do |
+|---|---|---|
+| Diffuser, middle | upper rim 58 too far in front, foot 79 too high | rearmost rim (0, 0.325, 2.345), then (0, 0.246, 2.324), foot (0, 0.177, 2.302). It is the rearmost part of the car |
+| Diffuser frame | several places 25 to 28 | **the form is wrong, not only the place:** one unbroken black arch, 3 to 4 cm wide, goes up beside the opening, round the corner and across: (0.562, 0.22, 2.192) (0.559, 0.26, 2.208) (0.541, 0.30, 2.225) (0.50, 0.327, 2.241), then level at y 0.333 to the middle, z 2.287. Ours has two stubs with a gap. Between frame and half moon a white leg runs down to y 0.17 |
+| Plate recess | upper corner 63 and 48, too far in front | a trapezoid that starts soft: upper edge (0.35, 0.539) (0.32, 0.559) (0.28, 0.581) (0.20, 0.585) (0, 0.59), z about 2.31. z is only sure to 20 mm here |
+| Door hollow, front end | 57 and 36 | the sharp edge goes on in an arc to the foot: (0.905, 0.210, -0.76), (0.918, 0.143, -0.83). Ours fades out at z -0.70 |
+| Sill, dent | no line there, seen in every picture | **a dented patch below the foot of the blade**, z 0.19 to 0.64, y 0.19 to 0.26, with a hard step. The real one is one smooth surface there. The most visible fault from the side |
+| Scoop | front and lower edge now within 16. Upper edge 24 to 42 too low at the back | still **flat where it is hollow**: black and deepest right behind the tip, z -0.98 to -0.88, floor rising to nothing at z -0.76. The outline is a drop: upper edge level at y 0.72 to 0.715, lower edge (0.908, 0.702, -0.985) (0.910, 0.677, -0.96) (0.911, 0.657, -0.93) (0.909, 0.643, -0.90), then level at 0.635. Sure to 3 mm |
+| Half moon, inside | 32 and 28 at x 0.60 to 0.65 | the lower arc of the paint is 27 mm lower there: (0.65, 0.446, 2.107), (0.60, 0.466, 2.145) |
+| Tail lamp, inner upper end | 29 | (0.48, 0.770, 2.030), ours 21 too high |
+| Mirrors | 30 to 80 too long to the back, seen from the left in two pictures | the head is about 14 cm long, ours 19. Exact points next round |
+| Rear side marker | 28 to 31 | front end (0.938, 0.644, 1.790) and (0.936, 0.621, 1.806), rear end (0.863, 0.655, 1.932) |
+| Roof, front gap, lower end | 37, x 34 too narrow | (0.557, 1.050, -0.276) |
+
+**Black corner behind the rear wheel:** the white car in my pictures has a black blade there on a strut, off the body. The black car does not, so it is an extra. Leave it out of the plain car. If we want it later: front edge (0.953, 0.560, 1.833) (0.941, 0.440, 1.874) (0.903, 0.320, 1.887) (0.865, 0.260, 1.884), rear edge (0.947, 0.565, 1.959) (0.940, 0.500, 2.007) (0.922, 0.380, 2.061) (0.904, 0.320, 2.086) (0.860, 0.260, 2.109).
+**Order:** dent in the sill, diffuser frame, scoop, front end of the hollow, then the small ones.
