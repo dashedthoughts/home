@@ -19,7 +19,7 @@ export function createHearing() {
       }
       // forwards is what the camera looks along (-z of its own); a car ahead shows you its pipes
       const ahead = dist > 0.1 ? -(dx * m[8] + dz * m[10]) / dist : 0;
-      out.push({ key: r.id ?? r.name, voice: r.car, rpm: Math.max(0.15, Math.min(1.02, V / gearTop(r.spec, k.gear))), load: k.load, V, gear: k.gear, dist, side: (dx * m[0] + dz * m[2]) / Math.max(6, dist), tail: 0.5 + 0.5 * ahead, deep: S.deep || 0, shift });
+      out.push({ key: r.id ?? r.name, voice: S.light ? 'light' : r.car, rpm: Math.max(0.15, Math.min(1.02, V / gearTop(r.spec, k.gear))), load: k.load, V, gear: k.gear, dist, side: (dx * m[0] + dz * m[2]) / Math.max(6, dist), tail: 0.5 + 0.5 * ahead, deep: S.deep || 0, shift });
     }
     return out.sort((a, b) => a.dist - b.dist);
   };

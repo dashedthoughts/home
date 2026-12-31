@@ -19,6 +19,10 @@ import { createSwitch } from './field/switch.js';
 import { createGone } from './field/gone.js';
 import { createEnds } from './field/ends.js';
 import { createSlabs } from './field/slab.js';
+import { createDeck } from './field/leap.js';
+import { thin } from './field/thin.js';
+import { createAnswers } from './field/answers.js';
+import { lifted, follows } from '../deeds.js';
 import { TURN } from '../snap.js';
 
 export { lightOf, othersOf, mineOf, coatOf, sixOf, LIGHT_WEIGHT };
@@ -33,14 +37,15 @@ export function createLightView(ctx) {
     if (!S.down) { if (blow) blow.now = false; return; } if (blow?.now) return;
     const again = blow && blow.S === S && blow.lap === S.lap && S.raceT >= blow.t; blow = { S, lap: S.lap, t: S.raceT, now: true, seen: full && !again, side: S.x > 0 ? -1 : 1, yaw: -me.root.rotation.y, at: { x: me.root.position.x, y: y0, z: me.root.position.z } };
   }
-  const made = () => (parts ||= [createDress(ctx), createGone(ctx), createEnds(ctx), createSlabs(ctx), { on(e) { const far = ctx.place().city; if (e.type === 'thread') far.call?.('hall', 'cut', e.i); if (e.type === 'lap' || e.type === 'go') far.call?.('hall', 'cut', -1); } }]);
+  const made = () => (parts ||= [createDress(ctx), createGone(ctx), createEnds(ctx), createSlabs(ctx), createDeck(ctx), createAnswers(ctx)]);
   return {
     /** the colour of the wall behind rider i (-1: yours), into c. How bright it is lies in the colour */
-    colour(S, i, c) { const L = S.light, r = i < 0 ? L.me : L.others[i]; return c.set(r.line).multiplyScalar(shineOf(r, i < 0)); },
+    /** how high over the road he flies: rival r, or you */
+    lift: (S, r) => lifted(S, r), /** 1 = there is a road under him (i: a rival, -1 = you) */ grounded: (S, i) => (lifted(S, S.rivals[i]) > 0.05 ? 0 : 1), colour(S, i, c) { const L = S.light, r = i < 0 ? L.me : L.others[i]; return c.set(r.line).multiplyScalar(shineOf(r, i < 0)); },
     /** how far the others lie over, before the weight of a rider comes in (LIGHT_WEIGHT): k = the bend of the road */
     lean: (k, V, vx) => leanFor((k * V * V) / LIGHT.grip + clamp(vx * 0.05, -0.25, 0.25)),
     /** how long and how high the light stands behind a machine. mk = how much this machine can draw: 0 on LOW */
-    wall: WALLS, life: (mk) => (mk ? WALLS.life : WALLS.short),
+    wall: WALLS, thin: (walls, dt) => thin(walls, ctx.camera, dt), life: (mk) => (mk ? WALLS.life : WALLS.short),
     /** how much of all six walls is left: they go out when you have won, the lens is on its way down to where it would stand inside your own */
     left: (S) => (S.done && S.light.won ? clamp(1 - S.doneT / 0.8, 0, 1) : 1),
     /** once a picture, before anything of it is drawn */
@@ -58,7 +63,7 @@ export function createLightView(ctx) {
     lens(S, me, cam, o, mode, dt, full, fovFor) {
       const camera = ctx.camera, B = S.B, won = S.light.won ? Math.max(0, S.d - S.end) : 0, L = lowLens(Math.abs(B.V), won, !full, LENS), first = cam.first, go = (k, to, r) => { cam[k] = first || !Number.isFinite(cam[k]) ? to : cam[k] + (to - cam[k]) * (1 - Math.exp(-dt * r)); return cam[k]; }, W = LOW.wheel, low = mode === 'far';
       const T = S.light.turn; if (T && T !== cam.square) { cam.square = T; cam.from = cam.yaw; cam.to = T.c.hb; } if (T && !first) { const u = clamp(T.t / TURN.lens, 0, 1), by = Math.atan2(Math.sin(cam.to - cam.from), Math.cos(cam.to - cam.from)); cam.yaw = full ? cam.from + by * u * u * u * (u * (u * 6 - 15) + 10) : cam.to; cam.look = 0; } // a right angle: round after him in one arc, without a jerk
-      const p = me.root.position, y0 = p.y - (me.laid?.[2] || 0), yaw = cam.yaw, n = Math.sin(yaw), c = -Math.cos(yaw), slope = Math.tan(cam.pitch);
+      const p = me.root.position, y0 = p.y - (me.laid?.[2] || 0) - lifted(S) + follows(S, cam), yaw = cam.yaw, n = Math.sin(yaw), c = -Math.cos(yaw), slope = Math.tan(cam.pitch);
       const h = go('lh', low ? W.h : L.h, 5), back = go('lb', low ? W.back : L.back, 5), up = go('lu', low ? W.up : L.up, 5), to = go('ls', low ? (S.x > 0 ? 1 : -1) : 0, 3), out = -to * W.side; // to the right of the way you go: -n for the side
       cam.fov = first ? (low ? W.fov : L.fov) : cam.fov + ((low ? W.fov : L.fov) - cam.fov) * (1 - Math.exp(-dt * 4)); cam.roll += (clamp(-B.lat / LIGHT.grip, -1, 1) * 0.05 - cam.roll) * (1 - Math.exp(-dt * 4)); if (!full) cam.roll = 0;
       let y = y0 + h - slope * back; if (S.tunnel) y = Math.min(y, y0 + 4.4); camera.position.set(p.x - n * back - c * out, y, p.z - c * back + n * out);

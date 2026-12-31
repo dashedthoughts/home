@@ -1,4 +1,5 @@
 // VEKTOR FIELD: puts together what stands there. The tower, the places that are dressed (places.js), and all others bare: what plan.js says, as plain dark masses with their lines of light. Everything hangs on the map and goes with it.
+import { gateOf } from './gate.js'; // how far the tower stands open
 import * as THREE from 'three';
 import { map, sample } from '../../track/circuit.js';
 import { beam, box, quad } from '../batch.js';
@@ -7,8 +8,8 @@ import { DRESSED } from './places.js';
 import { roadLight } from './road.js';
 import { tower } from './tower.js';
 
-/** wake: seconds before START in which the lights of the axis come on, pair by pair. The tower: metres before the flag its gate opens, seconds for that and for the shaft that stands over it from the second lap on; plain = its colour when nobody races */
-export const TOWER = { near: 420, gate: 1.6, shaft: 0.7, wake: 2.6, plain: '#bfe6ff' };
+/** wake: seconds before START in which the lights of the axis come on, pair by pair. The tower: seconds for the shaft that stands over it from the second lap on; plain = its colour when nobody races */
+export const TOWER = { shaft: 0.7, wake: 2.6, plain: '#bfe6ff' };
 
 /** metres to the nearest edge of a place from where it is left out: its lines have faded into the haze by then */
 const REACH = 1300;
@@ -31,7 +32,7 @@ export function* buildField({ S, add, lite, phone, quality }) {
   const T = tower({ low }); T.group.position.set(SPIRE.x, PLATE, SPIRE.z); add(T.group); yield; let gate = 0, shaft = 0, woke = 1; const at = {}, here = {};
   for (const id in places) { const b = new THREE.Box3(), c = new THREE.Box3(); places[id].group.traverse((m) => { if (m.isMesh && m.name !== 'glow' && m.name !== 'bolts') { m.geometry.computeBoundingBox(); b.union(c.copy(m.geometry.boundingBox)); } }); if (Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) < 1800) at[id] = b; } // only what has an edge near enough can be left out
   /** whose tower it is: the one who is in front */
-  const first = (S) => { const L = S.light; let who = L.me, d = S.d; S.rivals.forEach((r, i) => { if (r.d > d && L.others[i]) { d = r.d; who = L.others[i]; } }); return who.line; };
+  const first = (S) => { const L = S.light; let who = L.me, d = S.d; if (S.end) { if (L.won) return who.line; let t = 1e9; S.rivals.forEach((r, i) => { if (r.home && r.home < t && L.others[i]) { t = r.home; who = L.others[i]; } }); if (t < 1e9) return who.line; } /* whoever was home first keeps it, wherever the others roll to */ S.rivals.forEach((r, i) => { if (r.d > d && L.others[i]) { d = r.d; who = L.others[i]; } }); return who.line; };
   return {
     lights: [], places, tower: T,
     /** ask a dressed place for something it alone can do; nothing happens as long as it is bare */
@@ -40,10 +41,10 @@ export function* buildField({ S, add, lite, phone, quality }) {
       sample(map.main, S.d, here); const x = here.x + Math.cos(here.h) * S.x, z = here.z + Math.sin(here.h) * S.x;
       for (const id in at) { const b = at[id]; places[id].group.visible = Math.hypot(Math.max(b.min.x - x, 0, x - b.max.x), Math.max(b.min.z - z, 0, z - b.max.z)) < REACH; }
       roadLight({ x, z, h: here.h }, S.light ? S.light.me.line : '#000000', S.light && !S.down ? 1 : 0);
-      const L = S.light, over = S.done && L && !L.won; for (const id in places) if (!calm || (id !== 'old' && id !== 'axis' && id !== 'ring')) places[id].update(dt, S); // these three only tremble or run
+      const L = S.light; for (const id in places) if (!calm || (id !== 'old' && id !== 'axis' && id !== 'ring')) places[id].update(dt, S); // these three only tremble or run
       const up = L && !calm && S.count > 0 ? Math.max(0, Math.min(1, 1 - (S.count - 0.2) / TOWER.wake)) : 1; if (up !== woke) { woke = up; for (const id of ['axis', 'ring']) places[id]?.wake?.(up); }
-      T.lead(L ? first(S) : TOWER.plain); const g = L && !over && S.end && S.end - S.d < TOWER.near ? 1 : 0, b = L && S.d > map.LAP_LENGTH ? 1 : 0, to = (v, w, s) => (calm ? w : v + Math.max(-dt / s, Math.min(dt / s, w - v)));
-      if (g !== gate) { T.gate((gate = to(gate, g, TOWER.gate))); for (const id of ['axis', 'ring']) places[id]?.sink?.(gate); } if (b !== shaft) T.beam((shaft = to(shaft, b, TOWER.shaft))); T.update(dt);
+      T.lead(L ? first(S) : TOWER.plain); const g = gateOf(S, gate, dt, calm), b = L && S.d > map.LAP_LENGTH ? 1 : 0, to = (v, w, s) => (calm ? w : v + Math.max(-dt / s, Math.min(dt / s, w - v)));
+      if (g !== gate) { T.gate((gate = g)); for (const id of ['axis', 'ring', 'old']) places[id]?.sink?.(gate); } if (b !== shaft) T.beam((shaft = to(shaft, b, TOWER.shaft))); T.update(dt);
     },
     forget() { T.dispose(); for (const id in places) places[id].dispose(); },
   };
