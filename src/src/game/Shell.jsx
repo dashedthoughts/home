@@ -530,7 +530,7 @@ export default function Shell({ front }) {
   );
   const second = (i) => (CARS[cfg.car].paint === i && CARS[cfg.car].second) || coatOf(cfg, i).stripe; // the other half of the swatch: some vehicles have a colour of their own there
   const dress = () => { setMore(false); setBench(false); setCoat(true); if (fresh) { setFresh(false); setBestBy('rl:custom', 1); } }, disc = <i style={{ '--a': coatOf(cfg).body, '--b': second(paintNo(cfg)) }} aria-hidden="true" />;
-  const coatBtn = <button type="button" className={`rl-coat ${fresh ? 'fresh' : ''}`} aria-expanded={coat} onClick={dress}>{disc}<span>{((n) => n[0].toUpperCase() + n.slice(1).toLowerCase())((over || coatOf(cfg)).name)}</span><b>Customise</b></button>; // phones: it shares a row
+  const coatBtn = <button type="button" className={`rl-coat ${fresh ? 'fresh' : ''}`} aria-expanded={coat} onClick={dress}>{disc}<span>{((n) => n[0].toUpperCase() + n.slice(1).toLowerCase())((over || coatOf(cfg)).name)}{fresh && <em>New</em>}</span><b>Customise</b></button>; // phones: it shares a row
   const dressBtn = <button type="button" className={`rl-cubtn ${fresh ? 'fresh' : ''}`} aria-expanded={coat} onClick={dress}>{disc}<b>Customise{fresh && <em>New</em>}</b><span>Paint, livery, {car.bike ? 'helmet, lamps' : 'wheels, rear, plate'}, background, stats</span></button>;
   const mapsRow = (
     <div className="rl-maps" role="radiogroup" aria-label="Map">

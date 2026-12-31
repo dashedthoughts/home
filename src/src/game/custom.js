@@ -25,7 +25,7 @@ export const SEATS = [
   { id: '', name: 'As built' }, { id: 'black', name: 'Black', color: '#24262c' }, { id: 'tan', name: 'Tan', color: '#a8713f' }, { id: 'red', name: 'Red', color: '#8d1519' }, { id: 'cream', name: 'Cream', color: '#cdbf9f' }, { id: 'blue', name: 'Blue', color: '#264a86' },
 ];
 export const HELMETS = [
-  { id: '', name: 'As built' }, { id: 'bike', name: 'Two blades' }, { id: 'wedge', name: 'Three sweeps' }, { id: 'vespera', name: 'Flames' }, { id: 'ryusei', name: 'Shooting star' }, { id: 'yoru', name: 'Lightning' }, { id: 'aliseo', name: 'Curls' }, { id: 'skadi', name: 'Northern cut' }, { id: 'tenrai', name: 'Dragon', ...RIVALS },
+  { id: '', name: 'As built' }, { id: 'bike', name: 'Two blades', for: ['vektor'] /* the others wear this one as built */ }, { id: 'wedge', name: 'Three sweeps' }, { id: 'vespera', name: 'Flames' }, { id: 'ryusei', name: 'Shooting star' }, { id: 'yoru', name: 'Lightning' }, { id: 'aliseo', name: 'Curls' }, { id: 'skadi', name: 'Northern cut' }, { id: 'tenrai', name: 'Dragon', ...RIVALS },
 ];
 export const LISTS = { rim: RIMS, brake: BRAKES, rear: REARS, lamps: LAMPS, plateBy: PLATES, seat: SEATS, helmet: HELMETS };
 
