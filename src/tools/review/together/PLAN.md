@@ -104,7 +104,7 @@ The owner, 30 December 18:58: "You will have to dictate the pace of work. I need
 | Thu 15:00 to 17:30 | one calm lane: groundwork of the VEKTOR world |
 | Thu 17:30 to about midnight | the VEKTOR world, alone (`saved/vektor-world/direction/DIRECTION.md`); the laptop from 18:00 |
 | Fri 00:45 to 08:20 | open wheel race at Suzuka; from 01:00 changing weather and inside/outside as second lane. Waits if the VEKTOR world is not live |
-| Fri 18:00 to 23:00 | the owner's list: needles, port tunnel, reflections (TENRAI first), traffic detail with vans, `colosse`, `sturm`, SKADI's lamp glass, hangs, race leathers; then the white machine ("The white one"); laptop: `kaminari`, `petrel` |
+| Fri 18:00 to 23:00 | the owner's list: needles, port tunnel, reflections (TENRAI first), traffic detail with vans, `colosse`, `sturm`, SKADI's lamp glass, hangs, race leathers; laptop: `kaminari`, `petrel` |
 | Fri 23:00 to Sat 08:20 | scanner, multiplayer (needs the owner's yes to a connection service), rest of the open wheel race |
 | Sat 18:00 to 23:00 | moving day, high heat in free drive, last car bodies |
 | Sat 23:00 | the great test on the laptop |
@@ -193,7 +193,7 @@ Rules: kept for good, also when a new season begins and beside the money; whoeve
 - **You know it is there:** in the light lobby a covered shape stands far back on the glass, a thin white line under the cover; beside it two short lines, one per race; each lights white when that race is won.
 - **The moment:** back in the lobby after the second win everything goes dark, all six colours run together over the floor into one white line, the cover falls, the light draws the machine. Ten seconds, can be skipped.
 - **Riding:** a touch better than VEKTOR everywhere, inside the 20 percent of Balanced. In the light world the tower turns white when it leads.
-- **Order:** drawn on Friday evening after the owner's list, live as soon as it is right. Tonight only the two wins are saved, so that whoever wins before Friday has it at once. Tests: shut before and after one win, open after both in either order, kept for good.
+- **Order (the owner, 14:50: "Do not draw this on Friday evening. This is also a part of the whole VEKTOR world … I need this done tonight only"):** tonight, a must. Laptop from 18:00 the machine (`render/bikes/vektor-white.js`), cloud the unlocking, the cover, the moment, the white wall and the white suit; live together with the light world. Tests: shut before and after one win, open after both in either order, kept for good.
 
 ### The bottom of the list, Sunday 3 January, before Tokyo starts: drawn effects and light trails
 **Light trails.** The owner, 30 December: they do not seem to switch on properly. Read in the code the same evening, not yet looked at on a real card:

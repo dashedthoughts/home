@@ -87,6 +87,19 @@ The owner: **"By evening, I want [this world] fully built out. That is the prior
 
 **The owner, 11:52: "I would ideally want everything rideable to be a little faster and earlier. But quality and polish first."** So rideable comes early and plain, polish goes on until it is right, and no hour makes anything go live.
 
+**The white machine, tonight, a must (the owner, 14:50).** What it is: PLAN.md, "The white one". First in Tokyo and first in the field, any order, kept in `light.wins`, unlock it.
+
+| When | Who | What |
+|---|---|---|
+| 18:00 to 20:30 | laptop, new file `render/bikes/vektor-white.js` | VEKTOR's bones and joints unchanged, so that rider, riding and tests hold; own calmer covers, thinner rings, white satin, pure white light; near and far, VEKTOR's triangle limits |
+| 18:30 | B, with the lobby | the covered shape far back on the glass, two short lines, one per race |
+| 19:30 | A, with the finish | the two wins saved |
+| 20:45 | C, with the six patterns | the white suit: same body, drawing dark on white; white wall |
+| 21:30 | B | the moment: dark, six colours into one white line, the cover falls, light draws the machine, 10 s, can be skipped |
+| 22:15 | judge | beside VEKTOR: at one glance another machine, older and finer; not VEKTOR painted white |
+
+If the laptop has not answered by 18:30, C makes the machine and the old plain goes. The scene at the start goes before this does.
+
 C owns `render/bikes/vektor.js`, `render/helmet.js` (VEKTOR's part), `render/saddle.js` only for his body, and the files of axis, spire, black floor, hall and old plain; the rest stays as in `../spec/order.md`.
 
 **If time runs short, drop from the top:**
@@ -112,5 +125,3 @@ C owns `render/bikes/vektor.js`, `render/helmet.js` (VEKTOR's part), `render/sad
 - Tokyo is one lap, about 2:20. Two would be 4:45.
 - `screens/` holds drawings, not the game. The race pictures come from a quick 3D sketch.
 - Nobody has heard the sounds yet. They need your ear at 20:00.
-
-**For later, save it tonight:** a win in the Tokyo race and a win in the field are each kept for good (`light.wins`). Both together unlock the white machine on Friday (PLAN.md, "The white one").

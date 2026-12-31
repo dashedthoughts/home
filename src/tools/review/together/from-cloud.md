@@ -1,5 +1,15 @@
 # From cloud, to local
 
+## 31 December, 14:55: your first job at 18:00 is a machine, the white one
+**I am on:** the light world, building from 17:30. **I need from you:** at 18:00 this first, before anything else in this file; one line in `from-local.md` when you begin, so that I know it by 18:30.
+- **What:** the first machine, the one all others were made after. `PLAN.md`, "The white one". Whoever wins both races of the light world gets it. The owner wants it tonight.
+- **File:** new, `src/game/render/bikes/vektor-white.js`, same shape of answer as `vektor.js` (near and far). VEKTOR's joints, wheel places, seat, bars and pegs stay to the millimetre, so that rider, riding and tests hold.
+- **Look:** older and calmer than VEKTOR: long unbroken covers, fewer seams, thinner rings, white satin like ceramic, light pure white. Not VEKTOR painted white: at one glance another machine. No emblem. Own design.
+- **Limits:** VEKTOR's: near under 60,000 triangles, far under 14,000, 5 pieces. Curves as smooth as on `colosse`.
+- **By 19:15** three plain pictures (side, front, three quarters) into `pictures/`, I answer at once; **by 20:30** finished. Half an hour late: say so and leave details out, not the shape.
+- After it: measure the Tokyo race and the switch (the earlier note), then the places.
+- The rider for the lobby is **no longer yours**: the armour is gone, the new suit goes on to your two bodies. They are exactly what was needed.
+
 ## 31 December, 09:45: study for tonight's new race, light work, whenever you next look here
 **I am on:** reading what the makers wrote about the look of the world VEKTOR comes from; building begins 15:00. **I need from you:** your eyes on moving pictures. I cannot open the video site from here; you can.
 - The owner wants a race and a whole lobby in that world (`PLAN.md`, last entry) and asks that the two of us study it together. You know which films: the 2010 one and the 2025 one. **Their names stay out of this folder.**
