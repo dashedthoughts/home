@@ -6,7 +6,7 @@ import { opened, choiceOf } from '../game/tunes.js';
 
 /** artists: those of game/songs.js, from build.mjs. The songs themselves are not needed here */
 export function show(artists) {
-  let c = {}; try { c = JSON.parse(localStorage.getItem('nc2:redline')) || {}; } catch { /* no storage, or nonsense in it */ }
+  let c = {}; try { c = JSON.parse(localStorage.getItem('nc2:redline')) || {}; } catch { /* no storage, or nonsense in it */ } if (c.line?.on) return; // the other world of the lobby opens without the record
   const L = layout(innerWidth, innerHeight, notch()), e = document.createElement('div'), phone = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches; e.id = 'still'; e.className = 'dk-home'; e.setAttribute('aria-hidden', 'true');
   e.innerHTML = deck(L, { artists, choice: choiceOf(opened(c), artists[0].id), phone }); document.body.append(e);
   // the record runs by the page's own clock, here and in the deck: whoever takes over finds it where it stands

@@ -14,7 +14,7 @@ const Shell = lazy(() => { import('../game/engine.js').catch(() => {}); return i
 /** the record is there to pass the time. If it ever breaks, it goes, and the game stays */
 class Spare extends Component { state = { broke: false }; static getDerivedStateFromError() { return { broke: true }; } componentDidCatch(e) { console.error(e); this.props.onDone(); } render() { return this.state.broke ? null : this.props.children; } }
 /** before the garage itself has come: the picture it will stand on, for whoever goes there early, so the page is never black */
-const First = ({ map }) => <main className="rl"><div className="rl-still" style={stillFor(map)} aria-hidden="true" /></main>;
+const First = ({ map, line }) => <main className={`rl ${line ? 'rl--line' : ''}`}><div className="rl-still" style={stillFor(map)} aria-hidden="true" /></main>;
 
 export default function Play() {
   const [front] = useState(() => createFront()), [phone] = useState(coarse), [go, setGo] = useState(false), { cfg, songs, ready: open, off, wait, side, here } = useSyncExternalStore(front.on, front.get), leave = () => front.set({ wait: false });
@@ -31,7 +31,7 @@ export default function Play() {
   }, []);
   return (
     <>
-      <GameFrame first={<First map={cfg.map} />}>{go ? <Shell front={front} /> : <First map={cfg.map} />}</GameFrame>
+      <GameFrame first={<First map={cfg.map} line={cfg.line?.on} />}>{go ? <Shell front={front} /> : <First map={cfg.map} line={cfg.line?.on} />}</GameFrame>
       {songs && <Tube songs={songs} />}
       {Deck && wait && !off && <Spare onDone={leave}><div className="dk-home"><Deck ref={front.deck} step={front.far()} ready={open} here={here} phone={phone} songs={songs} choice={choiceOf(cfg, ARTISTS[0].id)} link={cfg.radioLink || ''} music={!!cfg.music} sound={cfg.sound !== false} volume={cfg.volume} onPick={front.pick} onDone={leave} onStay={front.stay} /></div></Spare>}
       {Deck && side && !wait && <Spare onDone={() => front.records(false)}><div className="dk-home"><Deck stay="Back to the garage" came={front.came} phone={phone} songs={songs} choice={choiceOf(cfg, ARTISTS[0].id)} link={cfg.radioLink || ''} volume={cfg.volume} onPick={front.pick} onVolume={(volume) => front.update({ volume })} onMusic={(music) => front.update({ music })} onShuffle={front.shuffle} onDone={(last) => front.records(false, last)} /></div></Spare>}
