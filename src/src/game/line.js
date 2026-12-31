@@ -13,10 +13,10 @@ export const LOOKS = { suit: ['full', 'blade', 'line', 'shadow'], helmet: ['drop
 const have = { suit: [], helmet: [], rider: [] }; export const offer = (kind, ids) => { have[kind] = LOOKS[kind].filter((k) => ids.includes(k)); };
 export const offered = (kind, all = false) => (all ? LOOKS[kind] : have[kind].length > 1 ? have[kind] : []);
 
-export const FRESH = { on: false, colour: 0, place: 'field', music: null, suit: 'full', helmet: 'drop', rider: 'man', used: false }; // music null: nobody has been in there yet, it begins as the ordinary garage has it. used: the switch has been thrown once
+export const FRESH = { on: false, colour: 0, place: 'field', music: true, v: 2, suit: 'full', helmet: 'drop', rider: 'man', used: false }; // music: throwing the switch is asking for its songs, whatever the radio of the ordinary garage does; only a press on pause in there makes it quiet, and stays. v: before 2 a silence could have come from the garage, so it does not count. used: the switch has been thrown once
 const one = (v, l) => (l.includes(v) ? v : l[0]);
 /** whatever storage says, made whole again */
-export const cleanLine = (l) => { const q = { ...FRESH, ...(l && typeof l === 'object' ? l : null) }; return { on: q.on === true, colour: Number.isInteger(q.colour) && COLOURS[q.colour] ? q.colour : 0, place: places().some((p) => p.id === q.place) ? q.place : places()[0].id, music: typeof q.music === 'boolean' ? q.music : null, suit: one(q.suit, LOOKS.suit), helmet: one(q.helmet, LOOKS.helmet), rider: one(q.rider, LOOKS.rider), used: q.used === true }; };
+export const cleanLine = (l) => { const q = { ...FRESH, ...(l && typeof l === 'object' ? l : null) }; return { on: q.on === true, colour: Number.isInteger(q.colour) && COLOURS[q.colour] ? q.colour : 0, place: places().some((p) => p.id === q.place) ? q.place : places()[0].id, music: !(l?.v === 2 && q.music === false), v: 2, suit: one(q.suit, LOOKS.suit), helmet: one(q.helmet, LOOKS.helmet), rider: one(q.rider, LOOKS.rider), used: q.used === true }; };
 
 const laid = (l) => ({ ...settingsFor(PLACES.find((p) => p.id === l.place).route, COLOURS[l.colour].id), start: null, livery: 0, painted: false, wrap: '', stats: 'balanced', police: false, three: false, radio: 'songs', artist: 'line', shuffle: false, music: l.music !== false, look: { suit: l.suit, helmet: l.helmet, rider: l.rider } });
 /** the settings the game drives with. Off: the very same object, untouched */
@@ -25,7 +25,7 @@ const OURS = [...Object.keys(laid(FRESH)), 'route', 'fit', 'tune', 'ownSky'].fil
 /** a change of the settings. In that world nothing it has laid over goes into what is kept; the music is its own */
 export function merge(kept, patch) { if (!kept.line?.on || patch.line) return { ...kept, ...patch }; const p = { ...patch }; for (const k of OURS) delete p[k]; if ('music' in p) { p.line = { ...kept.line, music: p.music }; delete p.music; } return { ...kept, ...p }; }
 /** the switch thrown */
-export const thrown = (kept) => { const l = cleanLine(kept.line); return { ...kept, line: { ...l, on: !l.on, used: true, music: l.music ?? !!kept.music } }; };
+export const thrown = (kept) => { const l = cleanLine(kept.line); return { ...kept, line: { ...l, on: !l.on, used: true } }; };
 
 /** the races that are won, one for each place: kept for good */
 export const WON = 'light.wins', wins = (kept) => LIGHTS.map((r) => !!(kept && kept[r.id])), win = (kept, id) => (LIGHTS.some((r) => r.id === id) ? { ...(kept || {}), [id]: 1 } : kept || {});
