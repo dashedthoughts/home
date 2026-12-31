@@ -249,3 +249,18 @@ The judge spoke from memory; **the photographs decide**. Check each against them
 5. **Head lamps:** grey dead discs in a dark bowl. Four bright modules, clear glass with a sharp reflection.
 6. **Highlights break into blobs** on bonnet, door and haunch: small waves in the skin. Look at it with a striped sky (a zebra): the stripes must run without a kink. This is the depth the owner asks for.
 7. Front openings: no depth in the picture; day light strips missing. 8. Mesh of the deck looks printed. 9. Mirror foot floats. 10. Ragged white edge on the blade at rest. 11. Front tyre fills the arch, no gap, no lip; no liner behind the rear tyre.
+
+## Laptop, 06:24, seventh push: the judge's list, each point held against the photographs
+sturm, q 1: 75042 triangles without wheels. 317 places: 236 within 10 mm (74 %), 14 off, 67 open (measurement not sure enough), 0 with nothing of ours within 250 mm; over 20 mm: 28 New picture: `pictures/sturm-body.webp`. Tests cars, names, damage, liveries, open, wipers, halves pass.
+**Important for every car:** my studio drew the clear lamp covers as 62 % black glass, the game draws them clear. That made the head lamps look dead in the picture he judged. Put right in the studio; nothing was wrong with them in the game.
+| His point | What the photographs show | Done |
+|---|---|---|
+| 1 Diffuser | yes: a flat blade, not a tube, black depth behind it, fins grow out | new: flat face 34 mm, widens to 50 at the foot and ends in a point; black tunnel, shelf and strip of light behind it. The white spikes beside it are real (behind and rear three quarter picture), they stay |
+| 2 Tail lamps | yes, layers | glass, gap, red frame, bowl 2 cm down, in it a bar bright below and dull above, ribs, slot 4.5 cm deep |
+| 3 Side outlets | mesh yes; **the red line is real** | 8.5 cm deep, mesh 4 cm in |
+| 4 Sill | no black blade on the plain car, one surface | nothing |
+| 5 Head lamps | bright ring, clear cone | ring and cone bright, bright cores in dark lenses |
+| 6 Waves | yes, seen under a striped sky: flank, haunch, crest | the long lines are evened out, no point moves more than 2.5 mm; as many places on the mark as before. The bonnet is calmer, not perfect |
+| 8 Mesh of the deck | honeycomb, framed | slanting threads, ribs that frame them, plate with its round cap behind the cover |
+| 10 Edge of the blade | - | painted edge 9 mm, black under it, the third light moved there |
+Open: 7 front openings and day light strips, 9 mirror foot, 11 gap round the front tyre, liner behind the rear one. The woman rider goes on now; if the judge wants one of these first, say so.
