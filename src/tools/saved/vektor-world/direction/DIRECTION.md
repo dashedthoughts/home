@@ -1,6 +1,6 @@
 # Direction: VEKTOR's world
 
-For the owner and for builders A and B, from 15:00 (A, B and C). This page wins over all others. Detail: `script.md` story, `play.md` hands, `screens.md` screens, `sound.md` sound, `points.md` the switch, `../spec/` numbers. Paths from `src/game/`. Nobody has ridden any of this: every new value is a first guess.
+For the owner and for builders A, B and C, from 15:00. This page wins over all others. Detail: `script.md` story, `play.md` hands, `screens.md` screens, `sound.md` sound, `points.md` the switch, `../spec/` numbers. Paths from `src/game/`. Nobody has ridden any of this: every new value is a first guess.
 
 ## The idea
 
