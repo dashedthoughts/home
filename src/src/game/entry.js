@@ -30,7 +30,7 @@ const STEER = track([[0, 0], [0.62, 0], [0.76, 0.25], [1.0, -1.15], [1.5, -1.0],
 export function ride(car, where, t, o = {}) {
   if (car === 'vektor') { const v = PACE(t), c = where === 'shrine' ? 0.021 : 0, d = LEFT(t), z = d - (2 * c * c * d ** 3) / 3; /* there he comes round a stone lantern: d metres along the bend */ return Object.assign(o, { x: -c * z * z, z, yaw: Math.atan(2 * c * z), lean: 0, heave: DIP_V(t), pitch: 0, steer: 0, v, slip: 0, rest: span(t, 2.0, 2.5) }); }
   const W = WAYS[where] || WAYS.garage, D = far(t), k = W.curve, a = W.on, b = a + D * k, way = b, v = rate(t), yaw = mix(W.yaw(t) * RAD, way, W.hug(t)); // the way he goes at D: on + D curve. Summed up from the mark back along the bend
-  return Object.assign(o, { x: (cos(b) - cos(a)) / k, z: (sin(b) - sin(a)) / k, yaw, lean: W.lean(t) * RAD * 0.66 /* no further than its wide flanks let it */, heave: DIP(t), pitch: NOD(t), steer: STEER(t), v, slip: v > 0 ? abs(sin(yaw - way)) * min(1, v / 5) : 0, way, rest: span(t, 1.95, 2.4) });
+  return Object.assign(o, { x: (cos(b) - cos(a)) / k, z: (sin(b) - sin(a)) / k, yaw, lean: W.lean(t) * RAD * 0.875 /* no further than its wide flanks let it */, heave: DIP(t), pitch: NOD(t), steer: STEER(t), v, slip: v > 0 ? abs(sin(yaw - way)) * min(1, v / 5) : 0, way, rest: span(t, 1.95, 2.4) });
 }
 const DIP_V = track([[0, 0], [1.22, 0], [1.33, -0.06], [1.5, 0.015], [1.68, 0]]);
 

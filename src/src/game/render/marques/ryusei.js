@@ -96,7 +96,7 @@ function* body(c) {
 }
 
 export const ryusei = {
-  L: 4.35, wr: RF, wrR: RR, zf: ZF, zr: ZR, tw: 0.25, twR: 0.305, arch: AF, archR: AR, sill: 0.112, wheel: 'star', poke: [-0.011, -0.014], camber: [0.025, 0.02], amber: true,
+  L: 4.35, wr: RF, wrR: RR, zf: ZF, zr: ZR, tw: 0.25, twR: 0.305, arch: AF, archR: AR, sill: 0.112, wheel: 'star', brakes: [1, 1], poke: [-0.011, -0.014], camber: [0.025, 0.02], amber: true,
   hw: [[-2.175, 0.7], [ZF, 0.936], [0.1, 0.892], [ZR, 0.99], [2.175, 0.8]], body,
   seat: { eye: [0.36, 1.045, 0.35], tip: 0.12, base: [0.865, -0.77], head: [1.165, 0.0], wb: 0.74, wt: 0.6, wheel: [0.36, 0.69, -0.13], tilt: 0.38, rim: 0.178, dy: 0.1, style: 'box', cut: -0.76, roof: 1, sq: 0.55, hood: 1.12 },
 };

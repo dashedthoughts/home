@@ -170,17 +170,15 @@ const WHITE = { name: 'WHITE', body: '#f6f5f1', line: '#ff2448', stripe: '#ff003
 
 // A livery goes over the paint: a film with the paint showing wherever it is cut away. Drawn in render/liveries.js, to the measure of the car it is on.
 // line, stripe = the lights and small parts that go with it · seen = the colour the police call out · best = the car it was drawn for
-// button shows: [metres from the nose, height, metres wide]. '' = bare paint. Saved by id, so the order here is free
+// rim, caliper = the wheels and brakes a car gets with it. '' = bare paint. Saved by id, so the order here is free
 export const WRAPS = [
-  { id: 'gulp', name: 'GULP', note: 'Big green lizard. Has not had lunch.', seen: '#3f9b3a', stripe: '#f3d13a', line: '#c8f04a' },
-  { id: 'nibble', name: 'NIBBLE', note: 'Small pink one. Worse manners.', seen: '#ff5fa8', stripe: '#2fd0c0', line: '#ff8ad8' },
-  { id: 'breaker', name: 'BREAKER', note: 'One wave, cut in wood, printed in blue.', seen: '#1f4f9a', stripe: '#efe6d0', line: '#bfe4ff', best: 'ryusei' },
-  { id: 'pond', name: 'KOI POND', note: 'Your paint is the water.', seen: '', stripe: '#f0552a', line: '#ffb48a', best: 'yoru' },
-  { id: 'after', name: 'AFTER DARK', note: 'A city you can drive, drawn like a circuit.', seen: '#12131f', stripe: '#ff3d8b', line: '#38e0ff', best: 'tenrai' },
-  { id: 'night24', name: 'LONG NIGHT 24', note: 'Sixties paint. Ends at breakfast.', seen: '', stripe: '#f3ead2', line: '#ffd9a0', best: 'wedge', lock: 'win', how: 'Win a race' },
-  { id: 'sawtooth', name: 'SAWTOOTH', note: 'Hard edges only. No curves were used.', seen: '#f3efe6', stripe: '#ff4a1c', line: '#ff7a3a', best: 'vespera' },
-  { id: 'inkstorm', name: 'INKSTORM', note: 'Torn paper and one very large brush.', seen: '#ece5d6', stripe: '#c8261c', line: '#ff5a4a', lock: 'files', how: 'Find 5 files' },
+  { id: 'onigawara', name: 'ONIGAWARA', note: 'The body shop\'s show car: your paint, screwed on arches, the name along the sill.', seen: '', stripe: '#1b1c21', line: '#ffe9c9', rim: '#6e4f28', caliper: '#c9ccd1', best: 'yoru' },
+  { id: 'namiura', name: 'NAMIURA WORKS', note: 'The tyre maker\'s own car: white, with your paint coming in over the back wheels.', seen: '#f6f6f3', stripe: '#12348f', line: '#8fc4ff', rim: '#dcdcd8', caliper: '#1a1c22', best: 'wedge' },
+  { id: 'zanzo', name: 'TEAM ZANZO', note: 'Drift team: your paint in front, bone behind, cut on the slant.', seen: '', stripe: '#121318', line: '#ffb48a', rim: '#17181d', caliper: '#e8e4da', best: 'ryusei' },
+  { id: 'tsumuji', name: 'TSUMUJI ATTACK', note: 'Time attack car: bare carbon, one bright colour, few names.', seen: '#1b1d22', stripe: '#d4ff1c', line: '#d4ff1c', rim: '#2a2c31', caliper: '#b9bcc2', best: 'tenrai', lock: 'win', how: 'Win a race' },
 ];
+/** the liveries that were here before, and what a car that was saved in one wears now */
+export const GONE = { gulp: 'zanzo', nibble: 'zanzo', sawtooth: 'zanzo', breaker: 'namiura', night24: 'namiura', pond: 'onigawara', after: 'onigawara', inkstorm: 'onigawara' };
 /** what a feat pays besides its paint */
 export const wrapOf = (lock) => WRAPS.find((w) => w.lock === lock);
 /** a light paint? Some liveries go dark on it */
@@ -192,8 +190,8 @@ export const coatOf = (c, n = paintNo(c)) => { const L = LIVERIES[n] || LIVERIES
 let lastPaint = null;
 /** what the car wears: its paint, and the livery over it. The same object as long as nothing changes */
 export function paintFor(c) {
-  const L = c.livery === 'white' ? (c.time === 'outrun' ? SUNSET : WHITE) : coatOf(c), W = WRAPS.find((w) => w.id === c.wrap), small = !!W && resolveQuality(c.quality) === 'low', key = `${L.name}${L.body}|${W?.id || ''}|${small}`;
-  if (lastPaint?.key !== key) lastPaint = W ? { ...L, stripe: W.stripe, line: W.line, wrap: W.id, seen: W.seen || L.body, small, pale: isPale(L.body), key } : { ...L, seen: L.body, key };
+  const L = c.livery === 'white' ? (c.time === 'outrun' ? SUNSET : WHITE) : coatOf(c), W = WRAPS.find((w) => w.id === c.wrap), deg = W ? resolveQuality(c.quality) : '', small = deg === 'low', fine = deg === 'high', own = W && !CARS[c.car]?.bike, key = `${L.name}${L.body}|${W?.id || ''}|${deg}|${own}`; // how sharp the sheet is: 200, 400 or 600 points a metre
+  if (lastPaint?.key !== key) lastPaint = W ? { ...L, stripe: W.stripe, line: W.line, ...(own ? { rim: W.rim, caliper: W.caliper } : null), wrap: W.id, seen: W.seen || L.body, small, fine, pale: isPale(L.body), key } : { ...L, seen: L.body, key };
   return lastPaint;
 }
 

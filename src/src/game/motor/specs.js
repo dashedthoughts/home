@@ -81,6 +81,16 @@ export const MOTORS = {
     up: { box: 'twin', shake: 0.012, hold: 0, land: 52, under: 0, settle: 20, hole: [0, 32, 0.6, 6], swell: [3, 70], burst: { at: 10, p: 1, n: [1, 1], db: 4, hz: 1700, hard: 1, ms: 4, gap: 14 }, clacks: [] },
     down: { dip: 0, up: 50, back: 80, over: 0.05, load: 0.55, pops: [0, 0], clacks: [] }, seat: [1300, 0.5], gain: [0.748, 1.161],
   },
+  // a V8 on a flat crank: its two banks take turns, a push every quarter turn, so each bank is a four of its own and nothing burbles. Four short pipes a side run straight up and end behind your
+  // head: hard and bright. A motor on the shaft and one in front sing with the road
+  sturm: {
+    red: 9150, idle: 950, turns: 2, cyl: row(8, (i) => i * 90, [0, 1], [0.36, 0.38]), pipe: [[1, 0], [0.8, 0.12]], skew: [0.05, 3], seed: 18,
+    fc: 345, n: [1.1, 1.6], snap: 0.1, echo: 0.28, bite: 0.8, lift: 0.7, over: [0.5, 0.18, 0.8], purr: 2.4, wild: [0.045, 0.2, 0.14], ring: [[205, 1.5, 3], [880, 1.5, 6], [2050, 1.5, 5]], tail: [148, 0.08], hiss: [0.58, 1300, 7500, 2000],
+    intake: [0.3, 1, [310, 1.4, 5], [840, 1.6, 5]], valves: [0.04, 4600], sing: [['road', 64, 0.006, 0.6, 1]], dump: null,
+    pops: { groups: [2, 4], db: 8, hz: 900, hard: 0.85, ms: 4 }, limit: [18, 0.4, 0.16, 0.25],
+    up: { box: 'twin', shake: 0.012, hold: 0, land: 54, under: 0, settle: 25, hole: [0, 40, 0.42, 6], rough: [0.3, 100], swell: [4, 95], burst: { at: 2, p: 1, n: [1, 2], db: 11, hz: 1000, hard: 0.9, ms: 6, gap: 15 }, clacks: [] },
+    down: { dip: 0, up: 52, back: 85, over: 0.075, load: 0.8, pops: [0, 2], clacks: [] }, seat: [1500, 0.55], gain: [0.505, 0.762],
+  },
   // a narrow V of sixty five degrees over a plain flat crank: two pushes half a turn apart from one bank, then the same two from the other, sixty five degrees late. A four with a limp:
   // its note is still there, but the growl beside it (one and a half, two and a half, three and a half times a turn) is louder. One pipe for all of them, long and wide
   bike: {

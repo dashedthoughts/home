@@ -190,9 +190,11 @@ function build(q, K) {
   // he sits in it: his seat on the cushion, his back along the back rest at its own slope, legs out in front of him, arms nearly straight to the bars
   const man = rider({ hip: [0.46, 0.19], chest: [0.68, 0.302], neck: [0.905, 0.425], head: { y: 1.04, z: 0.392, pitch: -0.08 }, shoulder: [0.185, 0.862, 0.392], elbow: [0.268, 0.775, 0.118], hand: [0.25, 0.902, -0.15], knee: [0.215, 0.648, -0.172], ankle: [0.255, 0.31, -0.39], toe: [0.255, 0.353, -0.632], back: 0, hump: 0, hips: 0.1,
     shell: (r) => r.mirrorX(() => r.ball(0.098, 0.462, 0.196, 0.11, 0.11, 0.126, K.CLOTH, hi ? 14 : 8, hi ? 9 : 5, [-0.45, 0, 0])) }, { hip: 0.015, chest: 0.05, head: 0.12, drop: 0.012, knee: 0.03 });
+  // its flanks are drawn in under the sill, so that it can lean without ploughing the road: all that lies lower than 15 cm comes closer to the middle, the lowest edge by a fifth. From the side nothing of it shows
+  { const P = m.p, N = m.n, y0 = 0.08, y1 = 0.15; for (let i = 0; i < P.length; i += 3) { const y = P[i + 1], u = (y - y0) / (y1 - y0); if (u >= 1) continue; const k = u > 0 ? mix(0.79, 1, u) : 0.79, d = u > 0 ? 0.21 / (y1 - y0) : 0, n = N[i] / k, ny = N[i + 1] - (P[i] * d * N[i]) / k, l = Math.hypot(n, ny, N[i + 2]) || 1; P[i] *= k; N[i] = n / l; N[i + 1] = ny / l; N[i + 2] /= l; } }
   return whole({ m, bars, glass, man, L: 2.947, W: 0.36, trail: 'arcs',
     wheels: [{ geo: wheel(RF, WF, OF, [-1, 1]), z: ZF, R: RF, w: WF }, { geo: wheel(RR, WR, OR, [1]), z: ZR, R: RR, w: WR }],
-    lamps: { head: [[0, 0.84, -1.02]], tail: [[-0.069, 0.978, 0.86], [0.069, 0.978, 0.86]], pipe: [[-0.05, 0.26, 0.67], [0.05, 0.26, 0.67]], band: [0.069, 0.944, 1.012, 0.87] }, view: { lean: 0.4 /* its flanks reach out wide and low: any further and they plough the road */, back: 0.6, up: -0.1, hood: [0.62, 1.2], show: 5.2, end: 7.4, wreck: 8.3, aim: 0.6, box: [1.4, 0.46] } });
+    lamps: { head: [[0, 0.84, -1.02]], tail: [[-0.069, 0.978, 0.86], [0.069, 0.978, 0.86]], pipe: [[-0.05, 0.26, 0.67], [0.05, 0.26, 0.67]], band: [0.069, 0.944, 1.012, 0.87] }, view: { lean: 0.515 /* 28 degrees at most: any further and its wide flanks plough the road */, back: 0.6, up: -0.1, hood: [0.62, 1.2], show: 5.2, end: 7.4, wreck: 8.3, aim: 0.6, box: [1.4, 0.46] } });
 }
 
 export default {
