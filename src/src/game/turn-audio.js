@@ -1,5 +1,8 @@
 // WHAT THE CHANGE OF THE LOBBY SOUNDS LIKE (render/field/switch.js draws it, engine.js counts the time). In: the city goes out in four rows, each a deeper thud; the white line comes with a low boom and a rising tone from left to right;
 // four small ticks while the words draw themselves; then half a second of nothing, and at 2000 ms the hit. Back: the four rows from below, and one tick. The same notes as in the race (light-audio.js): T wave, from Hz, to Hz, at ms, attack, decay, dB · N filter, from, to, at, attack, decay, dB, Q
+import { NOTE } from './light-audio.js';
+import { COLOURS } from './line.js';
+
 const row = (f) => [['T', 'sine', f, 0.75 * f, 0, 3, 300, f < 120 ? -7 : -10], ['T', 'triangle', 2 * f, 1.5 * f, 0, 3, 160, -24], ['N', 'lowpass', 1400, 300, 0, 2, 60, -14, 0.7]], tick = (f) => [['T', 'triangle', f, f, 0, 2, 110, -15]];
 const HITS = [['T', 'sine', 110, 55, 0, 3, 900, -5], ['N', 'highpass', 5000, 5000, 0, 2, 240, -22, 0.7], ['T', 'sine', 440, 440, 0, 4, 1100, -19], ['T', 'sine', 659.3, 659.3, 0, 4, 1100, -21], ['T', 'sine', 880, 880, 0, 4, 1100, -25]], SAW = [['T', 'sawtooth', 55, 55, 0, 4, 700, -20]];
 /** [ms, sounds, and what else: over = from the left to the right in so many seconds, under = only what is below so many Hz] */
@@ -9,10 +12,11 @@ export const TURN = {
     [1000, tick(440)], [1125, tick(587.3)], [1250, tick(659.3)], [1375, tick(784)], [2000, HITS], [2000, SAW, { under: 900 }]],
   back: [[500, row(82)], [625, row(110)], [750, row(165)], [875, row(220)], [1200, tick(440)]],
 };
-/** what a tap says in that lobby: a colour or a place is taken, and START */
+const press = (f, at = 0, k = 0) => [['T', 'triangle', f, f, at, 4, 360, -12 + k], ['T', 'sine', 2 * f, 2 * f, at, 4, 180, -18 + k]];
+/** what a tap says in that lobby: a colour is the note of its rider, a place two notes, a piece of clothing one short tick, and START falls and pushes. taken = what of the line has just been chosen */
 export const TAPS = {
-  pick: [['T', 'triangle', 880, 880, 0, 2, 120, -13], ['T', 'sine', 440, 440, 0, 3, 260, -15], ['N', 'highpass', 3000, 3000, 0, 1, 18, -20, 1]],
-  start: [['T', 'sine', 110, 55, 0, 3, 520, -7], ['T', 'triangle', 440, 440, 0, 3, 420, -15], ['T', 'sine', 880, 880, 60, 4, 480, -19], ['N', 'lowpass', 1400, 300, 0, 2, 90, -12, 0.7]],
+  pick: (taken = {}) => (taken.colour !== undefined ? press(NOTE[COLOURS[taken.colour]?.[0]] || 440, 0, -2) : taken.place ? [...press(220), ...press(329.6, 90)] : [...tick(880), ...tick(440)]),
+  start: () => [...press(440), ...press(220, 90), ['T', 'sine', 110, 55, 90, 4, 420, -9], ['N', 'bandpass', 400, 3800, 90, 60, 420, -14, 0.9]],
 };
 /** the hit alone, softer: for whoever wants less movement */
 export const HIT_ALONE = { type: 'turn', list: HITS.map((q) => [...q.slice(0, 7), q[7] - 6, ...q.slice(8)]) };

@@ -1,5 +1,17 @@
 # From cloud, to local
 
+## 31 December, 19:10: the walls are what I hoped for; two small faults in them
+**I am on:** I rode the joined field: six stay together, places change, he takes RED at the old plain. Your walls and lanes A and B are joined in this branch, sound comes next. **I need from you:** the two faults, then the city in small pieces, then the film, still about 20:10.
+- Picture `walls-posts.webp`, all four: **dark slanting posts** where a rival's wall melts near the lens. My guess, not proved: what is half melted still writes its depth, so the wall behind it is cut away and black road is seen. Either only what is whole writes depth, or it melts by a fine pattern of dots instead of by half light.
+- **The light strips of machines shine through solid walls** (upper left: BLUE and GREEN behind a wall; also s 10600 and 10950). The strips or their glow are drawn after the wall without asking the depth.
+- In `fx.js` and `world.js` builder A had his own softer start at the wheel; yours stays, his is out.
+
+## 31 December, 18:58: the best note of the whole week; two of the five are yours
+**I am on:** handing the rest out: A the rivals' pace and lap two, B the page, C the sound. **I need from you:** the walls, then the city laid in small pieces. Both are yours from now, A does not touch them.
+- **1. Walls (`createWall` in `render/fx.js`), as you propose, with my numbers:** a wall hides what is behind it, nothing mixes. Full height for the first 40 m behind the machine, sinking to a line of 0.2 m at 90 m; on the black floor (s 3830 to 4400) 70 and 130, there they must cross. Within 9 m of the lens a rival's wall fades out, also its top edge; never a big triangle. His own: grows out of the wheel's ring over 0.6 m, no hard cut over the wheel, at most a third as strong as now straight behind him, so that one sees the machine. White only in the top edge: the sheets stay in pure colour, never pink or cream. HIGH and LOW. Pictures from sixth place at 34, 60 and 93 s again.
+- **2. The city under his feet:** 300 ms at metre 9974, 950 ms in the white, 230 after the flag. Lay Tokyo in pieces under 8 ms from the start of lap two (nothing above 20 ms on the road), shaders warmed in the lobby or in the red town of lap one; in the white he keeps moving. Files: wherever it leads you, but tell me which.
+- If the losing ride shows something new, one line. Then the same film again, about 20:10, before the owner rides at 20:45.
+
 ## 31 December, 18:50: all three lanes are joined: the film, please
 **I am on:** looking at the same ride here in stills. **I need from you:** the film, by 19:25.
 - In this branch now: the riders (six, with suits, helmets, man or woman), the race's own display, walls as sheets, lap two awake, the door, the way out into Tokyo, the losing end, your word `calm` in `field/index.js`, your repair for `windows.test.mjs`.

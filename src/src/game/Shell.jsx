@@ -598,7 +598,7 @@ export default function Shell({ front }) {
       {phase === 'garage' && (
         <div className="rl-garage in">
           <header className="rl-top"><Link to="/arcade" aria-label="Back to arcade"><span className="rl-long">‹ Back to arcade</span><span className="rl-short">‹ Arcade</span></Link><Link to="/">Portfolio</Link><WorldSwitch on={other.on} fresh={!kept.line?.used} busy={!ready || laying || want} onThrow={other.throwIt} onTouch={() => eng()?.wakeSound()} /></header>
-          {world ? <WorldLobby l={kept.line} stage={other.stage} busy={want} all={looksAll} onSet={(p) => { update({ line: { ...kept.line, ...p } }); eng()?.uiSound('pick'); }} onStart={() => { eng()?.uiSound('start'); if (want && ready) eng()?.stocking(true, true); else begin(); }} /> : <><section className="rl-panel">
+          {world ? <WorldLobby l={kept.line} stage={other.stage} busy={want} all={looksAll} onSet={(p) => { update({ line: { ...kept.line, ...p } }); eng()?.uiSound('pick', p); }} onStart={() => { eng()?.uiSound('start'); if (want && ready) eng()?.stocking(true, true); else begin(); }} /> : <><section className="rl-panel">
             <h1>REDLINE</h1>
             <p className={`rl-story${stale ? ' rl-stale' : ''}`}>{stale ? STORY.stale : roam ? ROAM.title : STORY.title}</p>
             {carsRow}

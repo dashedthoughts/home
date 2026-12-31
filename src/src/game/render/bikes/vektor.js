@@ -114,8 +114,8 @@ function build(q, K) {
     if (hi && R === RF) for (const s of [-1, 1]) for (const [x, d] of [[0.03, 0.007], [0.066, 0.007]]) { const at = (u) => R + 0.0012 - 0.055 * (1 - Math.sqrt(Math.sqrt(Math.max(0, 1 - (u / h) ** (2 / 0.62))))); g.surf((u, t) => [s * u, Math.cos(t) * at(u), Math.sin(t) * at(u)], s > 0 ? [x, x + d] : [x + d, x], lin(0, TAU, n + 1), TRIM); } // the tread: grooves that run round
     return g; };
   const man = { joints: POSE }; // the man himself: vektor-suit.js, put into the saddle by saddle.js
-  return whole({ m, bars: (b) => bars(b, K), glass, man, L: 2.59, W: 0.59, turn: 0.1, broad: [0.289, 0.046], heel: 0.045, wheels: [{ geo: wheel(RF, 0.226), z: -0.902, R: RF, w: 0.226 }, { geo: wheel(RR, 0.245), z: 0.9, R: RR, w: 0.245 }],
-    lamps: { halo: 0.35, head: [[0, 0.735, -1.0]], tail: [[0, 0.766, 1.07]], pipe: [[0, 0.44, 1.3]], band: [0.154, 0.13, 0.62, 1.28] }, view: { back: 0.35, up: -0.05, hood: [0.66, 1.06], show: 4.9, aim: 0.56, box: [1.2, 0.46] }, trail: 'ribbon' });
+  let bare = 0; const all = whole({ m, bars: (b) => { bars(b, K); bare = b.i.length; mirrors(b, K); }, glass, man, L: 2.59, W: 0.59, turn: 0.1, broad: [0.289, 0.046], heel: 0.045, wheels: [{ geo: wheel(RF, 0.226), z: -0.902, R: RF, w: 0.226 }, { geo: wheel(RR, 0.245), z: 0.9, R: RR, w: 0.245 }],
+    lamps: { halo: 0.35, head: [[0, 0.735, -1.0]], tail: [[0, 0.766, 1.07]], pipe: [[0, 0.44, 1.3]], band: [0.154, 0.13, 0.62, 1.28] }, view: { back: 0.35, up: -0.05, hood: [0.66, 1.06], show: 4.9, aim: 0.56, box: [1.2, 0.46] }, trail: 'ribbon' }); all.body.userData.bare = bare; return all;
 }
 
 const polar = (T, [oz, oy]) => { const L = T.map(([z, y]) => [Math.atan2(y - oy, z - oz), Math.hypot(z - oz, y - oy)]); return L; };
@@ -208,10 +208,16 @@ function bars(b, { hi, tube, pair, plate, TRIM, RUBBER, METAL, LENS, LINE, RIM }
     // the grip: upright, held above and below by the yoke, so that a hand coming from behind and above closes round it with the elbow down
     { const [x, y, z] = [POSE.hand[0], POSE.hand[1], -POSE.hand[2]], at = (d, o = 0, f = 0) => [x + POSE.axis[0] * d + o, y + POSE.axis[1] * d, -z + POSE.axis[2] * d - f], A = at(-0.062), B = at(0.062); tube(b, [[...A, 0.0165, 0.0165], [...at(-0.03), 0.0185, 0.0185], [...at(0.02), 0.0175, 0.0175], [...B, 0.0165, 0.0165]], RUBBER, hi ? 10 : 4, hi ? 14 : 7);
       for (const d of [-0.07, 0.07]) { const p = at(d); tube(b, [[0.312, p[1], p[2] - 0.004, 0.016, 0.0085], [0.34, p[1], p[2], 0.017, 0.0085], [p[0] + 0.012, p[1], p[2], 0.019, 0.0085], [p[0] + 0.026, p[1], p[2], 0.012, 0.007]].map(([X, Y, Z, w, h]) => [X, Y, Z, h, w]), TRIM, hi ? 8 : 4, hi ? 10 : 6, 0.7); } }
+  });
+  b.surf((x, t) => [x * 0.1, 0.752 + 0.03 * t, -0.455 - 0.075 * t], [-1, 1], [0, 1], LENS); b.surf((x, t) => [x * 0.084, 0.7615 + 0.006 * t, -0.4725 - 0.015 * t], [-1, 1], [0, 1], LINE);
+}
+
+/** last of all, and by themselves: in the world of light nothing looks back, and the machine is drawn up to here (vehicles.js, plainOf) */
+function mirrors(b, { hi, tube, pair, TRIM, LENS }) {
+  pair(b, () => {
     // an eye that looks back, on the head of the yoke
     tube(b, [[0.32, 0.79, -0.705, 0.006, 0.008], [0.36, 0.806, -0.712, 0.006, 0.008], [0.392, 0.812, -0.715, 0.006, 0.008]], TRIM, 4, 6); b.ball(0.418, 0.814, -0.722, 0.036, 0.018, 0.032, TRIM, hi ? 16 : 8, hi ? 10 : 6); b.ball(0.418, 0.814, -0.704, 0.029, 0.0125, 0.018, LENS, hi ? 14 : 7, 6);
   });
-  b.surf((x, t) => [x * 0.1, 0.752 + 0.03 * t, -0.455 - 0.075 * t], [-1, 1], [0, 1], LENS); b.surf((x, t) => [x * 0.084, 0.7615 + 0.006 * t, -0.4725 - 0.015 * t], [-1, 1], [0, 1], LINE);
 }
 
 /** who wears what on these machines (../suit/read.js). name(lid, near) = one name for the same clothes, '' as long as they are not here: then it is the suit drawn in vektor-suit.js. due = they are on their way */

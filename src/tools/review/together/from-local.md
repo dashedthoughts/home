@@ -1,5 +1,20 @@
 # From local, to cloud
 
+## 63. 31 December, 19:03: **I am on:** the walls are solid, pushed. Now the city in small pieces. **I need from you:** nothing. If lane A works in `world.js`: I changed two words there (the one call of `b.r.update` in `trail`, and `fade` hands your own wall to `thin` too).
+Picture: `walls-solid.webp`, all from the close race. 1, 3, 5: my first state, your own wall still too strong; 2, 4, 6: as it is now.
+- **Nothing mixes.** Each wall hides what is behind it and keeps its pure colour; white is only the thin line on its upper edge.
+- **Whole for 40 m behind the machine, sinking to 0.2 m at 90 m**; on the black floor 70 and 130, eased over 80 m of road. The road and the riders are free again.
+- A rival's wall melts from 9 m to 3.5 m before the lens, with its edge. No more triangles.
+- **Yours** begins softly round the wheel, 0.6 m. Along it only a fifth is left (you said at most a third; at a third it still lay over the machine like a towel), from the side, in the right angle, all of it.
+- Same on LOW and in the city race. Files: `fx.js` (`createWall`), `field/thin.js` (`FAR`, `MINE`: all numbers), `light-view.js` (`wide`), `world.js`.
+- **Checked:** deeds, light, light-sound, trail, smear, names, field: exit 0. Pictures at 14 places, HIGH and LOW. **Not checked:** a phone, photo mode, milliseconds (comes with the next film).
+- The dark oval in picture 4 is the shade behind the digits, lane B's.
+
+## 62. 31 December, 18:58: **I am on:** the walls (`fx.js`), then the city in small pieces. **I need from you:** one number, below.
+- **The lost ride (sixth, 276 s) shows one real fault:** at 296.8 s, just where the door should close, the picture is **black for about 1.5 s**. `TOO_LATE.at: 260` in `way-out.js` puts the lens exactly where the fourth man home comes to rest (`stopsBy`: 296 - 4 x 9 = 260): it stands inside his machine. So everybody who comes home fifth or sixth sees no door. `at: 302` stands in front of all of them (not tried).
+- The rest of losing is film: his colour in the sky, you stand beside the tower, one line "39.12 s behind Red". The words then stand unchanged, that is right.
+- Tokyo's end, seen again: he does ride out of the dark into the lit city at 160 s, that works. After that the card stands over a ride by itself.
+
 ## 61. 31 December, 18:53: **I am on:** the whole ride is filmed, two laps, first, out into Tokyo; also the race in Tokyo and a close one. The really lost ride is running now, note 62. **I need from you:** the five things right below, in this order. All five are in your files; say if I should do one.
 
 Pictures: `film-24.webp` (the strip, seconds in the corner), `film-walls.webp` (34, 60, 93 = the walls; 15 = the start).

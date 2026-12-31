@@ -31,7 +31,7 @@ export function hull({ long = 760, colour = '#dcecff', warm = '#000000', far = [
         c *= 1. - .5 * seam; float gap = vL.x / uLong * 2. + .175; c += uLit * .22 * smoothstep(.021, .017, abs(gap)); c += vec3(.75, .88, 1.) * lamp * .5; c += vec3(.62, .80, 1.) * uFlash * .085 * (.35 + .65 * max(0., n.y * .5 + .5 * abs(n.z)));
         gl_FragColor = vec4(c, smoothstep(uFar.y, uFar.x, D) * uShow); }` }));
   const E = []; for (let i = 0; i + 1 < RIBS.length; i++) if (RIBS[i + 1][0] - RIBS[i][0] > 0.05) E.push([[RIBS[i][0] * L, RIBS[i][2] * long, 0], [RIBS[i + 1][0] * L, RIBS[i + 1][2] * long, 0], long * 0.0056, colour, i < 2 || i > 13 ? 0.7 : 1.5]); // brightest along the straight part
-  const edge = lineMesh(E, { haze: 0.35, far: [far[0], far[1]] }), group = new THREE.Group(); body.name = edge.name = 'glow'; body.renderOrder = low ? 0 : -0.5; group.add(body, edge); return { group, show(k) { body.material.uniforms.uShow.value = edge.material.uniforms.uPower.value = k; group.visible = k > 0.002; } };
+  const edge = lineMesh(E, { haze: 0.35, far: [far[0], far[1]] }), group = new THREE.Group(); body.name = edge.name = 'glow'; body.renderOrder = low ? 0 : -0.5; group.add(body, edge); const a = body.material.uniforms, b = edge.material.uniforms; /* kept: as long as its shader is not there a mesh wears a stand-in (warm.js) */ return { group, show(k) { a.uShow.value = b.uPower.value = k; group.visible = k > 0.002; } };
 }
 
 export function bars({ x, z, r = 1000, y = 0, colour = '#bcd9ec', k = 0.02 }) {
