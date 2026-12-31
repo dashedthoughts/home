@@ -9,21 +9,28 @@ const TRIM = 2, RUBBER = 3; // the slots of vehicles.js
 
 /** pivot = where it turns, on the flat glass. arm = metres to the joint. blade = [metres from the joint inwards, outwards]. askew = how far the blade leans from the arm.
  *  rest, far = where the arm lies and where it turns round (0 = flat to the left, a quarter turn = upright). bow = a sprung bridge with claws, as they were made until about 2005; the others are one flat spring.
- *  Two arms on one rod, side by side, or one big one from the middle: whichever the kind of car has */
+ *  Two arms on one rod, side by side, or one big one from the middle: whichever the kind of car has. For yoru, ryusei, vespera, aliseo and tenrai the pivots, the reach and the way they lie at rest are read off photographs of such cars, as near as the pane lets them be */
 export const WIPERS = {
   wedge: [{ pivot: [0.58, -0.024], arm: 0.42, blade: [0.27, 0.28], askew: -0.14, rest: 0.12, far: 1.66 }, { pivot: [-0.03, -0.048], arm: 0.4, blade: [0.25, 0.255], askew: -0.15, rest: 0.21, far: 1.75 }],
-  yoru: [{ pivot: [0.56, -0.026], arm: 0.41, blade: [0.25, 0.26], askew: -0.14, rest: 0.13, far: 1.69, bow: true }, { pivot: [-0.02, -0.048], arm: 0.38, blade: [0.24, 0.245], askew: -0.15, rest: 0.22, far: 1.78, bow: true }],
-  ryusei: [{ pivot: [0.56, -0.024], arm: 0.41, blade: [0.25, 0.26], askew: -0.14, rest: 0.12, far: 1.68, bow: true }, { pivot: [-0.02, -0.048], arm: 0.38, blade: [0.24, 0.245], askew: -0.15, rest: 0.22, far: 1.78, bow: true }],
-  vespera: [{ pivot: [0.58, -0.026], arm: 0.42, blade: [0.25, 0.258], askew: -0.14, rest: 0.12, far: 1.7, bow: true }, { pivot: [-0.03, -0.048], arm: 0.41, blade: [0.25, 0.258], askew: -0.14, rest: 0.21, far: 1.79, bow: true }],
-  aliseo: [{ pivot: [0.46, 0.062], arm: 0.4, blade: [0.25, 0.26], askew: -0.06, rest: 0, far: 1.82 }, { pivot: [-0.16, -0.04], arm: 0.32, blade: [0.2, 0.2], askew: -0.1, rest: 0.59, far: 2.2 }],
+  yoru: [{ pivot: [0.52, -0.023], arm: 0.36, blade: [0.265, 0.265], askew: -0.142, rest: 0.133, far: 1.752, bow: true }, { pivot: [-0.06, -0.042], arm: 0.331, blade: [0.25, 0.25], askew: -0.155, rest: 0.226, far: 1.842, bow: true }],
+  ryusei: [{ pivot: [0.655, -0.029], arm: 0.498, blade: [0.252, 0.252], askew: -0.115, rest: 0.109, far: 1.52, bow: true }, { pivot: [0.03, -0.048], arm: 0.481, blade: [0.252, 0.252], askew: -0.128, rest: 0.18, far: 1.7, bow: true }],
+  vespera: [{ pivot: [0.669, -0.025], arm: 0.53, blade: [0.254, 0.254], askew: -0.119, rest: 0.096, far: 1.55, bow: true }, { pivot: [-0.18, -0.036], arm: 0.321, blade: [0.23, 0.23], askew: -0.147, rest: 0.228, far: 1.85, bow: true }],
+  aliseo: [{ pivot: [0.4, 0.052], arm: 0.377, blade: [0.271, 0.271], askew: -0.058, rest: 0.032, far: 1.857 }, { pivot: [-0.29, 0.007], arm: 0.254, blade: [0.2, 0.2], askew: -0.122, rest: 0.672, far: 2.198 }],
   sturm: [{ pivot: [0.529, 0.063], arm: 0.369, blade: [0.259, 0.179], askew: -0.127, rest: 0.058, far: 1.629 }, { pivot: [0.109, -0.031], arm: 0.332, blade: [0.256, 0.292], askew: -0.152, rest: 0.325, far: 1.909 }],
-  tenrai: [{ pivot: [0.15, -0.048], arm: 0.5, blade: [0.35, 0.355], askew: -0.12, rest: 0.17, far: 2.19, big: true }],
+  tenrai: [{ pivot: [0.001, -0.027], arm: 0.44, blade: [0.295, 0.295], askew: -0.098, rest: 0.3, far: 2.607, big: true }],
   skadi: [{ pivot: [0.2, -0.036], arm: 0.5, blade: [0.35, 0.35], askew: -0.02, rest: 0.38, far: 2.03, big: true }],
 };
 
-/** the same sets as they stand outside: the screen of a body is a little narrower than the pane of its cabin. [size, how much of the sweep, metres up the glass, where it rests if not as from the seat] */
-const TRIMMED = { wedge: [1, 0.96, 0.02], yoru: [0.9, 1, 0.02], ryusei: [0.84, 0.96, 0], vespera: [0.92, 0.98, 0], aliseo: [1, 0.98, 0], sturm: [1, 0.98, 0], tenrai: [0.88, 1, 0.02, 0.53 /* the foot of its glass runs up to the sides */], skadi: [0.76, 1, 0] };
-export const OUTSIDE = Object.fromEntries(Object.entries(TRIMMED).map(([k, [s, f, up, rest]]) => [k, WIPERS[k].map((w) => ({ ...w, pivot: [w.pivot[0] * s, w.pivot[1] + up], arm: w.arm * s, blade: w.blade.map((x) => x * s), rest: rest ?? w.rest, far: mix(w.rest, w.far, f) }))]));
+/** the same sets as they stand outside: the screen of a body is a little narrower than the pane of its cabin, so each is laid on that glass by itself. The others are the set of the seat, trimmed: [size, how much of the sweep, metres up the glass] */
+const TRIMMED = { wedge: [1, 0.96, 0.02], sturm: [1, 0.98, 0], skadi: [0.76, 1, 0] };
+export const OUTSIDE = {
+  yoru: [{ pivot: [0.52, 0.005], arm: 0.382, blade: [0.261, 0.261], askew: -0.17, rest: 0.173, far: 1.559, bow: true }, { pivot: [-0.06, -0.037], arm: 0.334, blade: [0.251, 0.251], askew: -0.122, rest: 0.378, far: 1.855, bow: true }],
+  ryusei: [{ pivot: [0.599, -0.025], arm: 0.453, blade: [0.235, 0.235], askew: -0.136, rest: 0.3, far: 1.263, bow: true }, { pivot: [0.042, -0.036], arm: 0.414, blade: [0.234, 0.234], askew: -0.118, rest: 0.371, far: 1.692, bow: true }],
+  vespera: [{ pivot: [0.586, -0.043], arm: 0.441, blade: [0.236, 0.236], askew: -0.078, rest: 0.186, far: 1.24, bow: true }, { pivot: [-0.144, -0.037], arm: 0.295, blade: [0.221, 0.221], askew: -0.135, rest: 0.394, far: 1.823, bow: true }],
+  aliseo: [{ pivot: [0.4, 0.046], arm: 0.38, blade: [0.27, 0.27], askew: -0.068, rest: 0.033, far: 1.85 }, { pivot: [-0.299, 0], arm: 0.251, blade: [0.2, 0.2], askew: -0.112, rest: 0.655, far: 2.187 }],
+  tenrai: [{ pivot: [-0.017, -0.033], arm: 0.397, blade: [0.287, 0.287], askew: -0.069, rest: 0.658, far: 2.573, big: true }],
+  ...Object.fromEntries(Object.entries(TRIMMED).map(([k, [s, f, up]]) => [k, WIPERS[k].map((w) => ({ ...w, pivot: [w.pivot[0] * s, w.pivot[1] + up], arm: w.arm * s, blade: w.blade.map((x) => x * s), far: mix(w.rest, w.far, f) }))])),
+};
 
 // ---------------------------------------------------------------- the glass, rolled out
 /** a smooth sheet laid through points [x, y, z] of a pane. foot = the middle of its lower edge, up = the way up the glass there. at(a, b, out) -> point; flat(p) -> [a, b] */

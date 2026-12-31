@@ -60,7 +60,7 @@ export const getRaceConfig = () => {
   if (!CARS[c.car]) c.car = 'wedge'; // the coupe and kei retired from the garage
   if (!MODES[c.mode] || MODES[c.mode].hidden) c.mode = 'roam'; // the old free run is part of it now
   if (!WRAPS.some((w) => w.id === c.wrap)) c.wrap = GONE[c.wrap] || ''; // a livery that is not there any more
-  c.fit = cleanFit(c.fit); if (c.stats !== 'real') c.stats = 'balanced';
+  c.fit = cleanFit(c.fit); if (c.stats !== 'real') c.stats = 'balanced'; if (c.rider !== 'woman') c.rider = 'man';
   c.v = 2;
   return c;
 };

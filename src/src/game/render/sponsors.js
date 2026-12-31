@@ -27,7 +27,12 @@ const mark = (w, draw) => ({ w, draw }), W = widthOf;
 const line = (face, s, o = {}) => mark(W(face, s, o) + (o.slant || 0) * 0.8, (c, a) => say(c, face, s, 0, 0, 1, a, o));
 /** a wave runs through the name from the lower left to the upper right: a groove in a tread */
 const swell = (w, y, up, th) => (c) => { c.moveTo(-0.5, y); c.bezierCurveTo(w * 0.3, y - 0.06, w * 0.55, y + up * 1.1, w + 0.5, y + up); c.lineTo(w + 0.5, y + up + th * 0.55); c.bezierCurveTo(w * 0.55, y + up * 1.1 + th, w * 0.3, y - 0.06 + th, -0.5, y + th); c.closePath(); };
+/** three curved blades that follow each other round, each a needle at its end */
+const sickles = (c, a) => { c.fillStyle = a; for (const [x, y, r] of [[-0.06, 0, 0.78], [0.3, 0.12, 0.7], [0.64, 0.24, 0.62]]) { c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + r * 0.62, y + r * 0.1, x + r * 0.98, y + r * 0.5, x + r * 0.95, y + r * 1.24); c.bezierCurveTo(x + r * 0.72, y + r * 0.78, x + r * 0.42, y + r * 0.42, x, y); c.closePath(); c.fill(); } };
 export const MARKS = {
+  /** the street crew of the bay: three sickles, and the name cut by the wind */
+  kama: mark(1.3, (c, a) => sickles(c, a)),
+  kamaitachi: (() => { const o = { slant: 0.26, wide: 1.12, gap: 0.02 }, w = W('race', 'KAMAITACHI', o) + 0.26; return mark(w + 1.5, (c, a) => { sickles(c, a); c.save(); c.translate(1.5, 0); without(c, w, [(q) => { q.moveTo(-0.5, 0.2); q.lineTo(w * 0.72, 0.47); q.lineTo(-0.5, 0.285); q.closePath(); }, (q) => { q.moveTo(w + 0.5, 0.83); q.lineTo(w * 0.3, 0.56); q.lineTo(w + 0.5, 0.745); q.closePath(); }], () => say(c, 'race', 'KAMAITACHI', 0, 0, 1, a, o)); c.restore(); }); })(),
   /** tyres. The big one */
   namiura: (() => { const o = { slant: 0.2, wide: 1.16, gap: 0.015 }, w = W('wide', 'NAMIURA', o) + 0.2; return mark(w, (c, a) => without(c, w, [swell(w, 0.2, 0.42, 0.085)], () => say(c, 'wide', 'NAMIURA', 0, 0, 1, a, o))); })(),
   tyres: (() => { const o = { slant: 0.2, wide: 1.16, gap: 0.015 }, w = W('wide', 'NAMIURA', o) + 0.2, w2 = W('wide', 'TYRES', { ...o, wide: 1 }); return mark(w + 0.34 + w2, (c, a) => { without(c, w, [swell(w, 0.2, 0.42, 0.085)], () => say(c, 'wide', 'NAMIURA', 0, 0, 1, a, o)); say(c, 'fine', 'TYRES', w + 0.3, 0, 0.62, a, { slant: 0.2 }); }); })(),

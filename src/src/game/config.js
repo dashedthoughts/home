@@ -106,7 +106,7 @@ export const CARS = {
   },
   // one gear and no pause in it. Fastest of the five in a line, and in no hurry to leave that line
   vektor: {
-    name: 'VEKTOR', paint: 2, kind: 'Neon electric', blurb: 'One gear, no pause, a hum and then the horizon. Point it early: it likes a straight line best.', papers: [222, 265, 2.4, 378, 1.66],
+    name: 'VEKTOR', paint: 3, works: { body: '#0e0e11', line: '#ff1c22', stripe: '#ff1c22', trim: '#0b0b0d', flake: 0.3, rim: '#1b1c21', metal: ['#17181c', 0.3, 0.32, 0, 0] }, kind: 'Neon electric', blurb: 'One gear, no pause, a hum and then the horizon. Point it early: it likes a straight line best.', papers: [222, 265, 2.4, 378, 1.66],
     mass: 0.345, kw: 162.952, eta: 0.9, speeds: [0, 420], cut: 0.05, top: 105, grip: 16.14, aero: 0.0004, brake: 17.2, bite: 0.9,
     field: 0.95, turn: 0.8, charge: 0.9, tough: 1.5, w: 0.86, l: 2.59, bike: true, electric: 33.635, tip: 0.9, pop: 0.35, lean: 0.94, rwd: 1, power: 1, bias: 0.7, peakF: 0.15, peakR: 0.15, cda: 0.203,
   },
@@ -185,6 +185,7 @@ export const WRAPS = [
   { id: 'namiura', name: 'NAMIURA WORKS', note: 'The tyre maker\'s own car: white, with your paint coming in over the back wheels.', seen: '#f6f6f3', stripe: '#12348f', line: '#8fc4ff', rim: '#dcdcd8', caliper: '#1a1c22', best: 'wedge' },
   { id: 'zanzo', name: 'TEAM ZANZO', note: 'Drift team: your paint in front, bone behind, cut on the slant.', seen: '', stripe: '#121318', line: '#ffb48a', rim: '#17181d', caliper: '#e8e4da', best: 'ryusei' },
   { id: 'tsumuji', name: 'TSUMUJI ATTACK', note: 'Time attack car: bare carbon, one bright colour, few names.', seen: '#1b1d22', stripe: '#d4ff1c', line: '#d4ff1c', rim: '#2a2c31', caliper: '#b9bcc2', best: 'tenrai', lock: 'win', how: 'Win a race' },
+  { id: 'kamaitachi', name: 'KAMAITACHI', note: 'Street crew: your paint on one side, ink on the other, and three sickles of wind along each door.', seen: '', stripe: '#13111b', line: '#ff5c7a', rim: '#17161f', caliper: '#f4f3ee', best: 'skadi' },
 ];
 /** the liveries that were here before, and what a car that was saved in one wears now */
 export const GONE = { gulp: 'zanzo', nibble: 'zanzo', sawtooth: 'zanzo', breaker: 'namiura', night24: 'namiura', pond: 'onigawara', after: 'onigawara', inkstorm: 'onigawara' };
@@ -337,6 +338,7 @@ export const DEFAULT_CONFIG = {
   police: true,
   tilt: false,       // touch devices only: the phone itself is the wheel (Tilt.jsx)
   gears: 'auto',     // 'auto' | 'manual': change with Q and E, or the pad's bumpers
+  rider: 'man', // 'man' | 'woman': who sits on your bike (render/her.js)
   stats: 'balanced', // 'balanced' | 'real': whose figures everybody drives on (real.js)
   tune: { balance: 0, gearing: 0, brakes: 0, nitrous: 0 }, // the bench, see TUNING
   auto: null,        // automatic throttle: null = on for touch, off for keys

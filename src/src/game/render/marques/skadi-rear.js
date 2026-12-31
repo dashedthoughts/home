@@ -55,7 +55,7 @@ export function rear(c) {
         const K = 40, P = Array.from({ length: n * 4 + 1 }, (_, i) => f(i / 4, 0.018)), D = [0]; for (let i = 1; i < P.length; i++) D.push(D[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const T = D[D.length - 1], I = (s) => { s = clamp(s, 0, T - 1e-6); let i = 0; while (D[i + 1] < s) i++; return (i + (s - D[i]) / (D[i + 1] - D[i] || 1)) / 4; };
         for (let k = 0; k < K; k++) m.surf((a, b) => G1(...f(I(((k + 0.22 + 0.56 * a) / K) * T), 0.0125 + 0.0105 * b), -0.0085 - 0.0025 * b), [0, 1], [0, 1], TAIL);
         seg([[LQ - 0.12, LY + 0.004], [LQ + 0.11, LY + 0.002], [LQ + 0.11, LY + 0.009], [LQ - 0.12, LY + 0.011]], METAL, -0.026, 7);
-        for (let k = 0; k < 13; k++) { const q = LQ - 0.112 + k * 0.0175; seg([[q, LY - 0.025], [q + 0.008, LY - 0.025], [q - 0.003, LY + 0.001], [q - 0.011, LY + 0.001]], TRIM, -0.034); seg([[q, LY + 0.013], [q + 0.005, LY + 0.013], [q + 0.015, LY + 0.028], [q + 0.01, LY + 0.028]], TRIM, -0.036); }
+        for (let k = 0; k < 13; k++) { const q = LQ - 0.112 + k * 0.0175; seg([[q, LY - 0.025], [q + 0.008, LY - 0.025], [q - 0.003, LY + 0.001], [q - 0.011, LY + 0.001]], RUBBER + 0.1, -0.034); seg([[q, LY + 0.013], [q + 0.005, LY + 0.013], [q + 0.015, LY + 0.028], [q + 0.01, LY + 0.028]], RUBBER + 0.1, -0.036); }
       } }
     { const p = G(LQ, LY, 0.02); lamps.tail.push(p); }
 
@@ -78,7 +78,7 @@ export function rear(c) {
     m.surf((q, k) => { const a = F(q, WAIST), b = F(q, WAIST + 0.0025); return [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)]; }, hi ? lin(0, QE, 20) : bq, [0, 1], RUBBER);
     // the floor behind the wheels: level in the middle and at the sides, rising into the two arches
     m.surf((q, t) => { const p = G(q, under(q), lipD(q, 0)), X = Math.min(p[0], hw(E) - 0.03); return [mix(X, p[0], t), mix(0.17, under(q), Math.sin(Math.max(t, 0) * PI / 2) ** 1.3), mix(1.7, p[2], t)]; }, bq, hi ? [0, 0.3, 0.65, 1] : [0, 0.5, 1], RUBBER);
-    if (mid) for (const x of [0.305, 0.46]) plate(c, m, x, [[1.82, 0.19], [2.01, 0.166], [2.035, 0.178], [2.04, 0.3], [2.02, 0.306], [1.9, 0.225]], 0.009, TRIM); // two fins a side
+    if (mid) for (const x of [0.305, 0.46]) plate(c, m, x, [[1.82, 0.19], [2.01, 0.166], [2.035, 0.178], [2.04, 0.3], [2.02, 0.306], [1.9, 0.225]], 0.009, RUBBER + 0.2); // two fins a side
     // the floor of the tail stands inside those arches: a black keel under the outlet, and from it a thin edge over the fins and down again
     { const K = line([[0.168, 0.098], [0.235, 0.146], [0.288, 0.174], [0.305, 0.194], [0.36, 0.2]]), zk = (y) => back(y) - 0.045; m.surf((y, k) => [K(y) * Math.min(k, 1), y, zk(y) - (k > 1 ? 0.2 : 0)], hi ? [0.168, 0.235, 0.288, 0.305, 0.33] : [0.168, 0.33], [0, 1, 2], RUBBER);
       const E1 = [[0.106, 0.174], [0.146, 0.235], [0.174, 0.288], [0.198, 0.309], [0.38, 0.311], [0.56, 0.311], [0.584, 0.299], [0.603, 0.264], [0.62, 0.222], [0.629, 0.196]], f = at(E1); if (mid) m.surf((i, k) => { const p = f(Math.min(i, E1.length - 1.001)), a = f(Math.max(0, i - 0.3)), b = f(Math.min(E1.length - 1.001, i + 0.3)), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = k > 1 ? 0.012 : 0.012 * k; return [p[0] + ((b[1] - a[1]) / l) * w, p[1] - ((b[0] - a[0]) / l) * w, 2.045 - (k > 1 ? 0.05 : 0)]; }, range(E1.length - 1), [0, 1, 2], TRIM);
