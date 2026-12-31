@@ -39,12 +39,12 @@ export const SUIT_LID = /* glsl */ `
         if (part < 7.5) return vec3(.0045, .005, .006) * (.5 + up) + f5 * .012; // the collar
         if (part > 9.5 && part < 10.5) return vec3(.0022, .0026, .003); // what is seen in the gaps
         if (part > 10.5 && part < 11.5) { float k = 1. - smoothstep(.0, 1., abs(vU.x)); return mix(L, vec3(1.), .55 * k * k) * mix(.62, 2.9, k); } // the light: hot in the middle, falling off to its edges
-        if (part > 11.5 && part < 12.5) return L * .34 + .003; // the walls it lies between
+        if (part > 11.5 && part < 12.5) return L * .24 + .003; // the walls it lies between
         if (part > 13.5) { // the great glass, and the small one under it: black, his colour in it where it turns away, the lights over the road on it, with a trace of the air's own colour and gone farther down
           bool under = part > 14.5; float w = panes(R, under ? .30 : .085), high = smoothstep(.02, .85, R.y); vec3 lamp = mix(vec3(.30, .74, .84), vec3(.86, .97, 1.), w * high) * w * mix(.10, 1., high);
           return vec3(.0012, .0016, .002) + L * (under ? .010 : .016) * spow(1. - nv, 1.5) + (hall(normalize(R + vec3(0., .34, 0.)), vP, hue, L, b, .3) * .5 + lamp * 4.2) * (.045 + .955 * f5) * (under ? .42 : 1.); }
         float front = dot(n.xz, uRd) * .5 + .5; vec3 c = (white ? vec3(.62, .64, .68) * (.10 + .8 * up * up + .25 * front) : vec3(.0125, .0142, .0165) * (.35 + .9 * up * up + .5 * front)) + panes(R, .5) * (white ? .10 : .008) + vec3(.020, .026, .031) * f5; // the plates: matt, almost black
-        if (part > 8.5) { float g = max(smoothstep(.90, .995, dot(n, normalize(V + normalize(vec3(uRd.x * .5 - uRd.y * .55, .75, uRd.y * .5 + uRd.x * .55))))), smoothstep(.90, .995, dot(n, normalize(V + normalize(vec3(uRd.x * .5 + uRd.y * .55, .75, uRd.y * .5 - uRd.x * .55)))))); c = c * 1.5 + vec3(.80, .92, 1.) * g * .34; } // their broken edges: bare metal, bright only where one of the two lights over the road is caught
+        if (part > 8.5) { float g = max(smoothstep(.90, .995, dot(n, normalize(V + normalize(vec3(uRd.x * .5 - uRd.y * .55, .75, uRd.y * .5 + uRd.x * .55))))), smoothstep(.90, .995, dot(n, normalize(V + normalize(vec3(uRd.x * .5 + uRd.y * .55, .75, uRd.y * .5 - uRd.x * .55)))))); c = c * 1.2 + vec3(.80, .92, 1.) * g * .14; } // their broken edges: bare metal, bright only where one of the two lights over the road is caught
         if (part > 9.5) c += L * .40;
         return c + L * .115 * exp(-vU.x * .115) * step(0., vU.x); } // and the light falls on the plates beside it
 `;

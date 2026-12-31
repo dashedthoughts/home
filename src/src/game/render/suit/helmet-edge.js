@@ -53,9 +53,6 @@ function band(m, pts, low) { const E = pts.map(({ p, w }, i) => { const a = pts[
 function ringAt(m, z, y, r, n) { const p = side(z, y, 1), x = unit([1, 0.06, 0.03]), v = unit(cross(x, [0, 0, 1])), u = cross(v, x), L = [[r, 0], [r, 7], [r - 1.4, 8.4], [r - 4.2, 8.4], [r - 4.2, 6.2], [r - 9.4, 6.2], [r - 9.4, 8.4], [r - 11, 8.8], [0, 9.4]], K = [EDGE.INNER, EDGE.BEVEL, EDGE.MATT, EDGE.WALL, EDGE.LIGHT, EDGE.WALL, EDGE.BEVEL, EDGE.UNDER];
   for (let k = 0; k < K.length; k++) { const a = L[k], b = L[k + 1], l = hypot(b[0] - a[0], b[1] - a[1]), o = (b[1] - a[1]) / l, h = (a[0] - b[0]) / l; m.grid(2, n + 1, K[k], (i, j) => { const w = (j / n) * 2 * PI, e = add(u.map((q) => q * cos(w)), v, sin(w)), q = i ? b : a; return [add(add(p, e, q[0]), x, q[1]), unit(add(e.map((s) => s * o), x, h)), k === 4 ? i * 2 - 1 : 99]; }); } }
 
-const lerp3 = ([a, b, c, d], u, v) => { const on = (q, h) => side(q[0], q[1], h); return lerp(lerp(on(a, 5), on(b, 5), u), lerp(on(c, 7), on(d, 7), u), v); };
-function cell(m, p, r) { const x = unit([1, 0.05, 0.12]), v = unit(cross(x, [0, 0, 1])), u = cross(v, x), at = (j, q, h) => { const w = (j / 6 + 1 / 12) * 2 * PI; return add(add(p, add(u.map((e) => e * cos(w)), v, sin(w)), q), x, h); }; m.grid(2, 7, EDGE.BEVEL, (i, j) => [at(j, i ? r * 0.8 : r, i ? 1.3 : 0.5), x]); m.grid(2, 7, EDGE.LIGHT, (i, j) => [at(j, i ? 0 : r * 0.78, 1.0), x, 0.72]); }
-
 export function edge(near) {
   const m = sheet(), S = side, on = (l, h) => l.map(([z, y, k = 0]) => S(z, y, h + k));
   // the great glass, and the piece of it that turns under the chin
@@ -80,8 +77,6 @@ export function edge(near) {
   band(m, [back([0, 71, 136], 12), back([35, 64, 129], 12), at(114, 45, 11), at(84, 23, 11), at(46, 20, 11)], 0);
   band(m, [at(20, 5, 11), at(-7, -10, 12), at(-33, -30, 13), at(-46, -44, 14), at(-95, -60, 12), at(-116, -82, 7)], 0);
   ringAt(m, 30, 13, 18, near ? 40 : 10);
-  // the one technical field: seven six-sided cells behind the ear, light on their floor
-  if (near) for (const [a, b] of [[0, 0], [1, 0], [2, 0], [0.5, 1], [1.5, 1], [0, 2], [1, 2]]) cell(m, lerp3([[46, 1, 0], [82, 4, 0], [44, -28, 0], [80, -22, 0]], 0.2 + a * 0.26, 0.24 + b * 0.27), 3.9);
   // the inner shell, and the pad that closes it to the neck
   const Y = [[-68, -124, 88], [-20, -115, 112], [40, -70, 116], [70, -44, 116]], Z = near ? [0, 0, 0.2, 0.4, 0.6, 0.8, 1, 1] : [0, 0, 0.5, 1, 1]; m.grid(Y.length, Z.length, EDGE.INNER, (i, j) => { const [y, a, b] = Y[i], z = mix(a, b, Z[j]), p = S(z, y, -7), end = j === 0 || j === Z.length - 1; return [end ? [0, y, z] : p, unit([end ? 0.3 : 1, y / 200, z / 160])]; });
   m.grid(3, near ? 15 : 9, EDGE.TRIM, (i, j) => { const a = (PI * j) / (near ? 14 : 8), q = [71, 74, 69][i]; return [[sin(a) * q, [-54, -84, -108][i] + 8 * (1 + cos(a)), 32 - cos(a) * q], unit([sin(a), [0.3, 0, -0.4][i], -cos(a)])]; }); // a collar, that closes the head to the suit
