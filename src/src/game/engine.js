@@ -361,6 +361,7 @@ export function createRedline(canvas, opts = {}) {
     if (sim.S.light) outro.cut = kind === 'win' ? RODE : until(sim.S) + STOOD; // the light comes back into the city while you ride on, or the door shuts and you stand before it
   }
   function stepOutro(dt) {
+    { const G = world.races?.group; if (G && G.visible === !!through) G.visible = !through; } // home through the gate: no frames of other races over the street
     if (!outro) { post.lens.uFade.value = Math.max(0, post.lens.uFade.value - dt * 4); return; }
     outro.t += dt; const { t } = outro, way = sim.S.light?.out, cut = way ? OUT.most /* Tokyo is not there after all: then it is written in the white */ : outro.cut; if (flag >= 0) flag += dt;
     post.lens.uFade.value = sim.S.light ? 0 : t < cut ? Math.max(0, 1 - (cut - t) / 0.28) : Math.max(0, 1 - (t - cut) / 0.45);
