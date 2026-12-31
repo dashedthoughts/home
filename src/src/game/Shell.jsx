@@ -39,9 +39,10 @@ import { ARTISTS, PLAYLISTS, nextList, nameOf } from './songs.js';
 import { parseYT, onYT, choiceOf } from './tunes.js';
 import { coarse } from './front.js';
 import { useTilt, Lean, TiltSwitch } from './Tilt.jsx';
-import { lined, merge, wins, win, WON, COLOURS } from './line.js';
+import { lined, merge, wins, win, WON, COLOURS, placed, due, moment } from './line.js';
 import { useLine } from './useLine.js';
 import { WorldSwitch, WorldLobby, WorldSongs } from './Line.jsx';
+import { WorldHud, WorldPause, WorldEnd } from './LineRace.jsx';
 import Tune, { hasBench, hasGears } from './Tune.jsx';
 import { MiniMap, WorldMap, createDiary, roamNews, startOf, pickOf, district, fill } from './Roam.jsx';
 
@@ -185,7 +186,7 @@ function Stick({ input, note, heard }) {
     </div>
   );
 }
-const Touch = forwardRef(function Touch({ input, tilt, fists, bike, gears }, ref) {
+const Touch = forwardRef(function Touch({ input, tilt, fists, bike, gears, words = ['Drift', 'Nitro'] }, ref) {
   const btn = useRef(null), slow = useRef(null), word = useRef(null), was = useRef({}), fist = useRef({}), hand = (k) => (n) => { fist.current[k] = n; };
   // the tank is a ring round the button that spends it, and the word under it says what is filling it
   const lit = (k, B) => { const n = fist.current[k], w = was.current, F = B?.foe, D = B?.draw?.[k], c = `${D ? 'now' : ''} ${F && F.near < 4 && (F.side < 0 ? 'l' : 'r') === k ? 'near' : ''} ${B?.run ? 'off' : ''}`, s = D?.weapon ? 'Take' : 'Hit'; if (!n) return; if (w[`c${k}`] !== c) { w[`c${k}`] = c; for (const q of ['now', 'near', 'off']) n.classList.toggle(q, c.includes(q)); } if (w[`s${k}`] !== s) { w[`s${k}`] = s; n.querySelector('b').textContent = s; } }; // the fist on the side where somebody is stands out, and turns red when he draws back
@@ -195,12 +196,12 @@ const Touch = forwardRef(function Touch({ input, tilt, fists, bike, gears }, ref
     <div className="rl-touch">
       {tilt.on ? <Lean bar={tilt.bar} /> : <Stick input={input} note={tilt.note} heard={tilt.heard} />}
       {fists ? <><button type="button" ref={hand('l')} className="rl-tb rl-tb--fist l" aria-label="Strike left" {...hold('punchL')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg><b>Hit</b></button><button type="button" ref={hand('r')} className="rl-tb rl-tb--fist r" aria-label="Strike right" {...hold('punchR')}><b>Hit</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button></>
-        : <button type="button" className="rl-tb rl-tb--drift" {...hold('hand')}>Drift</button>}
+        : <button type="button" className="rl-tb rl-tb--drift" {...hold('hand')}>{words[0]}</button>}
       {bike && <button type="button" className="rl-tb rl-tb--wheel" {...hold('wheel')}>Wheelie</button>}
       {gears && [['up', 'Gear up', 'shiftUp', 'M5 15l7-7 7 7'], ['down', 'Gear down', 'shiftDown', 'M5 9l7 7 7-7']].map(([c, n, k, d]) => <button key={c} type="button" ref={hand(c)} className={`rl-tb rl-tb--gear ${c}`} aria-label={n} {...hold(k)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg></button>)}{/* your own gears: without them a phone would stay in first */}
       <button type="button" className="rl-tb rl-tb--brake" {...hold('down')}>Brake</button>
       <button ref={slow} type="button" className="rl-tb rl-tb--slow" style={{ display: 'none' }} {...hold('slow')}>Slow</button>
-      <button ref={btn} type="button" className="rl-tb rl-tb--boost" {...hold('boost')}>Nitro<small ref={word} /></button>
+      <button ref={btn} type="button" className="rl-tb rl-tb--boost" {...hold('boost')}>{words[1]}<small ref={word} /></button>
     </div>
   );
 });
@@ -240,7 +241,7 @@ export default function Shell({ front }) {
   const diary = useMemo(createDiary, []); useEffect(() => { if (live.current.phase !== 'race') diary.open(isReal(cfg)); }, [diary, cfg.stats]); // eslint-disable-line react-hooks/exhaustive-deps -- its own speeds to beat on each of the two
   const game = useRef(null), hud = useRef(null), pad = useRef(null), toastT = useRef(0), shownT = useRef(0), live = useRef({}), rootRef = useRef(null), mainBtn = useRef(null), [keys] = useState(() => fingers(KEYS)), broke = useRef(false), [from0, setFrom0] = useState(''); // keys: which are down. broke: the graphics card was reset in the middle of a drive. from0: where the photo mode goes back to, '' = the road
   live.current = { world, cfg, phase, coat, paused, how, final, shown, unlocks, panel, yt, songs, duel, nab, intro: !!intro, pads, from: live.current.from || '', shut: !ready || laying || want, off };
-  const eng = useCallback(() => game.current?.engine, []), phaseNow = () => live.current.phase, [looksAll] = useState(() => /[?&]looks=all/.test(window.location.hash));
+  const eng = useCallback(() => game.current?.engine, []), raceNow = useCallback(() => game.current?.engine?.state(), []), phaseNow = () => live.current.phase, [looksAll] = useState(() => /[?&]looks=all/.test(window.location.hash));
   /** the pad in the other lobby: up and down through the column, and the bumpers along the colours */
   const walk1 = (d) => { const l = [...document.querySelectorAll('.rlv-col button:not([tabindex="-1"]), .rlv-sw')], i = l.indexOf(document.activeElement); l[i < 0 ? (d > 0 ? 0 : l.length - 1) : (i + d + l.length) % l.length]?.focus(); }, change = (d) => { const e = document.activeElement?.closest?.('.rlv-places') ? '.rlv-places' : '.rlv-six', r = [...document.querySelectorAll(`${e} [role=radio]`)], i = r.findIndex((b) => b.getAttribute('aria-checked') === 'true'); r[(i + d + r.length) % r.length]?.click(); };
   const input = useCallback(() => eng()?.input, []);
@@ -252,7 +253,7 @@ export default function Shell({ front }) {
   const shutLine = useCallback(() => { setMore(false); setBench(false); setCoat(false); setPanel(null); live.current.panel = null; }, []), switched = useRef(world);
   const other = useLine({ kept, set: useCallback((next) => { setRaceConfig(next); setKept(next); }, []), eng, front, shut: !ready || laying || want || off || phase !== 'garage', calm: cfg.effects === 'reduced' || (typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches), close: shutLine });
   useEffect(() => { if (!ready) return; const g = eng(); if (!g) return; const away = phaseNow() === 'garage' && mapOf(engineCfg.map) !== mapOf(g.mapId()); if (away && switched.current !== world) g.configure({ ...engineCfg, map: g.mapId(), mode: 'roam', route: null, start: null }, true); /* the machine first, the other map when the change is over */ if (away && other.acting) return; switched.current = world; g.configure(engineCfg, phaseNow() === 'garage'); }, [engineCfg, ready, other.acting]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const g = eng(); if (g) g.fx.wins = wins(getBestBy(WON)); }, [ready, phase, world]);
+  useEffect(() => { const g = eng(); if (g) g.fx.wins = wins(getBestBy(WON)); if (g && world && phase === 'garage' && !other.acting && due(getBestBy(WON)) && moment.play?.({ eng: g })) setBestBy(WON, { ...getBestBy(WON), seen: 1 }); /* both are won: what stands under the cover (line.js, moment) */ }, [ready, phase, world, other.acting]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // where the car sits beside the panels
   const compose = useCallback(() => {
@@ -453,7 +454,7 @@ export default function Shell({ front }) {
   /** put whatever is open away and drive on */
   const drop = useCallback(() => { const g = eng(), was = live.current.panel; setPanel(null); live.current.panel = null; if (was === 'photo') { document.activeElement?.blur?.(); const back = live.current.from; live.current.from = ''; setFrom0(''); g?.resume(); if (back === 'Pause') togglePause(true); else if (!back) grip(); return; } if (!g || live.current.phase !== 'race') return; if (was === 'map') togglePause(false); else { document.activeElement?.blur?.(); g.setView('chase'); g.resume(); grip(); } }, [togglePause, grip]);
   /** a pad in a menu: the cross walks along the buttons, A presses (0) */
-  const step = (d) => { const L = [...document.querySelectorAll('.rl-more :is(button, input), .rl-pause :is(button, a, input)')].filter((b) => !b.disabled && b.offsetParent), i = L.indexOf(document.activeElement); if (d) L[i < 0 ? 0 : (i + d + L.length) % L.length]?.focus(); else (i < 0 ? mainBtn.current : L[i])?.click(); };
+  const step = (d) => { const L = [...document.querySelectorAll('.rl-more :is(button, input), .rl-pause :is(button, a, input), .rlv-card button')].filter((b) => !b.disabled && b.offsetParent), i = L.indexOf(document.activeElement); if (d) L[i < 0 ? 0 : (i + d + L.length) % L.length]?.focus(); else (i < 0 ? mainBtn.current : L[i])?.click(); };
   /** the picture stops where it is, and the photo mode takes over. From the road, from a pause, from the garage or from the results, and it goes back to where it came from */
   useEffect(() => { if (phase !== 'race') return undefined; const t = setTimeout(() => fetchPhoto().catch(() => {}), paused ? 0 : 6000); return () => clearTimeout(t); }, [phase, paused]);
   const photo = useCallback(() => { const g = eng(), { phase: p, panel: o, paused: z, nab: n, shown: s, shut } = live.current; if (!g || o || n || (p === 'garage' && (shut || live.current.world)) || (p === 'end' && !s)) return; const back = p === 'garage' ? 'Garage' : p === 'end' ? 'Results' : z ? 'Pause' : ''; live.current.from = back; setFrom0(back); g.pause(); setPaused(false); setMore(false); setBench(false); setToast(null); live.current.paused = false; setPanel('photo'); live.current.panel = 'photo'; }, []);
@@ -564,23 +565,24 @@ export default function Shell({ front }) {
     <main className={`rl rl--${phase} ${roam ? 'rl--roam' : ''} ${panel ? 'rl--panel' : ''} ${panel === 'photo' ? 'rl--photo' : ''} ${intro ? 'rl--intro' : ''} ${street ? 'rl--season' : ''} ${paused ? 'rl--paused' : ''} ${final ? 'rl--over' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 && !duel ? 'rl--grid' : ''} ${duel ? `rl--duel rl--duel-${duel.phase}` : phase === 'race' && way?.kind === 'duel' ? 'rl--duel rl--duel-race' : ''} ${cfg.effects === 'reduced' ? 'rl--calm' : ''} ${cfg.mode === 'brawl' ? 'rl--brawl' : ''} ${world ? 'rl--line' : ''} ${other.name} ${nab ? 'rl--nabbed' : ''} ${take && !take.off && !take.small ? 'rl--take' : ''}`} style={world ? { '--sig': COLOURS[kept.line.colour].hex } : undefined} ref={rootRef} onPointerDown={skip}>
       <GameCanvas ref={game} mode="attract" view="showroom" frame={() => lensFor(window.innerWidth, window.innerHeight)} config={engineCfg} autoPause={false} label="REDLINE, a night racing game" onReady={() => setReady(true)} onState={(s) => { const o = s === 'lost' || s === 'failed'; setOff(o); if (o) { setWant(false); broke.current = false; } }} onStep={(v) => { bar.current?.style.setProperty('--p', v); lamps.current?.step(v); front.step(v); }} onTick={onTick} onEvent={onEvent} />
 
-      {phase === 'race' && <Hud ref={hud} touch={touch} metric={metric} map={mapOf(cfg.map)} race={way} duel={duel && duel.phase !== 'offer' ? duel.route : null} roam={roam} hold={hold} brawl={cfg.mode === 'brawl'} pad={pads} onFix={fixUp} />}
+      {phase === 'race' && world && <WorldHud ref={dials} mine={cfg.light} metric={metric} state={raceNow} />}
+      {phase === 'race' && !world && <Hud ref={hud} touch={touch} metric={metric} map={mapOf(cfg.map)} race={way} duel={duel && duel.phase !== 'offer' ? duel.route : null} roam={roam} hold={hold} brawl={cfg.mode === 'brawl'} pad={pads} onFix={fixUp} />}
       {phase === 'race' && roam && !paused && !panel && !final && duel?.phase === 'offer' && <Offer ref={ask} key={duel.id} duel={duel} touch={touch} pad={pads} hold={hold} onNo={refuse} />}
       {phase === 'race' && roam && !paused && !panel && !final && duel?.result && <Verdict duel={duel} touch={touch} pad={pads} hold={hold} onNo={refuse} />}
-      {phase === 'race' && <Dials ref={dials} touch={touch} metric={metric} gears={cfg.gears === 'manual' && cfg.mode !== 'brawl'} />}
-      {phase === 'race' && touch && !paused && !final && !panel && <Touch ref={pad} input={input} tilt={tilt} fists={cfg.mode === 'brawl'} bike={!!CARS[cfg.car]?.bike && cfg.mode !== 'brawl'} gears={cfg.gears === 'manual' && cfg.mode !== 'brawl' && !pads} />}
+      {phase === 'race' && !world && <Dials ref={dials} touch={touch} metric={metric} gears={cfg.gears === 'manual' && cfg.mode !== 'brawl'} />}
+      {phase === 'race' && touch && !paused && !final && !panel && <Touch ref={pad} input={input} tilt={tilt} fists={cfg.mode === 'brawl'} bike={!!CARS[cfg.car]?.bike && cfg.mode !== 'brawl' && !world} words={world ? [mapOf(cfg.map) === 'field' ? 'Snap' : 'Slide', 'Burn'] : undefined} gears={cfg.gears === 'manual' && cfg.mode !== 'brawl' && !pads} />}
       {phase === 'race' && !final && <button type="button" className="rl-pausebtn" aria-label="Pause" onPointerDown={(e) => e.stopPropagation()} onClick={() => togglePause()}><i /><i /></button>}
-      {phase === 'race' && !final && touch && !paused && !panel && <button type="button" className="rl-viewbtn" aria-label="Change the view" onClick={nextCam}><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z" /><circle cx="12" cy="13" r="3.6" /></svg></button>}
+      {phase === 'race' && !final && touch && !paused && !panel && !world && <button type="button" className="rl-viewbtn" aria-label="Change the view" onClick={nextCam}><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z" /><circle cx="12" cy="13" r="3.6" /></svg></button>}
       {phase === 'race' && roam && touch && !final && !panel && !paused && <button type="button" className="rl-mapbtn" aria-label="Open the map" onClick={toggleMap} />}
-      {world && phase === 'garage' && <WorldSongs songs={songs} on={!!cfg.music} gone={!yt} onPlay={() => { setNoYT(0); update({ music: true }); }} onPause={() => { songs.pause(); update({ music: false }); }} />}
-      {yt && !(world && phase === 'garage') && <SongPanel songs={songs} on={cfg.music} mode={paused ? 'pause' : phase} touch={touch} link={cfg.radio === 'link' ? cfg.radioLink : ''} hush={(phase === 'end' && !shown) || more || bench || !!panel} onPlay={() => update({ music: true })} onPause={() => { songs.pause(); update({ music: false }); }} onLink={front.tune} onArtist={() => artist()} muteKey={cfg.mode !== 'roam'} />}
+      {world && (phase !== 'race' || paused) && !(phase === 'end' && !shown) && <WorldSongs songs={songs} on={!!cfg.music} gone={!yt} onPlay={() => { setNoYT(0); update({ music: true }); }} onPause={() => { songs.pause(); update({ music: false }); }} />}
+      {yt && !world && <SongPanel songs={songs} on={cfg.music} mode={paused ? 'pause' : phase} touch={touch} link={cfg.radio === 'link' ? cfg.radioLink : ''} hush={(phase === 'end' && !shown) || more || bench || !!panel} onPlay={() => update({ music: true })} onPause={() => { songs.pause(); update({ music: false }); }} onLink={front.tune} onArtist={() => artist()} muteKey={cfg.mode !== 'roam'} />}
       {ready && !yt && !world && <Radio eng={eng} on={cfg.music} mode={paused ? 'pause' : phase} touch={touch} onSet={setRadio} muteKey={cfg.mode !== 'roam'} hush={(phase === 'end' && !shown) || more || bench || !!panel} />}
-      {phase === 'race' && count !== 0 && <div className={`rl-count ${count < 0 ? 'go' : ''}`} role="status"><i className="on" /><i className={count < 3 ? 'on' : ''} /><i className={count < 2 ? 'on' : ''} /><b>{count < 0 ? 'Go' : duel ? `Beside ${cap(duel.who)}, to the line` : `Rev with ${pads ? PAD.rev : touch ? 'Nitro' : '↑'}, be in the green at Go`}</b>{count > 0 && !duel && <u ref={gauge} style={{ '--a': LAUNCH.perfect[0], '--b': LAUNCH.perfect[1] }} />}</div>}
+      {phase === 'race' && count !== 0 && !world && <div className={`rl-count ${count < 0 ? 'go' : ''}`} role="status"><i className="on" /><i className={count < 3 ? 'on' : ''} /><i className={count < 2 ? 'on' : ''} /><b>{count < 0 ? 'Go' : duel ? `Beside ${cap(duel.who)}, to the line` : `Rev with ${pads ? PAD.rev : touch ? 'Nitro' : '↑'}, be in the green at Go`}</b>{count > 0 && !duel && <u ref={gauge} style={{ '--a': LAUNCH.perfect[0], '--b': LAUNCH.perfect[1] }} />}</div>}
       {phase === 'race' && intro && !paused && <Intro key={intro.i} e={intro} race={open(race) && inTrio(cfg) ? { ...race, name: TRIO.name } : race} way={way} car={car} />}
       {phase === 'race' && intro && !paused && <small className="rl-skip">{pads ? PAD.skip : touch ? 'Tap to skip' : 'Any key skips'}</small>}
       {anew && phase === 'race' && <div className="rl-again" role="status"><kbd>R</kbd><b>Keep holding to restart</b><i style={{ animationDuration: `${AGAIN}ms` }} /></div>}
       {take && phase === 'race' && !panel && <div className={`rl-take ${take.off ? 'off' : ''} ${take.bad ? 'bad' : ''} ${take.small ? 'small' : ''}`} key={take.k} role="status">{!take.small && <><i /><i /></>}<p><b>{take.name}</b><span>{take.why}</span>{take.gain && <em>{take.gain}</em>}</p></div>}
-      {toast && !anew && phase === 'race' && <div className={`rl-toast ${toast.tone} ${how >= 0 ? 'low' : ''}`} key={toast.k} role="status"><b>{toast.text}</b>{toast.sub && <span>{toast.sub}</span>}</div>}
+      {toast && !anew && phase === 'race' && !world && <div className={`rl-toast ${toast.tone} ${how >= 0 ? 'low' : ''}`} key={toast.k} role="status"><b>{toast.text}</b>{toast.sub && <span>{toast.sub}</span>}</div>}
       {phase === 'race' && how >= 0 && !paused && !duel && <div className="rl-how" key={how}><div className="rl-how__dots">{HOW.map((_, i) => <i key={i} className={i < how ? 'done' : i === how ? 'on' : ''} />)}</div>{touch && !pads ? <b>{(tilt.on && HOW[how].tilt) || HOW[how].touch}</b> : <><kbd>{HOW[how][pads ? 'pad' : 'keys']}</kbd><b>{HOW[how].text}</b></>}</div>}
 
       {phase === 'race' && fightHint && !paused && !final && <div className="rl-how rl-how--fight">{(pads || !touch) && <span><kbd>{pads ? PAD.left : 'Q'}</kbd><kbd>{pads ? PAD.right : 'E'}</kbd></span>}<b>{touch && !pads ? FIGHT.first.touch : FIGHT.first.keys}</b></div>}
@@ -617,7 +619,8 @@ export default function Shell({ front }) {
         </div>
       )}
 
-      {paused && phase === 'race' && !panel && (
+      {world && paused && phase === 'race' && !panel && <WorldPause main={mainBtn} onGo={() => togglePause(false)} onAgain={() => begin()} onLobby={garage}>{touch && <div className="rl-switches"><TiltSwitch tilt={tilt} checked={cfg.tilt} /></div>}</WorldPause>}
+      {paused && phase === 'race' && !panel && !world && (
         <div className="rl-pause" role="dialog" aria-modal="true" aria-label="Paused">
           <section>
             <h2>Paused</h2>
@@ -662,7 +665,8 @@ export default function Shell({ front }) {
       {nab && <BustedCard b={nab} touch={touch} pad={pads} main={nab.over ? { text: NAB.again, do: () => begin() } : { text: NAB.drive, do: letGo }}
         others={nab.over ? [{ text: NAB.free, do: letGo }, { text: NAB.garage, do: garage }, { text: NAB.more, do: () => { setNab(null); live.current.nab = null; setShown(true); } }] : [{ text: NAB.garage, do: garage }]} />}
 
-      {phase === 'end' && final && shown && (
+      {world && phase === 'end' && final && shown && <WorldEnd main={mainBtn} e={placed(final, cfg.light)} mine={cfg.light} clock={clock} onAgain={() => begin()} onLobby={garage} />}
+      {phase === 'end' && final && shown && !world && (
         <div className={`rl-end ${final.bill ? 'rl-end--season' : ''}`} role="dialog" aria-label="Results">
           <section>
             <header className={`rl-end__head ${final.k}`}><h2>{final.title}</h2><p>{final.line}</p></header>
