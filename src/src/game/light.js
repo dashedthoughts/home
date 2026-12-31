@@ -49,9 +49,9 @@ export const gridOf = (i) => ({ d: -12 - 5 * i, x: i % 2 ? 2.6 : -2.6 });
 /** after the flag the others stop on the straight behind it, one behind the other. d = metres past the line, place = how many were home before him */
 export const stopsBy = (d, place) => Math.sqrt(56 * Math.max(0, 296 - 9 * place - d));
 /** and so do you if you have not won: at rest this far past the line, this far to the right of the middle. A winner rides on */
-/** home first in the field: the axis runs on, straight at the open gate. slow, pace: from there on time runs at this pace · white: metres after the flag from where the picture is white (the road bends away at 620, he never sees that), in: seconds it takes · hold: seconds of white before anything is written, most: seconds after the flag it is written whatever happened
+/** home first in the field: the axis runs on, straight at the open gate. slow, pace: from there on time runs at this pace · white: metres after the flag from where the picture is white (the road bends away at 620, he never sees that), in: seconds it takes · hold: seconds of white at least, wait: at most, if the city is still not there · card: seconds in the city before his place is written, small
  *  to: where he comes out. All of it as it happens stands in S.light.out (deeds.js) */
-export const OUT = { slow: 530, pace: 0.42, white: 590, in: 0.15, hold: 1.2, most: 14, to: { map: 'tokyo', s: 30, V: 50 } };
+export const OUT = { slow: 530, pace: 0.42, white: 590, in: 0.15, hold: 0.85, wait: 8, card: 2, to: { map: 'tokyo', s: 30, V: 50 } };
 export const REST = { at: 300, x: 3, stop: 38, left: -2.4 };
 /** what the card says when it is over: first by a gap, first by a long way, anything else */
 export const HOME = { win: 'First home, by {gap}.', alone: 'First home by a long way.', lose: '{who} was {gap} ahead.' };
