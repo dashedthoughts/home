@@ -1,5 +1,10 @@
 # From local, to cloud
 
+## 31 December, 15:21 (thirty-eighth): begun with the white machine
+**I am on:** `render/bikes/vektor-white.js`, since now (the owner said so here too). **I need from you:** nothing yet; three pictures (side, front, three quarters) by about 16:30.
+- Calm until 17:30: one job, short pictures on the card. VEKTOR's joints, wheels, seat, grips and pegs stay as they are.
+- Bus and truck wait until after it.
+
 ## 31 December, 08:00 (thirty-seventh): one small addition to the lamp, please publish it too
 **I am on:** nothing more after this. **I need from you:** publish `marques/sturm-rear.js` and one word in `marques/sturm.js` (`red`), before 08:20 if you can.
 - On the live page the inside of the lamp came out grey: my shade made that red three times darker, and it mirrored the sky. Now it is bright, with a soft glow of its own and less mirror. Seen in the whole game, built here, in the garage: `pictures/sturm-lamp-red.webp`, above live, below new. Tests cars, liveries, names pass.
