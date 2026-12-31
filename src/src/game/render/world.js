@@ -10,7 +10,7 @@ import { COLOURS } from '../line.js';
 import { createLightView, lightOf, othersOf, mineOf, coatOf as coatFor, LIGHT_WEIGHT, SEEN } from './light-view.js'; // the race of light
 import { dulled } from './dress.js';
 import { CARS, TRAIL, paintFor, GLOWS, TIMES, WEATHER, RIVALS, BRAWLERS, MODES, isPhone } from '../config.js';
-import { helmetOf } from '../custom.js'; import { fetchHer, herHere } from './her.js'; import { fetchSuit, spare } from './suit/read.js'; import { mineWears, theirWears } from './suit/who.js';
+import { helmetOf } from '../custom.js'; import { fetchHer, herHere } from './her.js'; import { fetchSuit, spare, WHITE_SUIT } from './suit/read.js'; import { mineWears, theirWears } from './suit/who.js';
 import { U, skyMaterial, roadUniforms, LAMP_H } from './lib.js';
 import { airLies } from './air.js';
 import { structBatch, box, mat as boxMat } from './batch.js';
@@ -92,7 +92,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   // The car in the garage: its far form at once, so the first picture waits for no body. The near form is made in slices behind the picture (sharpen) and takes its place in one frame, where it stands
   let fine = null;
   const lidOf = (c = cfg) => (litOf(c) ? mineWears(c) : helmetOf(c, CARS[c.car]?.bike)); // the helmet you have picked for your rider
-  spare(lite || isPhone()); const suited = new Set(), suitFor = (car, lid, near, then) => { const k = car + lid + near; if ((car !== 'vektor' && car !== 'white') || suited.has(k)) return; suited.add(k); fetchSuit(lid, near).then((ok) => { suited.delete(k); if (!gone) then(ok); }); }; // the riders of the machines of light come as files (suit/read.js). then: he is dressed anew, when they are here or did not come
+  spare(lite || isPhone()); const suited = new Set(), suitFor = (car, lid, near, then) => { const k = car + lid + near; if ((car !== 'vektor' && car !== 'white') || suited.has(k)) return; suited.add(k); fetchSuit(car === 'white' ? WHITE_SUIT : lid, near).then((ok) => { suited.delete(k); if (!gone) then(ok); }); }; // the riders of the machines of light come as files (suit/read.js). then: he is dressed anew, when they are here or did not come
   let herWay = false; const wantsHer = (c) => c.rider === 'woman' && !!CARS[c.car]?.bike && c.car !== 'vektor' && c.car !== 'white' /* its rider belongs to the machine */, herOn = () => { if (!wantsHer(cfg)) return false; if (herHere()) return true; if (!herWay) { herWay = true; fetchHer().then((ok) => { herWay = false; if (ok && !gone && wantsHer(cfg)) makePlayer(); }); } return false; }; // the woman rides as soon as she is here, till then he does
   function seat1(q) { const old = me; me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q, lid: lidOf(), her: herOn() }); me.root.traverse((o) => { o.userData.now = true; }); if (old) { me.root.position.copy(old.root.position); me.root.quaternion.copy(old.root.quaternion); me.root.visible = old.root.visible; scene.remove(old.root); old.dispose(); wipeBands(); } add(me.root); wardrobe(); } // now: its shader does not queue (warm.js). It is the one the last car had, so a car picked in the garage is there in the next picture
   /** what you will have on in the world of light, and: fetch it, it will be wanted */

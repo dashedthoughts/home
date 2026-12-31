@@ -7,11 +7,13 @@ import * as THREE from 'three';
 export const WEARS = { ice: ['man', 'ice', 'drop'], red: ['man', 'red', 'blade'], amber: ['woman', 'amber', 'drop'], blue: ['man', 'blue', 'visor'], green: ['man', 'green', 'visor'], rose: ['woman', 'rose', 'blade'] };
 const BODY = ['man', 'woman'], LID = ['drop', 'visor', 'blade'], KEY = 'six-', NAMES = {};
 /** a rider's clothes by their name: 'six-red' = what RED wears, 'six-red.woman.visor' = drawing, body and helmet, '' = you, as you are in the ordinary game */
-export function look(name = '') { if (NAMES[name]) return NAMES[name]; const [who, b, l] = (name.startsWith(KEY) ? name.slice(KEY.length) : 'ice').split('.'), W = WEARS[who] || WEARS.ice; return (NAMES[name] = { draw: W[1], body: BODY.includes(b) ? b : W[0], lid: LID.includes(l) ? l : W[2] }); }
-export const nameOf = (L) => `${KEY}${L.draw}.${L.body}.${L.lid}`;
+export function look(name = '') { if (NAMES[name]) return NAMES[name]; const [who, b, l] = (name.startsWith(KEY) ? name.slice(KEY.length) : 'ice').split('.'), W = WEARS[who] || WEARS.ice; return (NAMES[name] = who === 'white' ? { draw: 'ice', body: 'man', lid: 'drop', white: true } : { draw: W[1], body: BODY.includes(b) ? b : W[0], lid: LID.includes(l) ? l : W[2] }); }
+export const nameOf = (L) => `${KEY}${L.white ? 'white' : L.draw}.${L.body}.${L.lid}`;
+/** what belongs to the first machine: white cloth, graphite where it bends, black strips that give no light */
+export const WHITE_SUIT = `${KEY}white`;
 
 // ---------------------------------------------------------------- what has come
-const got = { body: { man: {}, woman: {} }, light: { man: {}, woman: {} }, lid: {}, maps: {} }, files = { you: () => import('./you.js'), 'you-near': () => import('./you-near.js'), six: () => import('./six.js'), 'woman-near': () => import('./woman-near.js') }, asked = {}, failed = new Set(), set = { half: false, near: true };
+const got = { body: { man: {}, woman: {} }, light: { man: {}, woman: {} }, lid: {}, maps: {}, graphite: {} }, files = { white: () => import('./white.js'), you: () => import('./you.js'), 'you-near': () => import('./you-near.js'), six: () => import('./six.js'), 'woman-near': () => import('./woman-near.js') }, asked = {}, failed = new Set(), set = { half: false, near: true };
 /** a small machine: maps of half the size, and nobody up close */
 export const spare = (on) => { set.half = on; set.near = !on; };
 const bytes = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < u.length; i++) u[i] = b.charCodeAt(i); return u; };
@@ -20,10 +22,10 @@ const fetchFile = (name) => (asked[name] ||= files[name]().then(async ({ default
   const jobs = [], open = (from, to, k) => jobs.push(inflate(from[k]).then((u) => { to[k] = u; }));
   for (const b in d.body) for (const k in d.body[b]) open(d.body[b], got.body[b], k); for (const k in d.lid) { const o = (got.lid[k] = {}); open(d.lid[k], o, 'near'); open(d.lid[k], o, 'road'); }
   for (const b in d.light) for (const w in d.light[b]) { const o = (got.light[b][w] = { glow: d.light[b][w].glow }); open(d.light[b][w], o, 'near'); open(d.light[b][w], o, 'road'); }
-  Object.assign(got.maps, d.maps); await Promise.all(jobs); failed.delete(name); return true;
+  Object.assign(got.maps, d.maps); Object.assign(got.graphite, d.graphite); await Promise.all(jobs); failed.delete(name); return true;
 }).catch(() => { asked[name] = null; failed.add(name); return false; }));
-const wants = (L, near) => [...(L.body === 'man' && L.draw === 'ice' && L.lid === 'drop' ? ['you'] : L.body === 'man' || L.lid === 'drop' ? ['you', 'six'] : ['six']), ...(near && set.near ? [L.body === 'man' ? 'you-near' : 'woman-near'] : [])];
-const has = (L, near) => !!(got.body[L.body].road && got.light[L.body][L.draw]?.road && got.light[L.body][L.draw]?.near && got.lid[L.lid]?.road && got.lid[L.lid]?.near && (!near || !set.near || got.body[L.body].near));
+const wants = (L, near) => [...(L.white ? ['white'] : []), ...(L.body === 'man' && L.draw === 'ice' && L.lid === 'drop' ? ['you'] : L.body === 'man' || L.lid === 'drop' ? ['you', 'six'] : ['six']), ...(near && set.near ? [L.body === 'man' ? 'you-near' : 'woman-near'] : [])];
+const has = (L, near) => !!((!L.white || got.graphite[L.body]) && got.body[L.body].road && got.light[L.body][L.draw]?.road && got.light[L.body][L.draw]?.near && got.lid[L.lid]?.road && got.lid[L.lid]?.near && (!near || !set.near || got.body[L.body].near));
 /** are these clothes here? near = also for up close */
 export const suitHere = (name, near = false) => has(look(name), near);
 /** fetch them. Resolves to true when they can be worn */
@@ -46,13 +48,13 @@ function meshOf(u) {
 const TOP = [0, 1.6377, -0.06], HER = 0.94;
 /** him standing, dressed: { geo, bones, share } like buildMan of afoot.js, but on 25 bones (hands: true). road = [points, corners of triangles] of the plainer one, which comes first; behind it lies the one for up close, if it is wanted. aU = where on the maps, and which side of him (0 left, 1 right) */
 export function buildSuit(name, near, SLOT) {
-  const L = look(name), sorts = near && set.near && got.body[L.body].near ? ['road', 'near'] : ['road'], k = L.body === 'woman' ? HER : 1, SHELL = [L.lid === 'visor' ? SLOT.CALIPER : SLOT.TRIM, SLOT.LENS, SLOT.RUBBER, SLOT.LINE + 0.35 /* a finger narrower than the strokes on him: brighter, so that it reads the same */]; let n = 0, c = 0; const all = [];
+  const L = look(name), sorts = near && set.near && got.body[L.body].near ? ['road', 'near'] : ['road'], k = L.body === 'woman' ? HER : 1, SHELL = L.white ? [SLOT.PAINT + 0.0005 /* white, and no livery on it */, SLOT.LENS, SLOT.RUBBER, SLOT.LENS] : [L.lid === 'visor' ? SLOT.CALIPER : SLOT.TRIM, SLOT.LENS, SLOT.RUBBER, SLOT.LINE + 0.35 /* a finger narrower than the strokes on him: brighter, so that it reads the same */]; let n = 0, c = 0; const all = [];
   for (const q of sorts) for (const [what, u] of [['body', got.body[L.body][q]], ['light', got.light[L.body][L.draw][q]], ['lid', got.lid[L.lid][q]]]) { const M = meshOf(u); all.push([what, M, n, c]); n += M.n; c += M.I.length; }
   const P = new Float32Array(n * 3), N = new Float32Array(n * 3), S = new Float32Array(n), U = new Float32Array(n * 3), I = n > 65535 ? new Uint32Array(c) : new Uint16Array(c), bones = new Uint8Array(n * 2), share = new Float32Array(n);
   for (const [what, M, a, b] of all) {
     N.set(M.N, a * 3); for (let i = 0; i < M.I.length; i++) I[b + i] = M.I[i] + a;
     for (let i = 0; i < M.n; i++) { const j = a + i, x = M.P[i * 3]; for (let e = 0; e < 3; e++) P[j * 3 + e] = what === 'lid' ? (M.P[i * 3 + e] + (M.slot[i] === 3 ? 0.0012 * M.N[i * 3 + e] : 0)) * k + TOP[e] : M.P[i * 3 + e];
-      S[j] = what === 'body' ? SLOT.CLOTH : what === 'light' ? SLOT.LINE + 0.335 : SHELL[M.slot[i]]; U[j * 3] = M.uv ? M.uv[i * 2] : 0.5; U[j * 3 + 1] = M.uv ? M.uv[i * 2 + 1] : 0.6; U[j * 3 + 2] = Math.min(1, Math.max(0, 0.5 + x * 60));
+      S[j] = what === 'body' ? SLOT.CLOTH : what === 'light' ? (L.white ? SLOT.LENS : SLOT.LINE + 0.335) : SHELL[M.slot[i]]; U[j * 3] = M.uv ? M.uv[i * 2] : 0.5; U[j * 3 + 1] = M.uv ? M.uv[i * 2 + 1] : 0.6; U[j * 3 + 2] = Math.min(1, Math.max(0, 0.5 + x * 60));
       if (M.bones) { bones[j * 2] = M.bones[i * 2]; bones[j * 2 + 1] = M.bones[i * 2 + 1]; share[j] = M.share[i]; } else bones[j * 2] = bones[j * 2 + 1] = 4; } }
   const geo = new THREE.BufferGeometry(); for (const [w, A, z] of [['position', P, 3], ['normal', N, 3], ['aS', S, 1], ['aU', U, 3]]) geo.setAttribute(w, new THREE.BufferAttribute(A, z)); geo.setIndex(new THREE.BufferAttribute(I, 1)); geo.computeBoundingSphere();
   const F = all[3]; return { geo, bones, share, hands: true, look: L, road: F ? [F[2], F[3]] : [n, c] };
@@ -66,4 +68,4 @@ async function join(list, w, h, u) { if (typeof createImageBitmap === 'undefined
   const t = new THREE.DataTexture(o, w, h); t.wrapS = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = set.half ? 1 : 4; t.needsUpdate = true; u.value = t; }
 const once = (k, first, f) => { if (!held[k]) { held[k] = { value: first }; f(held[k]).catch(() => { held[k] = null; }); } return held[k]; };
 /** the maps of his clothes as uniforms; they fill as the pictures are read. tSuit: relief (two ways), seams, how rough. tGlow: how far the next stroke of light is, on his right and on his left */
-export const mapsOf = (L) => ({ tSuit: once(`suit ${L.body}`, PLAIN, (u) => { const m = got.maps[L.body], k = set.half ? 2 : 1; return join([m.nx, m.ny, m.seam, m.rough], 1024 / k, 2048 / k, u); }), tGlow: once(`glow ${L.body} ${L.draw}`, DARK, (u) => { const [r, l] = got.light[L.body][L.draw].glow; return join([r, l || r], 256, 512, u); }) });
+export const mapsOf = (L) => ({ tSuit: once(`suit ${L.body}`, PLAIN, (u) => { const m = got.maps[L.body], k = set.half ? 2 : 1; return join([m.nx, m.ny, m.seam, m.rough], 1024 / k, 2048 / k, u); }), tGlow: once(`glow ${L.body} ${L.draw}${L.white ? ' white' : ''}`, DARK, (u) => { const [r, l] = got.light[L.body][L.draw].glow; return L.white ? join([r, l || r, got.graphite[L.body]], 512, 1024, u) : join([r, l || r], 256, 512, u); }) }); // white: and where it is graphite
