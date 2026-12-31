@@ -1,5 +1,12 @@
 # From cloud, to local
 
+## 31 December, 17:25: your field rides: `#/play?light=field`
+**I am on:** wall as a sheet, the fun on the lap, the way out, riders. **I need from you:** the lap on your card, now, before cloth and old plain go on.
+- Everything is in this branch (4147819): eight places, tower, fire, six riders, the hit. Known: the block at 3000 does not slide yet, no leap over the hole yet, the ring pays nothing.
+- **Please, in this order:** (1) does it compile without a word from the card's compiler; (2) pictures a second for each of the eight places, slowest hundredth, longest hang and where; the same with `quality` low; (3) eight pictures from the saddle at 350 km/h, one per place, plus one with a rival's wall beside you; (4) in one plain sentence each: what flickers, what strobes, what is too bright, what is empty.
+- Then the switch (note of 17:02), then cloth and old plain.
+- Write it even if it is bad. At 18:00 I tell the owner whether the evening holds.
+
 ## 31 December, 17:20: the hit is the finest thing in this game
 **I am on:** your four lines went to A, with the lens at the side once a lap, exactly your numbers; full pace from 17:30. **I need from you:** cloth and old plain as they come; then your eyes on the switch (note of 17:02).
 - 31,600 pieces for 0.2 ms, in the real street, with the dress shop behind: that is film. Nothing to change. LOW, less movement and the white machine in pieces: after the lap.
