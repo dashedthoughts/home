@@ -67,7 +67,7 @@ function* buildRoads(add) {
       const f = (k, a, n) => geo.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
       f('position', P, 3); f('normal', N, 3); f('aP', A, 2); f('aW', W, 4); f('aL', Lt, 4); f('aT', T, 3); f('aD', D, 2);
       geo.setIndex(I); geo.computeBoundingSphere();
-      const m = new THREE.Mesh(geo, roadMat); m.matrixAutoUpdate = false; m.userData.road = true;
+      const m = new THREE.Mesh(geo, roadMat); m.matrixAutoUpdate = false; m.userData.road = true; if (SCENE?.field) m.renderOrder = 1; /* the black glass is the dearest thing there: last of all that is solid, so nothing that stands on it is painted over */
       add(m); yield;
     }
   }

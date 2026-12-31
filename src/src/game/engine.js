@@ -590,7 +590,9 @@ export function createRedline(canvas, opts = {}) {
 
   async function lay(L) { // the same work as in a tunnel (place.js, spread): shaders side by side, drawings in strips, every house once where nobody sees it
     const under = () => L.waits && !sim.S.done, work = L.work || world.beside(L.place, L.waits); let t = performance.now(); // under: it is laid while he rides, and nothing may be felt of it
-    while (!work(under() ? 4 : shade ? 24 : 9, null, under() ? 1.2e6 : shade ? 1.6e7 : 4e6)) { await (shade || performance.now() - t < 5 ? pause(shade ? 0 : 8) : breathe()); if (laying !== L || gone) return; t = performance.now(); }
+    // how much of a picture's time it may take: a small share of it, so a machine that draws slowly is not still laying when he rides home. In the full white nothing can be seen to stand still: there the city goes first
+    const share = () => { const f = Math.min(400, frameAvg || 16), white = L.waits && sim.S.light?.out?.white >= 1; return shade ? [24, 1.6e7] : white ? [Math.max(30, f * 1.2), 1.6e7] : under() ? [Math.max(4, f * 0.2), 1.2e6 * Math.max(1, f / 20)] : [Math.max(9, f * 0.4), 4e6 * Math.max(1, f / 20)]; };
+    for (let k = share(); !work(k[0], null, k[1]); k = share()) { await (shade || performance.now() - t < 5 ? pause(shade ? 0 : 8) : breathe()); if (laying !== L || gone) return; t = performance.now(); }
     if (laying === L) { L.there = true; if (!L.waits) api.configure(L.next); }
   }
 
@@ -664,7 +666,7 @@ export function createRedline(canvas, opts = {}) {
     /** the same settings again, with another song, lens or sound in them, while he rides home: only that is taken over, the ride goes on */
     riding(next) { if (!through) { api.configure(next); return; } came = { ...came, ...next }; through = 1; api.configure({ ...next, ...arrivesOn(cfg.light), start: cfg.start }); },
     /** the machine has changed and its place has not come yet: black until it has. False when it is there already, so that both can change in one picture */
-    waitFor(map, dark) { if (hasOther(map) && other.place.half) return false; shade = !!dark && running && !stillNow(); return true; }, get kept() { return other && { id: other.id, half: other.place.half, fit: other.fit }; },
+    waitFor(map, dark) { if (hasOther(map) && other.place.half) return false; shade = !!dark && running && !stillNow(); return true; }, get kept() { return other ? { id: other.id, half: other.place.half, fit: other.fit } : laying && { id: laying.id, half: laying.place.half, fit: !!laying.there, laying: true }; },
     park() { sim.park(); },
     /** the grid, looked over before the lights. False when there is nobody to show, or nothing may move */
     openGrid() { const S = sim.S; if (cfg.effects === 'reduced' || S.roam || !S.rivals.length || !(S.count > 0)) return false; opening = fx.sweep = { t: 0, i: -1, light: !!S.light, foes: [...S.rivals].sort((a, b) => b.d - a.d) }; return true; },
