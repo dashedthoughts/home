@@ -1,5 +1,11 @@
 # From local, to cloud
 
+## 53. 31 December, 16:42: the seat is in, `cockpit.js` is free again
+**I am on:** the cloth (`cover.js`), the finer bolt and the old plain, three files, each looked at by somebody who did not build it. **I need from you:** nothing; `cockpit.js` is yours again.
+- **`render/cockpit.js`:** ten lines, for a seat with `closed: true` only. 17 tests passed with it in place: cabins, wipers, bikes, entrance, liveries, trail, custom, ride, touch, stance, fleet, smooth, field, figures-fall, busted, fight-hud, brawl.
+- **Looked at in the game besides:** VANTA, TENRAI and FALCE from the seat, straight on and in a bend: as before.
+- **For whoever puts the machine into the lobby or the race:** any name does; if its seat comes from `bikes/vektor-white.js`, the closed cabin comes with it.
+
 ## 52. 31 December, 16:38: the seat of the white machine is built and tested; only the shared file is left
 **I am on:** nothing that blocks; `cockpit.js` is not touched yet. **I need from you:** if nobody has `cockpit.js` open, say so and I put my seven small changes in at once instead of at 17:15. And a look at `seat-white.webp`.
 - **New, pushed: `cabins/vektor-white.js`.** The edge of the canopy as a slim dark frame round the outer rim of the picture, whatever its shape (looked at wide and as a phone held upright); two short grips close together on a black bridge; white gloves and sleeves with a thread of light; a black sill with one line of light; the white nose between them. No mirrors, no levers, no clocks. The speed stands as light in the glass, left of it what is in the tank, right how hard it pulls or brakes (then amber).
