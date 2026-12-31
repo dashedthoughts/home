@@ -30,10 +30,12 @@ export class Solid {
 /** which kind of dark a colour of plan.js means */
 export const kindOf = (c) => (c[2] > 0.045 && c[2] > c[0] * 3 ? KIND.blue : c[0] > 0.045 && c[0] > c[1] * 4 ? KIND.red : c[0] > 0.03 ? KIND.concrete : c[2] < 0.006 ? KIND.dead : KIND.glass);
 /** the bodies and sheets of one place as plan.js wrote them down. take(solid, i, S) may build one itself and return true */
-export function bodies(part, take = () => false) {
-  const S = new Solid(); part.solids.forEach((q, i) => { if (!take(q, i, S)) S.prism({ poly: q.poly, y0: q.y0, y1: q.y1, up: q.up || q.poly, kind: kindOf(q.c), seed: rnd(i + 0.5), base: q.kind === 'over' || q.kind === 'rush' }); });
-  part.quads.forEach((q, i) => { if (q.kind === 'sheet') return; const ys = q.p.map((v) => v[1]), lo = Math.min(...ys), hi = Math.max(...ys), rail = hi - lo < 2.2; // a rail has its light lying on it: bright along the upper edge, gone below
-    S.face(q.p, { kind: kindOf(q.c), seed: rnd(Math.floor(i / 6) + 0.3), foot: rail ? lo - 60 : lo, lamp: rail && hi - lo > 0.3 ? ys.map((y) => (y > lo + (hi - lo) * 0.6 ? 0.9 : 0)) : 0 }); }); return S;
+export const bodies = (part, take) => { const g = building(part, take); let r; do r = g.next(); while (!r.done); return r.value; };
+/** the same in small pieces, for whoever has a picture to draw in between */
+export function* building(part, take = () => false) {
+  const S = new Solid(); for (let i = 0; i < part.solids.length; i++) { const q = part.solids[i]; if (i % 24 === 23) yield; if (!take(q, i, S)) S.prism({ poly: q.poly, y0: q.y0, y1: q.y1, up: q.up || q.poly, kind: kindOf(q.c), seed: rnd(i + 0.5), base: q.kind === 'over' || q.kind === 'rush' }); }
+  for (let i = 0; i < part.quads.length; i++) { const q = part.quads[i]; if (i % 200 === 199) yield; if (q.kind === 'sheet') continue; const ys = q.p.map((v) => v[1]), lo = Math.min(...ys), hi = Math.max(...ys), rail = hi - lo < 2.2; // a rail has its light lying on it: bright along the upper edge, gone below
+    S.face(q.p, { kind: kindOf(q.c), seed: rnd(Math.floor(i / 6) + 0.3), foot: rail ? lo - 60 : lo, lamp: rail && hi - lo > 0.3 ? ys.map((y) => (y > lo + (hi - lo) * 0.6 ? 0.9 : 0)) : 0 }); } return S;
 }
 
 /** mist: [how strong, how high in metres, from how far off], the shining haze between the rows · warp: GLSL that may move a point `p` (its owner's own numbers in aM) before it is drawn · fire: how strongly a curtain of light on the plane z = 0 shines on it · uniforms: what warp needs */
