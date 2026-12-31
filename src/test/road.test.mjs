@@ -11,11 +11,12 @@ import { SIZES, createSim } from '../src/game/sim.js';
 
 let n = 0; const ok = (t) => { n++; console.log(`ok ${t}`); };
 // length, width without mirrors, height without an aerial or a lantern, wheelbase, size of the tyre: published (tools/review/FIGURES.md)
-const REAL = { cab: [4.4, 1.695, 1.75, 2.75, 0.63], box: [4.695, 1.695, 1.98, 2.57, 0.68], hybrid: [4.48, 1.745, 1.49, 2.7, 0.635], saloon: [4.91, 1.84, 1.445, 2.825, 0.69] };
+const REAL = { cab: [4.4, 1.695, 1.75, 2.75, 0.63], box: [4.695, 1.695, 1.98, 2.57, 0.68], hybrid: [4.48, 1.745, 1.49, 2.7, 0.635], saloon: [4.91, 1.84, 1.445, 2.825, 0.69],
+  lounge: [4.915, 1.85, 1.88, 3.0, 0.692], compact: [3.885, 1.695, 1.5, 2.51, 0.6], kei: [3.395, 1.475, 1.815, 2.43, 0.554], roadster: [3.915, 1.735, 1.235, 2.31, 0.601] };
 const look = (id, level) => {
   const g = buildRoad(id, level), p = g.body.attributes.position, s = g.body.attributes.aS, o = { g, tris: g.body.index.count / 3, bytes: 0, bad: 0, z0: 9, z1: -9, wide: 0, high: 0, low: 9, slots: new Set() }, wheel = [9, -9];
   for (const k in g.body.attributes) { const a = g.body.attributes[k].array; o.bytes += a.byteLength; for (const x of a) if (!Number.isFinite(x)) o.bad++; } o.bytes += g.body.index.array.byteLength;
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = Math.round(s.getX(i) - 0.2); o.slots.add(k); o.z0 = Math.min(o.z0, z); o.z1 = Math.max(o.z1, z); o.low = Math.min(o.low, y); if (y < 0.8) o.wide = Math.max(o.wide, Math.abs(x)); if (k === SLOT.PAINT && Math.abs(x) < 0.5 && Math.abs(z) < 1) o.high = Math.max(o.high, y); if (y < 0.02) { wheel[0] = Math.min(wheel[0], z); wheel[1] = Math.max(wheel[1], z); } }
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = Math.round(s.getX(i) - 0.2); o.slots.add(k); o.z0 = Math.min(o.z0, z); o.z1 = Math.max(o.z1, z); o.low = Math.min(o.low, y); if (y < 0.8) o.wide = Math.max(o.wide, Math.abs(x)); if ((k === SLOT.PAINT || k === SLOT.CLOTH) && Math.abs(x) < 0.5 && Math.abs(z) < 1) o.high = Math.max(o.high, y); if (y < 0.02) { wheel[0] = Math.min(wheel[0], z); wheel[1] = Math.max(wheel[1], z); } }
   o.long = o.z1 - o.z0; o.wide *= 2; o.foot = wheel; return o;
 };
 const SEEN = Object.fromEntries(Object.keys(ROAD_SPECS).map((id) => [id, { near: look(id, 'near'), far: look(id, 'far') }])), near = (a, b, by) => Math.abs(a - b) <= b * by;
