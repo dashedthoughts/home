@@ -619,7 +619,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
 
     // the start lights
     const D = S.roam ? S.duel : null, T0 = D ? D.from : S.route && !S.route.loop ? S.from : 0, cnt = D ? (D.phase === 'line' ? D.count || -9 : D.phase === 'race' ? -D.t : -9) : S.roam ? -9 : S.count; // over whichever line this race starts from
-    if (play && cnt > -1 && wrap(S.d - T0 + 60) < 90) { sample(main, wrap(T0), o); const n = cnt > 0 ? Math.min(3, 4 - Math.ceil(cnt)) : 3, c = cnt > 0 ? RED : GREEN; for (let k = 0; k < n; k++) for (const w of [0]) glows.add(o.x + Math.cos(o.h) * (k - 1) * 1.7 - Math.sin(o.h) * 1.3, o.y + 6.35 + w, o.z + Math.sin(o.h) * (k - 1) * 1.7 + Math.cos(o.h) * 1.3, 3.2, c, 1.6); }
+    if (play && cnt > -1 && !(S.light && mapId === 'field') /* rings of light: field/count.js */ && wrap(S.d - T0 + 60) < 90) { sample(main, wrap(T0), o); const n = cnt > 0 ? Math.min(3, 4 - Math.ceil(cnt)) : 3, c = cnt > 0 ? RED : GREEN; for (let k = 0; k < n; k++) for (const w of [0]) glows.add(o.x + Math.cos(o.h) * (k - 1) * 1.7 - Math.sin(o.h) * 1.3, o.y + 6.35 + w, o.z + Math.sin(o.h) * (k - 1) * 1.7 + Math.cos(o.h) * 1.3, 3.2, c, 1.6); }
 
     // the gate of a head to head, lit well before you can read it
     if (S.duel && play && S.duel.phase !== 'done') { const g = S.duel.to - S.d; if (g > 25 && g < 620) { sample(main, wrap(S.duel.to), o); const c = Math.cos(o.h), n = Math.sin(o.h); for (const x of [-o.wl - 1.15, o.wr + 1.15]) for (const y of [7, 16]) glows.add(o.x + c * x, o.y + y, o.z + n * x, 2.4 + g * 0.026, YEL, 1.3); } }

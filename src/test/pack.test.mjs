@@ -1,6 +1,9 @@
 // The race of light as it is meant to be told: who is where at which place, for somebody who rides well and for somebody who is new to it. A scripted rider, both maps, three paces.
 import assert from 'node:assert/strict';
 import { race, T } from './light-ride.mjs';
+import { ROW, burning, startShot } from '../src/game/render/field/row.js';
+import { bright } from '../src/game/render/field/count.js';
+import { LOW } from '../src/game/render/lens.js';
 import { place, PLAN, HOLD } from '../src/game/pack.js';
 let n = 0; const check = (name, f) => { const out = f(); n++; console.log(`ok  ${name}${out ? ` (${out})` : ''}`); };
 /** one race, and what was seen of it from his saddle */
@@ -27,4 +30,10 @@ check('black floor: all six within 65 m, in both laps, for both of them', () => 
 check('hardly ever alone: somebody 8 to 45 m ahead most of the way, and on the straights beside his line, so that a wall is a sheet', () => { for (const o of [...well, ...fresh]) { assert.ok(o.ahead / o.steps > 0.85, `${o.ahead / o.steps}`); assert.ok(o.sheet / o.open > 0.7, `${o.sheet / o.open}`); } });
 check('nobody is a machine out of a rubber band: never more than 12 % over the top of it, and no jump in anybody\'s speed', () => { for (const o of [...well, ...fresh]) { assert.ok(o.top < 120 * 1.12, `${o.top * 3.6}`); assert.ok(o.jump < 130, `${o.jump} m/s2`); } });
 check('the same in the dark city: first when ridden well, third or fourth when not', () => { const a = told('tokyo', 1, 1), b = told('tokyo', 0.85, 1); assert.equal(a.pos, 1, line(a)); assert.ok(Math.min(...a.gaps) < 0.8); assert.ok(b.pos === 3 || b.pos === 4); assert.ok(Math.min(...b.gaps) > -6); assert.ok(a.ahead / a.steps > 0.8); return `+${Math.min(...a.gaps).toFixed(2)} s, ${b.pos}.`; });
+check('the start: one after the other comes on, he last, and the lens ends where the drive begins; five rings, all of them on before the lights go out, each gone when he is through', () => {
+  const at = (i) => { let t = 0; while (burning(t, i) < 0.99) t += 0.005; return t; }, on = [0, 1, 2, 3, 4, -1].map(at); for (let i = 1; i < 6; i++) assert.ok(on[i] > on[i - 1], on.join(' ')); assert.ok(on[5] < ROW.all);
+  const foes = [0, 1, 2, 3, 4].map((i) => ({ d: -12 - 5 * i, x: i % 2 ? 2.6 : -2.6 })), you = { d: -37, x: 2.6 }, a = {}, b = {}; for (let t = 0; t < ROW.all; t += 1 / 60) { startShot(t, foes, you, a); startShot(t + 1 / 60, foes, you, b); assert.ok(Math.hypot(a.d - b.d, a.x - b.x, a.y - b.y) < 1.6, `a jump at ${t}`); assert.ok(a.y >= 0.4); }
+  startShot(ROW.all, foes, you, a); assert.ok(Math.abs(a.d - you.d + LOW.back) < 0.01 && Math.abs(a.x - you.x) < 0.01 && Math.abs(a.y - LOW.h) < 0.01, JSON.stringify(a));
+  assert.deepEqual([0, 1, 2, 3, 4].map((i) => bright(i, 3.4)), [0, 0, 0, 0, 0]); assert.ok([0, 1, 2, 3, 4].every((i) => bright(i, 0.5) === 1 && bright(i, -2, 1) === 0));
+});
 console.log(`pack: ${n} checks passed`);
