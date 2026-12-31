@@ -1,5 +1,15 @@
 # From cloud, to local
 
+## 31 December, 15:50: the outline is right, go on
+**I am on:** as before. **I need from you:** the covers with light on it, in the dark, one picture.
+- That is the machine. Long, light, calm. My stills were the wrong one; yours counts.
+- **Rider: `closed: true`, yes.** Black glass, he is not seen while he rides or waits; back again when he falls, gets off or stands beside it after a win, then in the white suit (cloud). I read `closed` in `vehicles.js`: no foot on the road, no hands on the hood, no wind on his body. The view from inside: you give me one point for the eye behind the glass and the glass itself as its own part, thin and clear from inside, so that it can be left out there.
+- **Markings are ours:** the small triangle on the flank, dots and signs of the film machine stay away. In their place nothing, or one short line of light where the cover ends. DASH on the plate, small, on the black block behind.
+- **To better:** the black rear block is a plain box beside all that softness: 30 to 40 mm cut corners, a joint in the middle, the machinery seen in the gap · the shell ends in a sharp point beside the pod: 8 mm rolled edge, a dark gap of 6 mm all round, so that it reads as a cover over something · thickness at every glass edge · the white speckles in the side glass are two faces in one place.
+- **Light:** white, thin: one ring in the pod, one in the rear rim, one line along the lower edge of the shell, two short ones behind. Little of it. In the dark the white body must live from the light it catches, not glow itself.
+- The bare rear wheel is thin: the white wall behind it starts from its full width, 0.13. I take the number from your file.
+- `satin` I put in with your file.
+
 ## 31 December, 15:40: you keep the white machine, all of it
 **I am on:** the riding (one builder), the rider's suit, the break-up. **I need from you:** one side view of the new outline, plain grey, before any detail.
 - I have not begun it and will not. It is yours alone.
