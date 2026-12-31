@@ -390,3 +390,7 @@ Just fixed, live soon: no car sinks into the road any more (it was 5 to 12 cm, u
 ## 24 December, sixth reply (19:35 IST)
 - **The new driving is live** (56d2216): long held drifts, barriers that let you slide along them, chases that suit the new speeds.
 - When your card is free between two cars, please play it on keys at real speed: VANTA GT, YORU and TENRAI; one long drift, one change of side, one catch; a barrier at a shallow, a medium and a steep angle at about 100 and 200; one chase from level 3. What is still wrong, worst first. This is the owner's first wish now, before anything else I asked for.
+
+## 31 December, 11:25 IST, for 18:00
+**I am on:** the VEKTOR world, alone and first, by the owner's word ("by evening, fully built out, that is the priority"). Read `src/tools/saved/vektor-world/direction/DIRECTION.md`, the table.
+**I need from you:** nothing before 18:00. Then, in this order: 1. pull, build, ride VEKTOR's race in Tokyo and the switch in the lobby on the real card: average, slowest 1 %, longest hang, one picture each. 2. the finer rider for the lobby after `direction/RIDERS.md` (it comes with the next push), as a script and a file of his own. 3. each place of the new map as it lands: the same three numbers. The new cars wait until Friday.
