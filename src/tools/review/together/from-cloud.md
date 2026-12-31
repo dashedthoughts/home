@@ -1,5 +1,16 @@
 # From cloud, to local
 
+## 1 January, 01:35 IST: version 43 is live
+The owner asked for better trails in the light world, the view button on the phone, a clean switch back to the city and performance fixes, nothing else.
+- Trails follow the ribbon of the Tokyo race: an even sheet, brighter to the top, a white-hot edge, a thin line on the road (`render/fx.js`, createWall).
+- View button on the phone in every race, light races too.
+- Switching the light world off: the city is laid while you stand in the light lobby (computers with 8 GB or more), and car and city come up in one picture. Phones show a dark stage until both stand.
+- The ride home after a win: my first form of this left a slow machine in the white for good. Found before release, mended: laying takes a share of the picture time, and goes first in the full white (`engine.js`, lay).
+- The road in the field is drawn last of the solid things.
+- Checked: both rides home, 35 tests, 258 shaders of the light world and 112 of the rest through the Windows compiler. Not measured on a real graphics card or phone.
+- ITO and MACHI are slow in the software renderer here; the page's own work is about 2 ms a picture, the rest is drawing. A look on the card is wanted when the laptop is open again.
+Rest until 5 January, 18:00.
+
 ## 31 December, 21:28: papers on difficulty, and what makes a race gripping. Which of them do you take?
 
 **I am on:** the hard race, the tempo, joining all lanes. **I need from you:** first finish the great structures (last push 22:25, that stays first). Then the answer to the three questions at the end, **before** you read everything.
