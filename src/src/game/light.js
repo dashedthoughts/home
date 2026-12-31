@@ -47,7 +47,7 @@ export const LIGHTS = [
 /** five metres from one to the next, left and right by turns. You are the last */
 export const gridOf = (i) => ({ d: -12 - 5 * i, x: i % 2 ? 2.6 : -2.6 });
 /** after the flag the others stop on the straight behind it, one behind the other. d = metres past the line, place = how many were home before him */
-export const stopsBy = (d, place) => Math.sqrt(56 * Math.max(0, 260 + 9 * place - d));
+export const stopsBy = (d, place) => Math.sqrt(56 * Math.max(0, 296 - 9 * place - d));
 /** and so do you if you have not won: at rest this far past the line, this far to the right of the middle. A winner rides on */
 /** home first in the field: the axis runs on, straight at the open gate. slow, pace: from there on time runs at this pace · white: metres after the flag from where the picture is white (the road bends away at 620, he never sees that), in: seconds it takes · hold: seconds of white before anything is written, most: seconds after the flag it is written whatever happened
  *  to: where he comes out. All of it as it happens stands in S.light.out (deeds.js) */

@@ -32,7 +32,7 @@ export function* buildField({ S, add, lite, phone, quality }) {
   const T = tower({ low }); T.group.position.set(SPIRE.x, PLATE, SPIRE.z); add(T.group); yield; let gate = 0, shaft = 0, woke = 1; const at = {}, here = {};
   for (const id in places) { const b = new THREE.Box3(), c = new THREE.Box3(); places[id].group.traverse((m) => { if (m.isMesh && m.name !== 'glow' && m.name !== 'bolts') { m.geometry.computeBoundingBox(); b.union(c.copy(m.geometry.boundingBox)); } }); if (Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) < 1800) at[id] = b; } // only what has an edge near enough can be left out
   /** whose tower it is: the one who is in front */
-  const first = (S) => { const L = S.light; let who = L.me, d = S.d; S.rivals.forEach((r, i) => { if (r.d > d && L.others[i]) { d = r.d; who = L.others[i]; } }); return who.line; };
+  const first = (S) => { const L = S.light; let who = L.me, d = S.d; if (S.end) { if (L.won) return who.line; let t = 1e9; S.rivals.forEach((r, i) => { if (r.home && r.home < t && L.others[i]) { t = r.home; who = L.others[i]; } }); if (t < 1e9) return who.line; } /* whoever was home first keeps it, wherever the others roll to */ S.rivals.forEach((r, i) => { if (r.d > d && L.others[i]) { d = r.d; who = L.others[i]; } }); return who.line; };
   return {
     lights: [], places, tower: T,
     /** ask a dressed place for something it alone can do; nothing happens as long as it is bare */

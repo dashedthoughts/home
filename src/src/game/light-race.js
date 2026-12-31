@@ -73,10 +73,10 @@ export function createLight({ S, emit, fill, cfg, still, settleAt }) {
   // ---------------------------------------------------------------- after the flag. Lost: a straight brake to rest at REST.at. Won: the throttle stays open, for that is the way out
   function after(inp, V, sensible) {
     const L = S.light; if (S.doneT <= 0.02) L.won = S.pos === 1; if (L.won) { inp.throttle = V < sensible * 1.1 ? 1 : 0; inp.brake = V > sensible * 1.15 ? 0.6 : 0; return; }
-    const left = S.end + REST.at - S.d, need = (V * V) / (2 * Math.max(0.05, left)); inp.throttle = 0; inp.brake = V < 1 ? 0.45 : need > REST.stop * 0.86 || (L.stops && left > 0) ? clamp(need / REST.stop / (1 + (LIGHT.aero * V * V) / LIGHT.grip), 0, 1) : left <= 0 ? 1 : 0; L.stops ||= inp.brake > 0;
+    const left = S.end + REST.at - S.d, need = (V * V) / (2 * Math.max(0.05, left)); inp.throttle = 0; inp.brake = V < 1 ? 0.45 : need > REST.stop * 0.86 || (L.stops && left > 0) ? clamp(need / REST.stop / (1 + (LIGHT.aero * V * V) / LIGHT.grip), 0, 1) : left <= 0 ? 1 : 0; L.stops ||= inp.brake > 0; if (!L.stops && V < Math.min(50, Math.sqrt(40 * Math.max(0, left)))) inp.throttle = 0.7; // somebody held him up: he still rides to where he is to stand
   }
   /** whoever is home keeps to the left of the middle: there on the right you come to rest (REST.x), and nobody may stand in your way */
-  const aside = (dt) => { for (const r of S.rivals) if (r.home && r.x > REST.left) { r.x -= Math.min(r.x - REST.left, 3 * dt * clamp(r.V / 12, 0, 1)); r.tx = Math.min(r.tx, REST.left); r.vx = Math.min(r.vx, 0); } };
+  const aside = (dt) => { for (const r of S.rivals) if (r.home && r.x > REST.left && !(r.x > S.x - 1.4 && r.d > S.d - 5 && r.d - S.d < 8 + Math.max(0, S.B.V - r.V) * 1.4) /* not across your bows */) { r.x -= Math.min(r.x - REST.left, 3 * dt * clamp(r.V / 12, 0, 1)); r.tx = Math.min(r.tx, REST.left); r.vx = Math.min(r.vx, 0); } };
   /** how fast rival r may still go so that they come to rest one behind the other */
   const cap = (r) => { if (r.home && r.place === undefined) r.place = S.rivals.filter((q) => q !== r && q.home).length + (S.done ? 1 : 0); return stopsBy(r.d - S.end, r.place ?? S.rivals.filter((q) => q.home).length); };
   /** what the road itself does with the machine in this step: the leap (deeds.js), the right angles (snap.js) */
