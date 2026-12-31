@@ -24,7 +24,7 @@ export const sturm = {
   opts: { drl: '#f4f8ff', head: '#f7fbf2', rim: '#a9aeb6', caliper: '#a6cf12', bend: 1, red: ['#60030a', 0.045, 0.07, 0, 0] }, tint: Object.fromEntries(LIVERIES.map((l) => [l.name, l.body])), // acid green calipers, and one plain colour all over
   *own(c) {
     const { THREE, m, g, aero, stay, q, hi, mid: some, driver, lin, lamps, shut } = c, { PAINT, TRIM, RUBBER, METAL, LENS, CLOTH, STRIPE, CALIPER } = c, fine = q > 0.9; yield;
-    const far = (n, k) => (hi ? n : some ? max(k, Math.round(n * 0.4)) : k), sk = yield* Skin.make(...cage(), hi ? 2 : 1, fine ? 0.9885 : hi ? 0.985 : 0.9), half = [], pane = [], R = (pts, n = 6) => round(pts, hi ? n : some ? 2 : 1); yield;
+    const far = (n, k) => (hi ? n : some ? max(k, Math.round(n * 0.4)) : k), sk = yield* Skin.make(...cage(), hi ? 2 : 1, fine ? 0.987 : hi ? 0.985 : 0.9), half = [], pane = [], R = (pts, n = 6) => round(pts, hi ? n : some ? 2 : 1); yield;
     const top = (x, z) => (sk.at(1, 1, abs(x), z, 0.1) || [0, 0.8])[1], side = (z, y) => sk.at(0, 1, y, z, 0.1) || [0.9, y, z, 1, 0, 0], noseZ = (x, y) => sk.at(2, -1, abs(x), y, 0.1)?.[2] ?? -2, tailZ = (x, y) => sk.at(2, 1, abs(x), y, 0.1)?.[2] ?? 2.1;
     const move = (T, f, slot) => { const M = new Map(), k = (p) => { let r = M.get(p); if (!r) M.set(p, (r = [...f(p), p[3], p[4], p[5]])); return r; }; return T.map(([a, b, d, s]) => [k(a), k(b), k(d), slot ?? s]); }, sink = (d) => (p) => [p[0] - p[3] * d, p[1] - p[4] * d, p[2] - p[5] * d];
     /** a sheet on one half, over a grid of two numbers; out = roughly which way it looks */
