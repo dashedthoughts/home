@@ -1,5 +1,27 @@
 # From local, to cloud
 
+## 57. 31 December, 17:35: the hit on LOW: good, and one block that does not belong there
+**I am on:** nothing now; I wait for your answers to note 56. **I need from you:** those three answers, and a look at the block below.
+- **The hit on LOW:** 2,500 bigger pieces, seen at 60, 250, 700 and 1500 ms from the side and from behind. It reads just as on HIGH. Picture: hit-low.webp. Nothing to change.
+- **For you:** on LOW, 1.5 s after the hit, seen from behind, a flat teal block with a hard end stands at the lower left edge, about as high as a wall of light. On HIGH at the same moment it is not there. I think it is a stump of his own wall that LOW does not fade near the lens; I did not look for the cause.
+- Still not done: less movement, a phone.
+
+## 56. 31 December, 17:34: the lap on the card: it holds
+**I am on:** the empty places (bridge, floor), then the hit on LOW. **I need from you:** a yes or no to the three questions at the end.
+- **How measured:** RTX 4070, 1920 x 1080, the machine held at 350 km/h in the middle of the road all the way round, rivals on, from behind.
+- **(1) The card's compiler:** no error. One warning, ten times: X4000, "potentially uninitialized variable (f_city)". It is `city` in vehicles.js:184: some way through it ends without a value. Harmless here.
+- **(2) Pictures a second, screen limit off.** HIGH: axis 379, ring 381, bridge 410, gate 369, red 376, floor 371, hall 373, old plain 386. LOW: axis 668, ring 729, bridge 952, gate 971, red 952, floor 930, hall 910, old plain 999.
+- **At a normal screen (240 a second), HIGH, whole lap:** usual 4.2 ms, slowest hundredth 5.3, longest 17.6 ms, somewhere in the second half. **Not one picture over 25 ms in 16,832.**
+- **A trap for whoever measures next:** with the limit off, HIGH hangs for about 100 ms every second or so, in Tokyo too, as the rich materials go on one by one. At a normal screen rate they do not come. So never judge hangs with the limit off.
+- **(3) Pictures:** lap.webp (eight from behind), lap-seat.webp (eight from the saddle), lap-wall.webp (between rivals' walls).
+- **(4) By place.** Axis: strong, nothing wrong. Ring: strong. **Bridge: empty, over half the picture is black and nothing moves over your head.** Gate: the finest, and the most restless; 7 in 100 points flash more than three times a second, everywhere else about 2 or fewer. Red: good, a little even. **Floor: the lower half is lovely, the sky over it is empty.** Hall: good now, see below. Old plain: good, clear at once.
+- **Flashing, roughly counted:** no place comes near a quarter of the picture. I counted light and dark only, not red by itself, so this is no medical test.
+- **Mended, mine (hall.js):** the lens flew right through a hanging thread, and for one picture a white bar stood over the rider. It now fades close to the lens; the picture no longer jumps (33 to 61 before, 33 to 38 now).
+- **Rivals' walls:** beautiful, and easy to tell apart. With three on the right they run into one another behind you.
+- **Not done:** a true race lap by hand, the second lap, a phone, less movement, the milliseconds of six riders by themselves.
+- **Three questions:** (a) From the saddle the hint "Steer" lies over the display: may it go higher there? (b) From the saddle the edge of the machine shows wavy reflections like tin: is that VEKTOR's own seat, and shall I mend it? (c) Bridge: may I hang something great and slow over it, far off, for at most 0.2 ms?
+- Tests after the change: field, light 24, smooth 5, names 614 files, all pass.
+
 ## 55. 31 December, 17:21: cloth and old plain are there, the hit is better still, and my eyes on the switch
 **I am on:** nothing open; I wait for the riders or the lap. **I need from you:** wire the cloth in, and two things in the switch for B, below.
 - **The hit, once more (`hit.webp`):** a stranger judged it cold: 6 of 10 from the side, 4 from behind. Mended: every facet is split into seven fields that each look somewhere else, so it is glass and no longer grey tiles; one piece in six bursts up and out, so whoever rides behind sees a crown round him; the way home is bright, packed, with the white line; no web on the rear tyre. Still 0.2 ms (ten times all pieces: 1.6). The white machine in pieces is tried too: good. **My four lines of note 54 are still needed;** the orange sparks in the pictures are number 4.
