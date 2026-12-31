@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { line, frame } from './letters.js';
-import { COLOURS, WHITE, LOOKS, places, offered } from './line.js';
+import { COLOURS, WHITE, LOOKS, RULES, places, offered } from './line.js';
 import LAPS from './laps.js';
 
 // The other world of the lobby, as it is seen and pressed: the switch in the upper right corner of both lobbies, and the column with colour, place and start. What is kept: line.js. The picture behind it: render/field/.
@@ -43,6 +43,9 @@ export function WorldLobby({ l, stage, comes = -1, first, busy, all, field, onSe
       </div>
       <div className="rlv-row rlv-row--place"><p><span id="rlv-p">Place</span></p>
         <div className={`rlv-places ${P.length < 2 ? 'one' : ''}`} role="radiogroup" aria-labelledby="rlv-p" onKeyDown={walk(P.length, at, (i) => onSet({ place: P[i].id }))}>{P.map((p, i) => <button key={p.id} type="button" role="radio" aria-checked={i === at} tabIndex={i === at ? 0 : -1} onClick={() => onSet({ place: p.id })}><Frame on={i === at} weight={i === at ? 2 : 1} /><Lap id={p.id} /><span><b>{p.name}</b><small>{p.about}</small></span></button>)}</div>
+      </div>
+      <div className="rlv-row rlv-row--light"><p><span id="rlv-l">Light</span></p>
+        <div className="rlv-rules" role="radiogroup" aria-labelledby="rlv-l" onKeyDown={walk(2, l.hard ? 1 : 0, (i) => onSet({ hard: RULES[i].hard }))}>{RULES.map((r) => { const is = r.hard === !!l.hard; return <button key={r.name} type="button" role="radio" aria-checked={is} tabIndex={is ? 0 : -1} onClick={() => onSet({ hard: r.hard })}><Frame on={is} weight={is ? 2 : 1} /><b>{r.name}</b><small>{r.about}</small></button>; })}</div>
       </div>
       <button type="button" className="rlv-start" aria-label={busy ? 'Loading' : 'Start'} aria-busy={busy} onClick={onStart}><Frame on weight={3} cut={14} /><Letters text="START" h={26} w={3} /></button>
     </div>

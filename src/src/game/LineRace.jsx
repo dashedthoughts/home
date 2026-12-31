@@ -3,6 +3,7 @@ import { GLYPHS } from './letters.js';
 import { COLOURS, colourOf, runningOrder, togo } from './line.js';
 import { Letters, Frame } from './Line.jsx';
 import { createHints } from './hints.js';
+import { HOME } from './light.js';
 import { main, sample, wrap, mapId } from './track/circuit.js';
 
 // The race of light, as it is read: two figures and two lines in the lower corners (upper ones on a phone, where the thumbs have the lower ones), and nothing else. The middle is road.
@@ -41,6 +42,7 @@ export const WorldHud = forwardRef(function WorldHud({ metric, state, touch, pad
     pos.current.set(t.pos); if (now - w.t > 100 || t.count > 0) { w.t = now; speed.current.set(metric ? t.kmh : Math.round(t.kmh * 0.6214)); put('left', togo(S, metric)); way.current.set(S, mine); hint(S, t, Math.max(0, Math.min(5, S.raceT - (w.raced ?? 0) || 0))); w.raced = S.raceT; }
     const O = runningOrder(S, mine), key = O.join(); if (w.key !== key) { w.key = key; O.forEach((id, i) => { const n = six.current[i]; if (!n) return; n.style.setProperty('--c', colourOf(id)?.hex || '#8ff2ff'); n.classList.toggle('me', id === mine); }); }
     if (w.mine !== mine) { w.mine = mine; e.box.style.setProperty('--me', colourOf(mine)?.hex); }
+    const H = S.light.hard, lives = H ? H.lives : -1; if (w.lives !== lives) { const lost = lives >= 0 && lives < w.lives; w.lives = lives; e.lives.hidden = lives < 0; [...e.lives.children].forEach((q, i) => { q.classList.toggle('gone', i >= lives); q.classList.toggle('now', lost && i === lives); }); }
     const v = Math.max(0, Math.min(1, t.nos ?? 0)).toFixed(3); if (w.v !== v) { cls('tank', 'more', +v > +(w.v || 0)); w.v = v; e.tank.style.setProperty('--v', v); cls('tank', 'full', +v > 0.985); }
     const on = t.count > 0 ? (t.count > 2 ? 1 : t.count > 1 ? 2 : 3) : 0; if (w.on !== on) { cls('lamps', 'go', !on && w.on > 0); w.on = on; [...e.lamps.children].forEach((q, i) => q.classList.toggle('on', on ? i < on : false)); cls('lamps', 'wait', on > 0); }
     cls('box', 'over', !!(t.done || t.over)); cls('box', 'seat', t.cam === 'cockpit'); // the seat has a display of its own, and says how fast
@@ -50,7 +52,7 @@ export const WorldHud = forwardRef(function WorldHud({ metric, state, touch, pad
     const id = show?.id || ''; if (w.hint === id) return; w.hint = id; e.hint.classList.toggle('on', !!show); if (show) { e.key.textContent = pad ? show.pad : touch ? '' : show.keys; e.word.textContent = show.word; }
   }
   return <div className="rlv-hud" ref={r('box')} aria-hidden="true">
-    <div className="rlv-hud__l"><p><Fig ref={pos} fresh /><span>of 6</span><em ref={r('left')} /></p><div className="rlv-order">{COLOURS.map((c, i) => <i key={c.id} ref={(n) => { six.current[i] = n; }} />)}</div></div>
+    <div className="rlv-hud__l"><p><Fig ref={pos} fresh /><b className="rlv-lives" ref={r('lives')} hidden><i /><i /><i /></b><span>of 6</span><em ref={r('left')} /></p><div className="rlv-order">{COLOURS.map((c, i) => <i key={c.id} ref={(n) => { six.current[i] = n; }} />)}</div></div>
     <div className="rlv-hud__r"><p><Fig ref={speed} n={3} back /><span>{metric ? 'km/h' : 'mph'}</span></p><div className="rlv-tank" ref={r('tank')}><i /></div></div>
     <div className="rlv-hud__m"><Way ref={way} />{song && <small>{song}</small>}</div>
     <div className="rlv-lamps" ref={r('lamps')}><i /><i /><i /></div>
@@ -69,9 +71,9 @@ const TH = ['', '1ST', '2ND', '3RD', '4TH', '5TH', '6TH'], cap = (s) => s[0].toU
 export function WorldEnd({ main, e, mine, clock, onAgain, onLobby }) {
   const won = e.pos === 1, first = COLOURS.find((c) => c.id === e.order[0]);
   return <div className={`rlv-card ${won ? 'rlv-won' : 'rlv-lost'}`} role="dialog" aria-label="Results"><div className="rlv-col"><h2 className="rlv-name"><Letters text={TH[e.pos] || `${e.pos}TH`} h={won ? 64 : 80} w={won ? 5 : 6} /></h2>
-    <div className="rlv-sets">{won ? <p className="rlv-time"><Letters text={clock(e.time)} h={30} w={3} c="#cfeef8" glow={0.3} /></p> : <><ol className="rlv-order rlv-order--end">{e.order.map((id, i) => <li key={id} className={id === mine ? 'me' : ''} style={{ '--c': colourOf(id)?.hex, '--n': i }}><i /><span>{id === mine ? 'You' : i + 1}</span></li>)}</ol>
-      <p className="rlv-said"><b>{e.gap > 0 && e.gap < 60 ? `${e.gap.toFixed(2)} s behind ${cap(first?.name || 'the first')}` : `${cap(first?.name || 'The first')} was far ahead`}</b><span>Your time {clock(e.time)}</span></p></>}
+    <div className="rlv-sets">{won ? <p className="rlv-time"><Letters text={clock(e.time)} h={30} w={3} c="#cfeef8" glow={0.3} />{e.cuts > 0 && <span>{e.cuts} cut</span>}</p> : <><ol className="rlv-order rlv-order--end">{e.order.map((id, i) => <li key={id} className={id === mine ? 'me' : ''} style={{ '--c': colourOf(id)?.hex, '--n': i }}><i /><span>{id === mine ? 'You' : i + 1}</span></li>)}</ol>
+      <p className="rlv-said"><b>{e.out ? HOME.out : e.gap > 0 && e.gap < 60 ? `${e.gap.toFixed(2)} s behind ${cap(first?.name || 'the first')}` : `${cap(first?.name || 'The first')} was far ahead`}</b>{!e.out && <span>Your time {clock(e.time)}</span>}</p></>}
       <div className="rlv-btns"><Big ref={main} text="START AGAIN" on onClick={onAgain} /><Big text="LOBBY" onClick={onLobby} /></div></div></div></div>;
 }
 /** out in the real city, home first: small, high, and he rides on under it */
-export const WorldOut = ({ e, clock, onLobby }) => <div className="rlv-out" role="status"><Letters text={TH[e.pos] || '1ST'} h={26} w={3} /><span>{clock(e.time)}</span><button type="button" onClick={onLobby}>Lobby</button></div>;
+export const WorldOut = ({ e, clock, onLobby }) => <div className="rlv-out" role="status"><Letters text={TH[e.pos] || '1ST'} h={26} w={3} /><span>{clock(e.time)}</span>{e.cuts > 0 && <span>{e.cuts} cut</span>}<button type="button" onClick={onLobby}>Lobby</button></div>;

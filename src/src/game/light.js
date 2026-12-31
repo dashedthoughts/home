@@ -8,9 +8,9 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
  * How it rides (blade.js). The hands, per second: on = winding it over, softly at first (soft), off = letting go, flip = across the middle, stick = what a stick or a thumb may ask. bite = how fast the road answers
  * share = the least that is left of the brakes at full lean, late = what of them comes with the weight, sink = seconds that takes
  * The hand brake: back = m/s² it stops with, swing = how far round it goes, radians, turn = how fast, least = seconds a swing lasts at the least, reach = m/s² the way is pulled round with when it bites again, kick, kickT = the shove out of it
- * surge, over = the bottle: m/s² and how far past the top · rub = what a barrier takes: RUB of hits.js at less than half the price · build = seconds from breaking up to riding again, out = m/s it leaves with
+ * surge, over = the bottle: m/s² and how far past the top · rub = what a barrier takes (hits.js, RUB): a tenth of the speed for a brush, a quarter for twenty degrees, and from forty on he breaks · build = seconds from breaking up to riding again, out = m/s it leaves with
  */
-export const RIDE = { on: 6, soft: 0.45, off: 10, flip: 14, stick: 16, bite: 18, share: 0.35, late: 0.12, sink: 0.06, back: 30, swing: 1.22, turn: 4.2, least: 0.35, reach: 50, kick: 18, kickT: 0.4, surge: 14, over: 14, rub: { easy: 0.54, hard: 0.87, away: 0.055, cost: [0.01, 0.1], least: 0.6 }, build: 1.8, out: 14 };
+export const RIDE = { on: 6, soft: 0.45, off: 10, flip: 14, stick: 16, bite: 18, share: 0.35, late: 0.12, sink: 0.06, back: 30, swing: 1.22, turn: 4.2, least: 0.35, reach: 50, kick: 18, kickT: 0.4, surge: 14, over: 14, rub: { easy: 0.4, hard: 0.72, away: 0.07, cost: [0.07, 0.55], least: 0.6 }, build: 1.8, out: 14 };
 /** the machine, the same one for all six: no tuning, no weather and no list of real figures changes it. The road holds it at 42 m/s², so a bend is less than half as wide as it is for the one in the street */
 export const LIGHT = tuned({ ...CARS.vektor, grip: 42, aero: 0.0004, brake: 38, electric: 70, kw: 429.3, cda: 0.35, top: 120, speeds: [0, 480], bite: 1.2, pop: 0, ride: RIDE });
 /** how far it lies over at full grip, radians: 55 degrees. No bend is ever asked for more, so tyre, rests and rider stay clear of the road */
@@ -56,17 +56,17 @@ export const stopsBy = (d, place) => Math.sqrt(56 * Math.max(0, 296 - 9 * place 
 export const OUT = { slow: 530, pace: 0.42, white: 590, in: 0.2, hold: 1.2, most: 14, to: { map: 'tokyo', s: 250 /* the street before the great crossing */, V: 50 } };
 export const REST = { at: 300, x: 3, stop: 38, left: -2.4 };
 /** what the card says when it is over: first by a gap, first by a long way, anything else */
-export const HOME = { win: 'First home, by {gap}.', alone: 'First home by a long way.', lose: '{who} was {gap} ahead.' };
+export const HOME = { win: 'First home, by {gap}.', alone: 'First home by a long way.', lose: '{who} was {gap} ahead.', out: 'No lives left.' };
 /** the race these settings mean, if it is one of these (track/routes.js says the same, this one is for the picture) */
 export const lightOf = (c) => (c?.mode === 'race' && LIGHTS.find((q) => q.id === c.route && q.map === (c.map || 'tokyo'))) || null;
 /** the settings of a race of light, on top of whatever you have picked: nothing of them is kept (engine.js, light()) */
-export const settingsFor = (id = 'light-tokyo', rider = null) => { const r = LIGHTS.find((q) => q.id === id) || LIGHTS[0]; return { mode: 'race', map: r.map, route: r.id, car: rider === FIRST.id ? 'white' : 'vektor', bike: 'vektor', time: 'lines', weather: 'slick', foe: 0, ...(rider ? { light: rider } : null) }; };
-/** the wall of fire in the field: its gate has two halves, one bright and lifted, the other only hot. They change over every so many seconds, never when you are less than hold seconds from it. pays = tank for the bright one */
-export const FIRE = { every: 2, hold: 1.2, pays: 0.2 };
+export const settingsFor = (id = 'light-tokyo', rider = null, hard = false) => { const r = LIGHTS.find((q) => q.id === id) || LIGHTS[0]; return { mode: 'race', map: r.map, route: r.id, car: rider === FIRST.id ? 'white' : 'vektor', bike: 'vektor', time: 'lines', weather: 'slick', foe: 0, hard: !!hard, ...(rider ? { light: rider } : null) }; };
+/** the wall of fire in the field: its gate has two halves, one bright and open, the other shut by fire. They change over every so many seconds, never when you are less than hold seconds from it. pays = tank for the bright one · post = metres from the middle that belong to neither */
+export const FIRE = { every: 2, hold: 2.2, pays: 0.2, post: 0.35 };
 /** the high bank round the tower: whoever rides at least from metres outside the middle fills his tank, pays a second */
 export const BANK = { from: 3, pays: 0.055 };
-/** the threads in the hall: your wheel cuts one when it goes by within reach metres. pays = tank for each, all = for the whole row */
-export const THREADS = { wide: 1.3 /* times as far from the middle in the second lap */, reach: 1.6, pays: 0.03, all: 0.1 };
+/** the pillars in the hall (hard.js, PILLAR). pays = tank for each, all = for the whole row */
+export const THREADS = { wide: 1.3 /* times as far from the middle in the second lap */, pays: 0.03, all: 0.1 };
 /** the light you leave behind stands for so long, seconds (short: on a small machine, only the picture of it), and is so high, metres */
 export const WALLS = { life: 5, short: 3.2, high: 1.15 };
 /** riding in somebody's light: near, far = metres behind him, wide = metres beside the line he drew, from = m/s, tank = what it fills a second right behind him, half of it at the far end
