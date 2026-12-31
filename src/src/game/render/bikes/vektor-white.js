@@ -2,6 +2,7 @@
 // Drawn from measured points, millimetres; z counts forwards in the tables, mm() turns it round. Whoever sits in it lies as on VEKTOR (vektor.js), behind black glass.
 import { POSE, mood } from './vektor.js';
 import { suitOf } from './vektor-suit.js';
+import { suitHere, suitDue, buildSuit, nameOf, look, WHITE_SUIT } from '../suit/read.js';
 
 const RF = 0.322, RR = 0.385, AF = [902, 322], AR = [-900, 385], TANK = 0.13;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t, H = Math.PI / 2, mm = ([x, y, z]) => [x / 1000, y / 1000, -z / 1000];
@@ -120,10 +121,13 @@ export function wire() {
   for (const z of [-480, -300, -120, 60, 240, 420, 600]) put(seq(0, 1, 7).map((t) => flank(z, mix(ROOF(z) - 5, LOW(z), t))), 0.4); for (const a of [-0.9, -0.45, 0, 0.45, 0.9]) put(seq(0, 1, 7).map((k) => pod(a, k)), 0.4); return out;
 }
 
+/** whoever rides it wears white (../suit/read.js), and nothing else goes with it. As long as that is not here: the suit of vektor-suit.js */
+const WORN = { name: (_, near) => (suitHere(WHITE_SUIT, near) ? nameOf(look(WHITE_SUIT)) : ''), due: (_, near) => suitDue(WHITE_SUIT, near), man: (K, name) => (name ? buildSuit(name, K.hi, K.SLOT) : suitOf(K)) };
+
 export default {
   build, closed: true, /* he lies inside, behind black glass: not drawn while he rides or waits */
-  opts: { rim: '#e6e8ec', satin: 0.42 /* ceramic, not lacquer */, metal: ['#b9bdc4', 0.4, 0.3, 0, 0], blue: ['#0c0c0f', 0.05, 0.42, 0, 0], red: ['#b4b9c2', 0.42, 0.26, 0, 0], caliper: '#5d6066', cloth: '#0b0b0d' },
-  sits: { deep: true, tank: TANK, G: { hip: 0.005, chest: 0.069, drop: 0.012, knee: 0.4 }, lies: { mood, give: 0.12, rest: [0.132, 0.804, -0.503] }, man: suitOf },
+  opts: { rim: '#e6e8ec', satin: 0.42 /* ceramic, not lacquer */, metal: ['#b9bdc4', 0.4, 0.3, 0, 0], blue: ['#0c0c0f', 0.05, 0.42, 0, 0], red: ['#b4b9c2', 0.42, 0.26, 0, 0], caliper: '#5d6066', cloth: ['#e4e6e9', 0.03, 0.5, 0, 0] },
+  sits: { deep: true, tank: TANK, G: { hip: 0.005, chest: 0.069, drop: 0.012, knee: 0.4 }, lies: { mood, give: 0.12, rest: [0.132, 0.804, -0.503] }, face: [0.028, -0.005, 0.05, 0.12, 0.92], toes: 0.27, man: WORN.man, worn: WORN },
   seat: { eye: [0, 1.03, -0.2] /* as high over its dash as on VEKTOR: from lower down the dash would hide the road */, tip: 0.2, base: [0.726, -0.84], head: [0.8, -0.74], wb: 0.1, wt: 0.13, style: 'bike', cut: 0.02, dark: -1.4, roof: 0, bike: true, clear: true, closed: true /* it closes over him: cabins/vektor-white.js */ },
   measure: { Z0: -1.25, Z1: 1.28, zf: -0.902, zr: 0.9, af: 0.32, ar: 0.32, ry: RF, rr: RR, sill: 0.13, hw: 0.26, ys: 0.62, yc: 0.8, edge: 0.12, low: 0.09, roof: 0.85, cz: [-0.42, 0.3], screen: [-0.8, -0.6], roofPanel: [0.35, 1.0], rail: 0.7 },
 };

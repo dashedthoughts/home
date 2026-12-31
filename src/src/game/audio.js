@@ -13,7 +13,7 @@ const LOUD = 0.24, FEW = 2; // the model beside the music and everything else, a
 
 export function createAudio() {
   let ac = null;
-  let master, sfxBus, musicBus, noiseBuf, echoSend, inTunnel = false, E = null, crashAt = -9, crashK = 0;
+  let master, sfxBus, ride /* hum, wind, road and whoever is near: what light-audio.js makes holes in */, hole, musicBus, noiseBuf, echoSend, inTunnel = false, E = null, crashAt = -9, crashK = 0;
   let cfg = { sound: true, music: true, volume: 0.7 }, tones = null, clean = false /* the race of light: none of the arcade tones */;
   let mu = null, musicOn = false, timer = 0, want = 0, muffled = 0, feelV = 0.4, feelN = false; const heard = new Set();
   const told = () => heard.forEach((f) => f());
@@ -32,7 +32,7 @@ export function createAudio() {
     comp.ratio.value = 4;
     comp.connect(master);
     sfxBus = ac.createGain();
-    sfxBus.connect(comp);
+    sfxBus.connect(comp); ride = ac.createGain(); ride.connect(sfxBus);
     // tunnel echo: a short slap-back with feedback, opened only between the walls
     echoSend = ac.createGain();
     echoSend.gain.value = 0;
@@ -46,7 +46,7 @@ export function createAudio() {
     sfxBus.connect(echoSend); { const near = ac.createDelay(0.1), back = ac.createGain(); near.delayTime.value = 0.037; back.gain.value = -0.45; echoSend.connect(near); near.connect(back); back.connect(near); near.connect(tone); } /* the near wall, before the far one: two of them blur, one alone only beats */ echoSend.connect(delay); delay.connect(tone); tone.connect(fb); fb.connect(delay); tone.connect(comp);
     musicBus = ac.createGain();
     musicBus.gain.value = 0.42;
-    musicBus.connect(master); // it has its own compressor
+    hole = ac.createGain(); hole.connect(master); musicBus.connect(hole); // it has its own compressor
 
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate); // three seconds: one was short enough to hear it come round again
     const d = noiseBuf.getChannelData(0);
@@ -61,21 +61,21 @@ export function createAudio() {
   function buildCar() {
     const G = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
     const F = (type, f, q, to) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
-    E = { spool: 0, load: 0, was: 0, lifted: 0, shift: false, at: -9, due: 0 }; E.out = G(0, sfxBus); E.lp = F('lowpass', 500, 0.8, E.out); const pipe = F('peaking', 400, 1, E.lp); E.pipe = [pipe, F('peaking', 400, 1, pipe)];
+    E = { spool: 0, load: 0, was: 0, lifted: 0, shift: false, at: -9, due: 0 }; E.out = G(0, ride); E.lp = F('lowpass', 500, 0.8, E.out); const pipe = F('peaking', 400, 1, E.lp); E.pipe = [pipe, F('peaking', 400, 1, pipe)];
     const clip = ac.createWaveShaper(), c = new Float32Array(513); for (let i = 0; i < 513; i++) c[i] = Math.tanh((i / 256 - 1) * 2.4 + 0.12) - Math.tanh(0.12); clip.curve = c; clip.connect(E.pipe[1]); // a little lopsided, as a pipe is: it adds the even harmonics too
     E.mix = G(0.5, clip);
     // no engine holds its revs to the hair: a slow, small, aimless wander, much of it at rest and little at the top. Without it a steady pull is an organ note
     E.hunt = G(0.004); { const n = ac.createBufferSource(); n.buffer = noiseBuf; n.loop = true; n.playbackRate.value = 26 / ac.sampleRate; n.connect(E.hunt); n.start(); }
-    const sing = (type) => { const o = ac.createOscillator(), g = G(0, sfxBus); o.type = type; o.connect(g); o.start(); return { o, g }; }; E.turbo = sing('sine'); E.whine = sing('triangle');
+    const sing = (type) => { const o = ac.createOscillator(), g = G(0, ride); o.type = type; o.connect(g); o.start(); return { o, g }; }; E.turbo = sing('sine'); E.whine = sing('triangle');
     const loop = (rate = 1) => { const n = ac.createBufferSource(); n.buffer = noiseBuf; n.loop = true; n.playbackRate.value = rate; n.start(0, Math.random() * 2); return n; };
-    E.pops = G(0, sfxBus); { const b = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate); b.getChannelData(0).set(cracks(ac.sampleRate)); const n = ac.createBufferSource(); n.buffer = b; n.loop = true; n.connect(E.pops); n.start(); E.popN = n; }
-    E.tyre = G(0, sfxBus); E.tyreF = F('bandpass', 1050, 9, E.tyre); E.tyreF2 = F('bandpass', 1580, 9, E.tyre); { const n = loop(); n.connect(E.tyreF); n.connect(E.tyreF2); }
-    E.wind = G(0, sfxBus); E.windF = F('lowpass', 500, 0.4, E.wind); loop(0.7).connect(E.windF);
-    E.roar = G(0, sfxBus); E.roarF = F('lowpass', 300, 0.5, E.roar); E.roarH = F('bandpass', 900, 0.6, G(0.35, E.roar)); { const n = loop(0.8); n.connect(E.roarF); n.connect(E.roarH); } // the tyres on the road: a low drone, and the hiss of the tread over it
-    const pan = () => { const p = ac.createStereoPanner?.(); if (p) p.connect(sfxBus); return p; }; { const p = pan(); E.hush = G(0, p || sfxBus); E.hushP = p; E.hushF = F('bandpass', 800, 0.5, E.hush); loop(0.9).connect(E.hushF); } // your own noise, back from the wall beside you
-    E.by = [0.7, 0.85, 1, 1.15].map((rate) => { const p = pan(), g = G(0, p || sfxBus), f = F('bandpass', 700, 0.7, g); loop(rate).connect(f); return { p, g, f, till: 0 }; }); // four for whatever goes by, one after another: nothing is made while you drive
-    E.jet = G(0, sfxBus); { const n = loop(1.3); n.connect(F('bandpass', 2300, 0.8, E.jet)); n.connect(F('lowpass', 210, 0.7, G(1.6, E.jet))); }
-    E.wall = G(0, sfxBus); E.wallF = F('bandpass', 2900, 1.6, E.wall); E.wallL = F('bandpass', 420, 2.2, E.wall); { const n = loop(0.9); n.connect(E.wallF); n.connect(E.wallL); }
+    E.pops = G(0, ride); { const b = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate); b.getChannelData(0).set(cracks(ac.sampleRate)); const n = ac.createBufferSource(); n.buffer = b; n.loop = true; n.connect(E.pops); n.start(); E.popN = n; }
+    E.tyre = G(0, ride); E.tyreF = F('bandpass', 1050, 9, E.tyre); E.tyreF2 = F('bandpass', 1580, 9, E.tyre); { const n = loop(); n.connect(E.tyreF); n.connect(E.tyreF2); }
+    E.wind = G(0, ride); E.windF = F('lowpass', 500, 0.4, E.wind); loop(0.7).connect(E.windF);
+    E.roar = G(0, ride); E.roarF = F('lowpass', 300, 0.5, E.roar); E.roarH = F('bandpass', 900, 0.6, G(0.35, E.roar)); { const n = loop(0.8); n.connect(E.roarF); n.connect(E.roarH); } // the tyres on the road: a low drone, and the hiss of the tread over it
+    const pan = () => { const p = ac.createStereoPanner?.(); if (p) p.connect(ride); return p; }; { const p = pan(); E.hush = G(0, p || ride); E.hushP = p; E.hushF = F('bandpass', 800, 0.5, E.hush); loop(0.9).connect(E.hushF); } // your own noise, back from the wall beside you
+    E.by = [0.7, 0.85, 1, 1.15].map((rate) => { const p = pan(), g = G(0, p || ride), f = F('bandpass', 700, 0.7, g); loop(rate).connect(f); return { p, g, f, till: 0 }; }); // four for whatever goes by, one after another: nothing is made while you drive
+    E.jet = G(0, ride); { const n = loop(1.3); n.connect(F('bandpass', 2300, 0.8, E.jet)); n.connect(F('lowpass', 210, 0.7, G(1.6, E.jet))); }
+    E.wall = G(0, ride); E.wallF = F('bandpass', 2900, 1.6, E.wall); E.wallL = F('bandpass', 420, 2.2, E.wall); { const n = loop(0.9); n.connect(E.wallF); n.connect(E.wallL); }
   }
   // ---- the engine proper is a model on the audio thread (motor/). The loops below are what is left where that cannot run
   // way: 'wait' = its file is on the way, 'live' = it runs, 'loops' = it will not
@@ -87,7 +87,7 @@ export function createAudio() {
     try {
       ac.audioWorklet.addModule(new URL(f, import.meta.url)).then(() => {
         if (ac !== mine) return; const n = new AudioWorkletNode(ac, 'redline-motor', { numberOfInputs: 0, numberOfOutputs: 2, outputChannelCount: [1, 1], processorOptions: { light } }), out = ac.createGain(), back = ac.createGain(), seat = ac.createGain();
-        out.gain.value = LOUD; back.gain.value = 1; seat.gain.value = 0; n.connect(back, 0); n.connect(seat, 1); back.connect(out); seat.connect(out); out.connect(sfxBus); live = { n, out, back, seat, id: '', sent: {}, on: false, light, every: 1 / 60 };
+        out.gain.value = LOUD; back.gain.value = 1; seat.gain.value = 0; n.connect(back, 0); n.connect(seat, 1); back.connect(out); seat.connect(out); out.connect(ride); live = { n, out, back, seat, id: '', sent: {}, on: false, light, every: 1 / 60 };
         n.onprocessorerror = () => { if (!live || live.n !== n) return; out.disconnect(); live = null; way = 'loops'; for (const o of others) { o.n.port.postMessage({ end: 1 }); o.g.disconnect(); } others = []; later(warm); }; way = 'live'; if (E.run) unseat();
       }).catch(no);
     } catch { no(); }
@@ -214,6 +214,7 @@ export function createAudio() {
     drive(d) {
       if (!ac || !E) return;
       const t = ac.currentTime, set = (p, v, k = 0.04) => { if (Math.abs(v - (p.last ?? 1e9)) <= Math.abs(v) * 0.002) return; p.last = v; p.setTargetAtTime(v, t, k); }; // told only what has changed: a still engine costs nothing
+      { const r = d.ride ?? 1, k = r < (ride.gain.last ?? 1) ? 0.02 : 0.08; set(ride.gain, r, k); set(hole.gain, 0.15 + 0.85 * r, k); }
       const id = VOICES[d.voice] ? d.voice : d.bike ? 'bike' : 'wedge'; const model = way === 'live' && burns(id), wait = way === 'wait' && t - asked < 4 && burns(id); if (wait && t - asked > 2 && E.soon !== id) { E.soon = id; for (const soft of [false, true]) later(() => ac && loopOf(id, soft)); } /* a slow line: the loops are ready when the wait is over */ if (model) { if (E.run) unseat(); if (cfg.sound) run(d, id, set); else if (live.on) rest(); } else if (!wait) { if (live?.on) rest(); if (E.id !== id) seat(id); } const v = E.v, dt = Math.min(0.1, t - E.at), cut = d.shift && d.load > 0.3; E.at = t;
       if (!model && !wait) { const load = cut ? 0 : Math.min(1, d.load + (d.boost ? 0.15 : 0)), hz = cycleHz(v, d.rpm) * (1 - 0.42 * (d.deep || 0)); /* in slow time everything drops */ for (const { n } of E.run) set(n.playbackRate, (hz * STEPS) / ac.sampleRate, 0.018);
       set(E.run[0].g.gain, Math.sqrt(load), cut ? 0.008 : 0.03); set(E.run[1].g.gain, Math.sqrt(1 - load) * 0.8, cut ? 0.008 : 0.03); set(E.mix.gain, 0.42 + 0.5 * load);
@@ -236,7 +237,7 @@ export function createAudio() {
       const [top, f0, f1, near, long] = BY[what], up = Math.max(0.012, Math.min(0.09, near / v)), down = Math.max(0.05, Math.min(0.4, long / v)), g = q.g.gain, f = q.f.frequency; q.till = t + up + down * 2; q.p?.pan.setTargetAtTime(side * 0.8, t, 0.004);
       f.cancelScheduledValues(t); f.setTargetAtTime(f0 * (0.8 + v / 200), t, 0.004); f.setTargetAtTime(f1 * (0.8 + v / 200), t + up * 0.7, down * 0.4); g.cancelScheduledValues(t); g.setTargetAtTime(top * k, t, up * 0.5); g.setTargetAtTime(0, t + up, down * 0.45);
     },
-    quiet() { if (!ac || !E) return; for (const g of [E.out, E.tyre, E.wind, E.roar, E.hush, E.jet, E.wall, E.pops, E.turbo.g, E.whine.g, ...E.by.map((q) => q.g)]) { g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0, ac.currentTime, 0.12); g.gain.last = 0; } E.was = 0; if (live?.on) { live.on = false; live.n.port.postMessage({ quiet: 0.1 }); } this.others([]); },
+    quiet() { if (!ac || !E) return; hole.gain.setTargetAtTime(1, ac.currentTime, 0.1); hole.gain.last = 1; for (const g of [E.out, E.tyre, E.wind, E.roar, E.hush, E.jet, E.wall, E.pops, E.turbo.g, E.whine.g, ...E.by.map((q) => q.g)]) { g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0, ac.currentTime, 0.12); g.gain.last = 0; } E.was = 0; if (live?.on) { live.on = false; live.n.port.postMessage({ quiet: 0.1 }); } this.others([]); },
     /** a change of gear: { up, grade, was, now = revs before and after, cut, usual = seconds without drive, load }, and how fast time runs */
     shift(e, pace = 1, tick = false) { if (live?.on) { live.n.port.postMessage({ shift: { up: e.up, was: e.was, now: e.now, cut: e.cut, usual: e.usual, load: e.load, pace } }); if (tick && cfg.sound) tone('triangle', 1568, 1568, 0.07, 0.07, 0.02); } else if (way !== 'live' || E.run) this.sfx(e.up ? (tick ? 'perfect' : 'shift') : 'pop'); },
     /** whoever is driving near you, nearest first: { key, voice, rpm, load, V, dist, side, tail }. Two of them are heard, with the way through the air (motor/other.js) */
@@ -245,7 +246,7 @@ export function createAudio() {
       for (const o of others) if (o.key != null && !list.some((q, i) => i < few && q.key === o.key)) { o.key = null; o.sent = {}; o.n.port.postMessage({ on: 0 }); }
       for (let i = 0; i < Math.min(few, list.length); i++) {
         const q = list[i]; let o = others.find((x) => x.key === q.key) || others.find((x) => x.key == null && x.voice === q.voice) || others.find((x) => x.key == null);
-        if (!o) { if (others.length >= few) continue; const n = new AudioWorkletNode(ac, 'redline-motor', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { other: true } }), g = ac.createGain(); n.onprocessorerror = () => { g.disconnect(); others = others.filter((x) => x.n !== n); }; g.gain.value = LOUD * 0.9; n.connect(g); g.connect(sfxBus); others.push(o = { n, g, key: null, voice: '', sent: {}, every: 1 / 30 }); }
+        if (!o) { if (others.length >= few) continue; const n = new AudioWorkletNode(ac, 'redline-motor', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { other: true } }), g = ac.createGain(); n.onprocessorerror = () => { g.disconnect(); others = others.filter((x) => x.n !== n); }; g.gain.value = LOUD * 0.9; n.connect(g); g.connect(ride); others.push(o = { n, g, key: null, voice: '', sent: {}, every: 1 / 30 }); }
         if (o.voice !== q.voice) { o.voice = q.voice; o.n.port.postMessage({ id: q.voice, spec: MOTORS[q.voice] ? undefined : motorFor(q.voice, VOICES[q.voice]) }); } if (o.key == null) { o.key = q.key; o.sent = {}; }
         if (q.shift) o.n.port.postMessage({ shift: q.shift }); tell(o.n, o.sent, { on: 1, rpm: q.rpm, load: q.load, V: q.V, spool: q.load, gear: q.gear, dist: q.dist, side: q.side, tail: q.tail, deep: q.deep || 0 }, beat(o, t));
       }
@@ -253,7 +254,7 @@ export function createAudio() {
     /** for whoever checks: how the engine is made just now */
     get engine() { return { way, on: !!live?.on, id: live?.id || E?.id || '', others: others.filter((o) => o.key != null).length }; },
     /** something has happened in a race of light (light-audio.js) */
-    light(e) { if (!ac || !cfg.sound) return; (tones ||= createTones({ now: () => ac.currentTime, tone, noise, bus: (side) => { const p = side && ac.createStereoPanner?.(); if (!p) return sfxBus; p.pan.value = 0.7 * side; p.connect(sfxBus); return p; } }))(e, e.chain); },
+    light(e) { if (!ac || !cfg.sound) return; (tones ||= createTones({ now: () => ac.currentTime, tone, noise, bus: (side, e, hit) => { const to = hit ? sfxBus : ride; if (e.under) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = e.under; f.connect(sfxBus); return f; } const p = (side || e.over) && ac.createStereoPanner?.(); if (!p) return to; p.pan.value = 0.8 * side; if (e.type === 'cross') { p.pan.setValueAtTime(0.8 * side, ac.currentTime); p.pan.linearRampToValueAtTime(-0.8 * side, ac.currentTime + 0.18); } /* a wall you go through passes from one ear to the other */ if (e.over) { p.pan.setValueAtTime(-0.7, ac.currentTime); p.pan.linearRampToValueAtTime(0.7, ac.currentTime + e.over); } p.connect(to); return p; } }))(e, e.chain); },
     clean(v) { clean = v; },
     sfx(name, p = 0, what = 'car') {
       if (!ac || !cfg.sound || (clean && SILENT.has(name))) return;

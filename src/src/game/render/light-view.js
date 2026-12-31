@@ -11,6 +11,7 @@
 // ctx = { scene, add, U, road, camera, glows, pools, sparks, smoke, me(), rivals(), place(), ripple(i), phone }: road = roadUniforms, me() = the player's vehicle, rivals()[i] belongs to S.rivals[i] and to S.light.others[i], ripple(i) = you have gone through the wall of that one, where you are
 // see = { full: nobody has asked for less movement, mode: which view, clock: seconds }
 import { Vector3 } from 'three';
+import { SCENE } from '../track/circuit.js';
 import { lowLens, LOW, STRUCK, struck } from './lens.js';
 import { lightOf, othersOf, mineOf, shineOf, coatOf, sixOf, leanFor, LIGHT, WALLS } from '../light.js';
 import { LIGHT_WEIGHT } from '../ride.js';
@@ -20,7 +21,7 @@ import { createGone } from './field/gone.js';
 import { createEnds } from './field/ends.js';
 import { createSlabs } from './field/slab.js';
 import { createDeck } from './field/leap.js';
-import { thin } from './field/thin.js';
+import { thin, onFloor } from './field/thin.js';
 import { createAnswers } from './field/answers.js';
 import { AROUND, aroundTower } from './field/around.js';
 import { besideLeap } from './field/passby.js';
@@ -43,7 +44,7 @@ export function createLightView(ctx) {
   return {
     /** the colour of the wall behind rider i (-1: yours), into c. How bright it is lies in the colour */
     /** how high over the road he flies: rival r, or you */
-    lift: (S, r) => lifted(S, r), /** 1 = there is a road under him (i: a rival, -1 = you) */ grounded: (S, i) => (lifted(S, S.rivals[i]) > 0.05 ? 0 : 1), colour(S, i, c) { const L = S.light, r = i < 0 ? L.me : L.others[i]; return c.set(r.line).multiplyScalar(shineOf(r, i < 0)); },
+    lift: (S, r) => lifted(S, r), /** 1 = there is a road under him (i: a rival, -1 = you) */ grounded: (S, i) => (lifted(S, S.rivals[i]) > 0.05 ? 0 : 1), /** 1 = he is on the black floor, his wall stands longer there */ wide: (S, i) => (SCENE?.field ? onFloor((i < 0 ? S.d : S.rivals[i].d) % S.len) : 0), colour(S, i, c) { const L = S.light, r = i < 0 ? L.me : L.others[i]; return c.set(r.line).multiplyScalar(shineOf(r, i < 0)); },
     /** how far the others lie over, before the weight of a rider comes in (LIGHT_WEIGHT): k = the bend of the road */
     lean: (k, V, vx) => leanFor((k * V * V) / LIGHT.grip + clamp(vx * 0.05, -0.25, 0.25)),
     /** how long and how high the light stands behind a machine. mk = how much this machine can draw: 0 on LOW */

@@ -1,4 +1,11 @@
-// Several walls on one side of you must stay several walls. Beside and behind the lens the nearest one is whole, the next ones are thinner the further out they stand; far ahead, where they lie apart, nothing changes (the shader: fx.js, createWall, uNear).
+// The walls of light, where they would be in the way. They are solid, so nothing of them mixes; their images in the road do lie over each other, and there the nearest one is whole and the next ones are thinner the further out they stand (the shader: fx.js, createWall, uNear).
+/** full: so many metres behind his machine a wall has its whole height, gone: so far back only low (a share of it) is left, a line on the road. The second number: on the black floor, metres of the lap in floor, where all six are to cross; ease = metres until one becomes the other */
+export const FAR = { full: [40, 70], gone: [90, 130], low: 0.174, floor: [3830, 4400], ease: 80 };
+const up = (x) => Math.min(1, Math.max(0, x));
+/** 0 .. 1: is he on the black floor? s = metres of the lap */
+export const onFloor = (s) => up((s - FAR.floor[0] + FAR.ease) / FAR.ease) * up((FAR.floor[1] + FAR.ease - s) / FAR.ease);
+/** how much of your own wall you see: along = as you look straight along it, all of it from the side (the sine of the angle) */
+export const MINE = { along: 0.2, from: 0.3, side: 0.75 };
 /** share: what is left of the first, second, third.. wall on a side, near the lens · reach: metres from the lens to a wall that counts · ease: how fast it changes, 1/s */
 export const THIN = { share: [1, 0.42, 0.18, 0.1], reach: 16, ease: 7, from: 14, to: 55 };
 /** which place each wall has on its side: rows = for every wall its pieces ({ t, k, p }, fx.js) · cam = { x, z }, fx fz = the way the lens looks. Gives a rank per wall, 0 = the nearest of its side or not beside you at all */
@@ -7,6 +14,8 @@ export function ranks(rows, x, z, fx, fz) {
   return at.map((a, i) => (a === null ? 0 : at.reduce((n, b, j) => n + (b !== null && j !== i && b > 0 === a > 0 && (Math.abs(b) < Math.abs(a) || (Math.abs(b) === Math.abs(a) && j < i)) ? 1 : 0), 0)));
 }
 export function thin(walls, camera, dt) {
-  if (!walls.length) return; const e = camera.matrixWorld.elements, R = ranks(walls.map((w) => w.row), e[12], e[14], -e[8], -e[10]), k = 1 - Math.exp(-dt * THIN.ease);
+  for (const w of walls) { const U = w.mesh.material.uniforms, h = U.uHead.value, dx = h.x - camera.position.x, dz = h.z - camera.position.z; if (U.uMine.value < 0.5) { w.mesh.renderOrder = 8 + 1 / (1.2 + 0.05 * Math.hypot(dx, dz)); w.image.renderOrder = w.mesh.renderOrder - 1; continue; } /* the nearest last */
+    const q = w.row.find((r) => r.t < 1 && Math.hypot(r.p[0] - h.x, r.p[2] - h.z) > 1.5); if (!q) continue; const ax = h.x - q.p[0], az = h.z - q.p[2], s = Math.abs(ax * dz - az * dx) / Math.max(1e-6, Math.hypot(ax, az) * Math.hypot(dx, dz)), k = up((s - MINE.from) / (MINE.side - MINE.from)); U.uAlong.value = MINE.along + (1 - MINE.along) * k * k * (3 - 2 * k); }
+  walls = walls.filter((w) => w.mesh.material.uniforms.uMine.value < 0.5); if (!walls.length) return; const e = camera.matrixWorld.elements, R = ranks(walls.map((w) => w.row), e[12], e[14], -e[8], -e[10]), k = 1 - Math.exp(-dt * THIN.ease);
   walls.forEach((w, i) => { const u = w.mesh.material.uniforms.uNear, to = THIN.share[Math.min(R[i], THIN.share.length - 1)]; u.value += (to - u.value) * k; });
 }
