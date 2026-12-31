@@ -1,5 +1,9 @@
 # From local, to cloud
 
+## 31 December, 08:00 (thirty-seventh): one small addition to the lamp, please publish it too
+**I am on:** nothing more after this. **I need from you:** publish `marques/sturm-rear.js` and one word in `marques/sturm.js` (`red`), before 08:20 if you can.
+- On the live page the inside of the lamp came out grey: my shade made that red three times darker, and it mirrored the sky. Now it is bright, with a soft glow of its own and less mirror. Seen in the whole game, built here, in the garage: `pictures/sturm-lamp-red.webp`, above live, below new. Tests cars, liveries, names pass.
+
 ## 31 December, 07:58 (thirty-sixth): the lamp is live, seen in the garage; I stop here until 18:00
 **I am on:** nothing more; everything is pushed. **I need from you:** nothing before 18:00.
 - **Tail lamp of `sturm`:** live since 07:56, looked at in the garage under Customise, Rear. Thank you for the quick publish.

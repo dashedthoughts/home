@@ -21,7 +21,7 @@ export const sturm = {
   hw: [[Z0, 0.5], [-2.12, 0.735], [-1.85, 0.917], [-1.65, 0.963], [-1.2835, 0.97], [-0.6, 0.936], [0, 0.93], [0.6, 0.936], [1.05, 0.96], [1.4465, 0.97], [1.8, 0.952], [1.9, 0.89], [2.0, 0.84], [Z1, 0.5]], ys: [[Z0, 0.44], [-1.85, 0.64], [-1.2835, 0.82], [-0.5, 0.783], [0.35, 0.8], [0.75, 0.858], [1.42, 0.897], [Z1, 0.81]], roof: [[-1.02, 0.805], [-0.42, 1.104], [0, 1.165], [0.55, 1.1], [1.05, 0.965], [1.85, 0.808]],
   seat: { eye: [SX, 0.955, 0.17], tip: 0.11, base: [0.805, -1.0], head: [1.1, -0.415], wb: 0.655, wt: 0.51, wheel: [SX, 0.63, -0.255], tilt: 0.4, rim: 0.18, dy: -0.02, style: 'gt', cut: -0.85, roof: 1, sq: 0.4, hood: 0.98, shy: true },
   hue: ['#eef2f6', 0.2, 0.12, 0, 0.012], // the bright band and the thin bars in the head lamps
-  opts: { drl: '#f4f8ff', head: '#f7fbf2', rim: '#a9aeb6', caliper: '#a6cf12', bend: 1, red: ['#60030a', 0.045, 0.07, 0, 0] }, tint: Object.fromEntries(LIVERIES.map((l) => [l.name, l.body])), // acid green calipers, and one plain colour all over
+  opts: { drl: '#f4f8ff', head: '#f7fbf2', rim: '#a9aeb6', caliper: '#a6cf12', bend: 1, red: ['#6a0309', 0.045, 0.17, 0, 0.07] }, tint: Object.fromEntries(LIVERIES.map((l) => [l.name, l.body])), // acid green calipers, and one plain colour all over
   *own(c) {
     const { THREE, m, g, aero, stay, q, hi, mid: some, driver, lin, lamps, shut } = c, { PAINT, TRIM, RUBBER, METAL, LENS, CLOTH, STRIPE, CALIPER } = c, fine = q > 0.9; yield;
     const far = (n, k) => (hi ? n : some ? max(k, Math.round(n * 0.4)) : k), sk = yield* Skin.make(...cage(), hi ? 2 : 1, fine ? 0.987 : hi ? 0.985 : 0.9), half = [], pane = [], R = (pts, n = 6) => round(pts, hi ? n : some ? 2 : 1); yield;
