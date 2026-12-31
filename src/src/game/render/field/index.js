@@ -6,8 +6,8 @@ import { fieldPlan, PLATE, SPIRE } from './plan.js';
 import { DRESSED } from './places.js';
 import { tower } from './tower.js';
 
-/** the tower: metres before the flag its gate opens, seconds for that and for the shaft that stands over it from the second lap on; plain = its colour when nobody races */
-export const TOWER = { near: 420, gate: 1.6, shaft: 0.7, plain: '#bfe6ff' };
+/** wake: seconds before START in which the lights of the axis come on, pair by pair. The tower: metres before the flag its gate opens, seconds for that and for the shaft that stands over it from the second lap on; plain = its colour when nobody races */
+export const TOWER = { near: 420, gate: 1.6, shaft: 0.7, wake: 2.6, plain: '#bfe6ff' };
 
 function* bare(S, P, skip) {
   let n = 0;
@@ -24,7 +24,7 @@ function* bare(S, P, skip) {
 export function* buildField({ S, add, lite, phone, quality }) {
   const plan = fieldPlan(map), low = lite || phone || quality === 'low', places = {}, spire = (x, z) => Math.hypot(x - SPIRE.x, z - SPIRE.z) < SPIRE.r + 16, none = () => false; yield;
   for (const id in plan.parts) { const make = DRESSED[id]; if (make) { places[id] = make({ part: plan.parts[id], M: map, low, plan }); add(places[id].group); if (places[id].rest) yield* bare(S, places[id].rest, none); } else yield* bare(S, plan.parts[id], id === 'ring' ? spire : none); yield; }
-  const T = tower({ low }); T.group.position.set(SPIRE.x, PLATE, SPIRE.z); add(T.group); yield; let gate = 0, shaft = 0;
+  const T = tower({ low }); T.group.position.set(SPIRE.x, PLATE, SPIRE.z); add(T.group); yield; let gate = 0, shaft = 0, woke = 1;
   /** whose tower it is: the one who is in front */
   const first = (S) => { const L = S.light; let who = L.me, d = S.d; S.rivals.forEach((r, i) => { if (r.d > d && L.others[i]) { d = r.d; who = L.others[i]; } }); return who.line; };
   return {
@@ -32,9 +32,10 @@ export function* buildField({ S, add, lite, phone, quality }) {
     /** ask a dressed place for something it alone can do; nothing happens as long as it is bare */
     call(id, what, ...a) { return places[id]?.[what]?.(...a); },
     tick(dt, _clock, S, calm) {
-      const L = S.light, over = S.done && L && !L.won; for (const id in places) places[id].update(dt, S);
+      const L = S.light, over = S.done && L && !L.won; for (const id in places) if (!calm || (id !== 'old' && id !== 'axis' && id !== 'ring')) places[id].update(dt, S); // these three only tremble or run
+      const up = L && !calm && S.count > 0 ? Math.max(0, Math.min(1, 1 - (S.count - 0.2) / TOWER.wake)) : 1; if (up !== woke) { woke = up; for (const id of ['axis', 'ring']) places[id]?.wake?.(up); }
       T.lead(L ? first(S) : TOWER.plain); const g = L && !over && S.end && S.end - S.d < TOWER.near ? 1 : 0, b = L && S.d > map.LAP_LENGTH ? 1 : 0, to = (v, w, s) => (calm ? w : v + Math.max(-dt / s, Math.min(dt / s, w - v)));
-      if (g !== gate) T.gate((gate = to(gate, g, TOWER.gate))); if (b !== shaft) T.beam((shaft = to(shaft, b, TOWER.shaft))); T.update(dt);
+      if (g !== gate) { T.gate((gate = to(gate, g, TOWER.gate))); for (const id of ['axis', 'ring']) places[id]?.sink?.(gate); } if (b !== shaft) T.beam((shaft = to(shaft, b, TOWER.shaft))); T.update(dt);
     },
     forget() { T.dispose(); for (const id in places) places[id].dispose(); },
   };
