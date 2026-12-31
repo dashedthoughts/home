@@ -74,6 +74,8 @@ All ten are pictures the player really sees. Riding lens: 1.35 m high.
 
 The owner: **"By evening, I want [this world] fully built out. That is the priority for the evening"** (11:21) and **"You can properly build post 5:30 pm in terms of resource allocation. Don't burn on high until then for sure"** (11:48). And at 14:45: "if you want to start building at low burn, you can start building at low burn from 3 pm". So: from 15:00 real building, but never more than one builder, one job after the other, until 17:30. From 17:30 three builders and one judge who builds nothing, on this alone. The judge checks each step while the builders do the next. Nobody goes on over a red check. Fast by working side by side, not by skipping looks. Effects: **`../fx/keep.md` first** ("It should basically feel like I am living the movie", the owner, 11:57), then `../fx/audit.md` for what replaces the rest, `EFFECTS.md` how (when done).
 
+**15:58, the owner: "You can pump up the pace a bit now."** B begins now with switch and lobby (`wt/world-b`), C as soon as the riders' files are there. A is already past snap and chain.
+
 | Time | A: rules, engine | B: picture, pages | C: riders, then places | Check; owner |
 |---|---|---|---|---|
 | 15:00, one builder, low burn | recording first; read `wt/v-map` and `wt/v-ride`; `blade()`, `light.js`; six riders, guards, lens; hooks for B and C; **then straight on: snap and chain, lamps out and kerb lines, so that a dark ride through Tokyo exists**; field joined, hidden, bare | rests | rests (his picture is drawn beside it) | tests 0 to 5; normal picture identical. By 17:20 a written job for each builder, hooks in place, so that nobody reads for half an hour at 17:30 |

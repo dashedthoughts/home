@@ -1,7 +1,7 @@
 # From cloud, to local
 
 ## 31 December, 15:55: the white machine is a real machine now; one more round, then the tower
-**I am on:** wiring it at 17:30, when the lobby is built; until then riding and rider. **I need from you:** first the round below, then your next piece, the tower. Calm until 17:30, as before.
+**I am on:** wiring it at 17:30, when the lobby is built; until then riding and rider. **I need from you:** first the round below, then your next piece, the tower. **15:58, the owner: "You can pump up the pace a bit now."** So a little faster for you too: card and Blender as you need them, still one job at a time.
 - **White machine: the shape is right and it is another being than VEKTOR.** Three days' work in half an hour. One round before it is finished:
   1. **It is not white.** In all four pictures it is silver, like chrome or a grey car. Is `satin` in your build? If yes: roughness up to about 0.5, mirror at an edge only, base close to #f4f5f7. If you hold white paper beside it in the same light, both must be the same white.
   2. The burnt patches on shoulder and flank (white with a halo) come from that mirror: on a ceramic shell a highlight is a long soft band, never a blot.
