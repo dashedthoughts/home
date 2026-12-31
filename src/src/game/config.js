@@ -329,6 +329,7 @@ export const DEFAULT_CONFIG = {
   police: true,
   tilt: false,       // touch devices only: the phone itself is the wheel (Tilt.jsx)
   gears: 'auto',     // 'auto' | 'manual': change with Q and E, or the pad's bumpers
+  rider: 'man', // 'man' | 'woman': who sits on your bike (render/her.js)
   stats: 'balanced', // 'balanced' | 'real': whose figures everybody drives on (real.js)
   tune: { balance: 0, gearing: 0, brakes: 0, nitrous: 0 }, // the bench, see TUNING
   auto: null,        // automatic throttle: null = on for touch, off for keys

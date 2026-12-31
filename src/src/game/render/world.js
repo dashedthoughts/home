@@ -6,7 +6,7 @@ import { paths, main, sample, wrap, roofAt, LAP_LENGTH, LOOKOUT, FILE_SPOTS, BLO
 import { heavy } from '../ride.js';
 import { ridesOf } from '../field.js';
 import { CARS, paintFor, GLOWS, TIMES, WEATHER, RIVALS, BRAWLERS, MODES, isPhone } from '../config.js';
-import { helmetOf } from '../custom.js';
+import { helmetOf } from '../custom.js'; import { fetchHer, herHere } from './her.js';
 import { U, skyMaterial, roadUniforms, LAMP_H } from './lib.js';
 import { airLies } from './air.js';
 import { structBatch, box, mat as boxMat } from './batch.js';
@@ -85,8 +85,9 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   // The car in the garage: its far form at once, so the first picture waits for no body. The near form is made in slices behind the picture (sharpen) and takes its place in one frame, where it stands
   let fine = null;
   const lidOf = () => helmetOf(cfg, CARS[cfg.car]?.bike); // the helmet you have picked for your rider
-  function seat1(q) { const old = me; me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q, lid: lidOf() }); me.root.traverse((o) => { o.userData.now = true; }); if (old) { me.root.position.copy(old.root.position); me.root.quaternion.copy(old.root.quaternion); me.root.visible = old.root.visible; scene.remove(old.root); old.dispose(); wipeBands(); } add(me.root); } // now: its shader does not queue (warm.js). It is the one the last car had, so a car picked in the garage is there in the next picture
-  function makePlayer() { const kind = CARS[cfg.car] ? cfg.car : 'wedge', lid = lidOf(), near = made(kind, 1, false, lid); seat1(near ? 1 : FAR_Q); if (near) { fine = null; return; } const work = slices(shapes(kind, 1, false, lid)), car = cfg.car; fine = (ms) => { if (work(ms)) { if (car === cfg.car && lid === lidOf()) { seat1(1); me.roof(!!(WEATHER[cfg.weather] || WEATHER.clear).rain); } return true; } return false; }; }
+  const wantsHer = (c) => c.rider === 'woman' && !!CARS[c.car]?.bike && c.car !== 'vektor' /* its rider belongs to the machine */, herOn = () => { if (!wantsHer(cfg)) return false; if (herHere()) return true; fetchHer().then((ok) => { if (ok && !gone && wantsHer(cfg)) makePlayer(); }); return false; }; // the woman rides as soon as she is here, till then he does
+  function seat1(q) { const old = me; me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q, lid: lidOf(), her: herOn() }); me.root.traverse((o) => { o.userData.now = true; }); if (old) { me.root.position.copy(old.root.position); me.root.quaternion.copy(old.root.quaternion); me.root.visible = old.root.visible; scene.remove(old.root); old.dispose(); wipeBands(); } add(me.root); } // now: its shader does not queue (warm.js). It is the one the last car had, so a car picked in the garage is there in the next picture
+  function makePlayer() { const kind = CARS[cfg.car] ? cfg.car : 'wedge', lid = lidOf(), her = herOn(), near = made(kind, 1, false, lid, her); seat1(near ? 1 : FAR_Q); if (near) { fine = null; return; } const work = slices(shapes(kind, 1, false, lid, her)), car = cfg.car; fine = (ms) => { if (work(ms)) { if (car === cfg.car && lid === lidOf() && her === herOn()) { seat1(1); me.roof(!!(WEATHER[cfg.weather] || WEATHER.clear).rain); } return true; } return false; }; }
   /** the near form of the car you sit in, so many milliseconds at a time. True when it stands */
   const sharpen = (ms) => { if (!fine) return true; const f = fine; if (!f(ms)) return false; if (fine === f) fine = null; return true; };
   makePlayer();
@@ -137,7 +138,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   function applyConfig(next) {
     const p = cfg, was = paintOf(); cfg = next; if (cfg.inked === true) ink?.fetch();
     if (!bare && (!!MODES[next.mode]?.brawl !== !!MODES[p.mode]?.brawl || field().some((r) => rides(r, next) !== rides(r, p)))) { field().forEach(hire); enlist(); swap = later.length > 0; }
-    if (next.car !== p.car || (helmetOf(next, CARS[next.car]?.bike) !== helmetOf(p, CARS[p.car]?.bike))) makePlayer(); else if (paintOf() !== was) me.paint(paintOf());
+    if (next.car !== p.car || (helmetOf(next, CARS[next.car]?.bike) !== helmetOf(p, CARS[p.car]?.bike)) || wantsHer(next) !== wantsHer(p)) makePlayer(); else if (paintOf() !== was) me.paint(paintOf());
     setTime(next.time); const W = WEATHER[next.weather] || WEATHER.clear; unit = next.units || 'kmh'; U.uWet.value = W.wet; rain.mesh.visible = !!W.rain; me.roof(!!W.rain); // the open car puts its hard roof on
   }
   applyConfig(cfg);
