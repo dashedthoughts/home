@@ -1,7 +1,7 @@
 // Home first in the other world (S.light.out, deeds.js): he rides through the open gate into white and comes out of it in the real Tokyo, in the rain, without a cut to black, a loading picture or a word.
 // Tokyo is laid beside this world while the last half lap is ridden (a phone: from the flag on, it has less room). In the white there is only the rider and the last of his wall. Then a lens in the street ahead of him, looking back at the cut he comes out of, and after one cut his own lens again. From there on it is a free drive, and the hands are his.
 import * as THREE from 'three';
-import { OUT } from './light.js';
+import { OUT, FIRST } from './light.js';
 import { main, sample, wrap, SCENE } from './track/circuit.js';
 import { until } from './render/field/ends.js';
 import { SHUT } from './render/field/gate.js';
@@ -19,6 +19,8 @@ const UPRIGHT = { ...TOO_LATE, up: 12, fov: 17, back: 6.2, over: 1.35, left: 1, 
 /** which of the two it is, u = seconds until he stands: 0 his own, 1 the door, 2 beside him */
 export const lateLens = (u) => (u > SHUT[0] + TOO_LATE.before ? 0 : u > SHUT[3] - 0.05 ? 1 : 2);
 export const ARRIVES = { mode: 'roam', map: OUT.to.map, route: null, time: 'tokyo', weather: 'rain', car: 'vektor', bike: 'vektor', police: false, start: { map: OUT.to.map, s: OUT.to.s } };
+/** the same for whoever it is: he comes out on what he rode in on */
+export const arrivesOn = (id) => ({ ...ARRIVES, car: id === FIRST.id ? 'white' : 'vektor', light: id });
 /** should the other city be laid now? */
 export const begins = (S, small) => !!S.light && !S.over && (S.done ? S.light.won : !small && S.lap === S.laps && S.end - S.d < S.len * RIDE_OUT.lay && S.pos <= RIDE_OUT.place);
 
@@ -74,7 +76,7 @@ export function createWayOut(h) {
       const O = S.light.out; if (!O) { if (room) room.visible = false; return; } if (!room) make();
       room.visible = true; room.scale.x = 11; room.material.uniforms.uK.value = O.white; if (O.white < 1) door(room.material.uniforms.uDoor.value); room.material.depthWrite = O.white >= 1; /* full white: nothing beyond it is drawn over it */ if (O.white >= 1) upright(S.B, dt, O.since > 0.3); if (O.white >= 1 && !calm && !seen.on) from(h.camera); if (O.white >= 1 && O.past > RIDE_OUT.round[0]) S.d -= RIDE_OUT.round[1]; here(S); if (O.white >= 1 && !calm) h.lens(within);
       if (O.since < OUT.hold || !h.ready()) return;
-      keep(); h.cross({ ...ARRIVES, light: S.light.me.id }); h.lens(calm ? same : within) /* the way nearer to him goes on over there */; waits = 0; sample(main, wrap(OUT.to.s), at); room.position.set(at.x + Math.cos(at.h) * S.x, at.y + 0.02, at.z + Math.sin(at.h) * S.x); room.rotation.y = -at.h; room.scale.x = 4.4; // the white is over there before he is
+      keep(); h.cross(arrivesOn(S.light.me.id)); h.lens(calm ? same : within) /* the way nearer to him goes on over there */; waits = 0; sample(main, wrap(OUT.to.s), at); room.position.set(at.x + Math.cos(at.h) * S.x, at.y + 0.02, at.z + Math.sin(at.h) * S.x); room.rotation.y = -at.h; room.scale.x = 4.4; // the white is over there before he is
     },
     dispose() { if (!room) return; for (const m of [room, cut]) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } room = cut = null; },
   };

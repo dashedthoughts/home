@@ -5,7 +5,7 @@ import { COLOURS, PLACES, FIELD, places, LOOKS, offer, offered, FRESH, cleanLine
 import { race as race2 } from './light-ride.mjs';
 import { DOOR, SHUT, shutting, soon, doorAt } from '../src/game/render/field/ends.js';
 import { REST, OUT as WHITE, stopsBy } from '../src/game/light.js';
-import { begins, ARRIVES, RIDE_OUT, lateLens, floorOf, TOO_LATE } from '../src/game/way-out.js';
+import { begins, arrivesOn, ARRIVES, RIDE_OUT, lateLens, floorOf, TOO_LATE } from '../src/game/way-out.js';
 import { createHints } from '../src/game/hints.js';
 import { createTurn, TURN } from '../src/game/turn-audio.js';
 import { sew, cover } from '../src/game/render/field/cover.js';
@@ -98,6 +98,6 @@ await ok('the first machine comes out: dark first, no word before it stands, sil
   const heard = [], c = createTurn(2); for (let t = 0; t <= ON.end; t += 16) for (const e of c.step(t, true)) heard.push(t); assert.equal(heard.length, TURN.out.length); assert.ok(!TURN.out.some(([ms]) => ms > ON.draw[0] && ms < ON.full) && !TURN.out.some(([ms]) => ms >= ON.fall[0] && ms <= ON.fall[1]));
   for (const a of [0.46, 16 / 9, 2.16]) { const rest = { p: [0, 0.6, 6], fov: lensOf(a).fov }, far = farOf(a), at = (t) => lensAt(t, far, rest, 1); const z = at(ON.end); assert.ok(Math.hypot(...z.p.map((v, i) => v - rest.p[i])) < 1e-6 && Math.abs(z.fov - rest.fov) < 1e-6 && z.shift === 1 && Math.abs(z.look[0]) < 1e-9); let was = at(ON.gone), v0 = 0; for (let t = ON.gone + 16; t <= ON.end; t += 16) { const q = at(t), v = Math.hypot(...q.p.map((x, i) => x - was.p[i])) / 0.016; assert.ok(Math.abs(v - v0) < 3 && Math.hypot(q.p[0], q.p[2]) > 2.6, `${a} ${t} ${v}`); v0 = v; was = q; } } // one way without a jerk, never into the machine
 });
-await ok('the seventh: only with it in hand is it driven, and it takes no colour away', () => { const l = { ...FRESH, on: true, colour: 3, white: true }; assert.equal(lined({ line: l }).light, 'white'); assert.equal(lined({ line: { ...l, white: false } }).light, COLOURS[3].id); assert.equal(COLOURS.length, 6); assert.deepEqual(undercloth({ 'light-tokyo': 1, 'light-field': 1 }, l), [true, true, false, false]); assert.deepEqual(undercloth({ 'light-tokyo': 1, 'light-field': 1, seen: 1 }, l), [true, true, true, true]); });
+await ok('the seventh: only with it in hand is it driven, and it takes no colour away', () => { assert.equal(arrivesOn('white').car, 'white'); assert.equal(arrivesOn('red').car, 'vektor'); assert.equal(arrivesOn('white').map, ARRIVES.map); const l = { ...FRESH, on: true, colour: 3, white: true }; assert.equal(lined({ line: l }).light, 'white'); assert.equal(lined({ line: { ...l, white: false } }).light, COLOURS[3].id); assert.equal(COLOURS.length, 6); assert.deepEqual(undercloth({ 'light-tokyo': 1, 'light-field': 1 }, l), [true, true, false, false]); assert.deepEqual(undercloth({ 'light-tokyo': 1, 'light-field': 1, seen: 1 }, l), [true, true, true, true]); });
 await ok('its words: no long dashes, nothing smaller than it may be', () => { const s = ['Line.jsx', 'LineRace.jsx', 'line.js', 'useLine.js'].map((f) => readFileSync(new URL(`../src/game/${f}`, import.meta.url), 'utf8')).join(''); assert.ok(!/[\u2013\u2014]/.test(s)); assert.ok(ARTISTS.length); });
 console.log(`${n} checks passed`);

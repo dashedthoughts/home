@@ -46,7 +46,7 @@ import { createTurn, TAPS, HIT_ALONE } from './turn-audio.js';
 import { until } from './render/field/ends.js';
 import { OUT } from './light.js';
 import { ROW, comesOn } from './render/field/row.js';
-import { createWayOut, ARRIVES } from './way-out.js';
+import { createWayOut, arrivesOn } from './way-out.js';
 
 /** #/play?light=tokyo (and &rider=red, one of the six): the page goes straight into that race of light. For trying it out: nothing on the page leads there, and nothing of it is kept */
 export function askedFor(address = globalThis.location?.hash || '') { const q = new URLSearchParams(address.split('?')[1] || ''), id = q.get('light'), r = LIGHTS.find((l) => l.map === id); return r ? { id: r.id, map: r.map, rider: q.get('rider') === FIRST.id || RIDERS.some((c) => c.id === q.get('rider')) ? q.get('rider') : null } : null; }
@@ -557,7 +557,7 @@ export function createRedline(canvas, opts = {}) {
   /** the race in Tokyo: he is out in the lit city already. No card and no end: the same street, the same speed, and the hands are his */
   function stays() {
     const S = sim.S, B = S.B, was = { s: wrap(S.d), x: S.x, V: B.V, rpm: B.rpm, gear: B.gear, lean: B.lean, phi: B.phi }; came = { ...cfg }; through = 1; const over = wayOut.over();
-    api.configure({ ...ARRIVES, light: S.light.me.id, start: { map: mapOf(cfg.map), s: was.s } }); outro = null; pace.clear(); sim.reset(); const N = sim.S; N.x = was.x; Object.assign(N.B, { V: was.V, wf: was.V, wr: was.V, rpm: was.rpm, gear: was.gear, lean: was.lean, phi: was.phi }); N.cars = []; N.nextT = N.d + 190; fx.after = over; onEvent({ type: 'through', word: true });
+    api.configure({ ...arrivesOn(S.light.me.id), start: { map: mapOf(cfg.map), s: was.s } }); outro = null; pace.clear(); sim.reset(); const N = sim.S; N.x = was.x; Object.assign(N.B, { V: was.V, wf: was.V, wr: was.V, rpm: was.rpm, gear: was.gear, lean: was.lean, phi: was.phi }); N.cars = []; N.nextT = N.d + 190; fx.after = over; onEvent({ type: 'through', word: true });
   }
   let through = 0, came = null; const unlay = () => { laying?.place.free(); laying = null; };
   const wayOut = lite ? null : createWayOut({ scene: world.scene, get camera() { return world.camera; }, player: () => world.player(),
@@ -649,7 +649,7 @@ export function createRedline(canvas, opts = {}) {
       if (stillNow() && !running) still(); else if (!running || paused) draw(0);
     },
     /** the same settings again, with another song, lens or sound in them, while he rides home: only that is taken over, the ride goes on */
-    riding(next) { if (!through) { api.configure(next); return; } came = { ...came, ...next }; through = 1; api.configure({ ...next, ...ARRIVES, light: cfg.light, start: cfg.start }); },
+    riding(next) { if (!through) { api.configure(next); return; } came = { ...came, ...next }; through = 1; api.configure({ ...next, ...arrivesOn(cfg.light), start: cfg.start }); },
     park() { sim.park(); },
     /** the grid, looked over before the lights. False when there is nobody to show, or nothing may move */
     openGrid() { const S = sim.S; if (cfg.effects === 'reduced' || S.roam || !S.rivals.length || !(S.count > 0)) return false; opening = fx.sweep = { t: 0, i: -1, light: !!S.light, foes: [...S.rivals].sort((a, b) => b.d - a.d) }; return true; },
