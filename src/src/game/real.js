@@ -2,6 +2,7 @@
 // Here a grand tourer is a grand tourer: less power, longer brakes, the grip of a road tyre. Where each figure comes from is in tools/review/FIGURES.md, test/real.test.mjs drives them.
 // Only what differs from CARS stands here: what a car is like to drive (balance, tail, steering) is its own in both.
 import { CARS } from './config.js';
+import { hide, whiteOf } from './white.js';
 
 const DIFF = {
   wedge: { papers: [680, 1790, 3.6, 325, 1.04], kw: 500.1, eta: 0.783, speeds: [0, 66, 99, 147, 185, 243, 311, 370, 464], top: 90.64, grip: 10.146, brake: 10.453, bite: 0.978, cda: 0.826 },
@@ -25,6 +26,7 @@ export const REAL = Object.fromEntries(Object.entries(CARS).map(([k, c]) => [k, 
 // the bars of the garage, on the scale of the real ones: the best is full, the weakest a third
 { const all = Object.values(REAL), bar = (f) => { const v = all.map(f), lo = Math.min(...v), hi = Math.max(...v); return (c) => 0.3 + (0.7 * (f(c) - lo)) / (hi - lo); }, SPEED = bar((c) => c.papers[3]), LAUNCH = bar((c) => -c.papers[2]), GRIP = bar((c) => c.papers[4]);
   for (const [k, c] of Object.entries(REAL)) if (DIFF[k]) c.stats = { SPEED: SPEED(c), LAUNCH: LAUNCH(c), GRIP: GRIP(c), SLIDE: c.stats.SLIDE }; }
+hide(REAL, { ...whiteOf(REAL.vektor), stats: REAL.vektor.stats });
 /** the machines on the figures this player drives on */
 export const garageOf = (cfg) => (isReal(cfg) ? REAL : CARS);
 /** his own */
