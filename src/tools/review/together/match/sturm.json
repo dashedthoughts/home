@@ -4,7 +4,7 @@
  "axes": "as in render/marques/sturm.js: x to the car's right, y up, z to the back, nose at minus z, ground y 0. Right half; the left is its mirror.",
  "scale": "wheel middles held at z -1.2835 and 1.4465, y 0.347 and 0.364. The game tyre is not pressed flat, so the whole body stands about 10 mm higher over the ground than the real one.",
  "u": "one standard deviation of the weakest direction; uxyz per axis. Curves: estimated from how far two picture pairs disagree; where two pairs gave a line, the points were merged by hand.",
- "state": "second portion. Open: valley floor beside the crest, wing at rest across, mouth and lamps inside, details of part two.",
+ "state": "third portion: tail lamps, half moons, diffuser frame, plate recess, wing at rest in the middle. Open: valley floor beside the crest, wing at rest across, mouth and lamps inside, details of part two.",
  "by": "how match.mjs judges a place: wheel, edge (an edge, seam or rim of ours must be there), skin (our surface must pass there), side / plan / nose / tail (outline seen from the side, from above). xr, yr: where it looks for the outline.",
  "camera": "pos in metres, turn = rotation vector of the camera (looks along its own -z, x right, y up), f and mid in picture widths, bend = k1 on radius in picture widths. sight.py shows the use.",
  "points": [
@@ -879,6 +879,126 @@
     [0.597, 0.123, -2.071],
     [0.7, 0.124, -2.011]
    ]
+  },
+  {
+   "name": "tail lamp, upper edge",
+   "u": 0.009,
+   "by": "edge",
+   "pts": [
+    [0.8, 0.754, 1.9],
+    [0.72, 0.765, 1.939],
+    [0.64, 0.769, 1.971],
+    [0.56, 0.77, 1.999],
+    [0.48, 0.77, 2.03]
+   ],
+   "note": "four pictures; height sure to 3 mm, z in the middle to about 20 mm"
+  },
+  {
+   "name": "tail lamp, lower edge",
+   "u": 0.018,
+   "by": "edge",
+   "pts": [
+    [0.81, 0.676, 2.001],
+    [0.72, 0.678, 2.083],
+    [0.64, 0.68, 2.143],
+    [0.56, 0.684, 2.181],
+    [0.5, 0.684, 2.161]
+   ],
+   "note": "three pictures; height sure to 5 mm, z to about 20 mm"
+  },
+  {
+   "name": "half moon, lower arc of the paint",
+   "u": 0.009,
+   "by": "edge",
+   "pts": [
+    [0.81, 0.54, 2.026],
+    [0.78, 0.495, 2.053],
+    [0.74, 0.465, 2.069],
+    [0.7, 0.449, 2.071],
+    [0.65, 0.446, 2.107],
+    [0.6, 0.466, 2.145],
+    [0.56, 0.497, 2.171]
+   ],
+   "note": "four pictures of two cars"
+  },
+  {
+   "name": "half moon, ends of its straight upper edge",
+   "u": 0.008,
+   "by": "edge",
+   "pts": [
+    [0.82, 0.63, 1.974],
+    [0.55, 0.608, 2.221]
+   ],
+   "note": "the line between them is straight seen from behind; its z in the middle is not sure"
+  },
+  {
+   "name": "diffuser frame, outer edge against the paint",
+   "u": 0.01,
+   "by": "edge",
+   "pts": [
+    [0.562, 0.22, 2.192],
+    [0.559, 0.26, 2.208],
+    [0.541, 0.3, 2.225],
+    [0.5, 0.327, 2.241],
+    [0.4, 0.332, 2.235],
+    [0.3, 0.333, 2.246],
+    [0.2, 0.334, 2.263],
+    [0.1, 0.336, 2.28],
+    [0.004, 0.336, 2.287]
+   ],
+   "note": "four pictures of two cars. The rim of the frame itself stands further back, see diffuser and tail foot"
+  },
+  {
+   "name": "plate recess, upper edge",
+   "u": 0.012,
+   "by": "edge",
+   "pts": [
+    [0.35, 0.539, 2.307],
+    [0.32, 0.559, 2.307],
+    [0.28, 0.581, 2.313],
+    [0.2, 0.585, 2.3],
+    [0.1, 0.588, 2.319]
+   ],
+   "note": "two pictures; height and width sure to 4 mm, z to about 20 mm"
+  },
+  {
+   "name": "wing at rest, middle, upper side",
+   "u": 0.012,
+   "by": "skin",
+   "pts": [
+    [0.004, 0.828, 2.222],
+    [0.004, 0.806, 2.181],
+    [0.004, 0.787, 2.113]
+   ],
+   "note": "one picture from the side, black car"
+  },
+  {
+   "name": "scoop behind the front wheel, upper edge",
+   "u": 0.006,
+   "by": "edge",
+   "pts": [
+    [0.897, 0.719, -0.985],
+    [0.89, 0.721, -0.96],
+    [0.888, 0.72, -0.92],
+    [0.886, 0.717, -0.86],
+    [0.884, 0.715, -0.8],
+    [0.883, 0.715, -0.76]
+   ],
+   "note": "three pictures; height and z sure to 2 mm, x between the ends drawn in, about 20 mm"
+  },
+  {
+   "name": "scoop behind the front wheel, lower edge",
+   "u": 0.005,
+   "by": "edge",
+   "pts": [
+    [0.908, 0.702, -0.985],
+    [0.91, 0.677, -0.96],
+    [0.911, 0.657, -0.93],
+    [0.909, 0.643, -0.9],
+    [0.91, 0.635, -0.86],
+    [0.915, 0.635, -0.8]
+   ],
+   "note": "three pictures; height and z sure to 3 mm. Black and deepest right behind the tip, up to z about -0.88, then it runs out to nothing towards the door"
   },
   {
    "name": "bonnet seam, front",
