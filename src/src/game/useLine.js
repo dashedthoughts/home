@@ -19,5 +19,5 @@ export function useLine({ kept, set, eng, front, shut, calm, close }) {
   }, [eng, swap, close]);
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
   const on = act ? act.way > 0 : !!kept.line.on, name = !act ? '' : act.way > 0 ? (act.n ? '' : 'rl--sw-out') : ['rl--sw-leave', 'rl--sw-dark', 'rl--sw-back'][act.n] || '';
-  return { on, acting: !!act, stage: act && act.way > 0 ? Math.max(0, act.n - 1) : 5, name, throwIt };
+  return { on, acting: !!act, swapped: !!act?.n /* the settings of the other world are in force, the picture is still coming */, stage: act && act.way > 0 ? Math.max(0, act.n - 1) : 5, name, throwIt };
 }

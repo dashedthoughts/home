@@ -546,7 +546,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     races?.update(S, sim.mode === 'play');
     glows.begin(); flames.begin(!!kept); pools.begin(); shades.begin(); night.begin(); houses.update(S, sim.mode === 'play' && S.roam ? sim.den : null, clock, camera, !fx.full);
     if (later.length && fx.view !== 'showroom' && !fx.peek) makeLater(); else if (swap) swap = !makeLater(4); // peek: only a look at where the drive will start (engine.js)
-    if (fx.view === 'showroom') { lit6?.stop(); seated = false; me.wipe(0); aside(0, false); showroom(dt, fx); finish(dt); return; }
+    if (fx.view === 'showroom') { row(null, null); /* whoever left in the opening of a race of light gets his lamps back */ lit6?.stop(); seated = false; me.wipe(0); aside(0, false); showroom(dt, fx); finish(dt); return; }
     if (park) { seated = false; aside(0, false); closing(sim, dt, fx); finish(dt); return; }
     roadUniforms.uRush.value = lines(S.B.V, fx.smears || 0);
     district(S, dt); { const race = !place.race || (sim.mode === 'play' && !S.roam && !S.route?.back); roadUniforms.uRace.value = race ? 1 : 0; if (place.race) place.race.visible = race; } // kerbs and arrows come out for a race; an ordinary night has neither
