@@ -4,6 +4,7 @@
 // A car that is not there (yet, or any more), or has another number of wheels than yours, counts as not picked. No page and no drawing in here (Rivals.jsx has those).
 import { CARS, RIVALS, DEFAULT_CONFIG, paintFor } from './config.js';
 import { rideOf } from './racers.js';
+import { garageOf } from './real.js';
 import { mapOf } from './track/circuit.js';
 import { raced, FOES } from './track/routes.js';
 
@@ -43,6 +44,6 @@ export function coatsOf(c) {
   return out;
 }
 /** power and weight as the list shows them: of the figures you drive on */
-export const papersOf = (k, c) => CARS[k].papers; // eslint-disable-line no-unused-vars -- c: for the published figures, when they are there
+export const papersOf = (k, c) => garageOf(c)[k].papers;
 /** the switch for published figures, when the settings have one (DEFAULT_CONFIG.stats: 'balanced' | 'real'). Until then nothing of it is shown */
 export const realStats = { there: 'stats' in DEFAULT_CONFIG, on: (c) => c.stats === 'real', set: (on) => ({ stats: on ? 'real' : 'balanced' }) };

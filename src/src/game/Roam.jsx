@@ -25,17 +25,20 @@ const Glyph = ({ kind }) => <svg className={`rl-map rl-mark rl-mark--${kind}`} v
 // ---------------------------------------------------------------- what is remembered
 // { zones, cams, wins, runs, duels: records by id · races: the gates found, by race · files: { map: [numbers] } · seen: { map: [cells] } }
 // real = kept since the cars have real figures. What was found before that stays found, but its speeds and scores are nobody's to beat now
-export const memory = () => { const M = { zones: {}, cams: {}, wins: {}, runs: {}, duels: {}, races: {}, files: {}, seen: {}, ...(getBestBy('rl:roam') || {}) }; if (!M.real) { for (const k of ['zones', 'cams', 'runs']) M[k] = Object.fromEntries(Object.keys(M[k]).map((id) => [id, BEFORE])); for (const id of Object.keys(M.duels)) M.duels[id] = { ...M.duels[id], t: 0 }; M.real = 1; } return M; };
-const BEFORE = 0.01;
+const BEFORE = 0.01, APART = ['zones', 'cams', 'runs'], seenAt = (o) => Object.fromEntries(Object.keys(o || {}).map((id) => [id, BEFORE]));
+const kept = () => { const M = { zones: {}, cams: {}, wins: {}, runs: {}, duels: {}, races: {}, files: {}, seen: {}, ...(getBestBy('rl:roam') || {}) }; if (!M.real) { for (const k of ['zones', 'cams', 'runs']) M[k] = Object.fromEntries(Object.keys(M[k]).map((id) => [id, BEFORE])); for (const id of Object.keys(M.duels)) M.duels[id] = { ...M.duels[id], t: 0 }; M.real = 1; } return M; };
+/** real = you drive on the Real stats: what you have found is found on both, but each has its own speeds, scores and times to beat (`true` in the store holds those of Real) */
+export const memory = (real = false, M = kept()) => { const T = M.true || {}, out = { ...M, duels: {} }; for (const k of APART) out[k] = real ? { ...seenAt(M[k]), ...T[k] } : { ...seenAt(T[k]), ...M[k] }; for (const [id, d] of Object.entries(M.duels)) out.duels[id] = real ? { ...d, t: T.duels?.[id] || 0 } : d; return out; };
+const store = (M, real) => { if (!real) return { ...M, true: kept().true }; const was = kept(), out = { ...M, duels: {}, true: { duels: {} } }; for (const k of APART) { out[k] = was[k]; out.true[k] = M[k]; } for (const [id, d] of Object.entries(M.duels)) { out.duels[id] = { ...d, t: was.duels[id]?.t || 0 }; out.true.duels[id] = d.t || 0; } return out; };
 /** keeps a drive as it goes along. note(tick) every tick (true when it has just written a few more roads down), save() when something is worth keeping */
 export function createDiary() {
-  let M = memory(), seen = {}, last = -1, dirty = false;
+  let real = false, M = memory(), seen = {}, last = -1, dirty = false;
   const setOf = (id) => (seen[id] ||= new Set(M.seen[id] || []));
   return {
     get: () => M,
-    open() { M = memory(); seen = {}; last = -1; return M; },
+    open(on = false) { real = on; M = memory(real); seen = {}; last = -1; return M; },
     note(t) { const p = paths[t.pi]; if (!p || t.next) return; const k = cellOf(t.pi, p.twin ? p.L - t.s : t.s), id = `${t.map}${k}`; if (id === last) return; last = id; const S = setOf(t.map); if (!S.has(k)) { S.add(k); dirty = true; if (S.size % 5 === 0 || share(t.map, [...S]) >= 1) { this.save(); return true; } } },
-    save(S, map) { if (S?.marks) { M = { ...M, zones: { ...S.marks.zones }, cams: { ...S.marks.cams }, wins: { ...S.marks.wins }, runs: { ...S.marks.runs }, duels: { ...S.marks.duels }, races: { ...M.races, ...S.marks.races }, files: { ...M.files, [map]: [...new Set([...(M.files[map] || []), ...S.found])] } }; dirty = true; } if (!dirty) return; for (const id in seen) M.seen = { ...M.seen, [id]: [...seen[id]] }; setBestBy('rl:roam', M); dirty = false; },
+    save(S, map) { if (S?.marks) { M = { ...M, zones: { ...S.marks.zones }, cams: { ...S.marks.cams }, wins: { ...S.marks.wins }, runs: { ...S.marks.runs }, duels: { ...S.marks.duels }, races: { ...M.races, ...S.marks.races }, files: { ...M.files, [map]: [...new Set([...(M.files[map] || []), ...S.found])] } }; dirty = true; } if (!dirty) return; for (const id in seen) M.seen = { ...M.seen, [id]: [...seen[id]] }; setBestBy('rl:roam', store(M, real)); dirty = false; },
     cells: (id) => [...setOf(id)],
   };
 }
