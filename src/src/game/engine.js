@@ -38,7 +38,7 @@ import { enters } from './entry.js';
 import { arrive as heardOf } from './arrive.js';
 import { gearsOf } from './physics.js';
 import { stick, steady } from './hands.js';
-import { lightOf, settingsFor, LIGHTS, RIDERS } from './light.js';
+import { lightOf, settingsFor, LIGHTS, RIDERS, FIRST } from './light.js';
 import { HIT } from './render/field/switch.js';
 import { HUM, humOf, secondOf, rideOf, cityOf, createLightCues } from './light-audio.js';
 import { createTurn, TAPS, HIT_ALONE } from './turn-audio.js';
@@ -48,7 +48,7 @@ import { ROW, comesOn } from './render/field/row.js';
 import { createWayOut, ARRIVES } from './way-out.js';
 
 /** #/play?light=tokyo (and &rider=red, one of the six): the page goes straight into that race of light. For trying it out: nothing on the page leads there, and nothing of it is kept */
-export function askedFor(address = globalThis.location?.hash || '') { const q = new URLSearchParams(address.split('?')[1] || ''), id = q.get('light'), r = LIGHTS.find((l) => l.map === id); return r ? { id: r.id, map: r.map, rider: RIDERS.some((c) => c.id === q.get('rider')) ? q.get('rider') : null } : null; }
+export function askedFor(address = globalThis.location?.hash || '') { const q = new URLSearchParams(address.split('?')[1] || ''), id = q.get('light'), r = LIGHTS.find((l) => l.map === id); return r ? { id: r.id, map: r.map, rider: q.get('rider') === FIRST.id || RIDERS.some((c) => c.id === q.get('rider')) ? q.get('rider') : null } : null; }
 
 const RODE = 9, STOOD = 1.1; // a race of light is over: seconds a winner rides on, seconds a loser stands before the numbers come
 let audioSingleton = null;
@@ -440,7 +440,7 @@ export function createRedline(canvas, opts = {}) {
   const at = {}; const whereIs = (u, p) => { sample(paths[u.pi], u.pi ? u.bs : u.d, at); p.x = at.x + Math.cos(at.h) * u.x; p.z = at.z + Math.sin(at.h) * u.x; };
   const hearing = createHearing(), passing = createPassing(), goesBy = (what, side, k, v) => audio.by(what, side, k, v), cues = createCues(), cuesOfLight = createLightCues(); let odd = false, came1 = null;
   function sound(dt = 1 / 60) {
-    if (!audio || sim.mode !== 'play') return;
+    audio?.bed(!!cfg.line?.on && sim.mode !== 'play' && !hushed); if (!audio || sim.mode !== 'play') return;
     const S = sim.S, B = S.B; if (world.outro() || fx.view === 'showroom') return;
     const L = listen(S, world.camera, whereIs); radio.update(S.over ? [] : L.units, L.heli, 1 / 60, S.tunnel);
     if (S.brawl) for (const [name, k, what] of cues.step(S, dt)) audio.sfx(name, k, what); if (S.light) for (const e of cuesOfLight(S)) audio.light(e); { const c = wayOut?.city ?? null; if (c >= 0 && c !== null && !(came1 >= 0 && came1 !== null)) audio.light({ type: 'city' }); came1 = c; }
