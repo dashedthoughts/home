@@ -33,4 +33,7 @@ function build({ part, low, same, light, skip = () => false, centre, r }) {
 }
 export const axis = ({ part, low = false }) => { const a = build({ part, low, same: true, light: '#bfe6ff', centre: [0, -160], r: [900, 720] }); a.group.name = 'axis'; return a; };
 /** the tower itself stands in tower.js, so its plain stand-in and its lines are left out here */
-export const ring = ({ part, low = false }) => { const a = build({ part, low, same: false, light: '#e6f5ff', centre: [0, -883], r: [640, 620], skip: (q, l) => (q ? q.kind === 'spire' : l[1][1] > 200 || l[0][1] > 200) }); a.group.name = 'ring'; return a; };
+/** the two belts of blocks between the road and the tower are kept low, so that from the bank you see the tower down to its foot, and the road that lies round it: [from, to, how much of their height] metres from the tower */
+const BELTS = [[45, 90, 0.4], [90, 130, 0.22]], TOWER_Z = -883, FOOT = 39, sunk = (x, z, y) => { const d = Math.hypot(x, z - TOWER_Z), b = BELTS.find((q) => d > q[0] && d < q[1]); return b && y > FOOT ? FOOT + (y - FOOT) * b[2] : y; };
+const lowered = (part) => ({ ...part, solids: part.solids.map((q) => { if (q.kind !== 'block') return q; const [x, z] = mid(q.poly); return { ...q, y0: sunk(x, z, q.y0), y1: sunk(x, z, q.y1) }; }), lines: part.lines.map((l) => (Math.max(l[0][1], l[1][1]) > 200 ? l : [...l.slice(0, 2).map((p) => [p[0], sunk(p[0], p[2], p[1]), p[2]]), ...l.slice(2)])) });
+export const ring = ({ part: whole, low = false }) => { const part = lowered(whole), a = build({ part, low, same: false, light: '#e6f5ff', centre: [0, -883], r: [640, 620], skip: (q, l) => (q ? q.kind === 'spire' : l[1][1] > 200 || l[0][1] > 200) }); a.group.name = 'ring'; return a; };

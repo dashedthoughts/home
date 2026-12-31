@@ -1,0 +1,52 @@
+// THE FIVE AROUND YOU in the race of light: how hard each of them rides, so that the race is told the way the script tells it (field/direction, sections 3 to 5). They never touch your machine: only their own throttle is kept here,
+// and they stay inside what the machine can do (HOLD: least and most, as a share of the best there is at that place). racers.js still decides when somebody brakes too late or shuts the door.
+//
+//   PLAN   metres each of the five is ahead of you (below zero: behind) at a place of the race, as they are at 290 km/h; slower, everything draws together. First the plan for whoever rides well, then the one for whoever is new to it.
+//          The five are in the order of the grid: the strongest first. What is measured of you (level) lies between the two.
+//   lanes  whoever is next ahead of you rides on the other side of the road, so that you see their wall as a sheet of light and not as a line
+import { main, sample, wrap, LAP_LENGTH, SCENE } from './track/circuit.js';
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, u) => a + (b - a) * u, soft = (u) => u * u * (3 - 2 * u);
+/** [place in laps of the race, the five]. floor = the place where all six belong together (black glass, both laps) */
+export const PLAN = {
+  good: [[0, 24, 19, 14, 9, 5], [0.05, 46, 37, 28, 19, 11], [0.1, 46, 36, 26, 16, 8], [0.13, 38, 28, 19, 10, -7], [0.21, 38, 28, 19, 10, -7], [0.3, 44, 34, 24, 15, -7], [0.4, 44, 34, 24, 15, -7], [0.48, 62, 50, 39, 28, 16], [0.56, 62, 50, 39, 28, 16], [0.63, 54, 43, 33, 23, 13], [0.7, 52, 42, 32, 22, 12], [0.8, 50, 32, 14, -7, -14], [0.88, 52, 22, -4, -12, -20], [0.95, 36, 18, -7, -16, -26], [1.02, 34, 15, -8, -17, -27], [1.09, 12, 5, -11, -20, -30], [1.21, 12, 5, -11, -20, -30], [1.3, 28, 14, -8, -18, -28], [1.4, 34, 15, -8, -18, -28], [1.48, 66, 50, 36, 22, 4], [1.56, 66, 50, 36, 22, 4], [1.63, 52, 40, 28, 16, -8], [1.7, 50, 38, 26, 14, -8], [1.76, 36, 18, -5, -14, -22], [1.8, 24, -7, -14, -24, -34], [1.86, 12, -9, -18, -28, -38], [1.93, -14, -22, -30, -40, -50], [2, -48, -58, -66, -76, -86]],
+  fresh: [[0, 24, 19, 14, 9, 5], [0.05, 46, 37, 28, 19, 11], [0.4, 48, 38, 28, 19, 11], [0.48, 62, 50, 39, 28, 16], [0.56, 62, 50, 39, 28, 16], [0.63, 50, 40, 30, 20, 11], [0.7, 50, 40, 30, 20, 11], [0.92, 52, 40, 28, 13, -8], [1.02, 52, 40, 27, 12, -10], [1.11, 28, 18, 9, -6, -14], [1.21, 28, 18, 9, -6, -14], [1.32, 48, 37, 25, 12, -10], [1.4, 52, 40, 27, 12, -10], [1.48, 66, 50, 36, 20, -6], [1.56, 66, 50, 36, 20, -6], [1.63, 52, 40, 26, 12, -10], [1.7, 52, 40, 26, 12, -10], [1.8, 60, 42, 18, -8, -20], [1.93, 90, 56, 14, -12, -30], [2, 130, 80, 12, -16, -40]],
+};
+/** least, most = how hard anybody rides, 1 = the best there is · far = metres over the plan after which he waits for nobody any more, alone = and what he rides then · pull = metres out of place that are worth his whole reach · reach = how much slower or faster than you that is
+ *  shove = m/s² more on the way up · top = never more than so much over the machine's own top · grip = and how much more it holds in a bend then · last = metres before the line from which on nobody is waited for or helped */
+export const HOLD = { least: 0.7, most: 1.4, far: [170, 320], alone: 0.9, pull: 45, reach: [0.2, 0.3], shove: 12, grip: 1, top: 1.1, last: 260 };
+/** where on the road the riders ahead of you are, the nearest first, as a share of its half width: + is the side you are not on. Whenever one passes another, two walls cross */
+const LANES = [0.62, -0.4, 0.3, -0.62, 0], SNAKE = { who: 3, wide: 0.24, every: 1.6 }; // and one of them never rides straight
+/** what is measured of you, lately (seconds), and between which two values the plans lie, by difficulty */
+export const LEVEL = { lately: 3, long: 40, chill: [0.72, 0.84], street: [0.82, 0.91], redline: [0.87, 0.95] };
+const at = (P, u, i) => { let k = 1; while (k < P.length - 1 && P[k][0] < u) k++; const a = P[k - 1], b = P[k]; return mix(a[i + 1], b[i + 1], soft(clamp((u - a[0]) / (b[0] - a[0]), 0, 1))); };
+/** metres rival i should be ahead of you at u (0..2, the whole race) for whoever is as good as q, 0..1 */
+export const place = (u, i, q) => mix(at(PLAN.fresh, u, i), at(PLAN.good, u, i), q);
+
+/** metres of straight road from d on, up to 400 */
+let of = null, open_ = null; const STEP = 4;
+function straight(d) { if (of !== main) { of = main; const n = Math.ceil(LAP_LENGTH / STEP), q = {}; open_ = new Float32Array(n); for (let i = 2 * n - 1; i >= 0; i--) open_[i % n] = Math.abs(sample(main, wrap(i * STEP), q).k) > 0.0095 ? 0 : Math.min(400, open_[(i + 1) % n] + STEP); } return open_[Math.floor(wrap(d) / STEP) % open_.length]; }
+
+/** best(R, d) = the best speed there is for R at d, R = null: for you */
+export function createPack({ S, best, level }) {
+  let now = 0.9, long = 0.9, q = 0.5, side = 0, sideT = 0;
+  const start = () => { const [a, b] = LEVEL[level()] || LEVEL.street; now = long = (a + b) / 2; q = 0.5; side = 1; sideT = 0; };
+  /** once a step: how you ride */
+  function watch(dt) {
+    if (S.count > 0 || S.done) return; const V = Math.max(0, S.B.V * Math.cos(S.B.phi)), r = clamp(V / Math.max(20, best(null, S.d)), 0, 1.3); if (S.raceT > 4) { now += (r - now) * Math.min(1, dt / LEVEL.lately); long += (r - long) * Math.min(1, dt / LEVEL.long); }
+    const [a, b] = LEVEL[level()] || LEVEL.street; q += (clamp((long - a) / (b - a), 0, 1) - q) * Math.min(1, dt / 6);
+    sideT -= dt; if (sideT <= 0) { const to = Math.abs(S.x) > 1 ? -Math.sign(S.x) : side; if (to !== side) { side = to; sideT = 8; } }
+  }
+  /** how hard rival i rides in this step. Sets R.shove (m/s² more), R.lit (where on the road he wants to be, -1..1, or null: on the line) */
+  function ride(R, i, dt) {
+    const left = S.end - R.d, g = R.d - S.d, u = (2 * S.d) / S.end, V = S.B.V, quick = clamp((V + R.V) / 160, 0.6, 1.35), to = place(u, i, q) * quick, e = to - g, H = HOLD; R.boost = 0; R.wide = Math.min(R.wide, 0.6); R.plan = null; R.late = i ? 0 : 0.05; if (R.defend > 0) { if (i || R.shut) R.defend = 0; else if (R.defend < 0.1) R.shut = true; } // the strongest shuts the door, once a race
+    let pace; if (left < H.last && R.level) pace = R.level; else {
+      const k = clamp(e / H.pull, -1, 1); pace = clamp(now * (1 + k * H.reach[k > 0 ? 1 : 0]), H.least, H.most); if (e < -H.far[0]) pace = mix(pace, Math.max(pace, H.alone), clamp((-e - H.far[0]) / (H.far[1] - H.far[0]), 0, 1));
+      R.level = (R.level || pace) + clamp(pace - (R.level || pace), -0.35 * dt, 0.35 * dt); pace = R.level;
+    }
+    R.shove = left < H.last ? 0 : clamp(e / 12, 0, 1) * H.shove; R.holds = 1 + H.grip * clamp(e / 25, 0, 1); if (e > 14 && R.V > 45) R.boost = 0.1; // he burns while he makes up ground, and you see it
+    let n = 0; for (const r of S.rivals) if (r !== R && r.d - S.d > 6 && r.d < R.d) n++; R.lit = g > 4 && g < 90 && straight(R.d) > R.V * (R.lit == null ? 1.5 : 1.1) ? side * LANES[n] + (i === SNAKE.who ? SNAKE.wide * Math.sin((S.time / SNAKE.every) * 2 * Math.PI) : 0) : null; if (SCENE?.bank && R.lit === null && g > 2 && g < 60 && n < 2) { const [a, b, up] = SCENE.bank, s = wrap(R.d); if (s > a + 20 && s < b - 60) R.lit = up * (n ? 0.1 : 0.8); } // round the tower the nearest one rides high on the wall, over your head
+    return pace;
+  }
+  return { start, watch, ride, get q() { return q; }, get now() { return now; }, get long() { return long; } };
+}
