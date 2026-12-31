@@ -14,6 +14,7 @@ import { S, SLOTS as NS, Parts } from './cabins/kit.js';
 import { createDials } from './cabins/dials.js';
 import { ENAMEL } from './cabins/emblems.js';
 import { createWipers, rollOut, marks, motor, UP } from './wipers.js';
+import { hide } from '../white.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const { SOFT, SUEDE, GLOSS, METAL, CARBON, BODY, STITCH, GLOVE, ARMOUR, SLEEVE, LED, KNOB, LINING, RUBBER, HOT, SKIN, SEAT, CARPET, ACCENT, DARK, A, B: B2 } = S;
@@ -27,6 +28,7 @@ export const SEATS = {
   diva: { ...BIKE_SEATS.diva, eye: [0, 1.325, 0.11], tip: 0.325 }, // DIVA 4: its mirrors, clocks and bars lie low, so you look further down on them
   ...COCKPITS, // the four from marques.js measure their own
 };
+hide(SEATS, BIKE_SEATS.white);
 
 // ---------------------------------------------------------------- what the inside is made of
 const LIGHTS = 5;

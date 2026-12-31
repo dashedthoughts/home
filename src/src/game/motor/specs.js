@@ -1,4 +1,5 @@
 // What each engine is made of, for the model in model.js: when its cylinders fire, how long its pipes are, what rings, what whistles, and what its gearbox does. Numbers only.
+import { hide } from '../white.js';
 /* red, idle = revs a minute · turns = turns of the shaft until the pattern comes round again · cyl = [degrees, pipe, metres of its own pipe] for each push ·
    pipe = [strength, metres further than the first] · skew = how unlike each other the cylinders are, for good [level, degrees], seed = which draw of it ·
    fc, n = where the pressure pulse begins to fall off and how steeply [foot down, foot off] · snap = ms the valve takes to let go · echo = how much its own pipe throws back · bite = how far a strong wave steepens on its way ·
@@ -138,6 +139,7 @@ export const MOTORS = {
     at: 34, rise: 1.8, step: null, other: 1.031, beat: [0.9, 2.2, 0.9], off: [0.4, 0.4, 0.26, 0.16, 0.08, 0.05, 0.02, 0.01, 0, 0], on: [0.6, 0.64, 0.52, 0.42, 0.3, 0.22, 0.15, 0.1, 0.06, 0.035], growl: [0.42, 0.5], wide: 0.004, choir: [[7, 0.05], [10.5, 0.05], [14, 0.035]], throat: [430, 900, 1700, 0.25], whine: [760, 1900, 0.075, 0.3, 0.45],
     lift: [3.5, 2, 0.6, 0.16], air: [1.4, 0.3], ratchet: [9, 26, 720, 1.1], thud: [58, 2.7, 85], seat: [1.1, 0.9, 0.7, 0.7] }, gain: [0.214, 0.174] },
 };
+hide(MOTORS, MOTORS.vektor);
 
 /** an engine nobody has written a sheet for: made from the loops' own numbers (voices.js), so that a new car is never silent */
 export function motorFor(id, v) {
