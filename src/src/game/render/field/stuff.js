@@ -52,8 +52,8 @@ export function solidStuff({ lit = '#bfe6ff', haze = 0.75, mist = [0.02, 16, 260
         float nv = clamp(dot(n, V), 0., 1.), px = max(length(fwidth(vP)) * .7, .002), flat_ = step(vK.z, -.5), side = 1. - flat_; vec2 at = flat_ > .5 ? vP.xz : vec2(vK.x, vK.y);
         vec3 sky = mix(uFog, uFogTop, .5), key = vec3(-.62, .47, .63), base = vec3(.012, .017, .02), sheen = vec3(1.); float gloss = 1., jn = 0., line_ = 0.;
         if (kind < .5) { jn = max(joint(at.x + seed * 5., 7.3, .05, px), joint(at.y, 11.2, .06, px)); vec2 c = floor(vec2((at.x + seed * 5.) / 7.3 + .5, at.y / 11.2 + .5)); base *= .7 + .6 * h21(c + seed * 40.); gloss = .8 + .5 * h21(c * 1.7 + seed * 9.); }
-        else if (kind < 1.5) { base = vec3(.045, .050, .052) * (.62 + .5 * vn(vec2(at.x * .45 + seed * 30., at.y * .05)) + .22 * vn(at * 1.9)); base *= 1. - .35 * side * smoothstep(9., 0., vK.y); jn = max(joint(at.x, 4.8, .035, px), joint(at.y, 3.6, .035, px)); gloss = .22; }
-        else if (kind < 2.5) { base = vec3(.075, .0062, .0042) * (.75 + .5 * seed); gloss = .3; }
+        else if (kind < 1.5) { base = vec3(.012, .021, .026) * (.62 + .5 * vn(vec2(at.x * .45 + seed * 30., at.y * .05)) + .22 * vn(at * 1.9)); base *= 1. - .35 * side * smoothstep(9., 0., vK.y); jn = max(joint(at.x, 4.8, .035, px), joint(at.y, 3.6, .035, px)); gloss = .22; }
+        else if (kind < 2.5) { base = vec3(.050, .0044, .0030) * (.75 + .5 * seed); gloss = .3; }
         else if (kind < 3.5) { float tone = flat_ > .5 ? 1. : abs(n.x) > abs(n.z) ? .42 : .68; base = vec3(.05, .21, 1.) * .1 * tone * (.94 + .12 * (h21(floor(gl_FragCoord.xy / 2.)) - .5) * 2.); gloss = .1; }
         else { base = vec3(.004); gloss = .5; }
         vec3 R = reflect(-V, n), up = mix(uFog, uFogTop, clamp(R.y * 1.6 + .2, 0., 1.)); float F = .05 + .95 * spow(1. - nv, 5.), gl = spow(max(0., dot(n, normalize(key + V))), 22.);
@@ -97,11 +97,4 @@ export function lineStuff({ haze = 0.6, far = [2600, 3400], warp = '', paint = '
 }
 /** a mesh that is drawn as a line of light: it asks the card how big a point of the picture is */
 export function lineMesh(lines, o) { const m = new THREE.Mesh(ribbons(lines), lineStuff(o)); m.onBeforeRender = measure; m.renderOrder = 1; return m; }
-/** the glow of a place on its own horizon: the inside of a wide drum, strongest at its foot. Whatever stands in front of it stands there dark. r: half axes, y: foot, high, k: how strong */
-export function glow({ x, z, r: [a, b], y, high, colour, k }) {
-  const g = new THREE.CylinderGeometry(1, 1, 1, 40, 1, true).translate(0, 0.5, 0).scale(a, high, b).translate(x, y, z); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, uniforms: { ...U, uC: { value: new THREE.Color(colour).multiplyScalar(k) }, uY: { value: new THREE.Vector2(y, high) }, uO: { value: new THREE.Vector4(x, z, a, b) } },
-    vertexShader: 'varying vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `${COMMON} varying vec3 vP; uniform vec3 uC; uniform vec2 uY; uniform vec4 uO; void main(){ float in_ = smoothstep(.9, .55, length((cameraPosition.xz - uO.xy) / uO.zw)); // whoever is far outside does not see it
-      vec3 v = vP - cameraPosition; float far_ = length(v), h = clamp(v.y / far_ * (uO.z + uO.w) * .5 / uY.y + .06, 0., 1.), a = atan(vP.x - cameraPosition.x, vP.z - cameraPosition.z); gl_FragColor = vec4(in_ * smoothstep(120., 640., far_) * smoothstep(-.06, -.005, v.y / far_) * uC * exp(-h * 2.6) * sq(1. - h) * (.55 + .9 * vn(vec2(a * 5., 2.))) + (h21(gl_FragCoord.xy) - .5) / 500., 1.); }` })); m.renderOrder = -1; return m;
-}
 export const free = (group) => group.traverse((o) => { if (o.isMesh || o.isPoints) { o.geometry.dispose(); o.material.dispose(); } });

@@ -3,7 +3,7 @@
 //   h.update(dt, S)  S.d = where the rider is: the ribs grow brighter ahead of him and go to sleep behind him, slowly enough for the eye · h.dispose()
 // Reads: stuff.js.
 import * as THREE from 'three';
-import { bodies, solidStuff, lineMesh, glow, rnd, free, kindOf, KIND } from './stuff.js';
+import { bodies, solidStuff, lineMesh, rnd, free, kindOf, KIND } from './stuff.js';
 import { sample } from '../../track/build.js';
 import { THREADS } from '../../light.js';
 
@@ -33,7 +33,6 @@ export function hall({ part, M, low = false }) {
   const W = []; beads.slice(0, N).forEach(([a, b], i) => { const x = a[0], z = a[2], y = a[1] + 0.1, r = Math.min(n - 1, Math.max(0, Math.round((4716 + (564 * i) / 23 - s0) / STEP))), top = Math.max(...inner(r, 0, 7).map((v) => v[1])) - 1; void b; W.push([[x, y + 3, z], [x, top, z], 0.03, '#c8ffe6', 0.4, i + 0.99]); for (let k = 0; k < 12; k++) W.push([[x, y + k * 0.25 + 0.012, z], [x, y + k * 0.25 + 0.238, z], 0.045, WHITE, 1.2, i + (k / 12) * 0.9]); });
   const threads = lineMesh(W, { haze: 0.3, far: [420, 640], uniforms: own, head: `uniform float uCut[${N}]; uniform vec2 uGo[${N}]; uniform float uWide; float since(float tag){ float t = uCut[int(tag)]; return t < 0. || fract(tag) > .95 ? 0. : max(0., t - fract(tag) * .5); }`,
     warp: 'float t_ = since(aW.w), k_ = fract(aW.w) * 12. / .9; float fall_ = min(4.9 * t_ * t_, k_ * .25 + .55); p.y -= fall_; p.xz += uGo[int(aW.w)] * uWide; p.xz += t_ > 0. ? vec2(sin(k_ * 7. + aW.w * 3.), cos(k_ * 11. + aW.w * 5.)) * min(t_, .7) * .9 : vec2(0.);', paint: 'float t_ = since(vTag); c *= smoothstep(1.1, .25, t_) * smoothstep(1.5, 6.5, length(cameraPosition - vP));' }); group.add(threads);
-  sample(M.main, s0 + 306, o); const G = glow({ x: o.x, z: o.z, r: [560, 560], y: -40, high: 330, colour: '#2fff9c', k: 0.045 }); G.name = 'glow'; group.add(G);
   return {
     group, cut(i) { if (i < 0) own.uCut.value.fill(-1); else if (i < N && own.uCut.value[i] < 0) own.uCut.value[i] = 0; },
     update(dt, S) { own.uTide.value = (own.uTide.value + dt) % 3600; if (S) { own.uAt.value = S.d % M.LAP_LENGTH; own.uWide.value = S.light && S.d > M.LAP_LENGTH ? 1 : 0; } /* S.d counts on in the second lap */ for (let i = 0; i < N; i++) if (own.uCut.value[i] >= 0 && own.uCut.value[i] < 9) own.uCut.value[i] += dt; }, dispose() { free(group); },
