@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { Link } from 'react-router-dom';
 import GameCanvas from '../components/GameCanvas.jsx';
 import { projects } from '../data/content.js';
-import { LAUNCH, SLOW, CARS, rideIn, LIVERIES, WRAPS, wrapOf, paintNo, coatOf, GLOWS, TIMES, WEATHER, DIFFICULTY, MODES, QUALITY } from './config.js';
+import { LAUNCH, SLOW, CARS, rideIn, WRAPS, wrapOf, paintNo, coatOf, TIMES, WEATHER, DIFFICULTY, MODES, QUALITY } from './config.js';
 import { MAPS, mapOf, DISTRICTS, main } from './track/circuit.js';
 import { art, plan, routeArt, spot, placeOn } from './map.js';
 import { STORY, ENDS, GOAL, HOW, SLIDE, PAD, ROAM, DUEL } from './story.js';
