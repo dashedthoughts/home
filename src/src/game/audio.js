@@ -6,6 +6,7 @@ import { VOICES, STEPS, LAPS, cycleHz, pulses, cracks } from './voices.js';
 import { MOTORS, motorFor } from './motor/specs.js';
 import { isPhone } from './config.js';
 import { wind, roar } from './render/lens.js';
+import { createTones } from './light-audio.js';
 /* global __REDLINE_MOTOR__ */ // the engine's own file beside this one, named by the build (tools/workers.mjs)
 const BY = { lamp: [0.36, 1150, 520, 1.2, 5], car: [0.8, 760, 300, 3.4, 13], mouth: [0.5, 260, 120, 3, 18], joint: [0.42, 170, 90, 0.5, 2.5] }; // how loud at most, what it sounds like coming and going (Hz), and metres of it before and after
 const LOUD = 0.24, FEW = 2; // the model beside the music and everything else, and how many of the others are heard at once
@@ -13,7 +14,7 @@ const LOUD = 0.24, FEW = 2; // the model beside the music and everything else, a
 export function createAudio() {
   let ac = null;
   let master, sfxBus, musicBus, noiseBuf, echoSend, inTunnel = false, E = null, crashAt = -9, crashK = 0;
-  let cfg = { sound: true, music: true, volume: 0.7 };
+  let cfg = { sound: true, music: true, volume: 0.7 }, tones = null;
   let mu = null, musicOn = false, timer = 0, want = 0, muffled = 0, feelV = 0.4, feelN = false; const heard = new Set();
   const told = () => heard.forEach((f) => f());
 
@@ -101,7 +102,7 @@ export function createAudio() {
   function run(d, id, set) {
     const s = live.sent; if (live.id !== id) { live.id = id; live.n.port.postMessage({ id, spec: MOTORS[id] ? undefined : motorFor(id, VOICES[id]) }); } if (!live.on) { live.on = true; s.on = 0; }
     tell(live.n, s, { on: 1, rpm: d.rpm, load: Math.min(1, d.foot ?? d.load), V: d.V, spool: d.spool ?? -1, gear: d.gear || 1, limit: d.limit ? 1 : 0, deep: d.deep || 0, boost: d.boost ? 1 : 0, brake: d.brake > 0.2 ? 1 : 0 }, beat(live, ac.currentTime));
-    const roof = d.seat ? (d.open ? 0.3 : 0) : 1; set(live.back.gain, roof, 0.03); set(live.seat.gain, d.seat ? (d.open ? 0.85 : 1) : 0, 0.03);
+    const hum = d.hum ?? 1, roof = d.seat ? (d.open ? 0.3 : 0) : hum; set(live.back.gain, roof, 0.03); set(live.seat.gain, d.seat ? (d.open ? 0.85 : 1) * hum : 0, 0.03);
   }
 
   // the loops are made one at a time while nothing is going on, from the first touch in the garage on, and kept: at the lights they are there
@@ -251,6 +252,8 @@ export function createAudio() {
     },
     /** for whoever checks: how the engine is made just now */
     get engine() { return { way, on: !!live?.on, id: live?.id || E?.id || '', others: others.filter((o) => o.key != null).length }; },
+    /** something has happened in a race of light (light-audio.js) */
+    light(e) { if (!ac || !cfg.sound) return; (tones ||= createTones({ now: () => ac.currentTime, tone, noise, bus: (side) => { const p = side && ac.createStereoPanner?.(); if (!p) return sfxBus; p.pan.value = 0.7 * side; p.connect(sfxBus); return p; } }))(e, e.chain); },
     sfx(name, p = 0, what = 'car') {
       if (!ac || !cfg.sound) return;
       switch (name) {

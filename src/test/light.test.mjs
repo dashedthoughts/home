@@ -6,6 +6,7 @@ import { freshBody, stepBody, DT, nudge } from '../src/game/physics.js';
 import { CARS, tuned, keyOf, TIMES, WEATHER, DEFAULT_CONFIG } from '../src/game/config.js';
 import * as THREE from 'three';
 import { corners } from '../src/game/snap.js';
+import { createTones } from '../src/game/light-audio.js';
 import { fieldPlan } from '../src/game/render/field/plan.js';
 import { DRESSED } from '../src/game/render/field/places.js';
 import { MAPS } from '../src/game/track/circuit.js';
@@ -105,5 +106,9 @@ check('the wall of fire: two halves that change over every two seconds and never
   assert.equal(seen.length, 4); for (const [i, v] of seen.entries()) between(v, i % 2 ? -0.01 : 0.19, i % 2 ? 0.01 : 0.21, 'tank'); assert.ok(turns >= 2);
   T.useMap('field'); const plan = fieldPlan(T.map), w = DRESSED.gate({ part: plan.parts.gate, low: true, plan }), o = T.sample(T.main, at, {}), p = new THREE.Vector3(); w.group.updateMatrixWorld(true); between(w.group.position.distanceTo(p.set(o.x, o.y, o.z)), 0, 0.01, 'where it stands');
   p.set(5, 0, 0).applyMatrix4(w.group.matrixWorld); between((p.x - o.x) * Math.cos(o.h) + (p.z - o.z) * Math.sin(o.h), 4.99, 5.01, 'its right is the right of the road'); w.dispose();
+});
+check('its sounds: one for each thing that happens, never more than five of a kind a second, all of them short and none loud', () => {
+  let t = 0, heard = []; const play = createTones({ now: () => t, bus: (s) => s, noise: (dur, peak) => heard.push([dur, peak]), tone: (_, a, b, dur, peak) => { assert.ok(a > 30 && b > 30); heard.push([dur, peak]); } });
+  for (const e of [{ type: 'cross', side: 1 }, { type: 'follow' }, { type: 'snap', how: 'hit' }, { type: 'snap', how: 'caught' }, { type: 'fire', bright: true }, { type: 'shatter' }, { type: 'rebuild' }]) { t += 1; heard = []; play(e, 3); assert.ok(heard.length, e.type); for (const [d, p] of heard) assert.ok(d <= 0.6 && p <= 0.4, e.type); heard = []; play(e, 3); assert.equal(heard.length, 0, 'at once again'); } heard = []; t += 1; play({ type: 'complete' }); assert.equal(heard.length, 0);
 });
 console.log(`\nlight: ${n} checks passed`);
