@@ -102,8 +102,11 @@ const LOOKS = {
 };
 
 // ---------------------------------------------------------------- the knife: triangles cut along the edges of the drawing
+const RACE = 2.5; // between what hangs in the garage (3) and what is seen from a car behind (2)
 class Sheets {
-  constructor(level, K) { this.level = level; this.p = []; this.n = []; this.s = []; this.i = []; this.k = 0; this.mids = new Map(); this.tol = K.open ? 2 : (level > 2 && K.tol) || [0, 9, 3, 2][level]; this.deep = level === 2 && K.open ? 2 : level - 1; }
+  constructor(level, K) { this.level = level; this.p = []; this.n = []; this.s = []; this.i = []; this.k = 0; this.mids = new Map(); this.race = level === RACE; this.tol = K.open ? 2 : this.race ? 3.6 : (level > 2 && K.tol) || [0, 9, 3, 2][level]; this.deep = this.race || (level === 2 && K.open) ? 2 : level - 1; }
+  /** the grade for the race has every part of the full one, on a net of half as many lines */
+  thin(a) { return this.race && a.length > 3 ? a.filter((_, i) => i === a.length - 1 || !(i % 2)) : a; }
   point(p, n, d, b = 0) { return { p, n, d, b, q: null, f: [], id: null, k: this.k++ }; }
   half(A, B, t = 0.5) { const m = (a, b) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]; return this.point(m(A.p, B.p), m(A.n, B.n), m(A.d, B.d), mix(A.b, B.b, t)); }
   val(P, L, k) { return (P.f[k] ??= L[k][0]((P.q ||= coords(P.d)), P)); }
@@ -133,11 +136,11 @@ class Sheets {
   }
   /** a panel f(a, b) -> { p, d } over a grid, painted with a drawing (or in one colour) */
   panel(f, as, bs, base, L = [], drop = null, flip = 1) {
-    const all = L.map((_, i) => i), ea = (as[as.length - 1] - as[0]) * 2e-3, eb = (bs[bs.length - 1] - bs[0]) * 2e-3, G = as.map((a) => bs.map((b) => { const o = f(a, b), A = f(a - ea, b).p, B = f(a + ea, b).p, C = f(a, b - eb).p, D = f(a, b + eb).p, x = B.map((v, i) => v - A[i]), y = D.map((v, i) => v - C[i]); let n = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]; const l = hypot(...n); n = l > 1e-12 ? n.map((v) => (v / l) * flip) : [...o.d]; return this.point(o.p, n, o.d, b); }));
+    if (!L.length) { as = this.thin(as); bs = this.thin(bs); } const all = L.map((_, i) => i), ea = (as[as.length - 1] - as[0]) * 2e-3, eb = (bs[bs.length - 1] - bs[0]) * 2e-3, G = as.map((a) => bs.map((b) => { const o = f(a, b), A = f(a - ea, b).p, B = f(a + ea, b).p, C = f(a, b - eb).p, D = f(a, b + eb).p, x = B.map((v, i) => v - A[i]), y = D.map((v, i) => v - C[i]); let n = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]; const l = hypot(...n); n = l > 1e-12 ? n.map((v) => (v / l) * flip) : [...o.d]; return this.point(o.p, n, o.d, b); }));
     for (let i = 0; i < as.length - 1; i++) for (let j = 0; j < bs.length - 1; j++) { const A = G[i][j], B = G[i + 1][j], C = G[i + 1][j + 1], D = G[i][j + 1]; if (drop && [A, B, C, D].every((P) => drop((P.q ||= coords(P.d))))) continue; const odd = hypot(...A.p.map((v, k) => v - C.p[k])) > hypot(...B.p.map((v, k) => v - D.p[k])); for (const T of odd ? [[A, B, D], [B, C, D]] : [[A, B, C], [A, C, D]]) this.lay(...T, L, all, base); }
   }
   /** a cord along points of the skin */
-  cord(path, r, slot, n = 5, shut = false) { const N = path.length, at = (i) => path[shut ? (i + N) % N : clamp(i, 0, N - 1)], T = Math.PI * 2; const st = this.s.length;
+  cord(path, r, slot, n = 5, shut = false) { if (this.race) { n = 3; path = shut ? path.filter((_, i) => !(i % 2)) : this.thin(path); } const N = path.length, at = (i) => path[shut ? (i + N) % N : clamp(i, 0, N - 1)], T = Math.PI * 2; const st = this.s.length;
     for (let i = 0; i < N + (shut ? 1 : 0); i++) { const c = at(i), a = at(i - 1).p, b = at(i + 1).p, t = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), up = new THREE.Vector3(...c.d).normalize(), sd = new THREE.Vector3().crossVectors(t, up).normalize(); up.crossVectors(sd, t); const R = typeof r === 'function' ? r(i / (N - 1)) : r; for (let j = 0; j <= n; j++) { const x = cos((j / n) * T), y = sin((j / n) * T), v = sd.clone().multiplyScalar(x).addScaledVector(up, y); this.p.push(c.p[0] + v.x * R, c.p[1] + v.y * R, c.p[2] + v.z * R); this.n.push(v.x, v.y, v.z); this.s.push(slot); } }
     for (let i = 0; i < N - (shut ? 0 : 1); i++) for (let j = 0; j < n; j++) { const k = st + i * (n + 1) + j; this.i.push(k, k + n + 1, k + n + 2, k, k + n + 2, k + 1); } }
   geo(g, slot) { const P = g.attributes.position, N = g.attributes.normal, st = this.s.length; for (let i = 0; i < P.count; i++) { this.p.push(P.getX(i), P.getY(i), P.getZ(i)); this.n.push(N.getX(i), N.getY(i), N.getZ(i)); this.s.push(slot); } for (const i of g.index.array) this.i.push(st + i); }
@@ -199,7 +202,7 @@ function* build(name, level) {
   const K = (LOOKS[name] || LOOKS.wedge)(), o = new Sheets(level, K), hi = level > 2, mid = level > 1, race = K.kit === 'race', drift = K.kit === 'drift', hole = HOLES[K.kit];
   const port = (q) => q.u < 96 && q.v < TOP(q.u) - 1 && q.v > LOW(q.u) + 1, draw = hi ? K.art : mid ? K.car : K.far, cuts = hi ? [[slot(hole.mouth), null]] : mid ? [[slot([0, -38.5, hole.mouth[2] + 1, hole.mouth[3], 2.4]), RUBBER]] : [], strokes = mid ? draw.length - [...draw].reverse().findIndex((l) => !l[0].ink) : 99, laid = strokes > draw.length ? (mid ? 0 : 99) : strokes, art = [...draw.slice(0, laid), ...cuts, [(q) => HEM(q.u) - q.v, null]];
   // the shell itself. Its grid runs over the head from ear to ear, so the crease is a line of it, and it closes under the visor's pivots
-  const out = hi ? [0, 6, 13, 20, 27, 34, 41, 48, 55, 62, 69, 76, 83, 90] : mid ? [0, 16, 34, 52, 70, 90] : [0, 28, 58, 90], side = [...out.slice(1).map((v) => -v).reverse(), ...out], turn = lin(-90, 270, hi ? 61 : mid ? 19 : 11);
+  const out = o.race ? [0, 9, 18, 27, 37, 47, 57, 67, 78, 90] : hi ? [0, 6, 13, 20, 27, 34, 41, 48, 55, 62, 69, 76, 83, 90] : mid ? [0, 16, 34, 52, 70, 90] : [0, 28, 58, 90], side = [...out.slice(1).map((v) => -v).reverse(), ...out], turn = lin(-90, 270, o.race ? 41 : hi ? 61 : mid ? 19 : 11);
   for (let i = 0; i < turn.length - 1; i += hi ? 5 : 99) { o.panel((a, s) => on(way(a, s)), turn.slice(i, hi ? i + 6 : undefined), side, K.base, art, (q) => port(q) || q.v < HEM(q.u) - 0.5); yield; }
   { const top = draw.slice(laid), step = min(0.0005, (top.length > 12 ? 0.0056 : 0.0034) / (top.length || 1)); for (let i = 0; i < top.length; i++) { ink(o, top[i][0], top[i][1], mid && !hi ? 0.0016 + 0.0009 * i : 0.0008 + step * i, FINS[K.kit], hole.mouth); if (hi && i % 3 === 2) yield; } }
   // the visor: a dark glass that stands a step proud of the shell in a gap of its own. Only its upper edge and its ends, where it turns away, carry the colour of the mirror
@@ -243,7 +246,7 @@ function* build(name, level) {
   if (hi) o.panel((u, t) => on(round(u, HEM(abs(u)) + mix(4.6, 0, t)), mix(0.0002, 0.0022 + 0.0045 * bump(u, 60), t)), lin(-180, 180, 41), [0, 1], TRIM); // the lip along the lower edge, deeper under the chin
   return done(o);
 }
-const done = (o) => ({ p: Float32Array.from(o.p), n: Float32Array.from(o.n), s: o.s, i: o.i }), made = {}, fineness = (q) => (q > 0.8 ? 3 : q > 0.35 ? 2 : 1);
+const done = (o) => ({ p: Float32Array.from(o.p), n: Float32Array.from(o.n), s: o.s, i: o.i }), made = {}, fineness = (q) => (q > 0.9 ? 3 : q > 0.8 ? RACE : q > 0.35 ? 2 : 1);
 
 /** which one hangs in which garage */
 export const HELMETS = Object.keys(LOOKS);

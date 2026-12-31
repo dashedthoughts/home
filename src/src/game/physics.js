@@ -24,7 +24,7 @@ const wrapA = (a) => (a > PI ? a - 2 * PI : a < -PI ? a + 2 * PI : a);
 
 export function freshBody(car) {
   return {
-    V: 0, phi: 0, beta: 0, r: 0, steer: 0, delta: 0, lat: 0, long: 0,
+    V: 0, phi: 0, beta: 0, r: 0, steer: 0, bars: 0, delta: 0, lat: 0, long: 0,
     gear: 1, rpm: 0.15, shift: 0, limT: 0, grade: '', throttle: 0, brake: 0, rev: false,
     drift: 0, driftT: 0, driftIn: 0, driftOut: 0, liftT: 9, clutch: 0, spin: 0, bog: 0, kick: 0,
     boosting: false, purge: 0, boostOff: 9, temp: TYRES.start, af: 0, ar: 0, loadX: 0, loadY: 0,
@@ -364,7 +364,9 @@ function bike(B, inp, env, dt, ev, want, drive, air, coast, shove) {
   // the bars go the other way first: that is what tips it in, and the wheels step out from under it for a moment
   const lean = G * HANG * Math.tan(B.lean), cap = g * hold, over = Math.max(0, Math.abs(lean) - cap) / g;
   const lat = clamp(lean, -cap, cap) - 0.02 * pull * Math.min(1, V / 14);
-  B.steer = clamp((V < 9 ? want : (B.lean / car.lean) * 0.55) - pull * 0.005 * Math.min(1, V / 12), -1, 1); B.delta = B.steer * 0.3 / (1 + V * 0.02);
+  // the bars are hands, not a switch: a quarter of a second from rest to the stop. Up to a walk they go where you steer, then more and more with the lean (it used to change over at once, at 32 km/h, and they jumped)
+  const rolls = clamp((V - 4) / 10, 0, 1), bars = clamp(want * (1 - rolls) + (B.lean / car.lean) * 0.55 * rolls - pull * 0.005 * Math.min(1, V / 12), -1, 1), reach = 4.2 * dt;
+  B.steer = B.bars += clamp((bars - B.bars) * (1 - Math.exp(-dt * 14)), -reach, reach); B.delta = B.steer * 0.3 / (1 + V * 0.02);
   B.lat += (lat - B.lat) * (1 - Math.exp(-dt * 26));
   B.under = clamp(over * 5, 0, 1); B.af = Math.abs(B.lat) / g + over * 2; B.ar = B.af;
   let ax = drive * (1 - 0.6 * B.spin) - air - coast - stop - (inp.hand ? BRAKES.back : 0) - B.under * 2 - G * (env.slope || 0) * 0.6;

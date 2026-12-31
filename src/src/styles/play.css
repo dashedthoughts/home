@@ -314,11 +314,11 @@
 .rl-paints .shut { cursor: not-allowed; background: #14151b; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--a) 42%, #14151b); } /* still shut: a dark disc with a ring of its colour, so that the ones you have are the ones you see */
 .rl-paints .shut::after { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 7px; margin: -1px 0 0 -4.5px; border-radius: 1px; background: #a3a4ad; box-shadow: 0 -4px 0 -2px #a3a4ad; }
 .rl-paints span { display: none; } /* the line under the liveries says it */
-.rl-wraps > div { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
-.rl-wraps button { position: relative; height: 34px; padding: 0; overflow: hidden; border-radius: 3px; background: linear-gradient(115deg, var(--a) 0 70%, var(--b) 70% 78%, var(--a) 78%); box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
-.rl-wraps canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rl-wraps > div { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+.rl-wraps button { position: relative; aspect-ratio: 22 / 13; padding: 0; overflow: hidden; border-radius: 3px; background: linear-gradient(#4a4e58, #7d828c 58%, #9ba0a8 60%, #6b6f78); box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
+.rl-wraps canvas { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 160ms; } .rl-wraps canvas.on { opacity: 1; }
 .rl-wraps [aria-checked='true'] { box-shadow: 0 0 0 2px #07080c, 0 0 0 4px #f3f1ea; }
-.rl-wraps .shut { cursor: not-allowed; background: #14151b; } .rl-wraps .shut canvas { opacity: .34; }
+.rl-wraps .shut { cursor: not-allowed; background: #1b1d24; } .rl-wraps .shut canvas.on { opacity: .42; }
 .rl-wraps .shut::after { content: ''; position: absolute; left: 50%; top: 50%; width: 11px; height: 9px; margin: -2px 0 0 -5.5px; border-radius: 1px; background: #fff; box-shadow: 0 -5px 0 -2px #fff; }
 /* drawn for this very car */
 .rl-wraps .best::before { content: ''; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: #ffd21a; box-shadow: 0 0 0 1.5px #07080c; }
@@ -491,7 +491,7 @@ button.rl-slit__txt.rl-slit__txt { position: relative; align-self: stretch; alig
   .rl-panel h1 { font-size: 3rem; }
   .rl-loop { display: none; }
   .rl-cars { gap: 5px; } .rl-cars button { padding: 7px 2px 7px 7px; } .rl-cars b { font-size: .95rem; letter-spacing: -.01em; white-space: nowrap; }
-  .rl-paints { flex-wrap: nowrap; gap: 5px; padding: 0 4px; } .rl-paints button { flex: 0 1 28px; min-width: 0; height: auto; aspect-ratio: 1; } .rl-paints span, .rl-wraps p i { display: none; } .rl-wraps > div { gap: 5px; } .rl-wraps button { height: 40px; } .rl-seg--wide button { padding: 0 6px; }
+  .rl-paints { flex-wrap: nowrap; gap: 5px; padding: 0 4px; } .rl-paints button { flex: 0 1 28px; min-width: 0; height: auto; aspect-ratio: 1; } .rl-paints span, .rl-wraps p i { display: none; } .rl-wraps > div { gap: 5px; } .rl-seg--wide button { padding: 0 6px; }
   .rl-maps button { grid-template-columns: 42px 1fr; gap: 9px; padding: 7px 9px; } .rl-maps .rl-map { width: 42px; height: 38px; } .rl-maps b { font-size: 1rem; }
   .rl-pause { grid-template-columns: minmax(0, 1fr); padding-left: var(--g) !important; }
   .rl-end { background: linear-gradient(0deg, rgba(5, 6, 10, .94) 46%, rgba(5, 6, 10, .25) 68%, transparent 78%); }
@@ -699,9 +699,9 @@ button.rl-slit__txt.rl-slit__txt { position: relative; align-self: stretch; alig
   .rl-looks > header { display: flex; justify-content: space-between; align-items: center; } .rl-looks h2 { font: 700 1.35rem / 1 var(--f-display); text-transform: none; } .rl-panel:has(> .rl-looks.open) > :not(.rl-looks, h1) { visibility: hidden; } .rl-looks header .rl-btn { min-height: 44px; }
   .rl-looks .rl-paints { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; padding: 0; } :is(.rl-looks, .rl-stop) .rl-paints > span { display: none; } :is(.rl-looks, .rl-stop) .rl-paints button { width: 44px; height: 44px; flex: none; justify-self: center; border: 6px solid transparent; background-clip: padding-box; box-shadow: none; }
   :is(.rl-looks, .rl-stop) .rl-paints button::before { inset: -6px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); margin: 6px; } :is(.rl-looks, .rl-stop) .rl-paints [aria-checked='true']::before { margin: 2px; box-shadow: inset 0 0 0 2px #f3f1ea; } :is(.rl-looks, .rl-stop) .rl-paints .shut:not([aria-checked='true'])::before { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--a) 60%, #14151b); } /* shut, but the ring still says which colour */
-  .rl-looks .rl-wraps > div { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 0; } .rl-looks .rl-wraps button { height: 46px; } .rl-looks .rl-wraps p { position: static; width: auto; margin-top: 10px; text-align: left; font-size: .95rem; } .rl-looks .rl-wraps p span:not(.how) { display: inline; }
+  .rl-looks .rl-wraps > div { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0; } .rl-looks .rl-wraps p { position: static; width: auto; margin-top: 10px; text-align: left; font-size: .95rem; } .rl-looks .rl-wraps p span:not(.how) { display: inline; }
   /* the garage you stop at on the road: cars, paints and liveries as large as here, each in one row to swipe, so the car stays in view */
-  .rl-stop :is(.rl-paints, .rl-wraps > div) { display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } .rl-stop .rl-paints { gap: 0; padding: 0; } .rl-stop .rl-wraps > div { gap: 9px; padding: 4px; } .rl-stop .rl-wraps button { flex: none; width: 72px; height: 46px; } .rl-stop :is(.rl-paints, .rl-wraps > div)::-webkit-scrollbar { display: none; }
+  .rl-stop :is(.rl-paints, .rl-wraps > div) { display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } .rl-stop .rl-paints { gap: 0; padding: 0; } .rl-stop .rl-wraps > div { gap: 9px; padding: 4px; } .rl-stop .rl-wraps button { flex: none; width: 104px; } .rl-stop :is(.rl-paints, .rl-wraps > div)::-webkit-scrollbar { display: none; }
   /* the other sheets of the menu: the map, the races, a pause, the result */
   .rl-world.rl-world { padding: var(--gt) var(--gr) var(--gb) var(--gl); } .rl-races__maps button { min-height: 44px; }
   .rl .rl-pause.rl-pause { padding: var(--gt) var(--gr) var(--gb) var(--gl) !important; } .rl-pause__btns .rl-btn { min-height: 46px; }
@@ -728,7 +728,7 @@ button.rl-slit__txt.rl-slit__txt { position: relative; align-self: stretch; alig
   .rl-world.rl-world header { right: var(--gr); } .rl-stop { padding: var(--gt) var(--g) var(--gb) var(--gl); width: min(calc(400px + var(--gl)), 58vw); background: linear-gradient(90deg, rgba(5, 6, 10, .92), rgba(5, 6, 10, .84) 80%, transparent); } .rl-end section { margin-right: var(--gr); padding-bottom: var(--gb); } .rl-end__btns { bottom: var(--gb); padding: 6px 0; } .rl.rl--touch.rl--end .rl-fm.rl-fm { left: var(--gl); bottom: var(--gb); }
   .rl--garage .rl-panel .rl-line { display: none; } .rl-panel .rl-cars { -webkit-mask: var(--m); mask: var(--m); --m: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 26px), transparent); margin-left: -14px; padding: 0 26px 0 14px; }
   .rl.rl--garage .rl-fm.rl-fm { left: auto; right: var(--gr); bottom: var(--gb); } .rl.rl--garage .rl-fm--wide, .rl.rl--garage .rl-slit.rl-slit { width: min(288px, calc(100vw - var(--gl) - var(--gr) - min(390px, 50vw) - 14px)); } .rl.rl--garage .rl-fm--wide.rl-fm { height: 52px; } .rl.rl--garage .rl-slit.rl-slit { height: 48px; flex-wrap: nowrap; } .rl.rl--garage .rl-slit .rl-slit__btns button { width: 44px; height: 48px; }
-  .rl-looks.open { top: 0; right: auto; width: calc(var(--gl) + min(390px, 50vw) + 14px); padding-right: 14px; } .rl-looks .rl-wraps button { height: 44px; }
+  .rl-looks.open { top: 0; right: auto; width: calc(var(--gl) + min(390px, 50vw) + 14px); padding-right: 14px; } .rl-looks .rl-wraps > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 380px) and (max-aspect-ratio: 9/10) { .rl-coat.rl-coat b, .rl .rl-from.rl-from.rl-from b { font-size: .95rem; } .rl .rl-from.rl-from { padding: 0 8px 0 10px !important; gap: 4px; } }
 @media (max-width: 345px) and (max-aspect-ratio: 9/10) { .rl-panel .rl-maps.rl-maps b { font-size: .84rem; } .rl-panel.rl-panel .rl-go .rl-btn { padding: 0 14px !important; } }
@@ -852,3 +852,12 @@ button.rl-slit__txt.rl-slit__txt { position: relative; align-self: stretch; alig
 @media (max-width: 350px) { .rl-run { column-gap: 5px; } .rl-run svg { width: 20px; height: 20px; } .rl-run div { gap: 5px; } .rl-run :is(b, span) { font-size: .98rem; } .rl-run small { font-size: .8rem; } .rl-arm i { width: calc(var(--n, 7) * 5px); background: linear-gradient(90deg, var(--signal) calc(var(--uses, 0) * 5px), rgba(255, 255, 255, .24) 0); -webkit-mask: repeating-linear-gradient(90deg, #000 0 3.5px, transparent 3.5px 5px); mask: repeating-linear-gradient(90deg, #000 0 3.5px, transparent 3.5px 5px); } .rl-draw b { font-size: .95rem; } .rl-draw svg { width: 8px; } .rl-draw p { gap: 5px; padding: 7px 13px 7px 6px; } .rl-draw.l p { padding: 7px 6px 7px 13px; } }
 @media (max-height: 520px) and (min-aspect-ratio: 9/10) and (max-width: 740px) { .rl--touch .rl-taunt { max-width: calc(50vw - 118px); } .rl--touch .rl-taunt span { font-size: .9rem; } .rl.rl--race.rl--touch.rl--brawl .rl-toast:not(.flag) b { font-size: 1.1rem; } } /* the narrowest phones on their side: clear of the arrest in the middle */
 @media (prefers-reduced-motion: reduce) { .rl-rival, .rl-rival i::before, .rl--brawl .rl-hp i::before, .rl-taunt, .rl-draw, .rl-arm, .rl-run, .rl--brawl .rl-pos b, .rl--brawl .rl-lap :is(b, small) { transition: none; } .rl-rival { transform: translate(-50%, 0); } }
+
+/* Customise: its button in the menu (the panel is in customise.css) */
+.rl button.rl-cubtn { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) 14px; align-items: center; gap: 3px 12px; min-height: 60px; padding: 8px 14px 8px 13px; text-align: left; border-radius: 3px; background: rgba(255, 255, 255, .11); transition: background 140ms; } .rl-cubtn:hover { background: rgba(255, 255, 255, .19); }
+.rl-cubtn i { grid-row: 1 / 3; width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--a) 0 66%, var(--b) 66%); box-shadow: 0 0 0 1px rgba(255, 255, 255, .3); }
+.rl-cubtn b { grid-column: 2; font: 700 1.25rem / 1 var(--f-display); } .rl-cubtn span { grid-column: 2; font-size: .93rem; line-height: 1.2; color: #dcdad2; } .rl-cubtn::after { content: '›'; grid-column: 3; grid-row: 1 / 3; font-size: 1.6rem; opacity: .75; }
+.rl-cubtn.fresh, .rl button.rl-coat.fresh { box-shadow: inset 0 0 0 2px var(--signal); } .rl .rl-coat.fresh span { opacity: 1; } .rl-coat em { margin: 0 0 0 7px !important; padding: 2px 6px !important; vertical-align: 1px !important; } .rl-cubtn em, .rl-coat em { font: 600 .82rem / 1 var(--f-display); font-style: normal; margin-left: 9px; padding: 3px 7px; border-radius: 2px; background: var(--signal); color: #0d0d0d; vertical-align: 2px; }
+.rl-line .real, .rl-about .real { color: var(--signal); font-style: normal; font-weight: 600; opacity: 1; }
+.rl-stop .rl-cubtn { width: 100%; }
+@media (max-aspect-ratio: 9/10), (max-height: 520px) { .rl .rl-panel button.rl-cubtn { display: none; } }

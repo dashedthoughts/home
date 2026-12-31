@@ -21,6 +21,27 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 | VEKTOR | 2.4 s | 3.1 s | 9.1 s | 378 km/h | 23 m | 1.66 |
 | KURENAI | 2.3 s | 3.4 s | 9.2 s | 360 km/h | 23 m | 1.68 |
 
+## Real: the second set of figures
+The owner, 30 December: a switch for real stats. Balanced (the table above) stays the default. Real is `src/game/real.js`, held within 5 percent by `test/real.test.mjs`. Records are kept apart. In a race the others drive on their own real figures; a street fight stays in one class; the police are scaled with you.
+
+| | PS | kg | 0-100 | top | 100-0 | g at 100 | published | ours |
+|---|---|---|---|---|---|---|---|---|
+| VANTA GT | 680 | 1,790 | 3.6 s | 325 km/h | 32.7 m | 1.04 | power, 0-100, top, braking | g, 100-200 in 7.0 s |
+| YORU 90 | 780 | 1,370 | 3.6 s | 270 km/h | 35 m | 1.15 | power, weight | the rest: worked out, as below |
+| VESPERA 12 | 390 | 1,630 | 5.5 s | 290 km/h | 39 m | 0.87 | all of it, 100-200 in 12.7 s | |
+| TENRAI HX | 963 | 1,585 | 2.9 s | 350 km/h | 32.7 m | 1.16 | all but the weight on the road | the stop is 136 ft from 70 mph, brought to 100 km/h |
+| RYUSEI TT | 456 | 1,300 | 4.4 s | 285 km/h | 35 m | 1.02 | power of a street build | the rest: worked out |
+| SKADI V8 | 1,140 | 1,435 | 2.8 s | 440 km/h | 30.5 m | 1.3 | power, weight, 0-100, braking | top is the claimed 439 to 442 read in search results, g at 100 is under the published 1.6, which is with the air pressing down. 100-200 comes out at 3.7 s, the maker says 5.0 |
+| ALISEO V6 | 830 | 1,630 | 2.9 s | 330 km/h | 30 m | 1.2 | power, 0-100, 0-200, top | g, and 100-0 from the published 200-0 in 107 m |
+| sturm (not in the garage yet) | | | | | | | | its line goes here, in `DIFF` of real.js, and its stop into real.test |
+| FALCE V4 | 220 | 202 | 3.3 s | 305 km/h | 38 m | 1.3 | power, weight, top | the rest: worked out |
+| VELENO V4 | 221 | 203 | 3.0 s | 300 km/h | 38 m | 1.32 | power, weight without fuel | the rest: worked out |
+| DIVA 4 | 204 | 206 | 3.3 s | 298 km/h | 39 m | 1.25 | top, weight dry | the rest: worked out. One magazine measured 3.8 s |
+| VEKTOR | 204 | 265 | 2.6 s | 200 km/h | 39 m | 1.15 | an electric bike of today: 2.5 s, held to 200 | the rest: ours, there is no real one |
+| KURENAI | 203 | 170 | 2.9 s | 243 km/h | 40 m | 1.05 | power, weight, top of the drawn one | the rest: ours, there is no real one |
+
+The 3.6 s of the grand tourer is the maker's: https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/aston-martin/db12/1generation/328723 . Every other link stands under its machine below.
+
 ## VANTA GT: a present day front mid engined V8 grand tourer
 - Published: 680 PS class, 800 Nm at 2,750 rpm, rear drive, 8 speeds (4.71, 3.14, 2.11, 1.67, 1.28, 1.00, 0.84, 0.67, final 3.08), tyres 275/35 R21 and 325/30 R21, 100-0 in 32.7 m, 325 km/h: https://www.auto-motor-und-sport.de/test/aston-martin-db12/technische-daten/
 - Worked out: 0-100 from the claimed 0-60 mph of 3.5 to 3.6 s; 100-200, quarter mile and sideways g from power, weight and tyre.
@@ -117,6 +138,11 @@ Real names stand only here. The bodies are drawn by our own code from numbers re
 - **elite**: Lexus LC 500, which has served as a highway patrol car since 2020; ours is black and unmarked. 4,770 x 1,920 x 1,345 mm, wheelbase 2,870: https://car.watch.impress.co.jp/img/car/docs/1057/781/html/06.jpg.html and https://www.carsensor.net/catalog/lexus/lexus_lc/F001/M007G005/. Four views: https://www.the-blueprints.com/vectordrawing/13591/lexus_lc_500/. The patrol car: https://kuruma-news.jp/post/306869. It took the place of a North American coupe.
 
 Known to be off: the swift's head lamp is 60 to 100 mm too narrow on its inner side where it runs back over the wing, and its overall length comes to 4,740 with the lip; the patrol car's tail ends up to 50 mm short of the photograph, which is taken with perspective; the heavy one is about 30 mm too wide between shoulder and belt, and its mirrors stand 40 mm too high. The elite is 15 mm long because of its plate.
+
+## New cars being measured: shape and size
+Real names stand only here. The points are in `together/match/<id>.json`; the photographs they come from are not in the repository.
+
+- **colosse**: Bugatti Chiron, 2016 on, the first version without later aero parts. 4,544 x 2,038 x 1,212 mm, wheelbase 2,711: https://en.wikipedia.org/wiki/Bugatti_Chiron and https://autotijd.be/en/dimensions/bugatti/chiron-2016-2024. Track 1,749 and 1,661, one source only: https://autotijd.be/en/dimensions/bugatti/chiron/w16-1500-hp-awd-3586. Tyres 285/30 R20 and 355/25 R21: https://www.autocar.co.uk/node/68621. All read in search results, the pages were not opened. One source counts the width with mirrors; the photographs say without. Photographs: two cars in a dealer's catalogue, https://www.tomhartleyjnr.com/?p=99959 (light blue and black, 2017) and https://www.tomhartleyjnr.com/?p=87888 (dark, for the straight front and the high view).
 
 ## The cars on the road: shape and size
 Real names stand only here. Drawn by our own code (`src/src/game/render/road/`) from numbers read off the sheets below; no drawing or photograph is in the repository, and nothing on the cars names a maker or a firm. `src/src/game/road.js` gives the rules the same sizes, and `node test/road.test.mjs` holds length, width, height, wheelbase and tyres to within two in a hundred.

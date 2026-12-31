@@ -50,6 +50,7 @@ function build(q, given, police = false) {
 export default {
   build, force: true /* it has a form for the patrol */, opts: { caliper: '#b98a35', rim: '#17181b', metal: ['#73726f', 0.55, 0.36, 0, 0] /* brushed, not blue */, red: ['#151413', 0.035, 0.8, 0, 0] /* the seat: black, and in its own colour under its own paint */ },
   tint: { TARMAC: { body: '#101115', stripe: CARS.bike.second, line: '#ff2430', red: ['#c21a14', 0.035, 0.75, 0, 0] } }, // as it leaves the works: black, wings, shield, belly and seat red. Number 10 of LIVERIES (config.js)
+  sits: { back: 0.07, top: [[-0.4, 0.88], [-0.3, 0.94], [-0.1, 0.99], [0.05, 0.99], [0.1, 0.96], [0.2, 0.845], [0.35, 0.852], [0.45, 0.89], [0.55, 0.96], [0.6, 1.01]] /* seat and tank on the middle line, z and y */, tank: 0.15, peg: [0.226, 0.413, 0.297], G: { hip: 0.115, chest: 0.26, drop: 0.1, knee: 0.27 } }, // half the width of the tank between his knees, and how far he goes off (saddle.js)
   seat: { eye: [0, 1.3, 0.07], tip: 0.2, base: [0.96, -0.8], head: [1.12, -0.45], wb: 0.12, wt: 0.17, style: 'bike', cut: 0.12, roof: 0, bike: true, clear: true },
   measure: { Z0: -0.847, Z1: 0.985, zf: ZF, zr: ZR, af: RF, ar: RR, ry: RF, rr: RR, sill: 0.13, hw: 0.25, ys: 0.88, yc: 0.98, edge: 0.13, low: 0.28, roof: 1, cz: [-0.36, 0.3], screen: [-0.38, -0.12], roofPanel: [-0.12, 0.18], rail: 0.9, faired: true },
 };
