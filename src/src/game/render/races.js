@@ -104,7 +104,8 @@ export function createRaces(scene) {
     else if (race) {
       if (r?.loop) looped(Q, T, uv, M, r); else shutEdges(M, M.widths(M.branches.map((b) => b.id)), M.widths(r ? r.ways || [] : M.branches.filter((b) => !b.back).map((b) => b.id)), dir, (pts, sd) => barrier(Q, T, uv, pts, sd));
       for (const h of HOUSES || []) { const pts = []; for (let s = h.s - 6.6; s <= h.s + 6.7; s += 1.65) { const f = frame(main, s); pts.push({ p: f.at(h.side * ((h.side < 0 ? f.wl : f.wr) + WALL)), h: f.h }); } barrier(Q, T, uv, pts, h.side, { arrows: false, word: false }); } // the gap before a safe house: its door opens in free drive only, and in a race you hit something there that nobody could see
-      if (r) {
+      if (r?.light) across(Q, main, r.from, false, '#bfe6ff'); // the race of light has no frame over its line, only the line
+      else if (r) {
         const p = planOf(r), from = r.loop ? 0 : p.from;
         arch(Q, T, main, from, uv[`start-${r.road || r.id}`], { color: '#ffffff', both: true, ...(r.road ? { board: 1 } : null) }); across(Q, main, from, true);
         if (!r.loop) { arch(Q, T, main, from + p.len, uv.finish, { color: GO, high: 7, board: 1, mast: 9 }); across(Q, main, from + p.len, true); }

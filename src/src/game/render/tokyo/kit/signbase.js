@@ -93,14 +93,14 @@ export function kitMaterial() {
       vec3 paint(vec3 alb){ alb /= 1. + .9 * max(alb.r, max(alb.g, alb.b)); return alb * pLight + pDamp; } // cream and white paint is grey at night: only what is lit from inside is bright
       void lightUp(vec3 n, vec3 V){
           float dirt = .74 + .42 * vn(vec2(vWp.x + vWp.z, vWp.y * .35) * 1.7) * vn(vec2(vWp.x + vWp.z, vWp.y * .12) * 6. + 3.) + .1 * n.y;
-          vec3 e = vE * vE * 7.2 * uNeon * uWall; float em = max(e.r, max(e.g, e.b)), up = exp(-max(vWp.y - 4., 0.) / 9.); // the night, darker the higher the wall, and what the signs beside it leave: near one a wall takes its colour, a few metres on it is dark again
+          vec3 e = vE * vE * 7.2 * uNeon * uWall * lampOn(vWp); float em = max(e.r, max(e.g, e.b)), up = exp(-max(vWp.y - 4., 0.) / 9.); // the night, darker the higher the wall, and what the signs beside it leave: near one a wall takes its colour, a few metres on it is dark again
           e = max(vec3(0.), mix(vec3(dot(e, vec3(.33))), e, 1.7)) * (.15 + 1.5 * smoothstep(.3, 1.7, em));
           vec3 light = mix(uAmb, vec3(dot(uAmb, vec3(.333))), .4) * (1.1 + .5 * n.y) * (.45 + .55 * up) + mix(uGlowC, vec3(dot(uGlowC, vec3(.33))), .45) * .14 * exp(-max(vWp.y, 0.) / 7.) + vec3(.012, .012, .016);
           light += e;
           light += vec3(1., .72, .5) * uDay * (.4 + .5 * max(0., n.x * .25 + n.z * .7 + n.y * .5));
           light += sunFall(vWp, n, sunSeen(vWp, n));                 // SUN
           pLight = light * dirt + vec3(1., .95, .85) * headlight(vWp, n) * 3.;
-          pDamp = vE * vE * uNeon * .1 * spow(1. - abs(dot(n, V)), 4.);  // damp walls catch the colour at a low angle
+          pDamp = vE * vE * uNeon * lampOn(vWp) * .1 * spow(1. - abs(dot(n, V)), 4.);  // damp walls catch the colour at a low angle
       }
       // glass with a room behind it: u metres from its lower left corner, sz its size
       vec3 roomIn(vec2 u, vec2 sz, float sill, float seed, float type, float on, vec3 tint, float fx, vec3 n, vec3 V){
@@ -179,6 +179,8 @@ export function kitMaterial() {
           float on = uCalm > .5 ? 1. : .16 + .84 * step(fract(uTime * 1.6 - (id + vK.y) / 4.), .5), b = smoothstep(.36, .2, length(f)) + .22 * smoothstep(.62, .1, length(f));
           col = vec3(.01) + vC.rgb * vC.a * on * mix(.42, b, a) * uNeon;
         } else col = vC.rgb * vC.a;                                     // ---- plain light
+        if (uDark.w > 0. && kind > .5 && kind != 3. && kind != 7.) {    // the race of light: windows and shops go out but for a breath, and of five signs one stays, in one colour
+          float on = lampOn(vWp); if (on < 1.) { vec3 d = col * .06; if (kind == 1. || kind == 4. || kind == 6.) { float m = max(col.r, max(col.g, col.b)), q = h11(floor(vK.y + .5) * 7.7 + 3.); d = col.r > 1.7 * max(col.g, col.b) ? vec3(1., .2, .07) : q < .1 ? vec3(1.) : vec3(.52, .79, 1.); d *= m * (q < .2 ? .9 : .03); } col = mix(d, col, on); } }
         gl_FragColor = vec4(fogged(col, vWp), 1.);
       }`,
   }));
@@ -197,8 +199,8 @@ export function haloMaterial() {
         #endif
         vec4 mv = viewMatrix * modelMatrix * q; vD = -mv.z; vC = aC.rgb * aC.rgb * aC.a * 10.2 * flicker(aK.z, aK.y, uTime); vUv = uv; vB = aB; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: /* glsl */ `
-      uniform float uFogD, uNeon, uWet; varying vec3 vC; varying vec2 vUv; varying vec3 vB; varying float vD;
-      void main(){ vec2 q = abs(vUv) - vB.xy; float d = length(max(q, 0.)) / vB.z; float a = max(0., 1. - d); a = a * a * a * .75 + pow(a, 12.) * .25; float k = uFogD * vD; float hi = max(vC.r, max(vC.g, vC.b)), sat = 1. - min(vC.r, min(vC.g, vC.b)) / max(hi, 1e-4); vec3 c = max(vec3(0.), mix(vec3(dot(vC, vec3(.33))), vC, 1.4)); gl_FragColor = vec4(c * a * uNeon * mix(.25, 1.7, smoothstep(.3, .9, sat)) * (.75 + .5 * uWet) * exp(-k * k * .8 - k * .2), 1.); }`,
+      uniform float uFogD, uNeon, uWet; uniform vec4 uDark; varying vec3 vC; varying vec2 vUv; varying vec3 vB; varying float vD;
+      void main(){ vec2 q = abs(vUv) - vB.xy; float d = length(max(q, 0.)) / vB.z; float a = max(0., 1. - d); a = a * a * a * .75 + pow(a, 12.) * .25; float k = uFogD * vD; float hi = max(vC.r, max(vC.g, vC.b)), sat = 1. - min(vC.r, min(vC.g, vC.b)) / max(hi, 1e-4); vec3 c = max(vec3(0.), mix(vec3(dot(vC, vec3(.33))), vC, 1.4)); gl_FragColor = vec4(c * a * uNeon * (1. - uDark.w) * mix(.25, 1.7, smoothstep(.3, .9, sat)) * (.75 + .5 * uWet) * exp(-k * k * .8 - k * .2), 1.); }`,
   }));
 }
 

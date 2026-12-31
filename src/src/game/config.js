@@ -259,6 +259,10 @@ export const WEATHER = {
   rain: { name: 'RAIN', grip: 0.8, brake: 0.78, rain: 1, wet: 1.0 },
 };
 
+// the sky and the road of the race of light (light.js). In no menu and in no list, found by their names only
+Object.defineProperty(TIMES, 'lines', { value: { name: 'LINES', zenith: '#020406', horizon: '#08141a', glow: '#0b1c26', fog: '#060c11', fogTop: '#0a151c', amb: '#14222a', cloud: '#0a1218', win: ['#0c1a22', '#0a1218', '#05080a', '#0e2630'], stars: 0, body: [-0.5, 0.42, -0.75, 0.028], bodyColor: '#000000', haze: 0.0015, day: 0 } });
+Object.defineProperty(WEATHER, 'slick', { value: { name: 'SLICK', grip: 1, brake: 1, rain: 0, wet: 1 } });
+
 // difficulty = how quick the other drivers are and how much traffic there is
 export const DIFFICULTY = {
   chill: { name: 'EASY', pace: 0.83, band: 0.27, traffic: 0.6, damage: 0.05 },

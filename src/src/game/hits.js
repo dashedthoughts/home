@@ -112,8 +112,9 @@ export const way = N;
  * again at once, and pays by the angle, a few hundredths of its speed for a brush and an eighth for thirty degrees. From there on it is more and more a wall, and square on it is a stop.
  * b is as it was when it touched (vs, vx before the knock), the way out is in N. What it does now is written into b. Returns the angle, radians, or -1 if it was on its way out already
  */
-export const RUB = { easy: 0.54, hard: 0.87, away: 0.055, cost: [0.015, 0.215], least: 0.6 }; // radians: up to here a scrape, from here on a crash, and how far away from it you leave · share of the speed, and that much more for every radian · m/s into it: less is leaning on it, and free
-export function glance(b, vs, vx) {
+const RUBS = { easy: 0.54, hard: 0.87, away: 0.055, cost: [0.015, 0.215], least: 0.6 }; // radians: up to here a scrape, from here on a crash, and how far away from it you leave · share of the speed, and that much more for every radian · m/s into it: less is leaning on it, and free
+export { RUBS as RUB };
+export function glance(b, vs, vx, RUB = RUBS) { // RUB: another price for the race of light (light.js, RIDE.rub)
   const { ns, nx } = N, V = Math.hypot(vs, vx), un = vs * ns + vx * nx; if (un <= 0) { b.vs = vs; b.vx = vx; return -1; }
   const ts = vs - un * ns, tx = vx - un * nx, T = Math.hypot(ts, tx), a = Math.asin(Math.min(1, un / Math.max(V, 1e-6))); if (T < 1e-3) { b.vs = b.vx = 0; return a; }
   const u = clamp((a - RUB.easy) / (RUB.hard - RUB.easy), 0, 1), w = u * u * (3 - 2 * u), light = 1 - RUB.cost[0] - RUB.cost[1] * Math.min(a, RUB.easy), v = un < RUB.least ? T : V * (light + (T / V * 0.92 - light) * w), o = un < RUB.least ? 0 : RUB.away * (1 - w * 0.5), c = Math.cos(o) * v / T, s = Math.sin(o) * v;
@@ -185,8 +186,8 @@ export function edgeSlope(pi, s, side, grass = true) {
   return (one(at + 2) - one(at - 2)) / 4;
 }
 /** what a wall does to two wheels besides stopping them: the bars are knocked out of your hands. into = how fast it went in */
-export function shaken(B, side, into, light = false) { // light = glance (above) has said what it costs already
-  B.touch = 0.1; B.press = (B.press || 0) + (clamp(B.steer * side, 0, 1) - (B.press || 0)) * 0.06; if (into > 1.2 && B.hands === 0) B.idle = Math.min(5, (B.idle || 0) + 0.4); /* see scrape */ if (!B.car.bike || into < 0.8) return; const sev = clamp(into / 20, 0, 1);
+export function shaken(B, side, into, light = false, calm = false) { // light = glance (above) has said what it costs already. calm = it wobbles nobody (the race of light)
+  B.touch = 0.1; if (calm) return; B.press = (B.press || 0) + (clamp(B.steer * side, 0, 1) - (B.press || 0)) * 0.06; if (into > 1.2 && B.hands === 0) B.idle = Math.min(5, (B.idle || 0) + 0.4); /* see scrape */ if (!B.car.bike || into < 0.8) return; const sev = clamp(into / 20, 0, 1);
   B.V *= 1 - 0.26 * Math.max(0, (B.idle || 0) - 1); if (light) { B.wob = Math.max(B.wob, Math.min(0.6, 0.2 + into * 0.02)); B.lean -= 0.12 * side * sev; B.r *= 0.3; B.lat *= 0.2; return; }
   B.V *= 1 - (into > 4 ? Math.min(0.3, 0.2 + (into - 4) * 0.01) : clamp((into - 0.8) * 0.06, 0, 0.2)); B.wob = Math.max(B.wob, Math.min(1.1, 0.25 + into * 0.14)); B.lean -= 0.3 * side * sev; B.r *= 0.3; B.lat *= 0.2;
 }

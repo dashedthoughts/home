@@ -18,17 +18,24 @@ export const LEAN = 0.96;
 /** the lean you see for a share u of the grip (-1..1). It cannot come from the forces, they would want 77 degrees: it goes over early and comes to rest softly. Yours and theirs */
 export const leanFor = (u) => LEAN * Math.sin((Math.PI / 2) * clamp(u, -1, 1));
 
-/** the six, by the colour of their light. manner = whose way of riding he has when he is not you (racers.js) */
+/** the six, by the colour of their light. ICE is the one you are until you pick another. gain = how much brighter its lines are drawn (blue is dark to the eye), half = 1: only half as bright beside the two strongest */
 export const RIDERS = [
-  { id: 'ice', name: 'ICE', line: '#8ff2ff' }, { id: 'gold', name: 'GOLD', line: '#ffe600' }, { id: 'orange', name: 'ORANGE', line: '#ff7a00' },
-  { id: 'green', name: 'GREEN', line: '#1aff1a' }, { id: 'rose', name: 'ROSE', line: '#ff0095' }, { id: 'violet', name: 'VIOLET', line: '#8833ff' },
+  { id: 'ice', name: 'ICE', line: '#8ff2ff' }, { id: 'red', name: 'RED', line: '#ff1c22' }, { id: 'amber', name: 'AMBER', line: '#ffae00' },
+  { id: 'rose', name: 'ROSE', line: '#ff3dc8', half: 1 }, { id: 'green', name: 'GREEN', line: '#1aff1a', half: 1 }, { id: 'blue', name: 'BLUE', line: '#2250ff', half: 1, gain: 1.3 },
 ];
 /** black, all of them: only the light says who is who */
 export const BODY = '#0e0e11';
-const WAYS = ['kurogane', 'mira', 'otto', 'kurogane', 'mira'];
-/** who you are (settings: light = one of the ids above) and the five others, front row first */
+/** the five others, front row first, and how each of them rides (racers.js). RED goes down the inside, AMBER lives in your light: they are the two to beat. Whoever wears one of the colours himself gives its place to ICE */
+const PLACES = [['red', 'red'], ['amber', 'amber'], ['rose', 'rose'], ['green', 'green'], ['blue', 'blue']];
+/** who you are (settings: light = one of the ids above) and the five others */
 export const mineOf = (c) => RIDERS.find((r) => r.id === c?.light) || RIDERS[0];
-export const othersOf = (c) => { const me = mineOf(c); return RIDERS.filter((r) => r !== me).map((r, i) => ({ ...r, car: 'vektor', body: BODY, stripe: r.line, manner: WAYS[i], idx: i })); };
+const FIVE = {}; // the same five every time they are asked for: the picture knows by that whether anybody has changed (render/world.js, applyConfig)
+export const othersOf = (c) => { const me = mineOf(c); return (FIVE[me.id] ||= PLACES.map(([id, manner], idx) => Object.freeze({ ...RIDERS.find((r) => r.id === (id === me.id ? 'ice' : id)), car: 'vektor', body: BODY, stripe: BODY, manner, idx }))); };
+const COATS = {};
+/** what one of the six wears, in the shape of a paint (config.js, paintFor). rider = which of them it is: his suit and his helmet go by it (render/helmet.js, render/bikes/vektor.js) */
+export const coatOf = (r) => (COATS[r.id] ||= { name: r.name, body: BODY, stripe: BODY, trim: '#111', flake: 0.3, line: r.line, seen: BODY, rider: r.id, key: `light ${r.id}` });
+/** how strongly a rider's light burns. The two strongest and your own fully, the other three at half, so that never two strange colours shout at once */
+export const shineOf = (r, mine = false) => (r.half && !mine ? 0.5 : 1) * (r.gain || 1);
 
 /** the races, in the shape of ROUTES (track/routes.js) but not among them: there they would count as races to be found. Both are laps of the whole road with every way off it shut */
 export const LIGHTS = [
@@ -39,3 +46,14 @@ export const LIGHTS = [
 export const gridOf = (i) => ({ d: -12 - 5 * i, x: i % 2 ? 2.6 : -2.6 });
 /** after the flag the others stop on the straight behind it, one behind the other. d = metres past the line, place = how many were home before him */
 export const stopsBy = (d, place) => Math.sqrt(56 * Math.max(0, 260 + 9 * place - d));
+/** and so do you if you have not won: at rest this far past the line, this far to the right of the middle. A winner rides on */
+export const REST = { at: 300, x: 3, stop: 38 };
+/** the race these settings mean, if it is one of these (track/routes.js says the same, this one is for the picture) */
+export const lightOf = (c) => (c?.mode === 'race' && LIGHTS.find((q) => q.id === c.route && q.map === (c.map || 'tokyo'))) || null;
+/** the settings of a race of light, on top of whatever you have picked: nothing of them is kept (engine.js, light()) */
+export const settingsFor = (id = 'light-tokyo', rider = null) => { const r = LIGHTS.find((q) => q.id === id) || LIGHTS[0]; return { mode: 'race', map: r.map, route: r.id, car: 'vektor', bike: 'vektor', time: 'lines', weather: 'slick', foe: 0, ...(rider ? { light: rider } : null) }; };
+/** the light you leave behind stands for so long, seconds (short: on a small machine, only the picture of it), and is so high, metres */
+export const WALLS = { life: 5, short: 3.2, high: 1.15 };
+/** riding in somebody's light: near, far = metres behind him, wide = metres beside the line he drew, from = m/s, tank = what it fills a second right behind him, half of it at the far end
+ *  a close pass: gap = metres between you, over = m/s faster, pays, paid = what it is worth to whoever passes and to whoever is passed, again = metres apart before the same two count once more */
+export const FOLLOW = { near: 5, far: 90, wide: 1.7, from: 28, tank: 0.12 }, PASS = { gap: 0.95, over: 4, pays: 0.16, paid: 0.08, again: 15 };

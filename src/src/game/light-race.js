@@ -1,0 +1,63 @@
+// THE RULES OF THE RACE OF LIGHT inside the simulation: whose light you ride in, what a close pass is worth, how riders lean past each other, breaking up and being built again, and what happens after the flag.
+// sim.js asks for them only while S.light is set, and nobody else reads this file. The machine is light.js, how it rides is blade.js. No drawing in here.
+// A wall of light never touches, stops or turns anybody. What is kept here is only the line each rider has drawn.
+//
+// S.light = { id, me, others, follow, flow, burn, won } while such a race is on, null at any other time
+//   me, others = the riders (light.js, RIDERS): others[i] is S.rivals[i] · follow = whose light you are in, an index into S.rivals, or -1 · flow, burn = 0..1, eased, how much of it, and how much you burn · won = you came home first
+import { RIDE, FOLLOW, PASS, WALLS, REST, LIGHT, mineOf, othersOf, gridOf, stopsBy } from './light.js';
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), GRAIN = 2, KEPT = 512; // a line is kept as one place every GRAIN metres, the last KEPT of them
+export function createLight({ S, emit, fill, cfg, still, settleAt }) {
+  let lines = [];
+  /** the six for this start: where the five others stand, in the shape sim.js makes its drivers from */
+  const field = () => othersOf(cfg()).map((r, i) => ({ ...r, kind: 'rival', ...gridOf(i), tx: gridOf(i).x, spec: LIGHT, w: LIGHT.w, l: LIGHT.l, mass: LIGHT.mass }));
+  function start(race) { lines = othersOf(cfg()).map(() => ({ x: new Float32Array(KEPT), t: new Float32Array(KEPT).fill(-99), last: null, side: 0 })); return { id: race.id, me: mineOf(cfg()), others: othersOf(cfg()), follow: -1, flow: 0, burn: 0, won: false, v0: 0 }; }
+
+  // ---------------------------------------------------------------- the lines
+  function draw() { S.rivals.forEach((r, i) => { const q = lines[i], k = Math.floor(r.d / GRAIN); if (q.last === null) q.last = k - 1; for (let j = Math.max(q.last + 1, k - KEPT + 1); j <= k; j++) { const n = ((j % KEPT) + KEPT) % KEPT; q.x[n] = r.x; q.t[n] = S.time; } q.last = Math.max(q.last, k); }); }
+  /** where the light of rival i crosses the road at d, metres from the middle, or null where there is none (any more) */
+  function lineOf(i, d) { const q = lines[i], k = Math.floor(d / GRAIN); if (!q || q.last === null || k > q.last || k <= q.last - KEPT) return null; const n = ((k % KEPT) + KEPT) % KEPT; return S.time - q.t[n] > WALLS.life ? null : q.x[n]; }
+  /** once a step, after everybody has moved. Returns the wake you are in, 0..1: less drag, and a tank that fills */
+  function follow(dt, racing) {
+    draw(); const L = S.light, V = S.B.V; let wake = 0, who = -1;
+    S.rivals.forEach((r, i) => {
+      const x = lineOf(i, S.d), q = lines[i]; if (x === null || S.down) { q.side = 0; return; }
+      const off = S.x - x, side = Math.sign(off); if (side && q.side && side !== q.side && V > 5) emit({ type: 'cross', idx: i, side, V }); if (side) q.side = side; // through his wall: a ripple and a tone, no more
+      const g = r.d - S.d; if (g > FOLLOW.near && g < FOLLOW.far && Math.abs(off) < FOLLOW.wide && V > FOLLOW.from && r.V > 14) { const w = 1 - (0.5 * (g - FOLLOW.near)) / (FOLLOW.far - FOLLOW.near); if (w > wake) { wake = w; who = i; } }
+    });
+    if (!racing) { wake = 0; who = -1; } if (who >= 0 && L.follow < 0) emit({ type: 'follow', idx: who }); L.follow = who; L.flow += clamp((who >= 0 ? 1 : 0) - L.flow, -4 * dt, 3 * dt); L.burn += clamp((S.B.boosting ? 1 : 0) - L.burn, -3 * dt, 8 * dt); if (wake) fill(dt * FOLLOW.tank * wake); return wake;
+  }
+
+  // ---------------------------------------------------------------- the others
+  /** somebody g metres ahead of you: you lean past each other, and a close pass pays. Whoever is passed that closely gets half of it */
+  function meet(o, g, dt, racing) {
+    lean(o, g, dt); if (Math.abs(g) > PASS.again) o.passed = false; if (!racing || S.down || o.passed || Math.abs(g) > 6) return;
+    const faster = S.B.V - o.V, gone = g < 0 && faster > PASS.over, came = g > 0 && -faster > PASS.over; if (!gone && !came) return; o.passed = true;
+    if (Math.abs(o.x - S.x) - (o.w + S.car.w) / 2 < PASS.gap) { fill(gone ? PASS.pays : PASS.paid); if (gone) S.nearMisses++; emit({ type: 'nearmiss', side: Math.sign(o.x - S.x), by: gone ? 'YOU' : o.name, idx: S.rivals.indexOf(o) }); }
+  }
+  const push = (ov, dt) => Math.min(ov, 2.6 * dt), HELD = 0.5, BY = 2; // one right behind the other: he goes no faster than the one in front, and BY m/s
+  function lean(o, g, dt) {
+    const dx = o.x - S.x, n = dx < 0 ? -1 : 1, ov = (o.w + S.car.w) / 2 + 0.06 - Math.abs(dx); if (!dt || S.down || ov <= 0 || Math.abs(g) > (o.l + S.car.l) / 2 + 0.3) return;
+    const m = push(ov, dt); o.x += n * m * 0.5; S.x -= n * m * 0.5; if (Math.abs(dx) > HELD) return; const v = S.B.V * Math.cos(S.B.phi); if (g > 0) { if (v > o.V + BY) S.B.V *= (o.V + BY) / v; } else o.V = Math.min(o.V, Math.max(0, v) + BY);
+  }
+  function between(a, b, dt) {
+    const g = a.d - b.d, dx = a.x - b.x, ov = (a.w + b.w) / 2 + 0.06 - Math.abs(dx); if (!dt || ov <= 0 || Math.abs(g) > (a.l + b.l) / 2 + 0.3) return;
+    const m = push(ov, dt) * (dx < 0 ? -1 : 1); a.x += m / 2; b.x -= m / 2; if (Math.abs(dx) > HELD) return; const [rear, lead] = g > 0 ? [b, a] : [a, b]; rear.V = Math.min(rear.V, lead.V + BY);
+  }
+
+  // ---------------------------------------------------------------- met a barrier square on: he breaks into points of light, and is built again where he was. S.down = seconds since. To 0.15 s they burst, to 0.6 they fall, to 1.2 the lines come back, to RIDE.build the body
+  function shatter(side) { const B = S.B; S.down = 1e-4; S.downV = S.vWas || 0; S.light.v0 = B.V; S.again = 0; S.jam = S.tryT = S.tipR = S.tipP = S.tipRv = S.tipPv = 0; emit({ type: 'shatter', side, V: S.downV, d: S.d, x: S.x, phi: B.phi, lean: B.lean }); }
+  function broken(dt) {
+    const B = S.B, t = (S.down += dt), L = S.light; S.tipR = S.tipP = S.tipRv = S.tipPv = 0; B.V = L.v0 * Math.max(0, 1 - t / 0.15); B.throttle = B.brake = B.lat = B.long = B.r = B.leanR = 0; B.boosting = false; B.wf = B.wr = B.V; if (t > 0.6) B.lean = B.phi = B.beta = 0; S.wrong = S.stuck = 0;
+    if (t < RIDE.build) return; still(RIDE.out); B.h = B.sw = B.swT = B.low = B.lose = B.kt = 0; settleAt(1.5); S.down = 0; S.safe = 1.2; emit({ type: 'rebuild' });
+  }
+
+  // ---------------------------------------------------------------- after the flag. Lost: a straight brake to rest at REST.at. Won: the throttle stays open, for that is the way out
+  function after(inp, V, sensible) {
+    const L = S.light; if (S.doneT <= 0.02) L.won = S.pos === 1; if (L.won) { inp.throttle = V < sensible * 1.1 ? 1 : 0; inp.brake = V > sensible * 1.15 ? 0.6 : 0; return; }
+    const left = S.end + REST.at - S.d, need = (V * V) / (2 * Math.max(0.05, left)); inp.throttle = 0; inp.brake = V < 1 ? 0.45 : need > REST.stop * 0.86 || (L.stops && left > 0) ? clamp(need / REST.stop / (1 + (LIGHT.aero * V * V) / LIGHT.grip), 0, 1) : left <= 0 ? 1 : 0; L.stops ||= inp.brake > 0;
+  }
+  /** how fast rival r may still go so that they come to rest one behind the other */
+  const cap = (r) => { if (r.home && r.place === undefined) r.place = S.rivals.filter((q) => q !== r && q.home).length + (S.done ? 1 : 0); return stopsBy(r.d - S.end, r.place ?? S.rivals.filter((q) => q.home).length); };
+  return { start, field, follow, lineOf, meet, between, shatter, broken, after, cap };
+}

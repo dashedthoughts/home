@@ -117,13 +117,13 @@ const material = (u) => new THREE.ShaderMaterial({
       vec2 mod1 = abs(fract(q / 32.) - .5) * 32.; float seam = smoothstep(15.2, 15.9, max(mod1.x, mod1.y)); vec2 mi = floor(q / 32.); c *= (1. - .3 * seam * smoothstep(1.2, .3, fw)) * (.94 + .1 * h21(mi + uSeed)); // cabinets never quite match
       c *= 1. - near * step(.99985, h21(id + uSeed * 3.));
       c = max(vec3(0.), mix(vec3(dot(c, vec3(.33))), c, 1.2)) * 1.3 * (.55 + .45 * smoothstep(0., .5, face)) * 1.12 * uNeon + vec3(.006, .007, .009) + mix(uFog, uFogTop, .5) * .2 * spow(1. - face, 4.);
-      gl_FragColor = vec4(fogged(c, vWp), 1.);
+      c *= mix(.08, 1., lampOn(vWp)); gl_FragColor = vec4(fogged(c, vWp), 1.);
     }`,
 });
 const halo = (u) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { ...U, uNeon: kitUniforms.uNeon, ...u },
   vertexShader: 'varying vec2 vUv; varying float vD; void main(){ vUv = uv; vec4 m = modelViewMatrix * vec4(position, 1.); vD = -m.z; gl_Position = projectionMatrix * m; }',
-  fragmentShader: 'uniform vec3 uGlow; uniform float uNeon, uFogD, uWet; varying vec2 vUv; varying float vD; void main(){ float a = 1. - clamp(vUv.x, 0., 1.); a *= a * a; float k = uFogD * vD; gl_FragColor = vec4(uGlow * a * .16 * uNeon * (.75 + .5 * uWet) * exp(-k * k * .8 - k * .2), 1.); }',
+  fragmentShader: 'uniform vec3 uGlow; uniform float uNeon, uFogD, uWet; uniform vec4 uDark; varying vec2 vUv; varying float vD; void main(){ float a = 1. - clamp(vUv.x, 0., 1.); a *= a * a; float k = uFogD * vD; gl_FragColor = vec4(uGlow * a * .16 * uNeon * (1. - uDark.w) * (.75 + .5 * uWet) * exp(-k * k * .8 - k * .2), 1.); }',
 });
 /** the line the screen follows, seen from above: [x, z, nx, nz, distance along] */
 function track(shape, w, radius, sweep, n) {

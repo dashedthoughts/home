@@ -79,6 +79,11 @@ export function createRibbon(n = 96) {
     let c = 0, seen = false; for (const r of row) { if (r.t >= 1) break; P.set(r.p, c * 12); for (let i = 0; i < 4; i++) { A[(c * 4 + i) * 2] = r.t; A[(c * 4 + i) * 2 + 1] = r.k; } seen ||= r.k > 0.004; c++; } mesh.visible = seen && c > 1; geo.setDrawRange(0, Math.max(0, c - 1) * 18); if (mesh.visible) { fresh(at.P, c * 4); fresh(at.A, c * 4); } } };
 }
 
+/** THE WALL OF LIGHT behind each of the six in the race of light. Everything about its look belongs in here: how bright it is over its height and its age, that it goes thin close to the lens, and a ripple where somebody rides through it.
+ *  Called like a ribbon: world.js (trail) lays it with update(M, ends = [half thickness, foot, top, how far back], colour, dt, k = 0..1 how strong, life = seconds). ripple(x, y, z): somebody has just gone through it there. The rows are dense enough for a bend at 400 km/h.
+ *  Still the ribbon of the street, only longer */
+export function createWall(n = 144) { const r = createRibbon(n); r.ripple = () => {}; return r; }
+
 /** the flames out of the pipes. Each is two pieces in one draw: a short jet laid along the pipe and turned to the lens, and a round one in the mouth of it for whoever looks straight in, as the
  *  chase view does. Blue where it leaves the pipe, orange where it tears off, and never the same length twice. Knots of light one behind the other only on full boost. The wind takes it along: it leaves
  *  the pipe the way the pipe points and ends the way the air goes, so on the back wheel it does not run down into the road.

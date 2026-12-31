@@ -9,6 +9,7 @@ export const GRADES = {
   dawn: G([-0.006, 0.001, 0.010], [0.018, 0.008, -0.018], [1, 1, 1], 1.05, 1.01),
   outrun: G([0.001, -0.003, 0.012], [0.016, 0, -0.008], [1, 1, 1], 1.03, 1.02),
 };
+Object.defineProperty(GRADES, 'lines', { value: G([-0.006, 0.002, 0.006], [0, 0.004, 0.004], [1, 1, 1], 1, 1.03) }); // the race of light
 export const GRADE_U = () => ({ uGrade: { value: 0 }, uLow: { value: [0, 0, 0] }, uTop: { value: [0, 0, 0] }, uGain: { value: [1, 1, 1] }, uTone: { value: [1, 1] } });
 export const GRADE = /* glsl */ `
 uniform float uGrade; uniform vec3 uLow, uTop, uGain; uniform vec2 uTone;

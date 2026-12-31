@@ -50,7 +50,8 @@ export function blade(B, inp, env, dt, want, drive, air, coast, shove) {
   if (snap) { B.phi = snap.phi; B.beta = 0; B.h = 0; }
   else {
     B.phi = wrapA(B.phi + (B.r - (env.k * V * rev * Math.cos(B.phi)) / Math.max(0.35, 1 - env.x * env.k)) * dt);
-    if (!swung && B.beta) { const most = R.reach / Vs, m = clamp(14 * B.beta, -most, most) * dt; B.phi = wrapA(B.phi + m); B.beta = Math.abs(B.beta) < 1e-4 ? 0 : B.beta - m; } // it bites: the way it goes comes round to the way it points
+    if (!swung && B.beta) { const most = B.skim > 0 ? 4 : R.reach / Vs, m = clamp(14 * B.beta, -most, most) * dt; if (!(B.skim > 0)) B.phi = wrapA(B.phi + m); B.beta = Math.abs(B.beta) < 1e-4 ? 0 : B.beta - m; } // it bites: the way it goes comes round to the way it points. Along a barrier (skim) it is the other way round, or it would ride into it again and again
+    if (B.skim > 0) B.skim = Math.abs(B.beta) < 0.01 ? 0 : B.skim - dt;
   }
 
   // ---- what everybody else reads off a bike

@@ -1,8 +1,10 @@
 // The race of light: one machine for all six, its own way of riding, six riders, one lap. The rules are in light.js, blade.js, snap.js and the places in sim.js that ask for S.light
 import assert from 'node:assert/strict';
-import { LIGHT, LIGHTS, RIDERS, LEAN, RIDE, leanFor } from '../src/game/light.js';
+import { LIGHT, LIGHTS, RIDERS, LEAN, RIDE, leanFor, settingsFor, WALLS } from '../src/game/light.js';
+import { race, grid, T, STEP } from './light-ride.mjs';
 import { freshBody, stepBody, DT, nudge } from '../src/game/physics.js';
-import { CARS, tuned, keyOf } from '../src/game/config.js';
+import { CARS, tuned, keyOf, TIMES, WEATHER, DEFAULT_CONFIG } from '../src/game/config.js';
+import { MAPS } from '../src/game/track/circuit.js';
 import { RUB } from '../src/game/hits.js';
 import { heavy, LIGHT_WEIGHT } from '../src/game/ride.js';
 import { raced, planOf, ROUTES } from '../src/game/track/routes.js';
@@ -39,4 +41,33 @@ check('8. straight on at 400: within a metre and a half for five seconds, on key
   const out = []; for (const how of ['keys', 'late keys', 'stick', 'tilt']) { const B = at(400), late = [], key = taps(how === 'keys' ? 0.18 : 0.28, 0.4); B.phi = 0.004; let x = 0.5, most = 0, k = 0; go(B, () => { k++; if (how.includes('keys')) return { throttle: 0.4, steer: key(x, B.V * Math.sin(B.phi)) }; late.push(clamp(-(x * 0.05 + B.phi * 6), -1, 1)); const old = late.length > 18 ? late.shift() : 0, shake = how === 'tilt' ? 0.05 * Math.sin(k * 0.12) : 0; return { throttle: 0.4, analog: true, steer: clamp(old + shake, -1, 1) }; }, road(), 5, () => { x += B.V * Math.sin(B.phi) * DT; most = Math.max(most, Math.abs(x)); }); assert.ok(most < 1.5, `${how}: ${most.toFixed(2)} m`); out.push(`${how} ${most.toFixed(2)}`); } return `${out.join(', ')} m`;
 });
 check('8b. a tap is a small correction: a tenth of a second on a key at 250 moves you less than two metres in the next second', () => { const B = at(250); let x = 0; go(B, (t) => ({ steer: t < 0.1 ? 1 : 0, throttle: 0.4 }), road(), 1.1, () => { x += B.V * Math.sin(B.phi) * DT; }); between(x, 0.8, 2, 'metres'); });
+
+// ---- the race itself, on the rules of the whole game (sim.js, light-race.js)
+const apartOf = (a, b) => { const lab = (h) => { const [r, g, b_] = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }), f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116), X = f((0.4124 * r + 0.3576 * g + 0.1805 * b_) / 0.95047), Y = f(0.2126 * r + 0.7152 * g + 0.0722 * b_), Z = f((0.0193 * r + 0.1192 * g + 0.9505 * b_) / 1.08883); return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; }, p = lab(a), q = lab(b); return Math.hypot(...p.map((v, i) => v - q[i])); };
+/** thrown at the barrier on a straight stretch: so many km/h, so many degrees */
+const thrown = (v, deg, keep) => { const { sim, S, events } = grid(); while (S.count > 0 || S.raceT < 0.2) sim.step(STEP); const s = straight(); S.rivals.forEach((r) => { r.d = s - 900; }); Object.assign(S, { d: s, x: S.x }); sim.step(STEP); T.sample(T.main, s, SP); S.x = SP.wr - 1.6; S.B.V = v / KMH; S.B.phi = deg / DEG; S.B.h = 0; sim.input.up = true; const out = { S, events, before: 0, after: 0, lost: 1 }; for (let k = 0; k < 240 * keep; k++) { const V = S.B.V; sim.step(STEP); if (!out.hit && events.some((e) => ['touch', 'wall', 'scrape', 'shatter', 'hit'].includes(e.type) && e.at > S.time - 0.02)) { out.hit = true; out.before = V; } if (out.hit) { out.after = S.B.V; if (out.t === undefined) out.t = 0; out.t += STEP; if (out.t > 0.03 && out.lost === 1) out.lost = 1 - out.after / out.before; if (S.down) out.fell = true; if (out.fell && !S.down && !out.back) out.back = out.t; } } return out; };
+const SP = {}, straight = () => { for (let s = 300; s < T.LAP_LENGTH; s += 20) { let ok = true; for (let d = -60; d < 260 && ok; d += 10) ok = Math.abs(T.curvature(T.main, s + d)) < 4e-4; if (ok) return s; } throw new Error('no straight'); };
+const touches = (events) => { let last = -9, w = 0; for (const e of events) if (e.type === 'wall' || e.type === 'scrape' || e.type === 'touch') { if (e.at - last > 0.5) w++; last = e.at; } return w; };
+check('6. a barrier forgives: touched at 200 it costs a little and nobody falls; square on at 120 he breaks and rides again after 1.8 s, whole', () => {
+  const a = thrown(200, 15, 1), b = thrown(200, 30, 1), c = thrown(120, 80, 3); assert.ok(a.hit && b.hit && c.hit, 'they never met it'); between(a.lost, -0.05, 0.04, '15 degrees'); between(b.lost, 0, 0.07, '30 degrees'); assert.ok(!a.fell && !b.fell && c.fell); between(c.back, 1.75, 1.85, 'back on the road'); assert.equal(c.S.hp, 1); assert.ok(!c.S.over);
+  return `15 degrees ${(a.lost * 100).toFixed(1)} %, 30 degrees ${(b.lost * 100).toFixed(1)} %, back after ${c.back.toFixed(2)} s`;
+});
+check('7. a lap of Tokyo takes 130 to 152 s, and whoever rides cleanly hardly ever touches a barrier: not at all with a stick', () => {
+  const out = []; for (const [keys, pace, most] of [[true, 0.92, 6], [true, 1, 6], [false, 0.92, 0]]) { const { S, events } = race({ keys, pace }); assert.ok(S.done, 'home'); between(S.raceT, 130, 152, 'the lap'); const w = touches(events); assert.ok(w <= most, `${w} touches, at most ${most}`); assert.ok(!events.some((e) => e.type === 'shatter')); out.push(`${keys ? 'keys' : 'stick'} ${S.raceT.toFixed(1)} s, ${w}`); } return out.join('; ');
+});
+check('9. nothing stands in the way, and the menus show what they always showed', () => {
+  const { S } = grid(); assert.ok(!S.shutBehind && !S.cars.length && !S.through.length && !S.patrol?.length, 'an empty road'); assert.deepEqual(Object.keys(TIMES), ['tokyo', 'dusk', 'midnight', 'dawn', 'outrun']); assert.deepEqual(Object.keys(WEATHER), ['clear', 'rain']); assert.ok(TIMES.lines && WEATHER.slick); assert.ok(!Object.keys(MAPS).includes('field')); assert.ok(!('light' in DEFAULT_CONFIG) && !/^light/.test(DEFAULT_CONFIG.route || ''));
+  assert.deepEqual(settingsFor('light-tokyo', 'red'), { mode: 'race', map: 'tokyo', route: 'light-tokyo', car: 'vektor', bike: 'vektor', time: 'lines', weather: 'slick', foe: 0, light: 'red' });
+});
+check('9a. six of the same machine with six lights that nobody mixes up, no cars, no police, whichever light is yours', () => {
+  let least = 1e9; for (const a of RIDERS) for (const b of RIDERS) if (a !== b) least = Math.min(least, apartOf(a.line, b.line)); assert.ok(least >= 45, `the closest two are ${least.toFixed(0)} apart`);
+  for (const [i, me] of RIDERS.entries()) { const { S, events } = race({ light: me.id, seed: i + 1, max: 60, each: (S) => { for (const v of [S.d, S.x, S.B.V, S.B.phi, S.B.lean, ...S.rivals.flatMap((r) => [r.d, r.x, r.V])]) assert.ok(Number.isFinite(v)); assert.ok(!S.cars.length && !S.through.length && !S.patrol?.length); } }); assert.equal(S.rivals.length, 5); assert.equal(new Set([S.light.me.line, ...S.light.others.map((r) => r.line)]).size, 6); assert.ok(S.rivals.every((r) => r.spec.ride === RIDE && r.car === 'vektor')); assert.ok(!events.some((e) => /police|cop|sirens|unit/.test(e.type)), 'police'); assert.equal(S.hp, 1); }
+  const { S } = race({ stand: true, max: 240 }); assert.ok(S.rivals.every((r) => r.home), 'the others come home while you stand'); assert.ok(S.rivals.every((r) => r.V < 0.5), 'and stop behind the line'); return `closest pair ${least.toFixed(0)}`;
+});
+check('9c. whoever has lost comes to rest 300 m past the line, however fast he crossed it', () => {
+  const out = []; for (const V of [95, 110, 120]) { const { sim, S } = grid(); while (S.count > 0 || S.raceT < 0.2) sim.step(STEP); S.rivals.forEach((r) => { r.d = S.end + 5; }); S.d = S.end - 60; S.x = 0; S.B.V = V; S.B.phi = 0; while (!S.done) { S.B.V = V; sim.step(STEP); } assert.ok(!S.light.won); for (let k = 0; k < 240 * 14 && !(S.B.V < 0.05 && S.doneT > 3); k++) sim.step(STEP); between(S.d - S.end, 299, 301, `at ${V}`); assert.ok(Math.abs(S.B.V) < 0.05); out.push(`${V}: ${(S.d - S.end).toFixed(2)} m after ${S.doneT.toFixed(1)} s`); } return out.join(', ');
+});
+check('10. the light is only light: to ride through somebody\'s wall changes nothing on the road', () => {
+  assert.ok(WALLS.high <= 1.2 && WALLS.life === 5); const { events } = race({ max: 80 }), c = events.filter((e) => e.type === 'cross'); assert.ok(c.length > 0, 'nobody was crossed'); for (const e of c) assert.ok(e.idx >= 0 && e.idx < 5 && Math.abs(e.side) === 1 && e.V > 0); return `${c.length} walls ridden through in 80 s`;
+});
 console.log(`\nlight: ${n} checks passed`);

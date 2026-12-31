@@ -1,0 +1,54 @@
+// THE RACE OF LIGHT in the picture: the one place where render/world.js and engine.js hand over to it. Outside such a race nothing in here runs, and the picture is the one it always was.
+// It draws nothing itself. It says which light a machine draws behind it, where the lens stands, and passes everything else on to four parts, each with a file and an owner of its own:
+//   dress.js        the city in the dark: lamps out, lines of light along the kerbs (Tokyo). The other world has its places in render/field/
+//   field/switch.js the change in the garage, 2000 ms from the tap to the hit
+//   field/gone.js   somebody breaks into points of light and is built again
+//   field/ends.js   won and lost: the light running back into the city, the door
+// Each of them is made once, with ctx, the first time it is wanted, and gives back an object. It may leave out whatever it does not need:
+//   enter(S, see)      the race is on (also after every restart) · step(S, dt, see) every picture while it is · leave() it is over: everything as it was before · on(e, S) something has happened (the events of light-race.js, and 'go', 'complete', 'overtake')
+// ctx = { scene, add, U, road, camera, glows, pools, sparks, smoke, me(), rivals(), place(), phone }: road = roadUniforms, me() = the player's vehicle, rivals()[i] belongs to S.rivals[i] and to S.light.others[i]
+// see = { full: nobody has asked for less movement, mode: which view, clock: seconds }
+import { lowLens, LOW } from './lens.js';
+import { lightOf, othersOf, mineOf, shineOf, coatOf, leanFor, LIGHT, WALLS } from '../light.js';
+import { LIGHT_WEIGHT } from '../ride.js';
+import { createDress } from './dress.js';
+import { createSwitch } from './field/switch.js';
+import { createGone } from './field/gone.js';
+import { createEnds } from './field/ends.js';
+
+export { lightOf, othersOf, mineOf, coatOf, LIGHT_WEIGHT };
+/** how far away the wall of another rider is still drawn, metres */
+export const SEEN = 420;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), D = Math.PI / 180;
+
+export function createLightView(ctx) {
+  let parts = null, on = null, change = null; const LENS = {}, see = { full: true, mode: 'chase', clock: 0 }, each = (what, ...a) => { for (const p of parts) p[what]?.(...a); };
+  const made = () => (parts ||= [createDress(ctx), createGone(ctx), createEnds(ctx)]);
+  return {
+    /** the colour of the wall behind rider i (-1: yours), into c. How bright it is lies in the colour */
+    colour(S, i, c) { const L = S.light, r = i < 0 ? L.me : L.others[i]; return c.set(r.line).multiplyScalar(shineOf(r, i < 0)); },
+    /** how far the others lie over, before the weight of a rider comes in (LIGHT_WEIGHT): k = the bend of the road */
+    lean: (k, V, vx) => leanFor((k * V * V) / LIGHT.grip + clamp(vx * 0.05, -0.25, 0.25)),
+    /** how long and how high the light stands behind a machine. mk = how much this machine can draw: 0 on LOW */
+    wall: WALLS, life: (mk) => (mk ? WALLS.life : WALLS.short),
+    /** once a picture, before anything of it is drawn */
+    step(S, dt, fx, mode, clock) {
+      see.full = !!fx.full; see.mode = mode; see.clock = clock; if (on !== S.light) { if (on && !S.light) each('leave'); on = S.light; if (on) { made(); each('enter', S, see); } } if (on) each('step', S, dt, see);
+    },
+    /** the race is gone, whatever the rules say: another map, or the garage */
+    stop() { if (on) each('leave'); on = null; },
+    on(e, S) { if (on) each('on', e, S); },
+    /** the change in the garage: t = milliseconds since the tap, null = nothing of it (any more). way = 1 into the race of light, -1 out of it */
+    change(t, way, full) { if (t === null && !change) return; (change ||= createSwitch(ctx)).step(t, way, full); },
+    /** where the lens stands. cam = the lens as world.js remembers it: yaw, pitch and look are eased there, nothing here is thrown or swung. o = the road where you are, side = which way there is more room, 1 = left */
+    lens(S, me, cam, o, mode, dt, full, fovFor) {
+      const camera = ctx.camera, B = S.B, won = S.light.won ? Math.max(0, S.d - S.end) : 0, L = lowLens(Math.abs(B.V), won, !full, LENS), first = cam.first, go = (k, to, r) => { cam[k] = first || !Number.isFinite(cam[k]) ? to : cam[k] + (to - cam[k]) * (1 - Math.exp(-dt * r)); return cam[k]; }, W = LOW.wheel, low = mode === 'far';
+      const p = me.root.position, y0 = p.y - (me.laid?.[2] || 0), yaw = cam.yaw, n = Math.sin(yaw), c = -Math.cos(yaw), slope = Math.tan(cam.pitch);
+      const h = go('lh', low ? W.h : L.h, 5), back = go('lb', low ? W.back : L.back, 5), up = go('lu', low ? W.up : L.up, 5), to = go('ls', low ? (S.x > 0 ? 1 : -1) : 0, 3), out = -to * W.side; // to the right of the way you go: -n for the side
+      cam.fov = first ? (low ? W.fov : L.fov) : cam.fov + ((low ? W.fov : L.fov) - cam.fov) * (1 - Math.exp(-dt * 4)); cam.roll += (clamp(-B.lat / LIGHT.grip, -1, 1) * 0.05 - cam.roll) * (1 - Math.exp(-dt * 4)); if (!full) cam.roll = 0;
+      let y = y0 + h - slope * back; if (S.tunnel) y = Math.min(y, y0 + 4.4); camera.position.set(p.x - n * back - c * out, y, p.z - c * back + n * out);
+      const a = yaw + (low ? 0 : cam.look * 0.28), t = Math.tan(Math.atan(slope) + up * D) * 20; camera.up.set(0, 1, 0); camera.lookAt(camera.position.x + Math.sin(a) * 20, y + t, camera.position.z - Math.cos(a) * 20); camera.rotateZ(cam.roll); camera.fov = fovFor(cam.fov);
+    },
+    dispose() { if (parts) each('dispose'); change?.dispose?.(); },
+  };
+}
