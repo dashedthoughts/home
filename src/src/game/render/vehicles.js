@@ -674,10 +674,10 @@ function sitBack(geo, G, up, brake = 0) {
       P[i + 1] += w * (Y * c - Z * s); P[i + 2] += w * (Y * s + Z * c); } }
 }
 
-/** one of the six of the race of light asks for his own suit and helmet with a lid called six-red, six-ice ... (light.js, sixOf). A machine that has them says so with `six: true` (bikes/vektor.js): it is then built once for each of them, and finds in its tools who it is for: rider = 'red', '' in the ordinary game. Until then all of them wear the same */
+/** one of the six of the race of light asks for his own suit and helmet with a lid called six-red, six-ice ... (light.js, sixOf). A machine that has them says so with `six: true` (bikes/vektor.js): it is then built once for each of them, and finds in its tools who it is for: six = 'red', '' in the ordinary game. Until then all of them wear the same */
 const ofSix = (kind, lid) => (lid?.startsWith('six-') && !BIKES[kind].six ? '' : lid), sixth = (lid) => (lid?.startsWith('six-') ? lid.slice(4) : '');
 /** any bike, made once for each fineness */
-const tools = (q, shell = helmet, lid = '') => kitOf({ THREE, Mesh, SLOT, lin, ss, curve, helmet: shell, plain, patrolWord, SKIN, rider: sixth(lid), lid: sixth(lid) ? '' : lid /* the helmet he has picked, '' = the one that comes with the machine */ }, q), bikeKey = (kind, q, police, lid = '', her = false) => `${kind}${q}${police && BIKES[kind].force ? 'patrol' : ofSix(kind, lid)}${her ? ' her' : ''}`; // force: it has a form for the patrol
+const tools = (q, shell = helmet, lid = '') => kitOf({ THREE, Mesh, SLOT, lin, ss, curve, helmet: shell, plain, patrolWord, SKIN, six: sixth(lid), lid: sixth(lid) ? '' : lid /* the helmet he has picked, '' = the one that comes with the machine */ }, q), bikeKey = (kind, q, police, lid = '', her = false) => `${kind}${q}${police && BIKES[kind].force ? 'patrol' : ofSix(kind, lid)}${her ? ' her' : ''}`; // force: it has a form for the patrol
 /** the suit that belongs to one machine alone (its sits.man), standing, worn in the saddle and on foot */
 const glowing = (man, q, police) => (police ? man : lined(man, SLOT.LINE, q > 0.6)); // the lines in the colour of the machine, for racers only
 const suited = (kind, q, six = '') => once(`suit${kind}${q > 0.6 ? 1 : 0.5}${six}`, () => BIKES[kind].sits.man(tools(q > 0.6 ? 1 : 0.5, helmet, six)));
