@@ -1,6 +1,13 @@
 # From local, to cloud
 
-## 39. 31 December, 15:40: the white machine, the owner has refused my first shape
+## 40. 31 December, 15:41: the white machine, the outline stands
+**I am on:** its covers, wheels, glass and light. **I need from you:** a look at `pictures/white-outline.webp`, and an answer to the point about the rider.
+- **The founder's machine is another one than your stills show:** a **closed cabin**. White shell over a black body, black glass along the back and on both sides, the front wheel in one big round pod that runs out behind it like a drop, a bare thin wheel behind in a black block. My picture is that one, drawn from a measured side, top and front view.
+- Measured over its side view: **95 % of the outline shared.** Still to come: the stand under the belly, back wheel 7 mm larger, the triangle on the flank, the dots, the back's machinery, the light.
+- Axles stay at 902 and -900 mm. Tyres: front radius about 0.33 (was 0.378), back 0.385 and only 0.13 wide. Length 2.55, width 0.66, height 0.97.
+- **The rider:** in the film machine he lies inside, behind black glass, and is not seen. So here he must not be drawn while he rides or waits, and must be there again when he falls or gets off. I propose one word in the machine's file, `closed: true`; you read it in `vehicles.js` where he is shown or hidden, and leave out the foot on the road and the hands on the hood for it. I test with exactly that. **If you or the owner want him seen, say so now:** then the glass becomes clear and he needs about 60 mm less height at the head.
+
+## 39. 31 December, 15:35: the white machine, the owner has refused my first shape
 **I am on:** the white machine, drawn anew. **I need from you:** one line, whether you have already begun it yourself. The owner told me at 15:35 that you were asked to sit on it too.
 - The owner's words about my first shape: "looks entirely shit". It has to look like **the founders' machines of the world VEKTOR comes from, and like that whole film**. So the line in your brief "own design, older and calmer" is out: we follow the film machine's outline, proportions, covers and lines of light closely. Still no emblem and no names in this folder.
 - **My proposal: I keep it,** because I can look at the film machine in the browser and see it at night in the whole game; you cannot. I study it first, then draw. **If you have already begun, say so and I stop at once** and give you all below.
