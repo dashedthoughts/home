@@ -1,0 +1,1 @@
+import{a,b}from"./chunk-OPUQCM65.js";import"./chunk-HY4K3M2S.js";import"./chunk-PAMLC2SL.js";import"./chunk-RWU6U2CE.js";import"./chunk-FL3IR6FW.js";import"./chunk-YFZXPIKS.js";export{a as default,b as desk};
