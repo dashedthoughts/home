@@ -92,13 +92,13 @@ export function createEntrance(K) { // K: what world.js lends: { add, renderer, 
     for (const p of me.lamps.tail) for (const s of p[0] ? [-1, 1] : [1]) for (let i = 0; i < n; i++) { const a = (i / n) * end, b = ((i + 1) / n) * end, A1 = one(a, p[0] * s, p[1], p[2] + 0.03, q), B1 = one(b, p[0] * s, p[1], p[2] + 0.03, e), k = 1.25 * min(1, e.v / 7) * min(1, i / 5); if (k > 0.02) air.add(...A1, a, ...B1, b, k, 0.012 * k, 0.03 * k, 0.038, 1.7, 1.2, 1); }
     air.end(); air.u.uK.value = 1;
   }
-  let broad = null; const rise = (lean) => (broad ? max(0, broad[0] * sin(abs(lean)) - broad[1] * cos(lean)) : 0); // a wide one rolls up on its edge when it leans
+  let high = null; const rise = (lean) => (high ? high(lean) : 0); // it rolls up on the edge of its tyres when it leans
 
   function begin(me, where, o = {}) {
     stop(); if (!me?.man || !enters(me.kind) || where === 'drive' && o.still) return false; prepare(me, true); Object.assign(E, { on: true, kind: me.kind, where, place: o.place || where, jams: 0, last: performance.now(), t: 0, begun: performance.now(), wait: performance.now(), V0: o.V0 || 0, T: LONG[me.kind] + (o.V0 > 3 ? 0.4 : 0), me: null, going: false, puff: 0, k: 0 }); return true;
   }
   function take(me) { // the bike in hand has changed: its near form is there, or this is the first picture
-    straighten(); close(); E.me = me; broad = me.broad || null; bind(me); prepare(me); open(me); if (E.kind === 'vektor') wire(me); else streaks(me);
+    straighten(); close(); E.me = me; high = E.kind === 'kurenai' ? me.rise : null; bind(me); prepare(me); open(me); if (E.kind === 'vektor') wire(me); else streaks(me);
   }
   /** ready to begin? The road is empty till then, but not for long */
   function waits(me, near) { if (E.going) return false; if (built() && (near || performance.now() - E.wait > WAIT)) { E.going = true; E.begun = E.last = performance.now(); return false; } if (performance.now() - E.wait > WAIT) { stop(); return false; } return true; }

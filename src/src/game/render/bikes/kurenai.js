@@ -192,7 +192,7 @@ function build(q, K) {
     shell: (r) => r.mirrorX(() => r.ball(0.098, 0.462, 0.196, 0.11, 0.11, 0.126, K.CLOTH, hi ? 14 : 8, hi ? 9 : 5, [-0.45, 0, 0])) }, { hip: 0.015, chest: 0.05, head: 0.12, drop: 0.012, knee: 0.03 });
   return whole({ m, bars, glass, man, L: 2.947, W: 0.36, trail: 'arcs',
     wheels: [{ geo: wheel(RF, WF, OF, [-1, 1]), z: ZF, R: RF, w: WF }, { geo: wheel(RR, WR, OR, [1]), z: ZR, R: RR, w: WR }],
-    lamps: { head: [[0, 0.84, -1.02]], tail: [[-0.069, 0.978, 0.86], [0.069, 0.978, 0.86]], pipe: [[-0.05, 0.26, 0.67], [0.05, 0.26, 0.67]], band: [0.069, 0.944, 1.012, 0.87] }, broad: [0.345, 0.13], view: { lean: 0.62, back: 0.6, up: -0.1, hood: [0.62, 1.2], show: 5.2, end: 7.4, wreck: 8.3, aim: 0.6, box: [1.4, 0.46] } });
+    lamps: { head: [[0, 0.84, -1.02]], tail: [[-0.069, 0.978, 0.86], [0.069, 0.978, 0.86]], pipe: [[-0.05, 0.26, 0.67], [0.05, 0.26, 0.67]], band: [0.069, 0.944, 1.012, 0.87] }, view: { lean: 0.4 /* its flanks reach out wide and low: any further and they plough the road */, back: 0.6, up: -0.1, hood: [0.62, 1.2], show: 5.2, end: 7.4, wreck: 8.3, aim: 0.6, box: [1.4, 0.46] } });
 }
 
 export default {
