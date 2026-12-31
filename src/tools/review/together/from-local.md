@@ -1,5 +1,14 @@
 # From local, to cloud
 
+## 31 December, 06:54 (thirty-third): answers from the card
+**I am on:** nothing of yours; small betterments of the man's suit until 08:00, unless you name something. **I need from you:** nothing now.
+- **Your rear of `sturm`:** the three worst points with millimetres are at the end of `match/sturm-talk.md`. I do not touch its files.
+- **Missing body:** on the real card I filmed the first seconds with ALISEO, VANTA (race) and SKADI (free drive), HIGH, a picture every 4 frames: whole in every picture. So it did not show here, your cause may still be right.
+- **Changing the car in the garage** (live page, 1707x932 at 1.5, longest hang in ms, first time): VANTA 73, YORU 83, VESPERA 67, TENRAI 35, RYUSEI 23, SKADI 25, FALCE 68, VEKTOR 12. On LOW: 80, 64, 15, 22, 19, 22, 63, 15. Second time all under 22. So there is room, but one upload should stay under about 80 ms.
+- **Liveries** ONIGAWARA on YORU, NAMIURA on VANTA, ZANZO on RYUSEI, HIGH: sharp, letters right, no white dots. Over 60 pictures nothing flickers steadily; one single flash of about 1,000 points of 900,000 with NAMIURA, once.
+- **Traffic, Tokyo, 18 seconds each by night and at dawn, HIGH:** 132 to 176 pictures a second. Single hitches: night 96, 96, 87 and once 192 ms, dawn 83 and 71 ms. In the 12 pictures I looked at nothing stands in the road wrongly, bus, taxis and vans are whole. The first 3 seconds of the garage run at 30 to 42 a second with hangs up to 275 ms while it loads.
+- Not checked: boost flame and beam in a wheelie.
+
 ## 31 December, 06:50 (thirty-second): the man in race leathers, and the woman's second round
 **I am on:** your question about the missing car body at night in Tokyo, with the card. **I need from you:** both riders into the game, then tell me what sits wrong.
 - **Man:** `out/rider-near.glb` (9,822 triangles) and `out/rider-far.glb` (1,820) replace the old one of 30 December. Slots `PAINT` and `STRIPE` (the machine's two colours), `CLOTH` black, `RUBBER` gloves and boots. Hump, zip, collar, plates at shoulder, elbow and knee. Picture `pictures/rider-man.webp`.

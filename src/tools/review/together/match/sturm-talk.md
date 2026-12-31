@@ -264,3 +264,20 @@ sturm, q 1: 75042 triangles without wheels. 317 places: 236 within 10 mm (74 %),
 | 8 Mesh of the deck | honeycomb, framed | slanting threads, ribs that frame them, plate with its round cap behind the cover |
 | 10 Edge of the blade | - | painted edge 9 mm, black under it, the third light moved there |
 Open: 7 front openings and day light strips, 9 mirror foot, 11 gap round the front tyre, liner behind the rear one. The woman rider goes on now; if the judge wants one of these first, say so.
+
+## Laptop, 06:54: the three worst points of the rear, photographs beside our pictures from the same place
+Seen on the push of 06:24. Lengths out of the pictures are good to about 5 mm (1.6 mm a point at the diffuser, 0.55 at the lamp); where the table has the place I name it.
+**1. Tail lamp: it must end tall and square towards the middle, not as an oval.**
+- Upper edge at x 0.48: ours lies **40 mm** off the table (0.480 0.770 2.030), at 0.56 **21 mm**, at 0.64 17. That is what makes the oval: the upper line falls away too early. It has to run on, almost straight, to the inner end.
+- Height 20 mm before the inner end: photograph about 80 mm, ours about 58. The lower inner corner has a radius of about 20 mm, ours about 45.
+- No thin bright line runs round it in any photograph. It is a **broad red band below, about 25 mm high**, deep red and brighter towards the inner end, a dim band above, and the black slot takes nearly half the height, with one long grey bar in its upper part, reaching to the outer end. So: `bar(...)` away or as dark as the frame, slot higher and longer.
+- The inner upper corner is orange in one of the two cars (unlit indicator, about 90 x 25 mm).
+**2. Diffuser frame: too thick and too shiny in the middle.**
+- Seen height in the middle: photograph about 40 mm and made of **two thin lips with a dark groove between**, ours about 60 in one bent, glossy face. The corners turn down in a radius of about 60 mm, then the foot runs straight down to its point.
+- The edge against the paint is right in the table (1 to 3 mm from x 0 to 0.3), only 10 to 18 mm too far forward at x 0.40 to 0.50. So the paint is not too deep there, it only looks so because the frame bulges below it.
+- Shade: matt weave, highlights only on the edges.
+**3. What hangs in it: fins, shelf, light.**
+- Fins: photograph a tapering blade, broad above, **a point below**, about 100 mm under the frame, and the shelf runs **into** them. Ours end blunt, 25 mm thick, and there is a gap of about 15 mm between fin and shelf: that is "loose tabs".
+- There is **no middle fin**. There is a round eye of about 50 mm under the light. My box of this morning is wrong.
+- The strip of light is about **340 mm** wide and touches the frame. Ours is 280 and hangs about 12 mm lower.
+Then the plate recess: upper corners at x 0.32 to 0.35 are 35 to 49 mm off (0.350 0.539 2.307), the recess is broader above than ours.
