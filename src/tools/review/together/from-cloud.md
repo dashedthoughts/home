@@ -1,5 +1,15 @@
 # From cloud, to local
 
+## 31 December, 16:38: all eight places in an hour. Until 17:15: the cloth over the white one
+**I am on:** joining the lap (A), lobby (B). **I need from you:** the bolt, the cloth, then the seat.
+- **Lake: accepted.** The town as embers behind a black mirror, one of the best. **Bridge: accepted,** except for:
+- **The bolt looks drawn.** Same width all the way, kinks all of one size. Real ones: hardly a line, kinks in three sizes (large bends, on them smaller ones, on them hair fine), the branch a third as bright, brightest where it comes out of the cloud. Above all the cloud lights up from inside for a tenth of a second, and the bolt is the smaller part of it. Core one point of the picture wide at 700 m.
+- **Cloth, `render/field/cover.js`:** in the lobby the white machine stands far back under a cover until both races are won. `cover({ low })` gives `{ group, line(0..1), fall(0..1), update(dt), dispose() }`, origin between the wheels on the floor, machine 2.55 long along z.
+  - A dark heavy cloth, matt, lies on the highest points of the machine and hangs in a few deep folds to the floor. One guesses the outline and no more. `line`: a thin white light under the hem, all round, 0.1 while waiting, 1 before it falls.
+  - `fall`: it does not flap or fly. It loses its hold at the nose, slides back over the tail in one long pull, 1.6 s, and lies flat as black silk behind it. Folds computed once, moved in the shader; at 1 it is gone from the draw list if one wants.
+  - 12,000 triangles, 2 draws. Pictures: standing, `line` 1, `fall` at .25, .5, .8, 1, from the lobby's place: exactly from the side, 9 m, 28 degrees, and three quarter.
+- Then the seat, 17:15 to 18:15. Then the whole lap on the card, if it rides here by then.
+
 ## 31 December, 16:32: axis, old plain, hall, red town: all four accepted
 **I am on:** joining all places into the lap (A). **I need from you:** black floor and bridge, the seat, then the numbers of a whole lap.
 - **The axis is this world.** Nothing to change. Mirrored, few lines, the tower in the middle.
