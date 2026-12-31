@@ -4,7 +4,7 @@
 // Asked of YouTube one by one, 23 and 27 Dec 2026, on the live address: these play on other people's pages. Most Tame Impala uploads, and Nightcall,
 // refuse (error 150): their label allows them on YouTube only. So do Metro Boomin's Creepin', Too Many Nights, Around Me, Trance and, by now, Self Love. The three with Tame Impala
 // below are a remix on the band's own channel and two songs made with friends whose labels do allow it.
-// Those of 30 Dec 2026 (playlists, and more of each artist) were found as uploads of the artist, the label or YouTube's own "Topic" channels. Whether YouTube lets each of them play here has still to be tried on the live address.
+// Those of 30 Dec 2026 (playlists, and more of each artist) were found as uploads of the artist, the label or YouTube's own "Topic" channels. Tried one by one in the small player on 30 and 31 Dec (tools/review/together/songs-checked.json): they play, or an advert came first, so the upload is allowed. One Dance, Gold, Los Angeles and Resonance have no official upload that plays here.
 import { PLAYLISTS } from './tunes.js';
 export { PLAYLISTS };
 /** whom you can ask for. a = the artist's mark in the table below */
@@ -21,6 +21,8 @@ const TABLE = [
   { v: 'ThRbi74tkLw', a: 'metro', name: 'Overdue', by: 'Metro Boomin and Travis Scott' },
   { v: 'ksv8ChFiiPY', a: 'metro', name: 'Umbrella', by: 'Metro Boomin, 21 Savage and Young Nudy' },
   { v: 'WSHhp-VXTZs', a: 'metro', name: 'No Complaints', by: 'Metro Boomin, Offset and Drake' },
+  { v: '_mSYQ1kadYg', a: 'metro', name: 'We Still Don\'t Trust You', by: 'Future, Metro Boomin and The Weeknd' },
+  { v: 'iWDxMpLvaUE', a: 'metro', name: 'Calling', by: 'Metro Boomin, Swae Lee, NAV and A Boogie' },
 
   { v: '08C987fQEKU', a: 'fred', name: 'Victory Lap', by: 'Fred again.. x Skepta x PlaqueBoyMax' },
   { v: 'l4UkYBr1NnA', a: 'fred', name: 'Marea', by: 'Fred again.. and The Blessed Madonna' },
@@ -29,7 +31,9 @@ const TABLE = [
   { v: 'RpCtGsuSnMw', a: 'fred', name: 'Turn On The Lights again..', by: 'Fred again.., Swedish House Mafia and Future' },
   { v: 'Q6MhT4n9nKI', a: 'fred', name: 'Delilah', by: 'Fred again..' },
   { v: 'ZeSoiS2XxxA', a: 'fred', name: 'Jungle', by: 'Fred again..' },
-  { v: 'bxCYG2uGqpE', a: 'fred', name: 'adore u', by: 'Fred again.. and Obongjayar' },
+  { v: 'UJEkJoKn-is', a: 'fred', name: 'adore u', by: 'Fred again.. and Obongjayar' },
+  { v: 'Ne_8fXkcAZw', a: 'fred', name: 'leavemealone', by: 'Fred again.. and Baby Keem' },
+  { v: 'U4htmZsKRWY', a: 'fred', name: 'places to be', by: 'Fred again.., Anderson .Paak and CHIKA' },
 
   { v: 'N8ZAx_OvKpM', a: 'kavinsky', in: ['night'], name: 'Roadgame', by: 'Kavinsky' },
   { v: '1LaBS0oElZA', a: 'kavinsky', name: 'Odd Look', by: 'Kavinsky and The Weeknd' },
@@ -37,15 +41,16 @@ const TABLE = [
   { v: 'CzT3UFjL8G4', a: 'kavinsky', in: ['night'], name: 'Nightcall, 2024', by: 'Kavinsky, Angèle and Phoenix' },
   { v: '1-79Pf-s6ec', a: 'kavinsky', name: 'Renegade', by: 'Kavinsky and Cautious Clay' },
   { v: '4VW4yvRVdkw', a: 'kavinsky', name: 'Cameo', by: 'Kavinsky and Kareen Lomax' },
-  { v: 'VBrzgAqS2Hc', a: 'kavinsky', name: 'Zenith', by: 'Kavinsky, Prudence and Morgan Phalen' },
+  { v: '_LxD6VncCpY', a: 'kavinsky', name: 'Zenith', by: 'Kavinsky, Prudence and Morgan Phalen' },
   { v: '-5FKNViujeM', a: 'kavinsky', name: 'Pacific Coast Highway', by: 'Kavinsky' },
 
   { v: 'tfr-h6BaYN8', a: 'tame', name: 'Let It Happen, Soulwax remix', by: 'Tame Impala' },
   { v: 'E7FU_mqhFGk', a: 'tame', name: 'Neverender', by: 'Justice and Tame Impala' },
   { v: 'qJa-VFwPpYA', a: 'tame', name: 'New Gold', by: 'Gorillaz, Tame Impala and Bootie Brown' },
-  { v: 'GROVPcP983w', a: 'tame', name: 'Dracula', by: 'Tame Impala' },
+  { v: 'ccdpZl47hwc', a: 'tame', name: 'Dracula', by: 'Tame Impala' },
   { v: 'MX7FSAnRPug', a: 'tame', name: 'Loser', by: 'Tame Impala' },
-  { v: 'WFwE1qI-KLE', a: 'tame', name: 'One Night/All Night', by: 'Justice and Tame Impala' },
+  { v: 'qX4FtyHQWVc', a: 'tame', name: 'One Night/All Night', by: 'Justice and Tame Impala' },
+  { v: 'utCjuKDXQsE', a: 'tame', name: 'Lost in Yesterday', by: 'Tame Impala' },
 
   // the first one is the owner's. Another upload of it, APNhPKBpfD4, is refused
   { v: 'noQtxQMbR_M', a: 'metallica', name: 'Ride the Lightning', by: 'Metallica' },
@@ -56,35 +61,47 @@ const TABLE = [
   { v: 'WM8bTdBs-cw', a: 'metallica', name: 'One', by: 'Metallica' },
   { v: 'tAGnKpE4NCI', a: 'metallica', name: 'Nothing Else Matters', by: 'Metallica' },
   { v: '4tdKl-gTpZg', a: 'metallica', name: 'Moth Into Flame', by: 'Metallica' },
+  { v: 'uzlOcupu5UE', a: 'metallica', name: 'Battery', by: 'Metallica' },
+  { v: 'FLTchCiC0T0', a: 'metallica', name: 'Seek & Destroy', by: 'Metallica' },
 
   // what the radio played in 2016
-  { v: '34Na4j8AVgA', in: ['y2016'], name: 'Starboy', by: 'The Weeknd and Daft Punk' },
-  { v: 'PT2_F-1esPk', in: ['y2016'], name: 'Closer', by: 'The Chainsmokers and Halsey' },
-  { v: '5LFB3qdmZBM', in: ['y2016'], name: 'One Dance', by: 'Drake, Wizkid and Kyla' },
+  { v: 'dMMUH_ZpbB0', in: ['y2016'], name: 'Starboy', by: 'The Weeknd and Daft Punk' },
+  { v: '0zGcUoRlhmw', in: ['y2016'], name: 'Closer', by: 'The Chainsmokers and Halsey' },
   { v: 'kOkQ4T5WO9E', in: ['y2016'], name: 'This Is What You Came For', by: 'Calvin Harris and Rihanna' },
   { v: 'UqyT8IEBkvY', in: ['y2016'], name: '24K Magic', by: 'Bruno Mars' },
   { v: '60ItHLz5WEA', in: ['y2016'], name: 'Faded', by: 'Alan Walker' },
   { v: 'nYh-n7EOtMA', in: ['y2016'], name: 'Cheap Thrills', by: 'Sia and Sean Paul' },
   { v: 'UprcpdwuwCg', in: ['y2016'], name: 'Heathens', by: 'twenty one pilots' },
   { v: 'euCqAq6BRa4', in: ['y2016'], name: 'Let Me Love You', by: 'DJ Snake and Justin Bieber' },
-  { v: 'b8m9zhNAgKs', in: ['y2016'], name: 'Black Beatles', by: 'Rae Sremmurd and Gucci Mane' },
+  { v: '7hCdjhQ1_Gc', in: ['y2016'], name: 'Black Beatles', by: 'Rae Sremmurd and Gucci Mane' },
   { v: 'Io0fBr1XBUA', in: ['y2016'], name: 'Don\'t Let Me Down', by: 'The Chainsmokers and Daya' },
   { v: 'nBtDsQ4fhXY', in: ['y2016'], name: 'Cold Water', by: 'Major Lazer, Justin Bieber and MØ' },
   { v: 'Ly7uj0JwgKg', in: ['y2016'], name: 'Never Be Like You', by: 'Flume and Kai' },
   { v: 'Dst9gZkq1a8', in: ['y2016'], name: 'goosebumps', by: 'Travis Scott and Kendrick Lamar' },
   { v: 'YykjpeuMNEk', in: ['y2016'], name: 'Hymn For The Weekend', by: 'Coldplay' },
   { v: 'papuvlVeZg8', in: ['y2016'], name: 'Rockabye', by: 'Clean Bandit, Sean Paul and Anne-Marie' },
+  { v: 'pXRviuL6vMY', in: ['y2016'], name: 'Stressed Out', by: 'twenty one pilots' },
+  { v: '2Y6Nne8RvaA', in: ['y2016'], name: 'This Girl', by: 'Kungs and Cookin\' on 3 Burners' },
+  { v: 'E5ONTXHS2mM', in: ['y2016'], name: 'Panda', by: 'Desiigner' },
+  { v: 'vWaRiD5ym74', in: ['y2016'], name: 'Cake By The Ocean', by: 'DNCE' },
+  { v: 'HL1UzIK-flA', in: ['y2016'], name: 'Work', by: 'Rihanna and Drake' },
+  { v: 'k49I5m1J6Is', in: ['y2016'], name: 'Redbone', by: 'Childish Gambino' },
 
   { v: 'dX3k_QDnzHE', in: ['night'], name: 'Midnight City', by: 'M83' },
-  { v: 'wI2Y-LGFjvo', in: ['night'], name: 'Running In The Night', by: 'FM-84 and Ollie Wride' },
+  { v: 'lB_XmsyiL-I', in: ['night'], name: 'Running In The Night', by: 'FM-84 and Ollie Wride' },
   { v: '4NRXx6U8ABQ', in: ['night'], name: 'Blinding Lights', by: 'The Weeknd' },
-  { v: 'X2NmCohQcHw', in: ['night'], name: 'A Real Hero', by: 'College and Electric Youth' },
+  { v: '-DSVDcw6iW8', in: ['night'], name: 'A Real Hero', by: 'College and Electric Youth' },
   { v: '9LD3NKlS55g', in: ['night'], name: 'Vampires', by: 'The Midnight' },
   { v: 'er416Ad3R1g', in: ['night'], name: 'Turbo Killer', by: 'Carpenter Brut' },
   { v: 'NmQAW7VtSHc', in: ['night'], name: 'On the Run', by: 'Timecop1983' },
   { v: '-nC5TBv3sfU', in: ['night'], name: 'Tech Noir', by: 'GUNSHIP' },
-  { v: 'SGKOuqQiZek', in: ['night'], name: 'Accelerated', by: 'Miami Nights 1984' },
-  { v: 'WtMmEpERHns', in: ['night'], name: 'Resonance', by: 'HOME' },
+  { v: '-pfsRJ2n9WQ', in: ['night'], name: 'Accelerated', by: 'Miami Nights 1984' },
+  { v: 'URma_gu1aNE', in: ['night'], name: 'Sunset', by: 'The Midnight' },
+  { v: 'Y6gv83j9S5k', in: ['night'], name: 'Overdrive', by: 'Lazerhawk' },
+  { v: 'SoH0BWBmVZY', in: ['night'], name: 'Under Your Spell', by: 'Desire' },
+  { v: 'zh-Gy48m1J8', in: ['night'], name: 'Kill For Love', by: 'Chromatics' },
+  { v: 'X0ZIKjX6tHQ', in: ['night'], name: 'Perturbator\'s Theme', by: 'Perturbator' },
+  { v: 'm4cgLL8JaVI', in: ['night'], name: 'Derezzed', by: 'Daft Punk' },
 
   { v: 'v2AC41dglnM', in: ['heavy'], name: 'Thunderstruck', by: 'AC/DC' },
   { v: 'CSvFpBOe8eY', in: ['heavy'], name: 'Chop Suey!', by: 'System Of A Down' },
@@ -93,7 +110,12 @@ const TABLE = [
   { v: '3mbvWn1EY6g', in: ['heavy'], name: 'Ace Of Spades', by: 'Motörhead' },
   { v: '6fVE8kSM43I', in: ['heavy'], name: 'Duality', by: 'Slipknot' },
   { v: '04F4xlWSFh0', in: ['heavy'], name: 'Bodies', by: 'Drowning Pool' },
-  { v: 'rmHDhAohJlQ', in: ['heavy'], name: 'Breathe', by: 'The Prodigy' },
+  { v: '6_PAHbqq-o4', in: ['heavy'], name: 'Breathe', by: 'The Prodigy' },
+  { v: 'nM__lPTWThU', in: ['heavy'], name: 'Painkiller', by: 'Judas Priest' },
+  { v: 'LYU-8IFcDPw', in: ['heavy'], name: 'Faint', by: 'Linkin Park' },
+  { v: '09LTT0xwdfw', in: ['heavy'], name: 'Down With The Sickness', by: 'Disturbed' },
+  { v: 'X4bgXH3sJ2Q', in: ['heavy'], name: 'The Trooper', by: 'Iron Maiden' },
+  { v: 'Rm1nCYOZB-s', in: ['heavy'], name: 'Guerrilla Radio', by: 'Rage Against The Machine' },
 ];
 /** several heaps laid into one, each spread evenly over the whole, so that no two of a kind come together if it can be helped */
 const spread = (...heaps) => heaps.flatMap((l, h) => l.map((s, k) => ({ s, at: k / l.length, h }))).sort((p, q) => p.at - q.at || p.h - q.h).map((x) => x.s);
