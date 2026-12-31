@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mapsOf } from './read.js';
 
 /** uSuitL, uSuitM: the colour of his light and how it shines (the slot of the lines, shared with the machine). uSuitK: how strong the glow is, how dark a seam, how deep the relief, how bright a strip in a full colour */
-export const SUIT_U = () => ({ tSuit: { value: null }, tGlow: { value: null }, uSuitL: { value: new THREE.Color() }, uSuitM: { value: new THREE.Vector4() }, uSuitK: { value: new THREE.Vector4(0.026, 0.09, 1, 0.25) } });
+export const SUIT_U = () => ({ tSuit: { value: null }, tGlow: { value: null }, uSuitL: { value: new THREE.Color() }, uSuitM: { value: new THREE.Vector4() }, uSuitK: { value: new THREE.Vector4(0.026, 0.09, 1, 0.12) } });
 export const SUIT_VERT = ' uniform vec4 uSuitK; attribute vec3 aU; varying vec3 vU, vQ; varying float vSuit;';
 /** a strip on him in a full colour stays that colour: as bright as the ones on the machine it would go pale, narrow as it is. Only the ice, which is half white already, keeps all of its light */
 export const SUIT_SET = (cloth, line) => `if (k == ${line}) vM.w *= mix(uSuitK.w, 1., smoothstep(.1, .25, min(vC.r, min(vC.g, vC.b)))); vU = aU; vQ = mat3(m) * pos; vSuit = k == ${cloth} ? 1. : 0.; `;
@@ -15,7 +15,8 @@ export const SUIT_FRAG = /* glsl */ `
         float det = ux.x * uy.y - uy.x * ux.y, s = det < 0. ? -1. : 1.; vec3 a = (px * uy.y - py * ux.y) * s, b = (py * ux.x - px * uy.x) * s; float la = dot(a, a), lb = dot(b, b); // which way u and v run on him
         if (la > 0. && lb > 0.) { vec2 h = (t.xy * 255. - 127.5) / 127.5; float z = sqrt(max(.04, 1. - dot(h, h))); vec3 q = n + (a * inversesqrt(la) * h.x + b * inversesqrt(lb) * h.y) * uSuitK.z / z; float l = dot(q, q); if (l > .0001) n = q * inversesqrt(l); }
         float seam = clamp((1. - t.z) / .85, 0., 1.); alb *= 1. - (1. - uSuitK.y) * seam; mt.x *= 1. - .7 * seam; mt.y = min(.95, .27 + t.w); /* satin: what it mirrors has no edges */
-        float d = clamp((mix(g.y, g.x, vU.z) - .17) / .45, 0., 1.), f = 1. - d * d * d * (d * (d * 6. - 15.) + 10.); lit = uSuitL * uSuitM.w * uSuitK.x * f * f * sqrt(max(f, 0.));
+        float w = mix(g.y, g.x, vU.z), d = clamp((w - .17) / .45, 0., 1.), f = 1. - d * d * d * (d * (d * 6. - 15.) + 10.); lit = uSuitL * uSuitM.w * uSuitK.x * f * f * sqrt(max(f, 0.));
+        float on = 1. - smoothstep(.15, .18, w); alb *= 1. - on; mt.y = mix(mt.y, .95, on); lit += uSuitL * uSuitM.w * mix(uSuitK.w, 1., smoothstep(.1, .25, min(uSuitL.r, min(uSuitL.g, uSuitL.b)))) * 1.05 * on; // under a strip the cloth is as bright as the strip: where a fold swallows a piece of it nothing is missing
       }`;
 /** the material of the machine's own rider: everything the machine has, and his maps */
 export function clothed(m, mat, look, LINE) { const U = m.uniforms; if (mat) for (const k in mat.uniforms) U[k] = mat.uniforms[k]; Object.assign(U, mapsOf(look)); U.uSuitL.value = U.uCol.value[LINE]; U.uSuitM.value = U.uMt.value[LINE]; return m; }
