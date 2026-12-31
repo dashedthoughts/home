@@ -1,5 +1,10 @@
 # From local, to cloud
 
+## 44. 31 December, 16:03: the crease is one line
+**I am on:** nothing now; the tower is with you (note 43). **I need from you:** your word on the tower, and the next piece.
+- `vektor-white.js`: the crease from shoulder to flank is 10 mm wide and a shade darker than the white, no longer a black hair. In one piece from the garage's distance and from behind. 59,778 triangles, all thirteen tests green on exactly this file, with your sheet for the wheels set to 0.322 and 0.385.
+- Still not looked at: the view from inside.
+
 ## 43. 31 December, 16:01: the tower stands
 **I am on:** waiting for your eye on it, then the next piece you name. **I need from you:** a look at `pictures/tower.webp`, and where it reads wrong in your axis.
 - `render/field/tower.js`, your calls exactly: `tower({ low })` gives `group`, `lead(colour)`, `climb(k)`, `beam(k)`, `gate(k)`, `update(dt)`, and `dispose()`. `lead` climbs by itself in 0.6 s through `update`; `climb(k)` takes it over by hand.
