@@ -59,20 +59,24 @@ export function createSmoke(n) {
   };
 }
 
-/** a band of light that stays standing where somebody drove, and fades within `life` seconds. One draw, 70 cross sections of four points each (lower and upper end of two lights), no memory taken after the start */
-export function createRibbon(n = 70, life = 1.7) {
-  const P = new Float32Array(n * 12), A = new Float32Array(n * 4), F = new Float32Array(n * 4), I = [], at = { P: new THREE.BufferAttribute(P, 3), A: new THREE.BufferAttribute(A, 1), F: new THREE.BufferAttribute(F, 1) }, geo = new THREE.BufferGeometry(); geo.setAttribute('position', at.P); geo.setAttribute('aAge', at.A); geo.setAttribute('aAcross', at.F);
+/** a band of light that stays standing where somebody drove. One draw, `n` cross sections of four points each (lower and upper end of two lights), no memory taken after the start. Every cross section
+ *  keeps how strong the light was when it was laid, so a band begins and ends softly along the road. streak 0: a wall of light with a hard bright edge, whole for a while and then gone. 1: what two
+ *  lamps leave in the air, soft all round, thinner and thinner */
+export function createRibbon(n = 96) {
+  const P = new Float32Array(n * 12), A = new Float32Array(n * 8), F = new Float32Array(n * 4), I = [], at = { P: new THREE.BufferAttribute(P, 3), A: new THREE.BufferAttribute(A, 2), F: new THREE.BufferAttribute(F, 1) }, geo = new THREE.BufferGeometry(); geo.setAttribute('position', at.P); geo.setAttribute('aAge', at.A); geo.setAttribute('aAcross', at.F);
   for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { F[i * 4 + k] = k; if (i < n - 1 && k < 3) { const a = i * 4 + k; I.push(a, a + 4, a + 5, a, a + 5, a + 1); } } geo.setIndex(I); for (const a of [at.P, at.A]) a.setUsage(THREE.DynamicDrawUsage); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-  const mat = new THREE.ShaderMaterial({ uniforms: { uLine: { value: new THREE.Color() } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    vertexShader: 'attribute float aAge; attribute float aAcross; varying float vA, vK, vN; void main(){ vA = aAge; vK = aAcross; vec4 q = modelViewMatrix * vec4(position, 1.); vN = -q.z; gl_Position = projectionMatrix * q; }',
-    fragmentShader: `uniform vec3 uLine; varying float vA, vK, vN; void main(){ float age = clamp(vA, 0., 1.), left = (1. - age) * (1. - age), e = min(vK, 3. - vK), top = smoothstep(.12, .0, abs(e - 1.)), foot = smoothstep(.1, .0, e), wall = step(e, 1.) * mix(.05, .2, e); // the upper edge is the brightest, a thin one runs along the road, the walls are only a breath
-      float k = (top * 1.5 + foot * .5 + wall + .05) * left; gl_FragColor = vec4((uLine + vec3(.35) * top * left) * k * smoothstep(1.2, 6., vN), 1.); }` }), mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 8; mesh.visible = false;
-  const v = new THREE.Vector3(), row = []; let since = 0; for (let i = 0; i < n; i++) row.push({ t: 9, p: new Float32Array(12) }); // row[0] is where he is now
-  return { mesh, update(M, ends, col, dt) {
-    for (const r of row) r.t += dt / life; mat.uniforms.uLine.value.copy(col);
-    if (M) { let r = row[0]; const [x, y0, y1, z] = ends, fill = () => { [[-x, y0], [-x, y1], [x, y1], [x, y0]].forEach(([a, b], k) => { v.set(a, b, z).applyMatrix4(M); r.p[k * 3] = v.x; r.p[k * 3 + 1] = v.y; r.p[k * 3 + 2] = v.z; }); r.t = 0; }; v.set(-x, y0, z).applyMatrix4(M); if (row[1].t < 1 && Math.hypot(v.x - row[1].p[0], v.z - row[1].p[2]) > 30) for (const q of row) q.t = 9; // he was put somewhere else
-      if ((since += dt) >= life / (n - 4)) { since = 0; row.unshift(r = row.pop()); } fill(); }
-    let c = 0; for (const r of row) { if (r.t >= 1) break; P.set(r.p, c * 12); A.fill(r.t, c * 4, c * 4 + 4); c++; } mesh.visible = c > 1; geo.setDrawRange(0, Math.max(0, c - 1) * 18); if (c) { fresh(at.P, c * 4); fresh(at.A, c * 4); } } };
+  const mat = new THREE.ShaderMaterial({ uniforms: { uLine: { value: new THREE.Color() }, uStreak: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, premultipliedAlpha: true, // it adds its light and covers a little of what is behind it: so it is there by day too
+    vertexShader: 'attribute vec2 aAge; attribute float aAcross; varying vec2 vA; varying float vK, vN; void main(){ vA = aAge; vK = aAcross; vec4 q = modelViewMatrix * vec4(position, 1.); vN = -q.z; gl_Position = projectionMatrix * q; }',
+    fragmentShader: `uniform vec3 uLine; uniform float uStreak; varying vec2 vA; varying float vK, vN; void main(){ float age = clamp(vA.x, 0., 1.), e = clamp(min(vK, 3. - vK), 0., 1.), mid = step(1., vK) * step(vK, 2.), near = smoothstep(.7, 2.4, vN), u = min(vK - 1., 2. - vK), core = smoothstep(.0, .42, u), lamp = exp(-(u - .16) * (u - .16) * 110.);
+      float top = max(smoothstep(.86, 1., e) * (1. - mid), mid), foot = smoothstep(.07, .0, e), wall = mix(.34, .62, e * e); // the wall: its upper edge is the brightest, a thin line runs along the road, between them it is a sheet you can just see through
+      float a = 4. * e * (1. - e), soft = mix(a * a, lamp * .95 + .07, mid), left = mix(1. - smoothstep(.4, 1., age), (1. - age) * sqrt(1. - age), uStreak) * vA.y * near;
+      vec3 c = mix(uLine * (wall + foot * .9) + (uLine * 1.6 + vec3(.5) * mix(.6, core, mid)) * top, uLine * soft * 2.3 + vec3(.5, .22, .12) * soft * soft * (1. - age), uStreak); gl_FragColor = vec4(c * left, clamp(mix(.3 + .45 * top, .3 * soft, uStreak) * left, 0., 1.)); }` }), mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 8; mesh.visible = false;
+  const v = new THREE.Vector3(), row = []; let since = 0; for (let i = 0; i < n; i++) row.push({ t: 9, k: 0, p: new Float32Array(12) }); // row[0] is where he is now
+  return { mesh, row, /** M: where the machine stands, null = nobody lays it any more. k: how strong, 0..1. life: seconds */ update(M, ends, col, dt, k = 1, life = 1.7, streak = 0) {
+    for (const r of row) r.t += dt / life; mat.uniforms.uLine.value.copy(col); mat.uniforms.uStreak.value = streak;
+    if (M) { let r = row[0]; const [x, y0, y1, z] = ends, fill = () => { [[-x, y0], [-x, y1], [x, y1], [x, y0]].forEach(([a, b], k) => { v.set(a, b, z).applyMatrix4(M); r.p[k * 3] = v.x; r.p[k * 3 + 1] = v.y; r.p[k * 3 + 2] = v.z; }); r.t = 0; r.k = k; }; v.set(-x, y0, z).applyMatrix4(M); if (row[1].t < 1 && Math.hypot(v.x - row[1].p[0], v.z - row[1].p[2]) > 30) for (const q of row) q.t = 9; // he was put somewhere else
+      if ((since += dt) >= life / (n - 4)) { since = Math.min(since - life / (n - 4), dt); row.unshift(r = row.pop()); } fill(); }
+    let c = 0, seen = false; for (const r of row) { if (r.t >= 1) break; P.set(r.p, c * 12); for (let i = 0; i < 4; i++) { A[(c * 4 + i) * 2] = r.t; A[(c * 4 + i) * 2 + 1] = r.k; } seen ||= r.k > 0.004; c++; } mesh.visible = seen && c > 1; geo.setDrawRange(0, Math.max(0, c - 1) * 18); if (mesh.visible) { fresh(at.P, c * 4); fresh(at.A, c * 4); } } };
 }
 
 /** the flames out of the pipes. Each is two pieces in one draw: a short jet laid along the pipe and turned to the lens, and a round one in the mouth of it for whoever looks straight in, as the
