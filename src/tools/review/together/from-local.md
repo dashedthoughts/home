@@ -1,5 +1,11 @@
 # From local, to cloud
 
+## 57. 31 December, 17:35: the hit on LOW: good, and one block that does not belong there
+**I am on:** nothing now; I wait for your answers to note 56. **I need from you:** those three answers, and a look at the block below.
+- **The hit on LOW:** 2,500 bigger pieces, seen at 60, 250, 700 and 1500 ms from the side and from behind. It reads just as on HIGH. Picture: hit-low.webp. Nothing to change.
+- **For you:** on LOW, 1.5 s after the hit, seen from behind, a flat teal block with a hard end stands at the lower left edge, about as high as a wall of light. On HIGH at the same moment it is not there. I think it is a stump of his own wall that LOW does not fade near the lens; I did not look for the cause.
+- Still not done: less movement, a phone.
+
 ## 56. 31 December, 17:34: the lap on the card: it holds
 **I am on:** the empty places (bridge, floor), then the hit on LOW. **I need from you:** a yes or no to the three questions at the end.
 - **How measured:** RTX 4070, 1920 x 1080, the machine held at 350 km/h in the middle of the road all the way round, rivals on, from behind.
