@@ -14,6 +14,7 @@
 //   marks   speed (km/h) and drift (points): what the three couriers did there. Harder difficulty, higher marks (MARKS)
 import { getMap, sample, MAPS } from './circuit.js';
 import { STREETS } from '../config.js';
+import { ROAD } from '../last.js';
 
 export const ROUTES = [
   { id: 'tokyo', map: 'tokyo', name: 'Tokyo Night Loop', kind: 'circuit', full: true, line: 'All of it: the scramble, the ring, the bridge, the bay.' },
@@ -83,7 +84,7 @@ const fits = (r, mode) => mode === 'race' || (mode === 'trial' && (r.kind === 'c
 export const FIGHTS = STREETS.flatMap((r) => r.legs.map((q, level) => ({ id: `${r.id}-${level}`, road: r.id, level, map: r.map, name: r.name, line: r.line, kind: 'sprint', from: q.from, to: q.to, ways: r.ways, sky: q.time, ...(r.back ? { back: true } : null), ...(r.traffic ? { traffic: r.traffic } : null), ...(q.rain ? { rain: true } : null) })));
 export const fightOf = (road, level) => FIGHTS.find((r) => r.road === road && r.level === level) || null;
 /** the race these settings mean, or null where there are no races (free drive, zen). A full lap comes back as itself */
-export const raced = (mode, map, id) => { if (mode === 'brawl') return FIGHTS.find((q) => q.id === id && q.map === map) || null; /* without one: a lap of the map */ const r = mode === 'race' || mode === 'trial' ? routeOf(id, map) : null; return r && !fits(r, mode) ? byId[map] : r; };
+export const raced = (mode, map, id) => { if (mode === 'brawl') return [...FIGHTS, ROAD].find((q) => q.id === id && q.map === map) || null; /* without one: a lap of the map */ const r = mode === 'race' || mode === 'trial' ? routeOf(id, map) : null; return r && !fits(r, mode) ? byId[map] : r; };
 
 const plans = {};
 /**
