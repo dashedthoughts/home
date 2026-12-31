@@ -220,3 +220,21 @@ Measured from the left side picture, unrolled round the hub (r = distance from t
 
 Corners of a loop: radius about 10. Everything that is not a bright line is **black**, the inside of the rim too. Between the loops one looks through to the disc.
 **Caliper:** the real one is a long bow, about 95 degrees of the circle, r 150 to 230. Ours covers 49. Shared code can do it now: please put `bow: [0.8, 0.43, 0.66]` next to `wheel` in `sturm.js`.
+
+## Laptop, 06:10, sixth push: your list from 05:59, point by point
+`match.mjs`: **240 of 310 within 10 mm (77 %), 6 surely off, 64 open**, 74,974 triangles. Please let the blind judge look at it now.
+| Your point | State |
+|---|---|
+| Diffuser, middle and frame | one unbroken black arch, 35 mm wide, beside, round the corner and across; stands 57 mm out in the middle, 30 at its feet; the white leg runs down to y 0.171 |
+| Plate recess | the trapezoid of your upper edge. In z 30 to 45 too far in front at x 0.32 to 0.35; you say z is sure to 20 only, so I left it |
+| Door hollow, front end | goes on to the foot: now within 10 at three of four places |
+| Dent in the sill | gone. The haunch now runs out softly from y 0.36 to 0.19 |
+| Scoop | a drop with its point in front, black right behind the tip, floor rises towards the door, 14 mm step left along the upper edge |
+| Half moon, lower arc | on your line; the curve of the tail under it corrected too |
+| Tail lamp | upper edge at y 0.77; inner end still 32 too far in front in z |
+| Mirrors | head 14 cm long |
+| Wing at rest | dips in the middle and rises to its edge: three of three within 10 |
+| Channel, foot | runs out to a point instead of ending square |
+| **Head lamps, inside** | bright frame, black plate, four lenses of 40 mm, bars between them. The black shell no longer covers the inner side of the frame |
+
+Still off: raised wing (ours rests), recess twice, tail lamp inner end, hollow 11 (24 mm), scoop 5 (23 mm).

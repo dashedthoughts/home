@@ -20,11 +20,11 @@ export const sturm = {
   L: Z1 - Z0, wr: RF, wrR: RR, zf: ZF, zr: ZR, tw: 0.265, twR: 0.325, arch: AF, archR: AR, sill: 0.105, poke: [0, 0], style: 'marque', wheel: 'loop', wing: { at: [0, 0.822, 2.13], rise: 0.085, tilt: [-0.1, -0.3] },
   hw: [[Z0, 0.5], [-2.12, 0.735], [-1.85, 0.917], [-1.65, 0.963], [-1.2835, 0.97], [-0.6, 0.936], [0, 0.93], [0.6, 0.936], [1.05, 0.96], [1.4465, 0.97], [1.8, 0.952], [1.9, 0.89], [2.0, 0.84], [Z1, 0.5]], ys: [[Z0, 0.44], [-1.85, 0.64], [-1.2835, 0.82], [-0.5, 0.783], [0.35, 0.8], [0.75, 0.858], [1.42, 0.897], [Z1, 0.81]], roof: [[-1.02, 0.805], [-0.42, 1.104], [0, 1.165], [0.55, 1.1], [1.05, 0.965], [1.85, 0.808]],
   seat: { eye: [SX, 0.955, 0.17], tip: 0.11, base: [0.805, -1.0], head: [1.1, -0.415], wb: 0.655, wt: 0.51, wheel: [SX, 0.63, -0.255], tilt: 0.4, rim: 0.18, dy: -0.02, style: 'gt', cut: -0.85, roof: 1, sq: 0.4, hood: 0.98, shy: true },
-  hue: ['#ffb46a', 0.04, 0.1, 0, 2.2],
+  hue: ['#eef2f6', 0.2, 0.12, 0, 0.012], // the bright band and the thin bars in the head lamps
   opts: { drl: '#f4f8ff', head: '#f7fbf2', rim: '#a9aeb6', caliper: '#a6cf12', bend: 1, red: ['#60030a', 0.045, 0.07, 0, 0] }, tint: Object.fromEntries(LIVERIES.map((l) => [l.name, l.body])), // acid green calipers, and one plain colour all over
   *own(c) {
     const { THREE, m, g, aero, stay, q, hi, mid: some, driver, lin, lamps, shut } = c, { PAINT, TRIM, RUBBER, METAL, LENS, CLOTH, STRIPE, CALIPER } = c, fine = q > 0.9; yield;
-    const far = (n, k) => (hi ? n : some ? max(k, Math.round(n * 0.4)) : k), sk = yield* Skin.make(...cage(), hi ? 2 : 1, fine ? 0.99 : hi ? 0.985 : 0.9), half = [], pane = [], R = (pts, n = 6) => round(pts, hi ? n : some ? 2 : 1); yield;
+    const far = (n, k) => (hi ? n : some ? max(k, Math.round(n * 0.4)) : k), sk = yield* Skin.make(...cage(), hi ? 2 : 1, fine ? 0.9885 : hi ? 0.985 : 0.9), half = [], pane = [], R = (pts, n = 6) => round(pts, hi ? n : some ? 2 : 1); yield;
     const top = (x, z) => (sk.at(1, 1, abs(x), z, 0.1) || [0, 0.8])[1], side = (z, y) => sk.at(0, 1, y, z, 0.1) || [0.9, y, z, 1, 0, 0], noseZ = (x, y) => sk.at(2, -1, abs(x), y, 0.1)?.[2] ?? -2, tailZ = (x, y) => sk.at(2, 1, abs(x), y, 0.1)?.[2] ?? 2.1;
     const move = (T, f, slot) => { const M = new Map(), k = (p) => { let r = M.get(p); if (!r) M.set(p, (r = [...f(p), p[3], p[4], p[5]])); return r; }; return T.map(([a, b, d, s]) => [k(a), k(b), k(d), slot ?? s]); }, sink = (d) => (p) => [p[0] - p[3] * d, p[1] - p[4] * d, p[2] - p[5] * d];
     /** a sheet on one half, over a grid of two numbers; out = roughly which way it looks */
@@ -56,7 +56,7 @@ export const sturm = {
     m.mirrorX(() => {
       for (const [z, r, A] of [[ZF, RF, AF], [ZR, RR, AR]]) m.surf((a, k) => { const t = clamp(a, 0, PI), low = a < 0 || a > PI; return [0.581, mix(r, low ? 0.115 : r + sin(t) * (A * (z < 0 ? 0.955 : 0.985) + 0.004), low ? 1 : k), z + cos(t) * (A + 0.01) * (low ? 1 : k)]; }, [-0.01, ...lin(0, PI, far(15, 8)), PI + 0.01], [0, 1], RUBBER);
       m.surf((z, k) => { const near_ = min(abs(z - ZF) / AF, abs(z - ZR) / AR); return [k * (near_ < 1.005 ? 0.582 : max(0.4, side(z, 0.17)[0] - 0.02)), 0.112, z]; }, [-2.12, -1.9, ZF - AF - 0.012, ZF - AF, ZF + AF, ZF + AF + 0.012, 0, ZR - AR - 0.012, ZR - AR, ZR + AR], [0, 1], RUBBER);
-      m.surf((z, k) => { const s = side(min(z, 2.05), 0.31); return [mix(0.53, z > 2.05 ? 0.79 - (z - 2.05) * 1.5 : s[0] - 0.012, k), mix(0.36, 0.312, k), z]; }, [ZR + AR, 1.95, 2.05, 2.2], [0, 1], RUBBER); // under the tail, behind the wheels, where the body ends high above the road
+      m.surf((z, k) => { const s = side(min(z, 2.05), 0.31); return [mix(0.53, z > 2.05 ? 0.79 - (z - 2.05) * 1.5 : s[0] - 0.012, k), mix(0.318, 0.305, k), z]; }, [ZR + AR, 1.95, 2.05, 2.12], [0, 1], RUBBER); // under the tail, behind the wheels, where the body ends high above the road
       lay(m, half.splice(0), false); mirror(m, { lin, far, TRIM, LENS, RUBBER });
     }); yield;
 
