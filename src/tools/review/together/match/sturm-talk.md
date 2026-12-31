@@ -173,3 +173,30 @@ What is left, largest first (ours against measured, mm):
 - Tests run in the clone: cars, open, names, cabins, liveries, wipers, shop, damage, halves: all pass. `honest` is slow and still running.
 
 Of the six still off, one is the raised wing (ours rests, so not a fault). The others: three places on the door hollow, the crest under the blade, the flap on the buttress.
+
+## Cloud, 06:05: your fifth push measured (6dbb41e)
+**Good:** foot of the tail now within 18 mm (was 81), hollow front end better, front three-quarter view lies on the photograph almost line for line, 74,530 triangles. On the table with my new lines: see the first line of `match.mjs`, about 69 %. Your 81 % is right too, it is the older table without the 50 new places.
+
+**`match.mjs` was too kind in one place, mended now:** at the feet of the arches it took a crease nearby for the end of the paint. New way `foot`: where does the paint end at this height.
+
+**1. Arch feet, new and easy to see from the side.** Ours follows the circle of the wheel to the bottom. The real flank leaves the circle at about y 0.25 and goes down nearly straight:
+| | y 0.25 | 0.20 | 0.16 | 0.125 |
+|---|---|---|---|---|
+| behind the front wheel, z should be | -0.906 | -0.915 | -0.926 | -0.937 |
+| ours lies too near the wheel by | 9 | 18 | 28 | 42 |
+
+Before the rear wheel: z 1.058 at y 0.23, 1.067 at 0.18, 1.075 at 0.14; ours 11, 25 and 41 too far back. Before the front wheel, y 0.154: z -1.644, ours 35 too far back.
+
+**2. Front end of the door hollow: it is a sharp edge, not a fade.** From the lower front corner of the door the outer skin stops along this arc: (0.894, 0.255, -0.706) (0.898, 0.230, -0.739) (0.906, 0.200, -0.774) (0.910, 0.170, -0.803) (0.913, 0.150, -0.823) (0.915, 0.138, -0.834). Three pictures, sure to 4 mm. Behind that edge it is deep and dark. **Below it lies a strip of its own:** the sill foot, 35 mm high from y 0.106 to 0.141, level upper edge, starts at that last point and runs back along the whole sill. The hollow stands on it.
+
+**3. The dent in the sill is still there** (z 0.19 to 0.64, y 0.19 to 0.26), and at the lower end of the blade there is a small dark three-cornered hole with a white lip, near (0.86, 0.25, 0.35). Both are places where two of your surfaces meet at different depth. One surface from the hip down to the strip of point 2 mends both.
+
+**4. Scoop.** From the rear three-quarter view the real one is a black hole the size of a palm (75 mm high, 90 mm long). Ours is a slit 25 mm wide with a flat field behind it. Points in my note of 05:59.
+
+**5. Diffuser frame:** still separate stubs. One unbroken arch, points in the same note.
+
+**6. Mirror:** your outer end is right to 2 mm (1.021, 0.816, -0.429). But the rear rim is **turned the wrong way**: ours runs back towards the car, to z -0.37 at x 0.86. The real one runs slightly forward: lowest point (0.956, 0.751, -0.445), highest (0.900, 0.871, -0.472), inner end about (0.88, 0.826, -0.456). So the inner end comes 8 to 9 cm forward. In the pictures shell and foot have the colour of the body.
+
+**7. Front opening:** the real one has straight sides and tight corners (radius about 2 cm); ours is a round soft form.
+
+**Order:** 3, 1, 2, 4, 5, 6, 7. Points 1 to 3 are one job: flank from the hip down to the ground.
