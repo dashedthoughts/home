@@ -6,7 +6,8 @@ import { mapsOf } from './read.js';
 /** uSuitL, uSuitM: the colour of his light and how it shines (the slot of the lines, shared with the machine). uSuitK: how strong the glow is, how dark a seam, how deep the relief */
 export const SUIT_U = () => ({ tSuit: { value: null }, tGlow: { value: null }, uSuitL: { value: new THREE.Color() }, uSuitM: { value: new THREE.Vector4() }, uSuitK: { value: new THREE.Vector3(0.05, 0.09, 1) } });
 export const SUIT_VERT = ' attribute vec3 aU; varying vec3 vU, vQ; varying float vSuit;';
-export const SUIT_SET = (cloth) => `vU = aU; vQ = mat3(m) * pos; vSuit = k == ${cloth} ? 1. : 0.; `;
+/** a strip on him in a full colour stays that colour: as bright as the ones on the machine it would go pale, narrow as it is. Only the ice, which is half white already, keeps all of its light */
+export const SUIT_SET = (cloth, line) => `if (k == ${line}) vC *= mix(.34, 1., smoothstep(.1, .25, min(vC.r, min(vC.g, vC.b)))); vU = aU; vQ = mat3(m) * pos; vSuit = k == ${cloth} ? 1. : 0.; `;
 export const SUIT_FRAG = /* glsl */ `
       uniform sampler2D tSuit, tGlow; uniform vec3 uSuitL, uSuitK; uniform vec4 uSuitM; varying vec3 vU, vQ; varying float vSuit;
       void wearing(inout vec3 n, inout vec3 alb, inout vec4 mt, inout vec3 lit){

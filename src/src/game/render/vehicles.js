@@ -172,7 +172,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
         #ifndef FLEET
           vT = uHigh * uCol[${TAIL}] * min(uMt[${TAIL}].w, 2.4) * smoothstep(.1, .7, normal.z) * smoothstep(1.2, 1.9, position.z) * exp(-(position.y - .62) * (position.y - .62) * 14.);
         #endif
-        ${suit ? SUIT_SET(CLOTH) : ''}gl_Position = projectionMatrix * viewMatrix * w; }`,
+        ${suit ? SUIT_SET(CLOTH, LINE) : ''}gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
       #define STEADY
       ${COMMON}
@@ -688,7 +688,7 @@ const glowing = (man, q, police) => (police ? man : lined(man, SLOT.LINE, q > 0.
 const suited = (kind, q, six = '') => once(`suit${kind}${q > 0.6 ? 1 : 0.5}${six}`, () => BIKES[kind].sits.man(tools(q > 0.6 ? 1 : 0.5, helmet, six), six));
 const ROAD = (m, at, look, q) => helmet(m, at, look, Math.min(q, 0.85)); // on the road he wears the plainer helmet. Up close the full one is drawn in its place (saddle.js, twoHelmets)
 const bikeOf_ = (kind, q, lid = '', police = false) => { const G = BIKES[kind].build(q, tools(q, BIKES[kind].sits ? ROAD : helmet, lid), police); for (const g of G.wheelGeos) { const S = g.attributes.aS; for (let i = 0; i < S.count; i++) if (S.getX(i) < 0.0002) S.setX(i, 0.0005); } /* a hair over PAINT: a livery stays off a disc that turns with the wheel, it goes dark */ return G; };
-const bikeOf = (kind, q, police = false, lid = '', her = false) => once(bikeKey(kind, q, police, lid, her), () => { lid = ofSix(kind, lid, q > 0.6); if (BIKES[kind].sits?.worn && lid) { const G = once(`bare${kind}${q}`, () => bikeOf_(kind, q)), sat = sitDown(suited(kind, q, lid), G.joints, BIKES[kind].sits, once(`hull${kind}${q}`, () => hullOf(G.body, [SLOT.PAINT, SLOT.RUBBER]))); return { ...G, sat, rider: sat.rider, parts: sat.parts, joints0: G.joints, joints: sat.joints }; } // one machine for all who ride it, each in his own clothes
+const bikeOf = (kind, q, police = false, lid = '', her = false) => once(bikeKey(kind, q, police, lid, her), () => { lid = ofSix(kind, lid, q > 0.6); if (BIKES[kind].sits?.worn && lid) { const G = once(`bare${kind}${q}`, () => bikeOf_(kind, q)), sat = sitDown(suited(kind, q, lid), G.joints, BIKES[kind].sits, once(`hull${kind}${q}`, () => hullOf(G.body, [SLOT.PAINT, SLOT.RUBBER], G.broad))); return { ...G, sat, rider: sat.rider, parts: sat.parts, joints0: G.joints, joints: sat.joints }; } // one machine for all who ride it, each in his own clothes
   if (her) { // the same machine, somebody else on it
     const G = bikeOf(kind, q, police, lid), fit = BIKES[kind].sits; if (!fit || fit.own || fit.man) return G; const sat = sitDown(manOf(q, false, lid, true), G.joints0, { ...fit, sink: 0.016, trunk: fit.trunk && [fit.trunk[0] - 0.024, fit.trunk[1] - 0.026, fit.trunk[2], fit.trunk[3]] }); if (q > 0.6) twoHelmets(sat, new Mesh(), (m) => helmet(m, HERS, lid || 'bike', 1)); return { ...G, sat, rider: sat.rider, parts: sat.parts, joints: sat.joints, fighter: undefined };
   }

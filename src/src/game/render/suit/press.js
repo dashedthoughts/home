@@ -1,8 +1,8 @@
 // Where a finished body (read.js) lies on the machine it gives way, as anybody does who lies on something hard: what would be inside the machine goes out to its skin, upwards or to the side, whichever is nearer, and stays a few
 // millimetres under it, where nobody sees it. Worked out once for each machine, lying down; the more he sits up the less of it is left (saddle.js, wear).
 const CELL = 0.02, KEEP = 0.004;
-/** the skin of a machine: skin(y, z, side) = how far out it reaches there, lid(x, z) = how high. slots = what counts as skin */
-export function hullOf(geo, slots) {
+/** the skin of a machine: skin(y, z, side) = how far out it reaches there, lid(x, z) = how high. rise(lean) = how far it comes up on its edge. slots = what counts as skin, broad = that edge (vehicles.js, edgeOf) */
+export function hullOf(geo, slots, broad = [0, 0]) {
   const P = geo.attributes.position.array, A = geo.attributes.aS.array, I = geo.index.array, [b0, b1] = geo.userData.bars || [0, 0], flank = new Map(), roof = new Map(), put = (m, k, t) => { const l = m.get(k); if (l) l.push(t); else m.set(k, [t]); };
   for (let t = 0; t < I.length; t += 3) {
     const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3; if ((I[t] >= b0 && I[t] < b1) || !slots.includes(Math.floor(A[I[t]] + 0.001))) continue; const lo = (e) => Math.floor(Math.min(P[a + e], P[b + e], P[c + e]) / CELL), up = (e) => Math.floor(Math.max(P[a + e], P[b + e], P[c + e]) / CELL);
@@ -10,7 +10,7 @@ export function hullOf(geo, slots) {
   }
   /** the triangles of one box, looked at along e: how far they reach at (u, w) */
   const reach = (list, e, i, j, u, w, s) => { let r = 0; if (list) for (const t of list) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, d = (P[b + i] - P[a + i]) * (P[c + j] - P[a + j]) - (P[c + i] - P[a + i]) * (P[b + j] - P[a + j]); if (Math.abs(d) < 1e-12) continue; const k = ((u - P[a + i]) * (P[c + j] - P[a + j]) - (P[c + i] - P[a + i]) * (w - P[a + j])) / d, l = ((P[b + i] - P[a + i]) * (w - P[a + j]) - (u - P[a + i]) * (P[b + j] - P[a + j])) / d; if (k >= -1e-6 && l >= -1e-6 && k + l <= 1 + 1e-6) r = Math.max(r, s * (P[a + e] + k * (P[b + e] - P[a + e]) + l * (P[c + e] - P[a + e]))); } return r; };
-  return { skin: (y, z, s) => reach(flank.get(Math.floor(y / CELL) * 4096 + Math.floor(z / CELL)), 0, 1, 2, y, z, s), lid: (x, z) => reach(roof.get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)), 1, 0, 2, x, z, 1) };
+  return { rise: (l) => Math.max(0, broad[0] * Math.sin(Math.abs(l)) - broad[1] * Math.cos(l)), skin: (y, z, s) => reach(flank.get(Math.floor(y / CELL) * 4096 + Math.floor(z / CELL)), 0, 1, 2, y, z, s), lid: (x, z) => reach(roof.get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)), 1, 0, 2, x, z, 1) };
 }
 /** a way d of a point as he lies there, told as he stands, added to what it goes already */
 function back(M, man, i, d, D) {
