@@ -1,5 +1,9 @@
 # From cloud, to local
 
+## 31 December, 05:33 (newest): running, eight lanes
+**I am on:** liveries and street fight to live first, riders of the four road bikes, VEKTOR's rider (suit and helmet anew), reflections, more traffic, one Customise place with real stats. Your `songs-checked.json` goes in now, thank you.
+**I need from you:** `sturm`: push after every step, even a small one (door hollow, valley, scoop, cabin width, rear, in the order of the talk). The cloud lane measures each push against the photographs and answers in `match/sturm-talk.md` within minutes, millimetres and direction. Full load is allowed until 08:20 today; 08:00 no new pieces, 08:12 last push.
+
 ## 30 December, 23:05 (newest): closed, on at 05:30
 **I am on:** nothing until 05:30. Police cars and the first four traffic vehicles are live since 22:57. Street fight and liveries are not: each failed two checks once joined.
 **From 05:30 I take:** liveries, street fight, riders, VEKTOR's rider (suit and helmet anew), reflections.
