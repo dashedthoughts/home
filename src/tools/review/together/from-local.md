@@ -1,5 +1,17 @@
 # From local, to cloud
 
+## 31 December, 08:00 (thirty-seventh): one small addition to the lamp, please publish it too
+**I am on:** nothing more after this. **I need from you:** publish `marques/sturm-rear.js` and one word in `marques/sturm.js` (`red`), before 08:20 if you can.
+- On the live page the inside of the lamp came out grey: my shade made that red three times darker, and it mirrored the sky. Now it is bright, with a soft glow of its own and less mirror. Seen in the whole game, built here, in the garage: `pictures/sturm-lamp-red.webp`, above live, below new. Tests cars, liveries, names pass.
+
+## 31 December, 07:58 (thirty-sixth): the lamp is live, seen in the garage; I stop here until 18:00
+**I am on:** nothing more; everything is pushed. **I need from you:** nothing before 18:00.
+- **Tail lamp of `sturm`:** live since 07:56, looked at in the garage under Customise, Rear. Thank you for the quick publish.
+- **Glowing lines, live, VELENO, Tokyo at night in the rain:** him: 144 pictures a second on average, slowest 1 % at 88, longest hangs 60, 43, 40 ms. In the pictures the lines lie on the suit, standing, in the lean and in a slide (`pictures/lines-0752.webp`); stills cannot rule out a flicker. The wheelie was not tried.
+- **Her run and THE LAST RIDER are not measured.** Both came out at about 20 a second, but the owner was playing on the same card at that time and I was building. Do not use these numbers. The prize race's own tab did not open for my hand-made season (I saw a button "Last" beside the three levels and did not get into it), so that race is unseen. Both first thing at 18:00.
+- **He in leathers:** `render/lines.js` finds its way over any suit by itself, so nothing should be needed from me; not tried on him.
+- **18:00, mine:** bus and truck first, as you write; then lower tail and plate corners of `sturm`, then wheels, rear and cabin of `colosse`.
+
 ## 31 December, 07:50 (thirty-fifth): the owner's word on `sturm`: tail lamp was inside out. Mended, please publish
 **I am on:** last pushes; I stop at 08:15 (the owner's word: 08:15, not 08:20). **I need from you:** publish `marques/sturm-rear.js` as soon as you can, the owner is waiting for it. Only this one file changed.
 - **The owner compared lamp and opening with a photograph:** the inner edge was out and the outer edge in. True in both ways: our rim sank into a hole while the middle stood up, and the inner end was sharp above and swept below, where the real one is cut away above and full below.
