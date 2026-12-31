@@ -35,6 +35,6 @@ export function hall({ part, M, low = false }) {
   sample(M.main, s0 + 306, o); const G = glow({ x: o.x, z: o.z, r: [560, 560], y: -40, high: 330, colour: '#2fff9c', k: 0.045 }); G.name = 'glow'; group.add(G);
   return {
     group, cut(i) { if (i < 0) own.uCut.value.fill(-1); else if (i < N && own.uCut.value[i] < 0) own.uCut.value[i] = 0; },
-    update(dt, S) { own.uTide.value = (own.uTide.value + dt) % 3600; if (S) own.uAt.value = S.d; for (let i = 0; i < N; i++) if (own.uCut.value[i] >= 0 && own.uCut.value[i] < 9) own.uCut.value[i] += dt; }, dispose() { free(group); },
+    update(dt, S) { own.uTide.value = (own.uTide.value + dt) % 3600; if (S) own.uAt.value = S.d % M.LAP_LENGTH; /* S.d counts on in the second lap */ for (let i = 0; i < N; i++) if (own.uCut.value[i] >= 0 && own.uCut.value[i] < 9) own.uCut.value[i] += dt; }, dispose() { free(group); },
   };
 }

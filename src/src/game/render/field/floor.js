@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { COMMON, U } from '../lib.js';
 import { bodies, solidStuff, lineMesh, glow, free, KIND } from './stuff.js';
 import { LAKE } from './plan.js';
+import { bars, hull } from './hull.js';
 
 const RING = 7, HIGH = 12;
 /** round lamps: [x, y, z]. A disc that always looks at you, white to its edge, with a wide soft light round it. Never smaller than a point of the picture, only paler */
@@ -27,6 +28,8 @@ export function floor({ part, low = false }) {
     fragmentShader: `${COMMON} varying vec3 vP, vL; uniform float uTide, uFlare, uLow; void main(){ float y = vL.y / ${HIGH.toFixed(1)}, r = length(vL.xz), wall_ = step(${(RING * 0.985).toFixed(3)}, r) , px = max(fwidth(vL.y), .004), a = atan(vL.x, vL.z), D = length(cameraPosition - vP);
       float ray = .55 + .45 * vn(vec2(a * 14., y * 1.6 - uTide * .8)), k = ((.42 * exp(-vL.y / .75) + .055 * sq(1. - y)) * ray + 1.6 * exp(-vL.y / max(.06, px)) * min(1., .16 / px)) * wall_ + (1. - wall_) * (.035 + .10 * spow(r / ${RING.toFixed(1)}, 6.)); gl_FragColor = vec4(vec3(.93, .97, 1.) * k * (1. + 1.6 * uFlare) * (1. - .85 * uLow) * smoothstep(1100., 600., D) * mix(.25, 1., smoothstep(1., 7., D)), 1.); }` })); ringMesh.name = 'ring'; ringMesh.renderOrder = 2; group.add(ringMesh);
   const G = glow({ x: LAKE.x, z: LAKE.z, r: [640, 560], y: -20, high: 170, colour: '#bcd9ec', k: 0.05 }); G.name = 'glow'; group.add(G);
+  // over it, so that the sky is not empty: four thin bars of cloud, and beyond the far shore a dark hull that hardly moves
+  group.add(bars({ x: LAKE.x, z: LAKE.z, y: Y })); const ship = hull({ long: 430, far: [1000, 1270], low }), steer = () => ship.group.position.set(LAKE.x + 330 - ((t * 9) % 260), 172, LAKE.z + 820); ship.group.rotation.y = Math.PI - 0.1; group.add(ship.group);
   const ring = { x: LAKE.x, z: LAKE.z, r: RING }; let t = 0, since = 9;
-  return { group, ring, take() { since = 0; }, update(dt) { t += dt; since += dt; own.uTide.value = t % 3600; ring.x = LAKE.x + 300 * Math.sin(t * 0.021 + 0.4); ring.z = LAKE.z + 215 * Math.sin(t * 0.029 + 1.1); own.uAt.value.set(ring.x, ring.z); own.uFlare.value = Math.exp(-since * 7); own.uLow.value = since < 0.15 ? 0 : Math.max(0, 1 - Math.max(0, since - 1.4) / 0.8) * Math.min(1, (since - 0.15) / 0.3); }, dispose() { free(group); } };
+  return { group, ring, take() { since = 0; }, update(dt) { t += dt; steer(); since += dt; own.uTide.value = t % 3600; ring.x = LAKE.x + 300 * Math.sin(t * 0.021 + 0.4); ring.z = LAKE.z + 215 * Math.sin(t * 0.029 + 1.1); own.uAt.value.set(ring.x, ring.z); own.uFlare.value = Math.exp(-since * 7); own.uLow.value = since < 0.15 ? 0 : Math.max(0, 1 - Math.max(0, since - 1.4) / 0.8) * Math.min(1, (since - 0.15) / 0.3); }, dispose() { free(group); } };
 }
