@@ -9,14 +9,14 @@
 // ctx = { scene, add, U, road, camera, glows, pools, sparks, smoke, me(), rivals(), place(), ripple(i), phone }: road = roadUniforms, me() = the player's vehicle, rivals()[i] belongs to S.rivals[i] and to S.light.others[i], ripple(i) = you have gone through the wall of that one, where you are
 // see = { full: nobody has asked for less movement, mode: which view, clock: seconds }
 import { lowLens, LOW } from './lens.js';
-import { lightOf, othersOf, mineOf, shineOf, coatOf, leanFor, LIGHT, WALLS } from '../light.js';
+import { lightOf, othersOf, mineOf, shineOf, coatOf, sixOf, leanFor, LIGHT, WALLS } from '../light.js';
 import { LIGHT_WEIGHT } from '../ride.js';
 import { createDress } from './dress.js';
 import { createSwitch } from './field/switch.js';
 import { createGone } from './field/gone.js';
 import { createEnds } from './field/ends.js';
 
-export { lightOf, othersOf, mineOf, coatOf, LIGHT_WEIGHT };
+export { lightOf, othersOf, mineOf, coatOf, sixOf, LIGHT_WEIGHT };
 /** how far away the wall of another rider is still drawn, metres */
 export const SEEN = 420;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), D = Math.PI / 180;
@@ -31,6 +31,8 @@ export function createLightView(ctx) {
     lean: (k, V, vx) => leanFor((k * V * V) / LIGHT.grip + clamp(vx * 0.05, -0.25, 0.25)),
     /** how long and how high the light stands behind a machine. mk = how much this machine can draw: 0 on LOW */
     wall: WALLS, life: (mk) => (mk ? WALLS.life : WALLS.short),
+    /** how much of all six walls is left: they go out when you have won, the lens is on its way down to where it would stand inside your own */
+    left: (S) => (S.done && S.light.won ? clamp(1 - S.doneT / 0.8, 0, 1) : 1),
     /** once a picture, before anything of it is drawn */
     step(S, dt, fx, mode, clock) {
       see.full = !!fx.full; see.mode = mode; see.clock = clock; if (on !== S.light) { if (on && !S.light) each('leave'); on = S.light; if (on) { made(); each('enter', S, see); } } if (on) each('step', S, dt, see);

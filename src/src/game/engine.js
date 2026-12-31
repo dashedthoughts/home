@@ -310,7 +310,7 @@ export function createRedline(canvas, opts = {}) {
       case 'count': audio?.sfx('count'); break;
       case 'go': audio?.sfx('go'); break;
       case 'over': audio?.sfx('over'); startOutro(e); break;
-      case 'complete': audio?.sfx(e.reason === 'finish' && e.pos > 1 && (e.mode === 'race' || e.mode === 'brawl') ? 'split' : 'win'); startOutro(e); break;
+      case 'complete': if (S.light) e.light = lightOf(cfg); audio?.sfx(e.reason === 'finish' && e.pos > 1 && (e.mode === 'race' || e.mode === 'brawl') ? 'split' : 'win'); startOutro(e); break;
       default:
     }
     world.light?.on(e, S); onEvent(e);
@@ -354,8 +354,8 @@ export function createRedline(canvas, opts = {}) {
   function stepOutro(dt) {
     if (!outro) { post.lens.uFade.value = Math.max(0, post.lens.uFade.value - dt * 4); return; }
     outro.t += dt; const { t, cut } = outro; if (flag >= 0) flag += dt;
-    post.lens.uFade.value = t < cut ? Math.max(0, 1 - (cut - t) / 0.28) : Math.max(0, 1 - (t - cut) / 0.45);
-    if (!outro.done && t >= cut) { outro.done = true; if (fx.scene) noTake(); world.setOutro(outro.kind); audio?.quiet(); radio?.quiet(); onEvent({ type: 'outro', kind: outro.kind, free: outro.free }); }
+    post.lens.uFade.value = sim.S.light ? 0 : t < cut ? Math.max(0, 1 - (cut - t) / 0.28) : Math.max(0, 1 - (t - cut) / 0.45);
+    if (!outro.done && t >= cut) { outro.done = true; if (fx.scene) noTake(); if (!sim.S.light) world.setOutro(outro.kind); /* the race of light has no other place to go to: the card comes up over the ride itself */ audio?.quiet(); radio?.quiet(); onEvent({ type: 'outro', kind: outro.kind, free: outro.free }); }
     if (outro.done && outro.kind === 'busted') { // the arrest: cut on sound (busted.js says when), and black between the pictures if nothing may move
       const s = world.outroTime(); post.lens.uFade.value = Math.max(post.lens.uFade.value, world.outroBlack());
       for (; outro.cue < CUES.length && s >= CUES[outro.cue][0]; outro.cue++) { const [at, name] = CUES[outro.cue]; if (name === 'bust-stamp') onEvent({ type: 'stamp' }); if (name === 'hush') { onEvent({ type: 'hush' }); continue; } if (s - at > 0.6) continue; if (name !== 'line') radio?.cue(name); else if (nabbed && world.arrest?.plan?.officer) { radio?.radio(nabbed.report.officer, 2.6, nabbed.captain ? CAPTAIN : nabbed.who); onEvent({ type: 'officer', who: nabbed.captain ? CAPTAIN : nabbed.who, text: nabbed.report.officer }); } }

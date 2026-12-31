@@ -34,6 +34,8 @@ export const othersOf = (c) => { const me = mineOf(c); return (FIVE[me.id] ||= P
 const COATS = {};
 /** what one of the six wears, in the shape of a paint (config.js, paintFor). rider = which of them it is: his suit and his helmet go by it (render/helmet.js, render/bikes/vektor.js) */
 export const coatOf = (r) => (COATS[r.id] ||= { name: r.name, body: BODY, stripe: BODY, trim: '#111', flake: 0.3, line: r.line, seen: BODY, rider: r.id, key: `light ${r.id}` });
+/** the name his suit and his helmet are asked for by (render/vehicles.js, ofSix) */
+export const sixOf = (r) => `six-${r.id}`;
 /** how strongly a rider's light burns. The two strongest and your own fully, the other three at half, so that never two strange colours shout at once */
 export const shineOf = (r, mine = false) => (r.half && !mine ? 0.5 : 1) * (r.gain || 1);
 
@@ -48,6 +50,8 @@ export const gridOf = (i) => ({ d: -12 - 5 * i, x: i % 2 ? 2.6 : -2.6 });
 export const stopsBy = (d, place) => Math.sqrt(56 * Math.max(0, 260 + 9 * place - d));
 /** and so do you if you have not won: at rest this far past the line, this far to the right of the middle. A winner rides on */
 export const REST = { at: 300, x: 3, stop: 38 };
+/** what the card says when it is over: first by a gap, first by a long way, anything else */
+export const HOME = { win: 'First home, by {gap}.', alone: 'First home by a long way.', lose: '{who} was {gap} ahead.' };
 /** the race these settings mean, if it is one of these (track/routes.js says the same, this one is for the picture) */
 export const lightOf = (c) => (c?.mode === 'race' && LIGHTS.find((q) => q.id === c.route && q.map === (c.map || 'tokyo'))) || null;
 /** the settings of a race of light, on top of whatever you have picked: nothing of them is kept (engine.js, light()) */

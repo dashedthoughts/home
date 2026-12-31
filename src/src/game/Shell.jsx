@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import GameCanvas from '../components/GameCanvas.jsx';
 import { projects } from '../data/content.js';
 import { LAUNCH, SLOW, CARS, rideIn, WRAPS, wrapOf, paintNo, coatOf, TIMES, WEATHER, DIFFICULTY, MODES, QUALITY } from './config.js';
+import { HOME } from './light.js';
 import { MAPS, mapOf, DISTRICTS, main } from './track/circuit.js';
 import { art, plan, routeArt, spot, placeOn } from './map.js';
 import { STORY, ENDS, GOAL, HOW, SLIDE, PAD, ROAM, DUEL } from './story.js';
@@ -267,6 +268,9 @@ export default function Shell({ front }) {
   // ---------------------------------------------------------------- the end of a run: what happened, what is new
   const ahead = useRef(null); // the season: the road that comes after the one you have just come through on; the garage puts you there
   const settle = useCallback((e) => {
+    if (e.light) { // the race of light: no record, prize or count of the ordinary game moves. light.js, LIGHTS: e.light is the one it was
+      const E = ENDS[e.pos === 1 ? 'win' : e.pos === e.field ? 'last' : 'podium'], by = e.standings.find((s) => s.home && !s.you), gap = by ? Math.max(0.1, Math.abs(e.time - by.home)).toFixed(1) : ''; setFinal({ ...e, way: e.light, his: 0, rec: null, plan: null, k: e.pos === 1 ? 'win' : 'podium', best: 0, prev: null, isBest: false, splitsOf: null, news: [], slow: false, seen: 0, chainBest: 0, title: E.title.replace('{pos}', NTH[e.pos]), line: (e.pos === 1 ? (gap && gap < 60 ? HOME.win : HOME.alone) : HOME.lose).replace('{gap}', `${gap} s`).replace('{who}', by ? cap(by.name) : '') }); return;
+    }
     const bill = e.mode === 'brawl' && e.route ? bookIn(e) : null; if (bill) { setBook((n) => n + 1); ahead.current = bill.passed ? bill.next : null; if (arrest.current && e.reason === 'busted') arrest.current.note = `Fine ${yen(bill.fine)}${bill.repair ? `, repairs ${yen(bill.repair)}` : ''}. You have ${yen(bill.total)}.`; }
     const { cfg: c, unlocks: u } = live.current, news = [], key = keyFor('lap', c), ghostKey = keyFor('ghost2', c), R = raceOf(c), plan = R && !R.full ? planOf(R) : null, way = plan ? R : null, prev = getBestBy(key) || null;
     const quickest = (ok) => e.laps.reduce((b, t, i) => (ok(i) && (b < 0 || t < e.laps[b]) ? i : b), -1), lapI = quickest(() => true), fairI = quickest((i) => !e.slowed[i]); // a lap with slow time in it is no record and no ghost
