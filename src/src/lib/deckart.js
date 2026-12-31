@@ -1,6 +1,7 @@
 // The deck of the loading screen as a drawing, in plain markup: the room, the record's label, the arm, the crate. Two draw with it, and that is why it stands alone:
 // the page itself, before any script of the game has come (deckstill.js, put into index.html by build.mjs), and the real deck (components/Deck.jsx). So nothing jumps when one takes the other's place.
 import { armAngle, grooveAt, city, dots } from './deck.js';
+import { PLAYLISTS } from '../game/tunes.js';
 
 export const CREAM = '#f6e3bf', RED = '#ff5238', NIGHT = '#17143a';
 /** markup with its numbers cut short, or a picture of the city would be twice as long */
@@ -51,8 +52,10 @@ export function arm(L, shade = false) {
     + t`<g transform="translate(${l} 0) rotate(9)">${P(c(CREAM), t`M${-17 * u} ${-3.6 * u}h${13 * u}l${4.8 * u} ${2 * u}v${4.4 * u}l${-4.8 * u} ${1.4 * u}h${-13 * u}z`)}${shade ? '' : P(RED, B(-13 * u, -3.6 * u, 3.2 * u, 7.8 * u)) + P(RED, B(-1.1 * u, -1 * u, 1.9 * u, 2.6 * u))}</g></svg></div>`;
 }
 
-/** whom one can ask for: the artists of game/songs.js, our own beat, a link */
-export const sleeves = (artists) => [...artists, { id: 'house', name: 'House beat' }, { id: 'link', name: 'Paste a link' }];
+/** the sleeves of the front row */
+export const LISTED = new Set(PLAYLISTS.map((p) => p.id));
+/** what one can ask for: the playlists (one row), the artists of game/songs.js, our own beat, a link */
+export const sleeves = (artists) => [...PLAYLISTS, ...artists, { id: 'house', name: 'House beat' }, { id: 'link', name: 'Paste a link' }];
 export const FIRST = (phone) => [phone ? 'Tap to drop the needle' : 'Click to drop the needle', 'The city is still loading'];
 /** where record and arm stand: two numbers for the sheet (styles/deck.css) */
 export const pose = (L, p = 0) => ({ '--arm': `${armAngle(L, p).toFixed(3)}deg`, '--ring': grooveAt(p).toFixed(4) });
@@ -61,5 +64,5 @@ export const pose = (L, p = 0) => ({ '--arm': `${armAngle(L, p).toFixed(3)}deg`,
 export function deck(L, { artists, choice, phone }) {
   const { R, cx, cy, side } = L, at = (r) => box(cx - r, cy - r, 2 * r), post = t`left:${L.px}px;top:${L.py}px`, [big, small] = FIRST(phone);
   return `<section class="dk dk--${L.kind}" style="${Object.entries(pose(L)).map((q) => q.join(':')).join(';')}"><div class="dk-room">${room(L)}</div><canvas class="dk-disc" style="${at(R)}"></canvas><i class="dk-ring" style="${at(R)}"></i><div class="dk-turn" style="${at(R * 0.6)}">${label()}</div><div class="dk-grab" style="${at(R)}"></div><div class="dk-arm dk-arm--shade" style="${post}">${arm(L, true)}</div><div class="dk-arm" style="${post}">${arm(L)}</div>`
-    + `<div class="dk-side" style="${box(side.x, side.y, side.w, side.h)}"><div class="dk-say"><p><b>${big}</b><span>${small}</span></p></div><div class="dk-crate">${sleeves(artists).map((q) => `<button type="button" class="dk-sleeve dk-sleeve--${q.id}" data-id="${q.id}" aria-pressed="${choice === q.id}">${q.name}</button>`).join('')}</div></div><div class="dk-skips"><button type="button" class="dk-skip" data-id="skip">To the garage</button><button type="button" class="dk-skip" data-id="stay">Just play records</button></div></section>`;
+    + `<div class="dk-side" style="${box(side.x, side.y, side.w, side.h)}"><div class="dk-say"><p><b>${big}</b><span>${small}</span></p></div><div class="dk-crate">${sleeves(artists).map((q) => `<button type="button" class="dk-sleeve dk-sleeve--${q.id}${LISTED.has(q.id) ? ' dk-list' : ''}" data-id="${q.id}" aria-pressed="${choice === q.id}">${q.name}</button>`).join('')}</div></div><div class="dk-skips"><button type="button" class="dk-skip" data-id="skip">To the garage</button><button type="button" class="dk-skip" data-id="stay">Just play records</button></div></section>`;
 }

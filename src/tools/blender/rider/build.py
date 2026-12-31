@@ -4,7 +4,7 @@ Writes rider-near.glb and rider.blend. The solid becomes a fine mesh, that one a
 import bpy, bmesh, numpy as np, os, sys, time; from mathutils import Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import body as B; from skin import skin
 A = sys.argv[sys.argv.index('--') + 1:]; OUT = os.path.abspath(A[0]); STEP = float(A[1]) / 1000 if len(A) > 1 else 0.008; os.makedirs(OUT, exist_ok=True); T0 = time.time()
-NEAR = dict(suit=4000, glove=790, boot=430)  # squares: the suit whole, glove and boot one side
+NEAR = dict(suit=3700, glove=760, boot=520)  # squares: the suit whole, glove and boot one side
 COLOUR = dict(CLOTH=(0.035, 0.035, 0.04), RUBBER=(0.012, 0.012, 0.013))
 blend = lambda P: np.stack([P[:, 0], -P[:, 2], P[:, 1]], 1)       # the game's space to Blender's: up is z there, forward is y
 game = lambda P: np.stack([P[:, 0], P[:, 2], -P[:, 1]], 1)
@@ -15,7 +15,7 @@ def settle(f, P, rounds=4):
     for _ in range(rounds): g = slope(f, P); n = np.maximum((g * g).sum(1, keepdims=True), 0.05); P = P - np.clip(ask(f, P)[:, None] * g / n, -0.006, 0.006)
     return P.astype(np.float32)
 def fine(name, f, both):
-    step = STEP * dict(suit=1, glove=0.36, boot=0.6)[name]; box = B.BOX if name != 'glove' else ((0.24, 0.40), (0.70, 0.99), (-0.11, 0.09)); box = box if name != 'boot' else ((0.03, 0.20), (-0.012, 0.32), (-0.245, 0.12)); F, at = B.field(f, step, box)
+    step = STEP * dict(suit=1, glove=0.36, boot=0.6)[name]; box = B.BOX if name != 'glove' else ((0.22, 0.41), (0.72, 1.03), (-0.11, 0.11)); box = box if name != 'boot' else ((0.03, 0.20), (-0.012, 0.345), (-0.245, 0.12)); F, at = B.field(f, step, box)
     if both:  # the other half is this one in a mirror
         k = int(round(-at[0] / step)); F = np.concatenate([F[:k:-1], F[k:]], 0); at = (-(len(F) // 2) * step, at[1], at[2])
     F = np.where(np.abs(F) < step * 0.2, np.where(F > 0, step, -step) * 0.2, F)  # no slivers; the points find the true place later
