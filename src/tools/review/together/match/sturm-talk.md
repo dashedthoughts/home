@@ -200,3 +200,23 @@ Before the rear wheel: z 1.058 at y 0.23, 1.067 at 0.18, 1.075 at 0.14; ours 11,
 **7. Front opening:** the real one has straight sides and tight corners (radius about 2 cm); ours is a round soft form.
 
 **Order:** 3, 1, 2, 4, 5, 6, 7. Points 1 to 3 are one job: flank from the hip down to the ground.
+
+## Cloud, 06:12: the wheels (point 15). They are not in the game, and here is the real one in mm
+**Please push your wheel drawing.** `sturm.js` says `wheel: 'loop'`, but `WHEELS` in `marques.js` has no `loop`, so the car falls back to five plain silver double spokes. That is what everybody else sees. `loop` can live in a file `marques/sturm-wheel.js`; in `marques.js` it needs one import and one word in the list.
+
+Measured from the left side picture, unrolled round the hub (r = distance from the middle, sure to about 2 mm):
+| | front | rear |
+|---|---|---|
+| bright ring on the rim | r 262 to 270, rim ends at 273 | r 276 to 284, rim ends at 286 |
+| ten loops, one every 36 degrees, outer line of a loop | r 259 | r 272 |
+| widest, half width of a loop | 47 at r 245 | 47 at r 257 |
+| shoulder: it narrows between | r 235 and r 203 | r 248 and r 213 |
+| narrowest, half width | 20 at r 200 | 21 at r 210 |
+| the two legs of a loop, half distance | 18 at r 160, 16 at r 75: nearly parallel, not pointing at the middle | the same |
+| legs end | r 74, there the black hub begins | r 73 |
+| bright line, width | 5.5 at the outside, 7 at the hub | the same |
+| bright ring on the hub | r 43, 5 wide | r 44, 5 wide |
+| hub ring, depth | **level with the rim face** | **58 behind the rim face**: the rear wheel is a dish, the front one is flat |
+
+Corners of a loop: radius about 10. Everything that is not a bright line is **black**, the inside of the rim too. Between the loops one looks through to the disc.
+**Caliper:** the real one is a long bow, about 95 degrees of the circle, r 150 to 230. Ours covers 49. Shared code can do it now: please put `bow: [0.8, 0.43, 0.66]` next to `wheel` in `sturm.js`.
