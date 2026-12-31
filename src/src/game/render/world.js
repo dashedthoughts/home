@@ -221,7 +221,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   function light(v, path, s, x, S, studio = 0) {
     if (path.twin) { s = path.L - s; x = -x; path = path.twin; } // the lamps stand where they stand, whichever way you go
     const m = v.mat ? v.mat.uniforms : v.uniforms; sample(path, s, o2);
-    m.uRp.value.set(o2.x, o2.y, o2.z); m.uRd.value.set(Math.sin(o2.h), -Math.cos(o2.h)); m.uRs.value.set(s, 0, o2.bl, lampGap(path)); m.uRc.value.copy(lampK.c); m.uEnv.value.copy(lampK.env); m.uEnv.value.w = studio;
+    m.uRp.value.set(o2.x, o2.y, o2.z); m.uRd.value.set(Math.sin(o2.h), -Math.cos(o2.h)); m.uRs.value.set(s, 0, o2.bl, lampGap(path)); m.uRc.value.copy(lampK.c); m.uEnv.value.copy(lampK.env); m.uEnv.value.w = studio || (mapId === 'field' ? 0.8 : 0); // on black glass under a dark sky nothing would lie in the paint: there long soft lights hang over whoever rides, as in the garage. 0.8 and not 1: vehicles.js, OUTLINE
     m.uLamp.value = lampK.env.z > 0.5 ? 0.85 : 0.16 + 1.25 * lampAt(path, s, x, 0.8, o2.wl, o2.wr); if (v.root && S) signsBy(S, m, v.root.position, -v.root.rotation.y, v === me ? NEL : null, v === me ? NER : null);
   }
   const BLACK = col('#ffffff'), shadow = (r, w, l, a = 0.86) => shades.add(r.position.x, r.position.y + 0.012, r.position.z, w, BLACK, a, l, -r.rotation.y, r.rotation.x, r.userData.roll || 0);

@@ -281,6 +281,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
           #else
             if (uFxSkin > 0.) { float hi = max(vC.r, max(vC.g, vC.b)), way = 1. / max(.28, dot(n, V)) - 1.; c = mix(c, c * exp(-(1. - vC / max(hi, .001)) * way * .9) * (1. + .12 * way), uFxSkin * step(uEnv.w, 2.)); } // coloured plastic: the longer the way through it, the deeper the colour
           #endif
+          if (uEnv.w > .5 && uEnv.w < .9) { float pale = smoothstep(.1, .25, min(vC.r, min(vC.g, vC.b))); c = mix(c, vec3(max(c.r, max(c.g, c.b))), pale * (.25 + .45 * f)) * (1. - .42 * pale); } // the pale ones burn white in the middle there and keep their colour for the glow; a full colour stays what it is
           gOut = vec4(c + vC * .05, 1.); return; }
         ${instanced ? '' : glass ? DAMAGE_GLASS : DAMAGE_PAINT}
         gSeen = sunSeen(vP, n);                                      // SUN
@@ -317,6 +318,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
         float open = uHigh * (1. - uDay) * (1. - min(1., uSunC.r)) * step(uEnv.z, .5) * step(uEnv.w, .5) * (1. - min(1., seat));
         c += open * (alb * .75 + .012) * vec3(.62, .74, 1.) * mix(.35, 1., under) * (.045 + .16 * max(0., dot(n, uSunD)) + .07 * up * up + .42 * (.2 + .8 * up) * spow(1. - nv, 3.5));
         c += (alb + .02) * vT * .055 * step(uEnv.w, .5) * (1. - uDay);
+        if (uEnv.w > .5 && uEnv.w < .9) c += vec3(.6, .82, 1.) * mix(.35, 1., under) * (.3 + .7 * up) * (.13 * spow(1. - nv, 4.5)); // OUTLINE: in the world of light the pale air behind draws every form, black on black it would be gone
         c = coat(c, base, refl, nc, V, F, rough, lacquer);           // COAT
         ${ink ? PALE : ''}gOut = vec4(c${suit ? ' + lit' : ''}, 1.);`}
       }
