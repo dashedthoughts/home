@@ -832,7 +832,7 @@ export function createSim(opts = {}) {
       // the clutch is in: the pedal only moves the needle. Where it is when the lights go out is the start you get
       B.throttle = inp.throttle;
       S.revs = press ? S.revs + (1.05 * Math.max(0.5, foot) - S.revs) * LAUNCH.climb * dt : Math.max(0.16, S.revs - LAUNCH.fall * dt);
-      B.rpm = Math.min(1, S.revs + (press ? 0.012 * Math.sin(S.time * 55) : 0));
+      B.rpm = Math.min(1, S.revs); // a steady needle, at the limiter too
       if (S.count <= 0) {
         const r = S.revs, inside = (w) => r >= w[0] && r <= w[1];
         S.held = press;
