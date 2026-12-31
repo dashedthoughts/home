@@ -614,8 +614,9 @@ export function buildWheel(r, w, q = 1, style = 'gt', tread = false) {
   m.cyl(h - dish + 0.012, 0, 0, 0.034, 0.046, 0.03, TRIM, 'x', 14);
   return m.build();
 }
-/** a brake caliper. way = which end of the wheel's own z it sits at (caliperWay): 1 behind the axle, -1 in front of it, as built for the car's right side */
-export function buildCaliper(r, w, way = 1) { const m = new Mesh(), R = r * 0.77 * 0.72, A = lin(0.9, 1.75, 7), turn = (v) => (way < 0 ? v.reverse() : v); m.surf((a, x) => [w / 2 - 0.15 + x * 0.075, Math.cos(a) * R, way * Math.sin(a) * R], A, turn([0, 1]), CALIPER); m.surf((a, t) => [w / 2 - 0.075, Math.cos(a) * (R + 0.045 * (t - 0.8)), way * Math.sin(a) * (R + 0.045 * (t - 0.8))], A, turn([-1, 1]), CALIPER); return m.build(); }
+/** a brake caliper. way = which end of the wheel's own z it sits at (caliperWay): 1 behind the axle, -1 in front of it, as built for the car's right side.
+ *  bow: a car with a long caliper gives its own [half its angle, inner, outer radius as a share of the tyre's] */
+export function buildCaliper(r, w, way = 1, bow = null) { const m = new Mesh(), R = r * (bow ? bow[2] : 0.77 * 0.72), low = bow ? r * (bow[2] - bow[1]) : 0.081, up = bow ? 0 : 0.009, A = bow ? lin(Math.PI / 2 - bow[0], Math.PI / 2 + bow[0], 11) : lin(0.9, 1.75, 7), turn = (v) => (way < 0 ? v.reverse() : v); m.surf((a, x) => [w / 2 - 0.15 + x * 0.075, Math.cos(a) * R, way * Math.sin(a) * R], A, turn([0, 1]), CALIPER); m.surf((a, t) => [w / 2 - 0.075, Math.cos(a) * (R - low + (low + up) * t), way * Math.sin(a) * (R - low + (low + up) * t)], A, turn([0, 1]), CALIPER); return m.build(); }
 /** which end of its axle a brake sits at: [front, rear], 1 behind, -1 in front. Most cars have both in the middle of the car, and a car that differs says so (brakes). On the left the whole wheel is turned half round, so there the other end is meant */
 export const caliperWay = (z, sg, brakes = [1, -1]) => brakes[z < 0 ? 0 : 1] * (sg < 0 ? -1 : 1);
 
@@ -727,7 +728,7 @@ function bellyOf(G) {
 }
 const cache = {}, NONE = [];
 const once = (k, f) => (cache[k] ||= f()), carKey = (kind, q, police) => `${kind}${q}${!!police}`;
-const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style, SPECS[kind].tread && w > 0.28)), caliperOf = (kind, r, w, way) => once(`c${kind}${r}${w}${way}`, () => buildCaliper(r, w - 2 * (WHEELS[SPECS[kind].wheel]?.deep || 0), way));
+const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style, SPECS[kind].tread && w > 0.28)), caliperOf = (kind, r, w, way) => once(`c${kind}${r}${w}${way}`, () => buildCaliper(r, w - 2 * (WHEELS[SPECS[kind].wheel]?.deep || 0), way, SPECS[kind].bow));
 /** is this form of a car made already? */
 export const made = (kind, q = 1, police = false) => !!cache[isBike(kind) ? bikeKey(kind, q, police) : carKey(kind, q, police)];
 /** the shapes of a car, made ahead of time and kept: createVehicle finds them ready. Call next() while there is time */

@@ -219,4 +219,4 @@ Measured from the left side picture, unrolled round the hub (r = distance from t
 | hub ring, depth | **level with the rim face** | **58 behind the rim face**: the rear wheel is a dish, the front one is flat |
 
 Corners of a loop: radius about 10. Everything that is not a bright line is **black**, the inside of the rim too. Between the loops one looks through to the disc.
-**Caliper:** the real one is a long bow, about 95 degrees of the circle, r 150 to 230 in front. Ours covers 49 degrees. The caliper is shared code, so that is mine.
+**Caliper:** the real one is a long bow, about 95 degrees of the circle, r 150 to 230. Ours covers 49. Shared code can do it now: please put `bow: [0.8, 0.43, 0.66]` next to `wheel` in `sturm.js`.
