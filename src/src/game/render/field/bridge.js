@@ -7,7 +7,7 @@ import { COMMON, U } from '../lib.js';
 import { bodies, solidStuff, lineMesh, rnd, free } from './stuff.js';
 import { sample } from '../../track/build.js';
 
-const FLOOR = -60, SKY = 430, BOLTS = 8;
+const FLOOR = -60, SKY = 760, BOLTS = 8;
 
 export function bridge({ part, M, low = false, calm = false }) {
   const at = M.at, o = sample(M.main, (at.bridge.s0 + at.land.s1) / 2, {}), f = [Math.sin(o.h), -Math.cos(o.h)], r = [Math.cos(o.h), Math.sin(o.h)], mid = (at.bridge.s0 + at.land.s1) / 2, P = (s, x) => [o.x + f[0] * (s - mid) + r[0] * x, o.z + f[1] * (s - mid) + r[1] * x], hole = (M.GAP.from + M.GAP.to) / 2; // the bridge is one straight line
@@ -16,7 +16,7 @@ export function bridge({ part, M, low = false, calm = false }) {
 
   // the bolts: one jagged line from the sky into the cloud, forking twice
   const feet = Array.from({ length: BOLTS }, (_, i) => (i === 7 ? P(hole + 330, 74) : P(at.bridge.s0 + 260 + 170 * i, (i % 2 ? 1 : -1) * (230 + 330 * rnd(i + 3))))), L = [];
-  feet.forEach(([x, z], i) => { const n = low ? 14 : 30, walk = (p, from, to, k, wide, strong, seed) => { let q = p; const steps = Math.max(3, Math.round(n * k)); for (let j = 1; j <= steps; j++) { const y = from + ((to - from) * j) / steps, w = 11 * (j === steps ? 0.4 : 1), e = [q[0] + (rnd(seed + j * 3) - 0.5) * 2 * w + (seed % 2 ? 1 : -1) * (k < 1 ? 5 : 0), y, q[2] + (rnd(seed + j * 5 + 1) - 0.5) * 2 * w]; L.push([q, e, wide, '#e8f3ff', strong, i]); if (k === 1 && (j === Math.round(steps * 0.35) || j === Math.round(steps * 0.6))) walk(e, y, y - 110 - 60 * rnd(seed + j), 0.35, 0.35, 0.9, seed * 7 + j); q = e; } }; walk([x + 60 * (rnd(i + 20) - 0.5), SKY, z], SKY, FLOOR, 1, 1.1, 1.9, i * 100 + 11); });
+  feet.forEach(([x, z], i) => { const n = low ? 26 : 74, walk = (p, from, to, k, wide, strong, seed) => { let q = p; const steps = Math.max(3, Math.round(n * k)); for (let j = 1; j <= steps; j++) { const y = from + ((to - from) * j) / steps, w = low ? 9 : 5.5, side = Math.sin(j * 0.37 + seed) * 3.4 + Math.sin(j * 0.13 + seed * 2) * 4.2, e = [q[0] + (rnd(seed + j * 3) - 0.5) * 2 * w + (k < 1 ? (seed % 2 ? 5 : -5) : side * 0.6), y, q[2] + (rnd(seed + j * 5 + 1) - 0.5) * 2 * w]; L.push([q, e, wide * (k < 1 ? 1 - (0.7 * j) / steps : 1), '#e8f3ff', strong * Math.min(1, (SKY - y) / 260 + 0.05) * (k < 1 ? 1 - (0.6 * j) / steps : 1), i]); if (k === 1 && (j === Math.round(steps * 0.35) || j === Math.round(steps * 0.6))) walk(e, y, y - 110 - 60 * rnd(seed + j), 0.3, 0.34, 0.9, seed * 7 + j); q = e; } }; walk([x + 60 * (rnd(i + 20) - 0.5), SKY, z], SKY, FLOOR, 1, 1.1, 1.9, i * 100 + 11); });
   const bolts = lineMesh(L, { haze: 0.12, far: [2600, 3600], uniforms: own, head: 'uniform float uWhich, uBolt;', paint: 'c *= step(abs(vTag - uWhich), .5) * uBolt;' }); bolts.name = 'bolts'; bolts.frustumCulled = false; if (!calm) group.add(bolts);
 
   // the sea of cloud, a hundred and twenty metres down, and the bank of it all round. Only a flash shows how deep it is
@@ -26,7 +26,7 @@ export function bridge({ part, M, low = false, calm = false }) {
 
   // the lines, and with them the white line of a landing: it runs away over the deck to both sides, and the rails flare as it passes
   const y0 = M.GAP ? sample(M.main, M.GAP.to + 40, {}).y : 62, H = [-1, 1].map((k) => [[o.x + r[0] * -8.4, y0 + 0.05, o.z + r[1] * -8.4], [o.x + r[0] * 8.4, y0 + 0.05, o.z + r[1] * 8.4], 0.22, '#f4faff', 1.8, 10 + k]);
-  const lines = lineMesh([...part.lines.map((l) => [...l, 0]), ...H], { haze: 0.45, far: [1500, 2000], uniforms: own, head: 'uniform vec4 uHit; uniform vec2 uWay;', warp: `if (aW.w > 5.) p.xz += uWay * (uHit.x + (aW.w - 10.) * (uHit.w * 190.));`, paint: 'float gone = exp(-uHit.w * 2.6); if (vTag > 5.) c *= gone * step(uHit.w, 3.); else c *= 1. + 1.6 * gone * smoothstep(26., 0., abs(abs(dot(vP.xz - uHit.yz, uWay)) - uHit.w * 190.));' }); lines.frustumCulled = false; group.add(lines);
+  const lines = lineMesh([...part.lines.map((l) => (l[2] > 0.115 && l[2] < 0.125 ? [l[0], l[1], 0.07, l[3], l[4] * 0.45, 0] : [...l, 0])) /* the strokes that draw the ramp together lead to its edge and do not outshine it */, ...H], { haze: 0.45, far: [1500, 2000], uniforms: own, head: 'uniform vec4 uHit; uniform vec2 uWay;', warp: `if (aW.w > 5.) p.xz += uWay * (uHit.x + (aW.w - 10.) * (uHit.w * 190.));`, paint: 'float gone = exp(-uHit.w * 2.6); if (vTag > 5.) c *= gone * step(uHit.w, 3.); else c *= 1. + 1.6 * gone * smoothstep(26., 0., abs(abs(dot(vP.xz - uHit.yz, uWay)) - uHit.w * 190.));' }); lines.frustumCulled = false; group.add(lines);
   let clock = 9, wait = 0, next = 0, shown = false; const strike = (i) => { if (calm) return; own.uWhich.value = i; own.uFoot.value.set(...feet[i]); clock = 0; wait = 0; };
   return {
     group, bolt(i) { strike(((i % BOLTS) + BOLTS) % BOLTS); }, land(s) { const q = P(s, 0); own.uHit.value.set(s - mid, q[0], q[1], 0); },
