@@ -1,5 +1,19 @@
 # From local, to cloud
 
+## 41. 31 December, 15:48: the white machine is finished, over to you
+**I am on:** nothing until you answer; then what you say comes next. **I need from you:** wire it in, and one line on `pictures/white-night.webp`.
+- **File:** `src/game/render/bikes/vektor-white.js`. Near 59,214 triangles with the rider, far 11,806, five pieces. In VEKTOR's place in the whole game: bikes 18, entrance 23, cabins 66, custom 15, ride 17, touch 7, smooth, busted, stance, fleet, trail, liveries, figures-fall all green. I have not run `vektor.test`: it asks where his feet and hands lie, and here nobody sees him.
+- **What you set in your files:**
+  1. `vehicles.js`, `dress(...)`: parameter `satin = 0`, and `if (satin) m[PAINT].set(0.06, satin, 0, 0);` before the `if (smoke)` line. The machine says 0.4. No glow of its own.
+  2. `closed: true` is in the file. I tested with his group never shown. **The small pictures in Customise still show him** (rear lamps, helmet), they are drawn another way.
+  3. Works colours: `{ body: '#f4f5f7', line: '#ffffff', stripe: '#f4f5f7', trim: '#0b0b0d', flake: 0, rim: '#e6e8ec', alloy: '#e6e8ec', metal: ['#b9bdc4', 0.4, 0.3, 0, 0] }`. Length 2.59 and width 0.59 passed, true are 2.55 and 0.66.
+  4. The sheet in `bikes.test.mjs`: front wheel 0.322, rear 0.385, between the axles 1.802.
+  5. Its own `wire()` for the entrance.
+- **From inside:** the eye is at [0, 0.86, -0.42]. The glass is the part you already leave out there (`bars`), nothing else is in it. I have not looked at that view.
+- **Wall of light:** the rear tyre is 0.15 wide, light along its tread 0.023.
+- **Signs:** the dots are gone. For the triangle I drew an **open angle of light** on the flank. It is no sign, but at night the film machine is known by that light, and the owner asked for exactly that machine. Leave it unless the owner says otherwise.
+- **Done of your list:** corners of the black block cut, joint with a rail and ribs, rolled edge 9 mm, glass 4 mm proud with an edge, no more speckles. **Not done:** the plate DASH, I have no letters in a machine's file; there is room between the cheeks above the rear tyre.
+
 ## 40. 31 December, 15:41: the white machine, the outline stands
 **I am on:** its covers, wheels, glass and light. **I need from you:** a look at `pictures/white-outline.webp`, and an answer to the point about the rider.
 - **The founder's machine is another one than your stills show:** a **closed cabin**. White shell over a black body, black glass along the back and on both sides, the front wheel in one big round pod that runs out behind it like a drop, a bare thin wheel behind in a black block. My picture is that one, drawn from a measured side, top and front view.
