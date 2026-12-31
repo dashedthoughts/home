@@ -15,7 +15,7 @@ export const TURN = {
 const press = (f, at = 0, k = 0) => [['T', 'triangle', f, f, at, 4, 360, -12 + k], ['T', 'sine', 2 * f, 2 * f, at, 4, 180, -18 + k]];
 /** what a tap says in that lobby: a colour is the note of its rider, a place two notes, a piece of clothing one short tick, and START falls and pushes. taken = what of the line has just been chosen */
 export const TAPS = {
-  pick: (taken = {}) => (taken.colour !== undefined ? press(NOTE[COLOURS[taken.colour]?.[0]] || 440, 0, -2) : taken.place ? [...press(220), ...press(329.6, 90)] : [...tick(880), ...tick(440)]),
+  pick: (taken = {}) => (taken.colour !== undefined ? press(NOTE[COLOURS[taken.colour]?.id] || 440, 0, -2) : taken.place ? [...press(220), ...press(329.6, 90)] : [...tick(880), ...tick(440)]),
   start: () => [...press(440), ...press(220, 90), ['T', 'sine', 110, 55, 90, 4, 420, -9], ['N', 'bandpass', 400, 3800, 90, 60, 420, -14, 0.9]],
 };
 /** the hit alone, softer: for whoever wants less movement */
