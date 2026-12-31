@@ -46,7 +46,7 @@ export function side(c, { line, crest, off, RA, DOOR, END, S, hollow }) {
     belt(c, -0.95, 0.955, c.low, (z) => c.low(z) + 0.014, TRIM, 0.004, 14, 2); m.tube([[c.hw(-0.9) - 0.085, 0.094, -0.985, 0.1, 0.027], [c.hw(0) - 0.05, 0.094, 0, 0.11, 0.027], [c.hw(0.9) - 0.065, 0.094, 0.98, 0.1, 0.027]], RUBBER, hi ? 10 : 6, 6);
     // THE DOOR GLASS ends in a round corner; the paint behind it is the door's own. s = how high on the glass, 0 at the foot
     const an = (s) => Math.asin(clamp(s, 0, 1) ** (1 / S.crown)), top = Math.sin(RA(0.36)) ** S.crown, zg = (s) => { const w = clamp((s - 0.12) / 0.6, 0, 1); return -0.01 + 0.342 * Math.sqrt(1 - (1 - w) ** 2); }, sv = (hi ? lin(0, 1, 15) : mid ? lin(0, 1, 7) : lin(0, 1, 4)).map((t) => mix(0.1, top, t ** 1.5));
-    m.surf((t, s) => { const a = an(s); return off(mix(zg(s), DOOR(a) + 0.001, t), a, 0.0085); }, hi ? lin(0, 1, 6) : [0, 0.5, 1], sv, PAINT);
+    m.surf((t, s) => { const a = an(s); return off(mix(zg(s), DOOR(a) + 0.001, t), a, 0.0085); }, hi ? lin(0, 1, 6) : [0, 0.5, 1], sv, PAINT + 0.0012);
     if (mid) m.surf((s, k) => { const a = an(s); return off(zg(s) - 0.02 * k * (0.4 + 0.6 * clamp((s - 0.12) / 0.5, 0, 1)) + 0.002, a, 0.0045 + 0.004 * (1 - k)); }, sv, [0, 1], TRIM); // the dark rim of the glass along it
     m.surf((z, w) => { const b = c.ys(z) - 0.05, s = (crest(z) + mix(-0.03, 0.012 - 0.03 * clamp(z / 0.14, 0, 1), w) - b) / (c.roof(z) - b); return off(z, an(s), 0.004); }, lin(0, 1, hi ? 40 : 13).map((t) => mix(-0.95, 0.14, t)), [0, 1], TRIM); // the foot of the glass
     m.surf((z, w) => off(z, RA(z) + mix(-0.075, 0.012, w), 0.006), lin(-0.46, 0.352, hi ? 14 : 5), [0, 1], TRIM); // over the door glass
