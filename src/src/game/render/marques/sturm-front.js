@@ -16,7 +16,8 @@ const DROP = [[0.821, 0.597], [0.829, 0.623], [0.834, 0.649], [0.829, 0.673], [0
 const CORNER = [[0.388, 0.352, 0.01], [0.42, 0.37, 0.02], [0.555, 0.382, 0.05], [0.755, 0.386, 0.02], [0.777, 0.366, 0.02], [0.774, 0.318, 0.04], [0.738, 0.243, 0.05], [0.692, 0.207, 0.03], [0.55, 0.2, 0.06], [0.49, 0.209, 0.02], [0.45, 0.245, 0.03]], EDGE = [[0.36, 0.357, 0.012], [0.387, 0.388, 0.02], [0.552, 0.404, 0.05], [0.773, 0.405, 0.03], [0.797, 0.378, 0.02], [0.794, 0.328, 0.04], [0.757, 0.243, 0.05], [0.698, 0.188, 0.03], [0.55, 0.181, 0.06], [0.482, 0.189, 0.02], [0.43, 0.232, 0.03]]; // from ahead: the black of it, and the edge where the paint begins to roll in
 const EYES = [[0.766, 0.643], [0.673, 0.64], [0.769, 0.567], [0.674, 0.564]], EYE = -1.752, MID = [0.733, 0.605]; // the four projectors stand in one upright plane, 4 cm (above) to 12 cm (below) behind the glass
 /** the rounded frame round the four, from ahead; it leans: its foot stands 14 cm further forward than its head */
-const RINGS = (a, k = 1) => { const c = cos(a), s = sin(a), e = (abs(c) ** 2.9 + abs(s) ** 2.9) ** (-1 / 2.9), y = s * e; return [MID[0] + (0.092 * c * e + 0.01 * y) * k, MID[1] + 0.071 * y * k]; }, LEAN = (y) => -1.747 - 0.95 * (0.677 - y);
+const reach = (dx, dy) => { let t = 9; for (let i = 0, N = DROP.length; i < N; i++) { const p = DROP[i], q = DROP[(i + 1) % N], ex = q[0] - p[0], ey = q[1] - p[1], det = dx * ey - dy * ex; if (abs(det) < 1e-12) continue; const u = ((p[0] - MID[0]) * ey - (p[1] - MID[1]) * ex) / det, v = ((p[0] - MID[0]) * dy - (p[1] - MID[1]) * dx) / det; if (u > 0 && v >= -1e-9 && v <= 1 + 1e-9) t = min(t, u); } return t; }; // how far it is from the middle to the edge of the glass
+const RINGS = (a, k = 1) => { const c = cos(a), s = sin(a), e = (abs(c) ** 2.9 + abs(s) ** 2.9) ** (-1 / 2.9), y = s * e, dx = 0.092 * c * e + 0.01 * y, dy = 0.071 * y, f = min(1, reach(dx, dy) - 0.07) * k; return [MID[0] + dx * f, MID[1] + dy * f]; }, LEAN = (y) => -1.747 - 0.95 * (0.677 - y);
 /** the upper edge of the black lip from the middle outwards, from ahead: level over the mouth, down beside it, level again */
 const LIP = [[0, 0.263], [0.09, 0.262], [0.18, 0.2595], [0.26, 0.2565], [0.305, 0.253], [0.335, 0.2455], [0.36, 0.232], [0.391, 0.206], [0.423, 0.172], [0.447, 0.149], [0.472, 0.134], [0.505, 0.127], [0.55, 0.1245], [0.6, 0.1235]];
 
@@ -49,17 +50,17 @@ export function frontIn(F) {
   if (some) {
     // the frame: a bright band, inside it a chrome funnel that runs back to the plate the four sit in, outside it a black glossy shell just under the glass
     const A = lin(0, 2 * PI, far(45, 17)), SKY = [0, 0.4, -1], safe = (x, y, z, d) => max(z, noseZ(x, y) + d), at = (a, k, d) => { const [x, y] = RINGS(a, k); return [x, y, safe(x, y, LEAN(y) + d, 0.006 + d)]; }, back = (a, k, z) => { const [x, y] = RINGS(a, k); return [x, y, z]; };
-    S((a, k) => at(a, 1 - 0.07 * k, 0.003 * k), A, [0, 1], RIM + 0.4, SKY); S((a, k) => { const p = at(a, 0.93, 0.003), q = back(a, 0.86, EYE + 0.012); return [0, 1, 2].map((d) => mix(p[d], d === 2 ? max(q[d], p[d] + 0.004) : q[d], k)); }, A, [0, 0.35, 0.7, 1], METAL + 0.38, SKY);
-    S((a, k) => back(a, 0.865 * k + 0.01, EYE + 0.012), lin(0, 2 * PI, far(29, 13)), [0, 0.5, 1], METAL + 0.35, SKY);
-    { const N = DROP.length, ray = (a) => { const [qx, qy] = RINGS(a, 1), dx = qx - MID[0], dy = qy - MID[1]; let t = 9; for (let i = 0; i < N; i++) { const p = DROP[i], q = DROP[(i + 1) % N], ex = q[0] - p[0], ey = q[1] - p[1], det = dx * ey - dy * ex; if (abs(det) < 1e-12) continue; const u = ((p[0] - MID[0]) * ey - (p[1] - MID[1]) * ex) / det, v = ((p[0] - MID[0]) * dy - (p[1] - MID[1]) * dx) / det; if (u > 0 && v >= -1e-9 && v <= 1 + 1e-9) t = min(t, u); } return t; };
-      S((a, k) => { const t = max(1.004, ray(a) - 0.03), [x, y] = RINGS(a, mix(1, t, k)); return [x, y, k ? noseZ(x, y) + 0.008 + 0.006 * (1 - k) : at(a, 1, 0.001)[2]]; }, lin(0, 2 * PI, far(61, 21)), [0, 0.18, 0.45, 0.75, 1], TRIM, [0, 1, -0.7]); }
+    S((a, k) => at(a, 1 - 0.07 * k, 0.003 * k), A, [0, 1], BLUE + 0.4, SKY); S((a, k) => { const p = at(a, 0.93, 0.003), q = back(a, 0.86, EYE + 0.012); return [0, 1, 2].map((d) => mix(p[d], d === 2 ? max(q[d], p[d] + 0.004) : q[d], k)); }, A, [0, 0.35, 0.7, 1], RIM + 0.2, SKY);
+    S((a, k) => back(a, 0.865 * k + 0.01, EYE + 0.012), lin(0, 2 * PI, far(29, 13)), [0, 0.5, 1], TRIM, SKY);
+    { const ray = (a) => { const [qx, qy] = RINGS(a, 1); return reach(qx - MID[0], qy - MID[1]); };
+      S((a, k) => { const t = max(1.004, ray(a) - 0.03), [x, y] = RINGS(a, mix(1, t, k)); const g = at(a, 1, 0.002), d0 = max(0.008, g[2] - noseZ(g[0], g[1])); return [x, y, noseZ(x, y) + mix(0.008, d0, (1 - k) ** 1.6)]; }, lin(0, 2 * PI, far(61, 21)), [0, 0.2, 0.45, 0.72, 1], TRIM, [0, 1, -0.7]); }
     // the four projectors look straight ahead, each in its own tube; two bars tie them together
-    for (const [x, y] of EYES) { const f = frame([x, y, EYE - 0.006], [0.03, 0.02, -1]); m.mirrorX(() => { barrel(m, f, 0.0205, F.c, { tint: null, fine: hi, n: far(22, 10), eye: 0.74 }); if (hi) lathe(m, f, [[0.0242, -0.0085], [0.026, -0.03]], TRIM, { n: 18 }); }); }
-    if (hi) for (const [a, b] of [[0, 1], [2, 3]]) { const [p, q] = [EYES[a], EYES[b]]; for (const h of [-0.011, 0.011]) S((t, k) => [mix(p[0] - 0.025, q[0] + 0.025, t), p[1] + h + 0.0016 * k, EYE - 0.004], [0, 1], [-1, 1], METAL + 0.36, SKY); }
+    for (const [x, y] of EYES) { const f = frame([x, y, EYE - 0.006], [0.03, 0.02, -1]); m.mirrorX(() => { barrel(m, f, 0.0205, F.c, { tint: null, fine: hi, n: far(22, 10), eye: 0.62 }); if (hi) lathe(m, f, [[0.0205, -0.002], [0.0222, 0.0036], [0.0242, 0.0032], [0.025, -0.0085]], BLUE + 0.34, { n: 22 }); if (hi) lathe(m, f, [[0.0242, -0.0085], [0.026, -0.03]], TRIM, { n: 18 }); }); }
+    if (hi) for (const [a, b] of [[0, 1], [2, 3]]) { const [p, q] = [EYES[a], EYES[b]]; for (const h of [-0.011, 0.011]) S((t, k) => [mix(p[0] - 0.025, q[0] + 0.025, t), p[1] + h + 0.0016 * k, EYE - 0.004], [0, 1], [-1, 1], BLUE + 0.4, SKY); }
     // the fine ribs in the lower front corner of the frame
-    if (hi) for (let i = 0; i < 6; i++) S((t, k) => { const x = 0.668 + 0.13 * t, y = 0.549 - 0.0035 * i; return [x, y + 0.0009 * k, LEAN(y) + 0.02 + 0.004 * i]; }, lin(0, 1, 3), [-1, 1], METAL + 0.36, SKY);
+    if (hi) for (let i = 0; i < 6; i++) S((t, k) => { const x = 0.672 + 0.1 * t, y = 0.549 - 0.0035 * i; return [x, y + 0.0009 * k, LEAN(y) + 0.02 + 0.004 * i]; }, lin(0, 1, 3), [-1, 1], BLUE + 0.4, SKY);
   } else { S((a, k) => { const [x, y] = RINGS(a, k); return [x, y, noseZ(x, y) - 0.002]; }, lin(0, 2 * PI, 9), [0.02, 0.6], HEAD, [0, 0.4, -1]); }
   lamps.head.push([MID[0], MID[1], noseZ(...MID) + 0.02]); void LENS;
   if (some) S((z, k) => { const p = sk.at(0, 1, mix(0.569, 0.573, (z + 1.75) / 0.14) + 0.0055 * k, z, 0.1); return [p[0] - 0.001, p[1], p[2]]; }, lin(-1.72, -1.6, far(6, 3)), [-1, 1], RIM + 0.35, [1, 0, 0]);
-  void DRL; void fine; void hypot; void sign; void line; void BLUE; void clamp;
+  void DRL; void fine; void hypot; void sign; void line; void clamp;
 }

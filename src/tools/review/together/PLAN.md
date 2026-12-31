@@ -270,3 +270,8 @@ The owner, 30 Dec 21:30: "from 5:30 am to 8:30 am tomorrow, you need to go like 
 - 05:39 (due 05:50): four liveries and the steady start line live. A push of the laptop in the same second had stopped the upload at 05:37; the upload now takes such a push in and goes on.
 - 05:40: two more lanes: **skadi** (proportions, livery) and **meas** (points of `colosse` and `kaminari` for the laptop). Lane small: races with rivals of your choice, one against one, the race of three.
 - 05:48: radio live, 94 songs (24 new, checked one by one on YouTube by the laptop).
+- 06:02: brake calipers of all cars where the real ones have them, live.
+- 06:10 (due 06:15): riders of the four road bikes live; Windows check 119 programs, 0 refused. Known: `figures-fall` is red on the live version, before and after (two kicks miss by 3 to 7 cm), mended with the street fight. Garage pose still stiff, in work.
+- 06:16: `sturm` named by the blind judge at once, 97 %; front accepted, rear not yet. Lane sturm wires it, the laptop does one round on the rear. `colosse` measured (06:01).
+- 06:28 (due 06:50): races with chosen rivals, one against one, a race of three, live. 918 and P1 types join the race of three when they exist.
+- 06:30: the font with the Japanese letters was missing on the live page for six minutes (an old file written through a shared link during a publish). Put back; the publish now refuses to go out when a file the page names is missing, and nobody writes into media past git.

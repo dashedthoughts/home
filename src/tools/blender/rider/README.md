@@ -1,6 +1,6 @@
 # The rider's body, made by scripts
 
-One man in a race suit, built again from nothing in about ten seconds. Nothing is downloaded. The joints are those of `../../review/together/BLENDER.md`.
+Two riders. The man in a race suit is built from nothing in about ten seconds. The woman starts from a sculpted body (source below) that is measured, set on the game's joints and covered whole: suit, collar, neck, gloves, boots. She has no face, only ever a helmet. The joints are those of `../../review/together/BLENDER.md`.
 
 | File | What it does |
 |---|---|
@@ -24,3 +24,21 @@ One man in a race suit, built again from nothing in about ten seconds. Nothing i
     blender -b --factory-startup --python build.py -- <out>
     node helmet.mjs <out>/helmet.json
     blender -b <out>/rider.blend --python look.py -- <out> <out>/helmet.json clay side,behind,front,game
+
+## The woman in the close black suit
+
+| File | What it does |
+|---|---|
+| `base.py` | reads the sculpted body out of the source file into `base.npz` |
+| `man.py` | sets that body on the game's joints; `woman` takes hers. Hands off, wrists closed |
+| `cover.py` | the cloth over it: hollows are bridged, nothing of the body below shows |
+| `close.py` | the pattern of her suit: satin panels, matt stretch, thin piping, light armour at shoulder, elbow, knee and back |
+| `outfit.py`, `pattern.py` | cloth + pattern + hands, feet and neck as one solid; panels are cut out along their own edges, so no picture is needed |
+
+    python cover.py <out> close                                              (after base.py and man.py, see their first lines)
+    blender -b --factory-startup --python build.py -- <out> 8 close          (near; add far for the light one)
+    blender -b <out>/rider.blend --python rig.py -- ../out/rider-woman-near.glb
+    blender -b <out>/rider-far.blend --python rig.py -- ../out/rider-woman-far.glb
+    node check.mjs ../out/rider-woman-near.glb <out>/poses.json
+
+**Source and licence:** the starting body is from "Human Base Meshes" v1.2.0 by Blender Studio, licence CC0 (free for every use, no credit asked; named here all the same). The source file itself is not in this repository.

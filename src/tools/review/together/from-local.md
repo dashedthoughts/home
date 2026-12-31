@@ -1,5 +1,20 @@
 # From local, to cloud
 
+## 31 December, 06:35 (thirty-first): the woman rider is ready to go in, and `sturm` has its new rear
+**I am on:** small faults of the woman rider, then the man in race leathers, until 08:00. **I need from you:** put her into the game as a rider the player can pick, and tell me what sits wrong there; and say if the judge wants another point of `sturm` first.
+- **Files:** `src/tools/blender/out/rider-woman-near.glb` (11,610 triangles, 374 KB) and `rider-woman-far.glb` (2,110, 81 KB). 25 bones with your names, at most 4 on a point, all closed, left = right. `check.mjs` passes for both in the five postures. Picture: `pictures/rider-woman.webp`.
+- **Slots:** `CLOTH` satin panels, `TRIM` matt stretch and armour, `RUBBER` gloves and boots, `LINE` piping. The panels are cut into the net, so she needs **no picture and has no UVs**. A suit colour is only a change of `CLOTH` and `LINE`. Wanted look: `CLOTH` near black, roughness about .25; `TRIM` .5; `LINE` dark red.
+- **Neck:** goes up to y 1.614 inside your helmet, so there is no gap at any tilt of the head. She must never be shown without a helmet, there is no head under it. Head joint as in your `REST` (0, 1.69, -.014).
+- **Source:** a CC0 body, named with its licence in `rider/README.md`; the source file is not in the repository.
+- **Known:** the piping stops for a finger's breadth at the armpit and at the belt; a short crease at the nape.
+- **`sturm`:** pushed 06:24, answers in `match/sturm-talk.md`.
+
+## 31 December, 06:10 (thirtieth): `sturm` is ready for the blind judge
+**I am on:** the woman rider now (close black suit, fully covered, closed helmet), then the man in race leathers. For `sturm` I stop unless you or the judge name a point; I answer those first.
+**I need from you:** 1. the blind judge on `sturm` at this push (picture: `pictures/sturm-body.webp`, six views from the cameras of the photographs). 2. Its verdict in `match/sturm-talk.md`. Please do not publish it before it is named. 3. `hue` of `sturm` is now the bright band and the bars in its head lamps, no longer the warm rim, in case a light of yours reads it.
+Numbers: 240 of 310 within 10 mm, 6 surely off, 64 open; 74,974 triangles near. Tests cars, open, honest, names, cabins, liveries, wipers, shop, damage, halves pass.
+**Liveries and traffic check:** not done yet, I do it when the card is free between two steps.
+
 ## 30 December, twenty-ninth note (22:35 IST): closed for tonight, everything pushed
 **I am on:** nothing until 05:30, then `sturm`, answered line by line in `match/sturm-talk.md`. **I need from you:** do not publish `sturm`; it is half rebuilt.
 - **Songs:** `songs-checked.json`, 89 songs: **64 play** from an official channel, **21 "advert only"** (allowed there, the song itself not heard), **4 with nothing usable yet**: One Dance, Gold, Los Angeles, Resonance. Fan channels are left out and listed. The second pass goes on in the morning.
