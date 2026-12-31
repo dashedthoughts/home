@@ -57,7 +57,7 @@ export function createLightView(ctx) {
     /** how far the others lie over, before the weight of a rider comes in (LIGHT_WEIGHT): k = the bend of the road */
     lean: (k, V, vx) => leanFor((k * V * V) / LIGHT.grip + clamp(vx * 0.05, -0.25, 0.25)),
     /** how long and how high the light stands behind a machine. mk = how much this machine can draw: 0 on LOW */
-    wall: WALLS, thin: (walls, dt) => thin(walls, ctx.camera, dt), life: (mk) => (mk ? WALLS.life : WALLS.short),
+    wall: WALLS, thin: (walls, dt) => thin(walls, ctx.camera, dt, see.full), life: (mk) => (mk ? WALLS.life : WALLS.short), /** is rival i the first of the five? His wall has its whole colour */ leads: (S, i) => i >= 0 && !S.rivals[i].gone && S.rivals.every((r) => r.gone || r.d <= S.rivals[i].d),
     /** how much of all six walls is left: they go out when you have won, the lens is on its way down to where it would stand inside your own */
     left: (S) => (S.done && S.light.won ? clamp(1 - S.doneT / 0.8, 0, 1) : 1),
     /** once a picture, before anything of it is drawn */
