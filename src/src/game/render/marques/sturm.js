@@ -17,14 +17,14 @@ const SX = 0.335; // the middle of a seat
 const foot = (x) => -1.0 + 0.275 * (abs(x) / 0.655) ** 2.6, cowl = (x) => -1.131 + 0.42 * (abs(x) / 0.7) ** 2.4;
 
 export const sturm = {
-  L: Z1 - Z0, wr: RF, wrR: RR, zf: ZF, zr: ZR, tw: 0.265, twR: 0.325, arch: AF, archR: AR, sill: 0.105, poke: [0, 0], style: 'marque', wheel: 'loop', wing: { at: [0, 0.822, 2.13], rise: 0.085, tilt: [-0.1, -0.3] },
+  L: Z1 - Z0, wr: RF, wrR: RR, zf: ZF, zr: ZR, tw: 0.265, twR: 0.325, arch: AF, archR: AR, sill: 0.105, poke: [0, 0], style: 'marque', wheel: 'loop', bow: [0.8, 0.43, 0.66], wing: { at: [0, 0.822, 2.13], rise: 0.085, tilt: [-0.1, -0.3] },
   hw: [[Z0, 0.5], [-2.12, 0.735], [-1.85, 0.917], [-1.65, 0.963], [-1.2835, 0.97], [-0.6, 0.936], [0, 0.93], [0.6, 0.936], [1.05, 0.96], [1.4465, 0.97], [1.8, 0.952], [1.9, 0.89], [2.0, 0.84], [Z1, 0.5]], ys: [[Z0, 0.44], [-1.85, 0.64], [-1.2835, 0.82], [-0.5, 0.783], [0.35, 0.8], [0.75, 0.858], [1.42, 0.897], [Z1, 0.81]], roof: [[-1.02, 0.805], [-0.42, 1.104], [0, 1.165], [0.55, 1.1], [1.05, 0.965], [1.85, 0.808]],
   seat: { eye: [SX, 0.955, 0.17], tip: 0.11, base: [0.805, -1.0], head: [1.1, -0.415], wb: 0.655, wt: 0.51, wheel: [SX, 0.63, -0.255], tilt: 0.4, rim: 0.18, dy: -0.02, style: 'gt', cut: -0.85, roof: 1, sq: 0.4, hood: 0.98, shy: true },
   hue: ['#eef2f6', 0.2, 0.12, 0, 0.012], // the bright band and the thin bars in the head lamps
   opts: { drl: '#f4f8ff', head: '#f7fbf2', rim: '#a9aeb6', caliper: '#a6cf12', bend: 1, red: ['#60030a', 0.045, 0.07, 0, 0] }, tint: Object.fromEntries(LIVERIES.map((l) => [l.name, l.body])), // acid green calipers, and one plain colour all over
   *own(c) {
     const { THREE, m, g, aero, stay, q, hi, mid: some, driver, lin, lamps, shut } = c, { PAINT, TRIM, RUBBER, METAL, LENS, CLOTH, STRIPE, CALIPER } = c, fine = q > 0.9; yield;
-    const far = (n, k) => (hi ? n : some ? max(k, Math.round(n * 0.4)) : k), sk = yield* Skin.make(...cage(), hi ? 2 : 1, fine ? 0.9885 : hi ? 0.985 : 0.9), half = [], pane = [], R = (pts, n = 6) => round(pts, hi ? n : some ? 2 : 1); yield;
+    const far = (n, k) => (hi ? n : some ? max(k, Math.round(n * 0.4)) : k), sk = yield* Skin.make(...cage(), hi ? 2 : 1, fine ? 0.987 : hi ? 0.985 : 0.9), half = [], pane = [], R = (pts, n = 6) => round(pts, hi ? n : some ? 2 : 1); yield;
     const top = (x, z) => (sk.at(1, 1, abs(x), z, 0.1) || [0, 0.8])[1], side = (z, y) => sk.at(0, 1, y, z, 0.1) || [0.9, y, z, 1, 0, 0], noseZ = (x, y) => sk.at(2, -1, abs(x), y, 0.1)?.[2] ?? -2, tailZ = (x, y) => sk.at(2, 1, abs(x), y, 0.1)?.[2] ?? 2.1;
     const move = (T, f, slot) => { const M = new Map(), k = (p) => { let r = M.get(p); if (!r) M.set(p, (r = [...f(p), p[3], p[4], p[5]])); return r; }; return T.map(([a, b, d, s]) => [k(a), k(b), k(d), slot ?? s]); }, sink = (d) => (p) => [p[0] - p[3] * d, p[1] - p[4] * d, p[2] - p[5] * d];
     /** a sheet on one half, over a grid of two numbers; out = roughly which way it looks */
@@ -39,7 +39,8 @@ export const sturm = {
     // ---------------------------------------------------------------- PAINT AND SEAMS on the whole skin
     if (hi) { line(bend([[0, -2.14], [0.1, -2.134], [0.2, -2.114], [0.3, -2.079], [0.36, -2.054], [0.413, -2.036], [0.5, -2.012], [0.556, -1.99]], 6), 1, 1, 0.0014); }
     // ---------------------------------------------------------------- THE OPENINGS
-    for (const [z, r, A] of [[ZF, RF, AF], [ZR, RR, AR]]) { const { rim } = sk.cut(oval(z, r, A * (z < 0 ? 0.992 : 1), A * (z < 0 ? 0.953 : 0.98), 0, hi ? 60 : some ? 26 : 16), ZY, (x) => x > 0.45), lip = (p) => [p[0] - 0.014, p[1], p[2]]; half.push(...wall(rim, lip, PAINT, (p) => [0.7, ((r - p[1]) / A) * 0.7, ((z - p[2]) / A) * 0.7]), ...wall(push(rim, lip), (p) => [0.58, p[1], p[2]], RUBBER)); } yield;
+    // the arches: above the hub nearly round, below it they run almost straight down (measured, seventeen places)
+    for (const [z, r, A] of [[ZF, RF, AF], [ZR, RR, AR]]) { const { rim } = sk.cut(oval(z, r, A * (z < 0 ? 0.992 : 1), A * (z < 0 ? 0.953 : 0.98), 0, hi ? 60 : some ? 26 : 16).map(([u, v]) => [u, v < r ? r + (v - r) * (z < 0 ? 1.44 : 1.42) : v]), ZY, (x) => x > 0.45), lip = (p) => [p[0] - 0.014, p[1], p[2]]; half.push(...wall(rim, lip, PAINT, (p) => [0.7, ((r - p[1]) / A) * 0.7, ((z - p[2]) / A) * 0.7]), ...wall(push(rim, lip), (p) => [0.58, p[1], p[2]], RUBBER)); } yield;
     frontCut(F); yield; sideCut(F); yield; rearCut(F); yield;
     // THE SCREEN: black in front of it and round it, then the glass
     { const G = (z) => z < -0.3, X = lin(0, 1, far(13, 5)), W0 = [[-0.3, cowl(0)], ...X.map((t) => [t * 0.7, cowl(t * 0.7)]), [0.719, -0.605], [0.7, -0.53], [0.617, -0.383], [0.545, -0.372, 0.03], [-0.3, -0.372]], W1 = [[-0.3, foot(0)], ...X.map((t) => [t * 0.693, foot(t * 0.693)]), [0.675, -0.546], [0.592, -0.402, 0.03], [-0.3, -0.402]], up = (x, y, z) => y > 0.77 && G(z);
@@ -57,7 +58,7 @@ export const sturm = {
       for (const [z, r, A] of [[ZF, RF, AF], [ZR, RR, AR]]) m.surf((a, k) => { const t = clamp(a, 0, PI), low = a < 0 || a > PI; return [0.581, mix(r, low ? 0.115 : r + sin(t) * (A * (z < 0 ? 0.955 : 0.985) + 0.004), low ? 1 : k), z + cos(t) * (A + 0.01) * (low ? 1 : k)]; }, [-0.01, ...lin(0, PI, far(15, 8)), PI + 0.01], [0, 1], RUBBER);
       m.surf((z, k) => { const near_ = min(abs(z - ZF) / AF, abs(z - ZR) / AR); return [k * (near_ < 1.005 ? 0.582 : max(0.4, side(z, 0.17)[0] - 0.02)), 0.112, z]; }, [-2.12, -1.9, ZF - AF - 0.012, ZF - AF, ZF + AF, ZF + AF + 0.012, 0, ZR - AR - 0.012, ZR - AR, ZR + AR], [0, 1], RUBBER);
       m.surf((z, k) => { const s = side(min(z, 2.05), 0.31); return [mix(0.53, z > 2.05 ? 0.79 - (z - 2.05) * 1.5 : s[0] - 0.012, k), mix(0.318, 0.305, k), z]; }, [ZR + AR, 1.95, 2.05, 2.12], [0, 1], RUBBER); // under the tail, behind the wheels, where the body ends high above the road
-      lay(m, half.splice(0), false); mirror(m, { lin, far, TRIM, LENS, RUBBER });
+      lay(m, half.splice(0), false); mirror(m, { lin, far, PAINT, TRIM, LENS });
     }); yield;
 
     // ---------------------------------------------------------------- THE CABIN, seen from outside: black, with a soft grey heart in the seats
@@ -69,9 +70,9 @@ export const sturm = {
       m.mirrorX(() => { m.surf((z, t) => [mix(0.735, 0.7, ss(0, 0.4, t)), mix(0.79, 0.24, t), z], [-0.8, -0.3, 0.1, 0.5], [0, 0.3, 0.32, 1], CLOTH); });
       m.geo(new THREE.TorusGeometry(0.175, 0.016, 6, far(22, 14)).rotateX(-0.4).translate(SX, 0.745, -0.335), CLOTH); m.box(SX, 0.745, -0.335, 0.32, 0.035, 0.02, METAL, { rx: -0.4 }); m.box(SX, 0.68, -0.31, 0.045, 0.12, 0.02, METAL, { rx: -0.4 }); m.ball(SX, 0.745, -0.33, 0.06, 0.06, 0.03, TRIM, 10, 5);
       for (const x of [-SX, SX]) { const body = (w, l, s, d) => m.tube([[x, 0.34, -0.18, w, 0.05], [x, 0.385, -0.04, w, d], [x, 0.375, 0.13, w, d], [x, 0.49, 0.24, w, d * 0.9], [x, 0.68, 0.3, w * 0.98, d * 0.8], [x, 0.85, 0.345, w * 0.86, d * 0.7], [x, 0.98, 0.375, w * 0.62, d * 0.55], [x, 1.035, 0.385, w * 0.3, d * 0.3]].map(([a, y, z, u, v], i) => [a, y + (i < 3 ? l : l * 0.3), z - (i < 3 ? 0 : l), u, v]), s, far(13, 8), far(12, 8), 0.7); body(0.225, 0, CLOTH, 0.075); body(0.115, 0.008, CLOTH + 0.34, 0.072); }
-      if (driver) { const x = SX, f = hi ? 0.5 : 0.2; m.tube([[x, 0.48, 0.14, 0.17, 0.11], [x, 0.68, 0.215, 0.215, 0.115], [x, 0.79, 0.24, 0.15, 0.09], [x, 0.84, 0.24, 0.07, 0.07]], CLOTH, far(7, 6), far(10, 8)); yield* forge('aliseo', f); helmet(m, { x, y: 0.95, z: 0.215, size: 0.94 }, 'aliseo', f);
+      if (driver) { const x = SX, f = hi ? 0.5 : 0.2; m.tube([[x, 0.48, 0.14, 0.17, 0.11], [x, 0.68, 0.215, 0.215, 0.115], [x, 0.79, 0.24, 0.15, 0.09], [x, 0.84, 0.24, 0.07, 0.07]], CLOTH, far(7, 6), far(10, 8)); yield* forge('sturm', f); helmet(m, { x, y: 0.95, z: 0.215, size: 0.94 }, 'sturm', f);
         for (const s of [-1, 1]) { m.tube([[x + s * 0.18, 0.76, 0.22, 0.055, 0.055], [x + s * 0.25, 0.65, 0.1, 0.05, 0.05], [x + s * 0.235, 0.65, -0.08, 0.043, 0.043], [x + s * 0.17, 0.745, -0.27, 0.036, 0.036]], CLOTH, far(8, 6), far(7, 6)); m.ball(x + s * 0.168, 0.757, -0.315, 0.034, 0.045, 0.045, RUBBER, 7, 5); } }
-    } else { m.surf((x, z) => [x * 0.6, 0.79, z], [-1, 1], [-0.9, 0.5], CLOTH); if (driver) { helmet(m, { x: SX, y: 0.95, z: 0.215, size: 0.94 }, 'aliseo', 0.2); m.ball(SX, 0.76, 0.24, 0.2, 0.1, 0.11, CLOTH, 7, 4); } }
+    } else { m.surf((x, z) => [x * 0.6, 0.79, z], [-1, 1], [-0.9, 0.5], CLOTH); if (driver) { helmet(m, { x: SX, y: 0.95, z: 0.215, size: 0.94 }, 'sturm', 0.2); m.ball(SX, 0.76, 0.24, 0.2, 0.1, 0.11, CLOTH, 7, 4); } }
     yield;
 
     // ---------------------------------------------------------------- THE TWO PANELS and the side windows: the last pieces of the body and of the glass, so they can be left out

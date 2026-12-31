@@ -21,15 +21,25 @@ const cloth = () => new THREE.ShaderMaterial({
 });
 let kit = null; // { R, paint, glass, rt }: goes with the renderer it was made for
 /** v = the vehicle as it stands in the garage, p = what it should wear (config.js, paintFor), cv = a 2D canvas */
-export async function portrait(R, v, p, cv) {
+/** from where: the whole of it, its tail, a front wheel, or only the plate. at(v) = [where the lens stands, where it looks, how wide the picture is in metres] */
+const VIEWS = {
+  rear: (v) => (v.bike ? [[-3.2, 1.5, 4.2], [0, 0.62, 0.5], 1.7] : [[-4.4, 2.1, 7.2], [0, 0.62, 1.2], 2.6]),
+  lamps: (v) => (v.bike ? [[-1.7, 1.7, 4.6], [0, 0.95, 0.62], 1] : [[-2.3, 1.25, 6.4], [-0.35, 0.7, 1.9], 1.25]),
+  wheel: (v) => { const w = v.wheels.find((q) => q.front && q.sg < 0) || v.wheels[0], q = w.hub.position; return [[-v.W - 3.6, 0.75, q.z - 1.5], [-v.W * 0.9, q.y, q.z], 1.3]; },
+  head: () => [[-1.5, 0.35, -1.5], [0, 0, 0], 0.62],
+  plate: (v) => [[-0.9, 0.95, 6.5], [0, 0.5, 2.1], 0.95],
+};
+export async function portrait(R, v, p, cv, how = '') {
   const w = cv.width, h = cv.height; if (kit?.R !== R) kit = { R, paint: cloth(), glass: cloth(), rim: cloth(), rt: new THREE.WebGLRenderTarget(4, 4, { samples: 4 }) }; const { paint, glass, rim, rt } = kit; rt.setSize(w, h); glass.uniforms.uGlass.value = 1;
   v.tone(paint, p); v.tone(rim, p, true); const look = p.wrap ? v.sheet(p, 0.25) : null, tex = look && new THREE.CanvasTexture(look.canvas); if (tex) { tex.flipY = false; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 4; }
   paint.uniforms.tSheet.value = tex; paint.uniforms.uFilm.value.set(tex ? 1 : 0, look?.panel ? 1 : 0, look?.panel || 0, v.bike ? 1 : 0);
-  const S = new THREE.Scene(), back = new THREE.Matrix4().copy(v.root.matrixWorld).invert(), M = new THREE.Matrix4(); v.root.updateWorldMatrix(true, true);
-  const disc = new Set(v.wheels.map((q) => q.disc)); v.root.traverse((o) => { if (!o.isMesh || (!o.visible && o.name !== 'band') || (o.name === 'band' && !tex) || !o.geometry.attributes.aS) return; const m = new THREE.Mesh(o.geometry, o.material === v.glass ? glass : disc.has(o) && !v.bike ? rim : paint); m.matrixAutoUpdate = false; m.frustumCulled = false; m.matrix.copy(M.multiplyMatrices(back, o.matrixWorld)); S.add(m); });
-  const c = new THREE.PerspectiveCamera(20, w / h, 0.5, 40), bike = v.bike, L = v.L; c.position.set(bike ? -4.6 : -7.2, bike ? 1.7 : 3.1, bike ? -3.3 : -6.9); c.lookAt(0, bike ? 0.62 : 0.5, bike ? 0 : 0.06); c.zoom = Math.min(1, w / h / 1.72) * (bike ? 1.32 : 1.21 * (4.6 / L)); c.updateProjectionMatrix();
+  const once = [], S = new THREE.Scene(), back = new THREE.Matrix4().copy(v.root.matrixWorld).invert(), M = new THREE.Matrix4(); v.root.updateWorldMatrix(true, true);
+  const disc = new Set(v.wheels.map((q) => q.disc)); v.root.traverse((o) => { if (!o.isMesh || (!o.visible && o.name !== 'band') || (o.name === 'band' && !tex) || o.name === 'rear' || o.name === 'plate' || !o.geometry.attributes.aS) return; const m = new THREE.Mesh(o.geometry, o.material === v.glass ? glass : disc.has(o) && !v.bike ? rim : paint); m.matrixAutoUpdate = false; m.frustumCulled = false; m.matrix.copy(M.multiplyMatrices(back, o.matrixWorld)); S.add(m); });
+  for (const q of v.fit?.parts(p) || []) { const m = new THREE.Mesh(q.geo, paint); if (q.plate) { m.material = cloth(); v.tone(m.material, p); v.fit.coloured(m.material, q.plate); } m.frustumCulled = false; if (q.once) once.push(m); S.add(m); }
+  if (how.startsWith('helmet:')) { const { helmetShape } = await import('./vehicles.js'); S.clear(); const m = new THREE.Mesh(helmetShape(v.kind, how.slice(7)), paint); m.frustumCulled = false; S.add(m); } // only what he wears on his head
+  const c = new THREE.PerspectiveCamera(20, w / h, 0.5, 40), bike = v.bike, L = v.L; c.position.set(bike ? -4.6 : -7.2, bike ? 1.7 : 3.1, bike ? -3.3 : -6.9); c.lookAt(0, bike ? 0.62 : 0.5, bike ? 0 : 0.06); c.zoom = Math.min(1, w / h / 1.72) * (bike ? 1.32 : 1.21 * (4.6 / L)); const V = how.startsWith('helmet:') ? 'head' : how; if (VIEWS[V]) { const [a, b, m] = VIEWS[V](v); c.position.set(...a); c.lookAt(...b); c.zoom = 1; c.fov = 2 * Math.atan((m * h) / w / 2 / c.position.distanceTo(new THREE.Vector3(...b))) * 57.2958; } c.updateProjectionMatrix();
   const was = { rt: R.getRenderTarget(), a: R.getClearAlpha(), c: R.getClearColor(new THREE.Color()), auto: R.autoClear, info: R.info.autoReset, map: R.shadowMap.autoUpdate }; R.info.autoReset = false; R.shadowMap.autoUpdate = false; R.autoClear = true; R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); R.render(S, c);
-  R.setRenderTarget(was.rt); R.setClearColor(was.c, was.a); R.autoClear = was.auto; R.info.autoReset = was.info; R.shadowMap.autoUpdate = was.map; tex?.dispose(); paint.uniforms.tSheet.value = null;
+  R.setRenderTarget(was.rt); R.setClearColor(was.c, was.a); R.autoClear = was.auto; R.info.autoReset = was.info; R.shadowMap.autoUpdate = was.map; tex?.dispose(); paint.uniforms.tSheet.value = null; for (const m of once) { m.geometry.dispose(); m.material.dispose(); }
   const px = new Uint8Array(w * h * 4); await R.readRenderTargetPixelsAsync(rt, 0, 0, w, h, px); const im = new ImageData(w, h); for (let y = 0; y < h; y++) im.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
   for (let i = 0; i < im.data.length; i += 4) { const a = im.data[i + 3]; if (a && a < 255) for (let k = 0; k < 3; k++) im.data[i + k] = Math.min(255, im.data[i + k] * 255 / a); } // the edge was mixed with nothing: give it back its colour
   const d = cv.getContext('2d'); d.putImageData(im, 0, 0); d.globalCompositeOperation = 'destination-over'; const s = d.createRadialGradient(0, 0, 0, 0, 0, 1); s.addColorStop(0, 'rgba(0,0,0,.6)'); s.addColorStop(0.7, 'rgba(0,0,0,.42)'); s.addColorStop(1, 'rgba(0,0,0,0)'); d.save(); d.translate(w * 0.5, h * 0.73); d.scale(w * 0.47, h * 0.17); d.fillStyle = s; d.fillRect(-1, -1, 2, 2); d.restore(); d.globalCompositeOperation = 'source-over'; return cv;

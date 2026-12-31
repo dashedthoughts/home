@@ -7,6 +7,7 @@ import { ridesOf, coatsOf } from '../field.js';
 import { foesOf } from '../last.js';
 import { heavy } from '../ride.js';
 import { CARS, paintFor, GLOWS, TIMES, WEATHER, RIVALS, BRAWLERS, MODES, isPhone } from '../config.js';
+import { helmetOf } from '../custom.js';
 import { U, skyMaterial, roadUniforms, LAMP_H } from './lib.js';
 import { airLies } from './air.js';
 import { structBatch, box, mat as boxMat } from './batch.js';
@@ -85,8 +86,9 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   let asked = 0; const sit = () => { if (inside()) return true; if (!cabin) return false; asked ||= performance.now(); if (performance.now() - asked < 450) return false; cabinM = []; return true; }; // some cards say they are ready very late, or never: whoever asks for the seat has it in half a second
   // The car in the garage: its far form at once, so the first picture waits for no body. The near form is made in slices behind the picture (sharpen) and takes its place in one frame, where it stands
   let fine = null;
-  function seat1(q) { const old = me; me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q }); me.root.traverse((o) => { o.userData.now = true; }); if (old) { me.root.position.copy(old.root.position); me.root.quaternion.copy(old.root.quaternion); me.root.visible = old.root.visible; scene.remove(old.root); old.dispose(); wipeBands(); } add(me.root); } // now: its shader does not queue (warm.js). It is the one the last car had, so a car picked in the garage is there in the next picture
-  function makePlayer() { const kind = CARS[cfg.car] ? cfg.car : 'wedge', near = made(kind, 1); seat1(near ? 1 : FAR_Q); if (near) { fine = null; return; } const work = slices(shapes(kind, 1)), car = cfg.car; fine = (ms) => { if (work(ms)) { if (car === cfg.car) { seat1(1); me.roof(!!(WEATHER[cfg.weather] || WEATHER.clear).rain); } return true; } return false; }; }
+  const lidOf = () => helmetOf(cfg, CARS[cfg.car]?.bike); // the helmet you have picked for your rider
+  function seat1(q) { const old = me; me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q, lid: lidOf() }); me.root.traverse((o) => { o.userData.now = true; }); if (old) { me.root.position.copy(old.root.position); me.root.quaternion.copy(old.root.quaternion); me.root.visible = old.root.visible; scene.remove(old.root); old.dispose(); wipeBands(); } add(me.root); } // now: its shader does not queue (warm.js). It is the one the last car had, so a car picked in the garage is there in the next picture
+  function makePlayer() { const kind = CARS[cfg.car] ? cfg.car : 'wedge', lid = lidOf(), near = made(kind, 1, false, lid); seat1(near ? 1 : FAR_Q); if (near) { fine = null; return; } const work = slices(shapes(kind, 1, false, lid)), car = cfg.car; fine = (ms) => { if (work(ms)) { if (car === cfg.car && lid === lidOf()) { seat1(1); me.roof(!!(WEATHER[cfg.weather] || WEATHER.clear).rain); } return true; } return false; }; }
   /** the near form of the car you sit in, so many milliseconds at a time. True when it stands */
   const sharpen = (ms) => { if (!fine) return true; const f = fine; if (!f(ms)) return false; if (fine === f) fine = null; return true; };
   makePlayer();
@@ -139,7 +141,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     const p = cfg, was = paintOf(); cfg = next; if (cfg.inked === true) ink?.fetch();
     if (!bare && (!!MODES[next.mode]?.brawl !== !!MODES[p.mode]?.brawl || field(next)[0] !== field(p)[0] || field().some((r) => rides(r, next) !== rides(r, p)))) { field().forEach(hire); enlist(); swap = later.length > 0; }
     if (!bare) field().forEach((r, i) => { const w = wears(r); if (rivals[i] && rivals[i].kind === rides(r) && w.body !== wears(r, p).body) rivals[i].paint(w); });
-    if (next.car !== p.car) makePlayer(); else if (paintOf() !== was) me.paint(paintOf());
+    if (next.car !== p.car || (helmetOf(next, CARS[next.car]?.bike) !== helmetOf(p, CARS[p.car]?.bike))) makePlayer(); else if (paintOf() !== was) me.paint(paintOf());
     setTime(next.time); const W = WEATHER[next.weather] || WEATHER.clear; unit = next.units || 'kmh'; U.uWet.value = W.wet; rain.mesh.visible = !!W.rain; me.roof(!!W.rain); // the open car puts its hard roof on
   }
   applyConfig(cfg);
@@ -724,10 +726,10 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const TL = {};
   function standAt(v, x, y, z, h, S = null, L0 = LOOKOUT) { const LAMPC = place.LAMPC; if (v === me) place.stageM.uniforms.uCar.value.set(x, y, z); v.root.visible = true; v.root.position.set(x, y, z); tilt(L0.g || 0, 0, h - L0.h, TL); v.root.rotation.set(TL.pitch, -h, (v.bike ? 0.12 : 0) + TL.roll, 'YXZ'); v.root.userData.roll = TL.roll; const m = v.mat.uniforms; m.uRp.value.set(x, y, z); m.uRd.value.set(Math.sin(h), -Math.cos(h)); m.uRc.value.copy(LAMPC.skyway || LAMPC.lot || LAMPC.grid || LAMPC.crest); m.uEnv.value.set(0.6, 18, 0, S ? 0 : 1); m.uLamp.value = 0.75; m.uRs.value.set(0, 0, 7, 38); v.root.updateMatrixWorld(); }
   const hideOthers = () => { for (const v of [...rivals, ...units]) if (v) { v.root.visible = false; offFoot(v); v.arm?.(null); } if (!park?.man) offFoot(me); me?.arm?.(null); for (const l of loose) l.t = 99; falling(0); /* one of them may still be in the making */ police?.hide(); for (const k in fleet) fleet[k].im.visible = false; files.visible = false; if (ghost) ghost.visible = false; if (tow) tow.root.visible = false; rain.mesh.visible = cfg.weather === 'rain'; };
-  function showroom(dt, fx) {
+  let round = 0.55; function showroom(dt, fx) {
     hideOthers(); U.uHeadI.value = 0; const L0 = LOOKOUT.stage || LOOKOUT, st = L0.stand || [0, 6], p = at(st[0], st[1], L0), h = L0.h + 2.55 + (st[2] || 0), g = L0.g || 0; // stage: where the car stands in the menu, set up for it on every map. stand: metres right, metres ahead, turned by
-    standAt(me, p[0], p[1], p[2], h, null, L0); me.pose(0, 0, 0, 0.32, 0); me.brake(0); me.leanNow = 0; if (enter?.on) me.came = true; me.ride(0, 0, null, 0, enter?.on ? null : me.wait(dt)); if (enter) enter.after(dt, 0); if (!(enter?.on && enter.step(dt, me, !fine, h))) tails(me, 0.05, false);
-    const az = fx.orbit != null ? fx.orbit : 0.55 + 0.42 * Math.sin(clock * 0.16 + 0.4), v = fx.frame || VF;
+    standAt(me, p[0], p[1], p[2], h, null, L0); me.pose(0, 0, 0, 0.32, 0); me.brake(0); me.leanNow = 0; if (enter?.on) me.came = true; me.ride(enter?.on ? 0 : -0.12 /* it stands that far over (standAt) */, 0, null, 0, enter?.on ? null : me.wait(cfg.effects === 'reduced' ? 0 : dt)); if (enter) enter.after(dt, 0); if (!(enter?.on && enter.step(dt, me, !fine, h))) tails(me, 0.05, false);
+    const v = fx.frame || VF, to = v.az ?? 0.55, az = fx.orbit != null ? fx.orbit : (round += (to - round) * (fx.full && dt > 0 ? Math.min(1, dt * 4) : 1)) + (v.az != null ? 0.1 : 0.42) * Math.sin(clock * 0.16 + 0.4); // az: Customise looks at the side it is about
     orbitCam(me.root.position, h + az, (me.bike ? 0.06 : 0.075) + (LOOKOUT.stage ? 0 : 0.02), (me.bike ? me.view.show : 7.6) * (v.zoom || 1), me.bike ? me.view.aim : 0.52, 34, v.x, v.y); zoomed = v.zoom || 1; if (enter?.on) enter.look(); if (fx.photo) { shift.x = shift.y = 0; fx.photo(camera); }
     mp.set(p[0], p[1], p[2]); mn.set(-g * Math.sin(L0.h), 1, g * Math.cos(L0.h)).normalize(); still(p[0], p[1], p[2], h, dt); // the mirror lies on the ground the car stands on, a slope too
   }

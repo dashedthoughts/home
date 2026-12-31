@@ -31,6 +31,12 @@ def weights(P, F, part, rounds=10):
     least = -np.sort(-W, 1)[:, 3:4]; W = np.where(W >= least, W, 0); W[W < 0.004] = 0; k = (W > 0).sum(1) > 4
     for i in np.where(k)[0]: W[i, np.argsort(-W[i])[4:]] = 0
     return W / W.sum(1, keepdims=True)
+def borrow(P, Q, F, W):
+    """what lies on the suit moves as the suit does under it: from the three nearest points of the net"""
+    out = np.zeros((len(P), 25))
+    for i, p in enumerate(P):
+        d = np.linalg.norm(Q - p, axis=1); k = np.argpartition(d, 3)[:3]; A = np.stack([Q[k[1]] - Q[k[0]], Q[k[2]] - Q[k[0]]], 1); t = np.linalg.lstsq(A, p - Q[k[0]], rcond=None)[0]; w = np.clip([1 - t.sum(), *t], 0, 1); w = w / w.sum(); out[i] = w @ W[k]; least = np.sort(out[i])[-4]; out[i][out[i] < least] = 0; order = np.argsort(-out[i]); out[i][order[4:]] = 0
+    return out / out.sum(1, keepdims=True)
 def bend(P, W, M):
     """M = 25 matrices, 4 x 4"""
     H = np.concatenate([P, np.ones((len(P), 1))], 1); return np.einsum('nb,bij,nj->ni', W, M, H)[:, :3]
