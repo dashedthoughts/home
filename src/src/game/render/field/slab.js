@@ -10,11 +10,11 @@ export function createSlabs({ scene }) {
   let of = null, all = [];
   const look = () => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uOn: { value: 0 }, uSize: { value: new THREE.Vector2(1, 1) } }, vertexShader: 'varying vec2 vP; uniform vec2 uSize; void main(){ vP = uv * uSize; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `uniform float uOn; uniform vec2 uSize; varying vec2 vP; void main(){ vec2 q = min(vP, uSize - vP); float d = min(q.x, q.y), w = fwidth(d), e = smoothstep(max(${SLAB.rim.toFixed(2)}, w * 1.6) + w, max(${SLAB.rim.toFixed(2)}, w * 1.6), d); gl_FragColor = vec4(vec3(mix(${SLAB.dark.toFixed(3)}, ${SLAB.white.toFixed(2)}, max(e, uOn))), 1.); }` });
-  const clear = () => { for (const q of all) { scene.remove(q.m); q.m.geometry.dispose(); q.m.material.dispose(); } all = []; of = null; };
-  const build = () => { clear(); of = main; all = corners().map((c) => { const o = sample(main, wrap(c.s), {}), wide = 2 * (c.w + 1), m = new THREE.Mesh(new THREE.PlaneGeometry(wide, SLAB.high), look()), t = c.w + 1 + SLAB.behind; m.material.uniforms.uSize.value.set(wide, SLAB.high); m.position.set(c.P[0] + c.fa[0] * t, o.y + SLAB.high / 2, c.P[1] + c.fa[1] * t); m.rotation.y = -c.ha; m.name = `slab ${c.id}`; scene.add(m); return { c, m }; }); };
+  const clear = () => { for (const q of all) { scene.remove(q.m); q.m.geometry.dispose(); q.mat.dispose(); } all = []; of = null; };
+  const build = () => { clear(); of = main; all = corners().map((c) => { const o = sample(main, wrap(c.s), {}), wide = 2 * (c.w + 1), m = new THREE.Mesh(new THREE.PlaneGeometry(wide, SLAB.high), look()), t = c.w + 1 + SLAB.behind; m.material.uniforms.uSize.value.set(wide, SLAB.high); m.position.set(c.P[0] + c.fa[0] * t, o.y + SLAB.high / 2, c.P[1] + c.fa[1] * t); m.rotation.y = -c.ha; m.name = `slab ${c.id}`; scene.add(m); return { c, m, mat: m.material, on: m.material.uniforms.uOn }; }); }; // its own number at hand: until its shader is there it wears another one (warm.js)
   return {
-    enter() { if (of !== main) build(); for (const q of all) { q.m.visible = true; q.m.material.uniforms.uOn.value = 0; } },
-    step(S, dt) { const K = S.light.slab, T = S.light.turn; for (const { c, m } of all) { const to = (K?.n === c.n && K.white) || (T?.n === c.n && T.how !== 'caught') ? 1 : 0, u = m.material.uniforms.uOn; u.value += Math.max(-dt / SLAB.on, Math.min(dt / SLAB.on, to - u.value)); } },
+    enter() { if (of !== main) build(); for (const q of all) { q.m.visible = true; q.on.value = 0; } },
+    step(S, dt) { const K = S.light.slab, T = S.light.turn; for (const { c, on: u } of all) { const to = (K?.n === c.n && K.white) || (T?.n === c.n && T.how !== 'caught') ? 1 : 0; u.value += Math.max(-dt / SLAB.on, Math.min(dt / SLAB.on, to - u.value)); } },
     leave() { clear(); },
     dispose: clear,
   };
