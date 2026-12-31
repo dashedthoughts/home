@@ -35,13 +35,15 @@ function build(q, K) {
   /** a surface that looks away from `from`, whichever way round it is told */
   const face = (f, as, bs, slot, from, M = m, lift = 0) => { const a = as[as.length >> 1], b = bs[bs.length >> 1], e = 1e-3, g = (u, v) => mm(f(u, v)), p = g(a, b), u = g(a + e, b).map((v, i) => v - p[i]), w = g(a, b + e).map((v, i) => v - p[i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], o = mm(from); return M.surf(g, as, n.reduce((s, v, i) => s + v * (p[i] - o[i]), 0) < 0 ? [...bs].reverse() : bs, slot, lift); };
   const S = (a, b, n) => lin(a, b, hi ? n : Math.max(3, Math.round(n / 3)));
+  const seam = (f, z0, z1, n, w = 2.2, lift = 0.7, slot = TRIM) => face((z, t) => { const y = f(z) + t * w; return flank(z, y, lift); }, S(z0, z1, n), [-1, 1], slot, [0, 450, 0]);
+  let hood; // the shell over the crease: from the seat it is in your way, so it goes with the glass (kit.js, whole: bars)
   pair(m, () => {
     // ---- the shell: the band along its back, the side down to the crease, and below it
-    face((z, t) => [STRIP(z) * t, ROOF(z) - 5 * t ** 4, z], S(-650, 1112, 61), S(0, 1, 7), PAINT, [0, 500, 200]);
     const end = TAILZ, cut = (z) => Math.max(CREASE(z), LOW(z)), upper = (z, t) => mix(ROOF(z) - 5, cut(z), t), lower = (z, t) => mix(cut(z), LOW(z), t);
     /** a side between its raked back edge and the front */
     const from = (f, z1) => (s, t) => { let e = -560; for (let i = 0; i < 9; i++) e = mix(e, end(f(e, t)), 0.8); const z = mix(e, z1, s); return flank(z, f(z, t)); };
-    face(from(upper, 1000), S(0, 1, 73), S(0, 1, 13), PAINT, [0, 500, 200]); face(from(lower, 478), hi ? [...lin(0, 0.24, 25), ...lin(0.26, 1, 38)] : lin(0, 1, 19), S(0, 1, 11), PAINT, [0, 400, 0]);
+    hood = () => { face((z, t) => [STRIP(z) * t, ROOF(z) - 5 * t ** 4, z], S(-650, 1112, 61), S(0, 1, 7), PAINT, [0, 500, 200]); face(from(upper, 1000), S(0, 1, 73), S(0, 1, 13), PAINT, [0, 500, 200]); seam((z) => ROOF(z) - 16, -640, 178, 25); };
+    face(from(lower, 478), hi ? [...lin(0, 0.24, 25), ...lin(0.26, 1, 38)] : lin(0, 1, 19), S(0, 1, 11), PAINT, [0, 400, 0]);
     // its edges are thick: they turn in
     face((s, t) => { const z = mix(-487, 1000, s), y = LOW(z); const a = Math.min(1, t) * H; return [half(z, y) - 9 * (1 - Math.cos(a)) - 26 * Math.max(0, t - 1), y - 9 * Math.sin(a), z]; }, S(0, 1, 81), hi ? [0, 0.33, 0.66, 1, 2] : [0, 1, 2], PAINT, [100, 800, 0]);
     face((s, t) => { const y = mix(LOW(-487), 852, s), z = end(y); const a = Math.min(1, t) * H; return [half(z, y) - 9 * (1 - Math.cos(a)) - 30 * Math.max(0, t - 1), y, z - 9 * Math.sin(a)]; }, S(0, 1, 31), hi ? [0, 0.33, 0.66, 1, 2] : [0, 1, 2], PAINT, [100, 500, 600]);
@@ -60,7 +62,7 @@ function build(q, K) {
       const N = L.length - 1, on = (a, b, u0, u1, slot) => face((i, t) => { const j = clamp(Math.floor(i), 0, N - 1), p = L[j], q = L[j + 1], A = L[Math.max(0, j - 1)], B = L[Math.min(N, j + 2)], d = i - j < 0.5 ? [q[0] - A[0], q[1] - A[1]] : [B[0] - p[0], B[1] - p[1]], l = Math.hypot(...d) || 1, w = mix(a, b, t) * (0.35 + 0.65 * Math.sin((Math.PI * clamp(i, 0, N)) / N)), z = mix(p[0], q[0], i - j) - (d[1] / l) * w, y = mix(p[1], q[1], i - j) + (d[0] / l) * w; return flank(z, y, mix(u0, u1, t)); }, Array.from({ length: N + 1 }, (_, i) => i), [0, 1], slot, [0, 450, -450]);
       on(-13, -9, 0.8, 1.6, TRIM); on(-9, -6, 2, 2.6, LINE + 0.2); on(-6, 6, 2.6, 2.6, LINE + 0.335); on(6, 9, 2.6, 2, LINE + 0.2); on(9, 13, 1.6, 0.8, TRIM); }
     // the seams of the shell: along the crease, and beside the band
-    { const seam = (f, z0, z1, n, w = 2.2, lift = 0.7, slot = TRIM) => face((z, t) => { const y = f(z) + t * w; return flank(z, y, lift); }, S(z0, z1, n), [-1, 1], slot, [0, 450, 0]); seam((z) => CREASE(z) + 3, -585, 405, 41, 5, 2, BODY + 0.2); /* a fold in the white: wide enough for the lens, and only a shade darker */ seam((z) => ROOF(z) - 16, -640, 178, 25); }
+    seam((z) => CREASE(z) + 3, -585, 405, 41, 5, 2, BODY + 0.2); /* a fold in the white: wide enough for the lens, and only a shade darker */
     // ---- the black block round the back wheel: a cheek on each side of the tyre, joined over it
     { const x = (z) => mix(150, 176, clamp((z + 870) / 380, 0, 1)), y0 = 216, topY = (z) => 856 + 6 * clamp((z + 860) / 200, 0, 1), back = (y) => -862 + 70 * clamp((330 - y) / 114, 0, 1) ** 1.3 + 46 * clamp((y - 770) / 90, 0, 1) ** 1.6, Z = (s, y) => mix(back(y), -440, s), R = 58;
       const roof = (s, t) => { const a = t * H, y = topY(-650) - R + R * Math.cos(a), z = Z(s, y); return [x(z) - R + R * Math.sin(a), y, z]; }, wall = (a, b, d) => (s, t) => { const y = mix(a, b, t), z = Z(s, y); return [x(z) - d, y, z]; }, yR = topY(-650) - R, ss = S(0, 1, 13);
@@ -95,7 +97,7 @@ function build(q, K) {
     else { ring([[-0.0135, R - 0.0002], [-0.0075, R + 0.0016]], RUBBER); ring([[-0.0075, R + 0.0016], [0.0075, R + 0.0016]], LINE + 0.12); ring([[0.0075, R + 0.0016], [0.0135, R - 0.0002]], RUBBER); for (const s of [-1, 1]) { const o = (Q) => (s > 0 ? Q : Q.map(([x, r]) => [-x, r]).reverse()); ring(o([[0.05, 0.318], [0.052, 0.3], [0.044, 0.27], [0.02, 0.262], [0, 0.262]].reverse()), PAINT); ring(o([[0.068, 0], [0.066, 0.06], [0.056, 0.1], [0.04, 0.128], [0, 0.128]].reverse()), METAL); }
       for (const s of [-1, 1]) g.surf((r, t) => [s * (0.012 + 0.02 * ((0.262 - r) / 0.14)), Math.cos(t) * r, Math.sin(t) * r], hi ? [0.264, 0.19, 0.12] : [0.264, 0.12], s > 0 ? lin(0, TAU, n + 1).reverse() : lin(0, TAU, n + 1), RUBBER); }
     return g; };
-  return whole({ m, bars: (b) => bars(b, K), glass, man: { joints: POSE }, L: 2.55, W: 0.66, turn: 0.04, broad: [0.274, 0.054], heel: 0, wheels: [{ geo: wheel(RF, 0.4, true), z: -0.902, R: RF, w: 0.4 }, { geo: wheel(RR, 0.15), z: 0.9, R: RR, w: 0.15 }],
+  return whole({ m, bars: (b) => { pair(b, hood); bars(b, K); }, glass, man: { joints: POSE }, L: 2.55, W: 0.66, turn: 0.04, broad: [0.274, 0.054], heel: 0, wheels: [{ geo: wheel(RF, 0.4, true), z: -0.902, R: RF, w: 0.4 }, { geo: wheel(RR, 0.15), z: 0.9, R: RR, w: 0.15 }],
     lamps: { halo: 0.35, head: [[0, 0.45, -1.24]], tail: [[0, 0.7, 0.9]], pipe: [[0, 0.44, 1.2]], band: [0.154, 0.13, 0.62, 1.28] }, view: { back: 0.35, up: -0.05, hood: [0.66, 1.06], show: 4.9, aim: 0.56, box: [1.2, 0.46] }, trail: 'ribbon' });
 }
 /** the glass: black from outside. It is what the view from inside leaves out (kit.js, whole). Panes stand 4 mm proud, with an edge */
@@ -122,6 +124,6 @@ export default {
   build, closed: true, /* he lies inside, behind black glass: not drawn while he rides or waits */
   opts: { rim: '#e6e8ec', satin: 0.42 /* ceramic, not lacquer */, metal: ['#b9bdc4', 0.4, 0.3, 0, 0], blue: ['#0c0c0f', 0.05, 0.42, 0, 0], red: ['#b4b9c2', 0.42, 0.26, 0, 0], caliper: '#5d6066', cloth: '#0b0b0d' },
   sits: { deep: true, tank: TANK, G: { hip: 0.005, chest: 0.069, drop: 0.012, knee: 0.4 }, lies: { mood, give: 0.12, rest: [0.132, 0.804, -0.503] }, man: suitOf },
-  seat: { eye: [0, 0.86, -0.42] /* behind the glass */, tip: 0.2, base: [0.826, -0.82], head: [0.9, -0.72], wb: 0.1, wt: 0.13, style: 'bike', cut: 0.02, dark: -1.4, roof: 0, bike: true, clear: true },
+  seat: { eye: [0, 1.03, -0.2] /* as high over its dash as on VEKTOR: from lower down the dash would hide the road */, tip: 0.2, base: [0.726, -0.84], head: [0.8, -0.74], wb: 0.1, wt: 0.13, style: 'bike', cut: 0.02, dark: -1.4, roof: 0, bike: true, clear: true },
   measure: { Z0: -1.25, Z1: 1.28, zf: -0.902, zr: 0.9, af: 0.32, ar: 0.32, ry: RF, rr: RR, sill: 0.13, hw: 0.26, ys: 0.62, yc: 0.8, edge: 0.12, low: 0.09, roof: 0.85, cz: [-0.42, 0.3], screen: [-0.8, -0.6], roofPanel: [0.35, 1.0], rail: 0.7 },
 };

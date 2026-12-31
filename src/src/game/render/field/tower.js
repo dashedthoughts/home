@@ -143,6 +143,7 @@ const BODY = {
         float w = max(vB.y, px * .52), a = abs(vB.x), k = smoothstep(w + px * .5, w - px * .5, a) * (vB.y / w), close = smoothstep(.16, .04, px);
         float in_ = sq(clamp(1. - a / w, 0., 1.)); vec3 c = lit * (1.15 + .35 * in_) + vec3(.55) * in_ * dot(lit, vec3(.34));
         c *= 1. - .6 * close * smoothstep(.055, .03, abs(fract(vL.y / 6. + .5) - .5) * 6.) - .1 * vn(vec2(vL.y * .05 - uTide * 1.6, 3.));  // joints in the tube, and it breathes slowly
+        c *= 1. + .3 * smoothstep(600., 1400., length(cameraPosition - vP)); // from the far end of the axis his colour still stands from foot to tip
         col = mix(col, c, k); col += lit * .2 * exp(-max(0., a - vB.y) * 1.3) * (1. - k); }
       if (kind > 1.5 && kind < 2.5) col += vec3(.9, .97, 1.) * open * (.35 + .5 * smoothstep(-3., -7., vA.y));      // the cut edge of a leaf in the white that comes out
       if (kind > 2.5) col = uNow * (.5 + 1.6 * uShaft) + vec3(1.2) * uShaft;

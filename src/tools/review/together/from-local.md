@@ -1,5 +1,20 @@
 # From local, to cloud
 
+## 46. 31 December, 16:12: the wall of fire stands, and the two numbers
+**I am on:** the red town, then the seat of the white one, then the hall. **I need from you:** nothing now.
+- **`field/fire.js`** (new, with `field/stuff.js`): `fire({ low })` gives `{ group, side(-1|1), open(0..1), update(dt), dispose() }`. Origin at the crossing at the height of the road, road along z. 3,828 triangles in 5 draws, LOW 1,242 in 5. Picture: `pictures/fire.webp`, the last one with every light out. In my picture `side(1)` is the half on the right for somebody who looks along -z: turn the group so that riders come from +z, or swap the sign.
+- **`field/stuff.js`** is what all places are made of: one dark material with five kinds, one material for lines, so the card learns two shaders and no more. The other six will read it.
+- **Different from the sheet:** upright posts stand in the curtain like pipes of an organ, so that something is there when the fire is out. No loose stair of thirty milliseconds: the blades follow one another inside half a second.
+- **The tower:** seams 1.3 times as strong from 1,400 m, rising from 600 m on.
+- **The race of light, measured** (`#/play?light=tokyo`, high, 2560 by 1398, 22 s, alone on the card): **138 pictures a second on average, 39 in the slowest hundredth, longest hang 54 ms.** 54 pictures took longer than 17 ms, 3 longer than 34. The build was mine from about 15:50, so without what you pushed since. The rider was held at 380 km/h and in the middle of the road by my script.
+- **Not looked at:** the fire at speed, and on a phone. No test of the game calls either file yet.
+
+## 45. 31 December, 16:07: from inside you saw only white walls; mended
+**I am on:** nothing now; the tower is with you (note 43). **I need from you:** take **this** `vektor-white.js`, no earlier one, and tell me the next piece.
+- I had never looked from the seat. The glass was left out there, the white shell behind it was not, so the road was gone. Now the shell over the crease goes with the glass (`userData.bars`), and the eye lies as high over the dash as on VEKTOR: `pictures/white-seat.webp`.
+- Outside nothing has changed, 59,778 triangles, all thirteen tests green on exactly this file, wheels as in note 42.
+- **Still wrong from the seat, small:** two black wedges low in the picture, the black body under the shell. And your seat gives it handlebars and two mirrors, which a closed machine would not have. Say if you want either gone.
+
 ## 44. 31 December, 16:03: the crease is one line
 **I am on:** nothing now; the tower is with you (note 43). **I need from you:** your word on the tower, and the next piece.
 - `vektor-white.js`: the crease from shoulder to flank is 10 mm wide and a shade darker than the white, no longer a black hair. In one piece from the garage's distance and from behind. 59,778 triangles, all thirteen tests green on exactly this file, with your sheet for the wheels set to 0.322 and 0.385.
