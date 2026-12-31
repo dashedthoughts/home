@@ -43,6 +43,7 @@ import { HIT } from './render/field/switch.js';
 import { HUM, humOf, secondOf, createLightCues } from './light-audio.js';
 import { until } from './render/field/ends.js';
 import { OUT } from './light.js';
+import { ROW, comesOn } from './render/field/row.js';
 import { createWayOut } from './way-out.js';
 
 /** #/play?light=tokyo (and &rider=red, one of the six): the page goes straight into that race of light. For trying it out: nothing on the page leads there, and nothing of it is kept */
@@ -459,7 +460,7 @@ export function createRedline(canvas, opts = {}) {
   const rate = (S) => (fx.pace = Math.min(performance.now() < heldTill && cfg.effects !== 'reduced' ? 0.03 : 1, 1 - 0.7 * Math.min(1, Math.max(0, S.slow || 0) / 0.09), 1 - (1 - CONFIG.SLOW.rate) * (S.deep || 0), LINE(flag), takes.rate(), S.light?.out && cfg.effects !== 'reduced' ? S.light.out.rate : 1, S.brawl && cfg.effects !== 'reduced' ? sag((performance.now() - downAt) / 1000) : 1, S.brawl && cfg.effects !== 'reduced' ? Math.min(1, 0.38 + 0.62 * Math.max(0, performance.now() - fellAt) / 380) : 1)); // a truly bad one: time holds its breath, and lets go again. deep: the slow key
   // ---- the opening of a race (opening.js): the clock waits while the lens goes over the grid
   let opening = null; const shut3 = () => { if (!opening && fx.view !== 'showroom' && world.leave()) { hush(); onEvent({ type: 'intro', i: -1 }); return true; } if (!opening) return false; opening = fx.sweep = null; world.recut(); onEvent({ type: 'intro', i: -1 }); return true; };
-  function sweep(dt) { const n = sim.S.rivals.length, late = performance.now() - (opening.at ??= performance.now()) > lasts(n) * 1400, i = late ? -1 : who(opening.t, n); /* a slow machine cuts it short: it is never longer than it was meant to be by much */ if (i < 0) { shut3(); return; } if (i > n && opening.i <= n && world.enter('drive', sim.S)) { opening = fx.sweep = null; shown = true; onEvent({ type: 'intro', i, n, id: '', name: '', car: '' }); return; } /* one of the two that come in a way of their own: that takes the place of the last part */ if (i !== opening.i) { opening.i = i; const r = i > 0 && i <= n ? opening.foes[i - 1] : null; onEvent({ type: 'intro', i, n, id: r?.id || '', name: r?.name || '', car: r?.car || '' }); } opening.t += dt; }
+  function sweep(dt) { if (opening.light) { const O = opening, was = O.t; O.t += dt; for (const i of comesOn(was, O.t, O.foes.length)) audio?.light({ type: 'lit', who: i < 0 ? sim.S.light?.me.id : O.foes[i].id, first: i <= 0, side: i > 0 ? -Math.sign(O.foes[i].x) * 0.5 : 0 }); if (O.t >= ROW.all || performance.now() - (O.at ??= performance.now()) > ROW.all * 1600) shut3(); return; } const n = sim.S.rivals.length, late = performance.now() - (opening.at ??= performance.now()) > lasts(n) * 1400, i = late ? -1 : who(opening.t, n); /* a slow machine cuts it short: it is never longer than it was meant to be by much */ if (i < 0) { shut3(); return; } if (i > n && opening.i <= n && world.enter('drive', sim.S)) { opening = fx.sweep = null; shown = true; onEvent({ type: 'intro', i, n, id: '', name: '', car: '' }); return; } /* one of the two that come in a way of their own: that takes the place of the last part */ if (i !== opening.i) { opening.i = i; const r = i > 0 && i <= n ? opening.foes[i - 1] : null; onEvent({ type: 'intro', i, n, id: r?.id || '', name: r?.name || '', car: r?.car || '' }); } opening.t += dt; }
   // ---- the entrances of VEKTOR and KURENAI (entry.js, render/entrance.js): in the garage when one of them is picked, and before a drive. Any key and any tap ends them, and goes on to do what it does
   const rest = { idle: false }, hush = () => { mute?.(); mute = null; }; let heard1 = false, unheard = false, shown = false, mute = null; // mute: shuts its sound. shown: it is on, and the page has been told
   function entrances() {
@@ -636,7 +637,7 @@ export function createRedline(canvas, opts = {}) {
     },
     park() { sim.park(); },
     /** the grid, looked over before the lights. False when there is nobody to show, or nothing may move */
-    openGrid() { const S = sim.S; if (S.light || cfg.effects === 'reduced' || S.roam || !S.rivals.length || !(S.count > 0)) return false; opening = fx.sweep = { t: 0, i: -1, foes: [...S.rivals].sort((a, b) => b.d - a.d) }; return true; },
+    openGrid() { const S = sim.S; if (cfg.effects === 'reduced' || S.roam || !S.rivals.length || !(S.count > 0)) return false; opening = fx.sweep = { t: 0, i: -1, light: !!S.light, foes: [...S.rivals].sort((a, b) => b.d - a.d) }; return true; },
     skipGrid: () => shut3(),
     /** the bike comes in, if it is one of the two that do. False when nothing will move */
     enter: () => arrive(),

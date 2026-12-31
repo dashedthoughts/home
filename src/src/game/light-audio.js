@@ -9,7 +9,7 @@ export const NOTE = { ice: 440, red: 587.3, amber: 659.3, blue: 784, green: 880,
 const SCALE = [220, 293.7, 329.6, 392, 440, 587.3, 659.3, 784, 880, 1174.7], CHAIN = [880, 880, 1174.7, 1318.5], TUNE = [880, 659.3, 880, 1174.7, 1318.5, 1174.7, 880, 784, 880, 659.3, 880, 1174.7, 1318.5, 1568, 1318.5, 1174.7, 1318.5, 1760, 1568, 1318.5, 1174.7, 1318.5, 1568, 1760];
 /** what the ordinary game says with its arcade tones: not in this world */
 export const SILENT = new Set(['win', 'split', 'file', 'chain-up', 'count', 'go', 'stage', 'spent', 'slip', 'nearmiss', 'purge']);
-const AGAIN = 0.2, OFTEN = { thread: 0.1, fill: 0.16, near: 0.4 }; // one of a kind at most five times a second
+const AGAIN = 0.2, OFTEN = { lit: 0.05, thread: 0.1, fill: 0.16, near: 0.4 }; // one of a kind at most five times a second
 
 // T wave, from Hz, to Hz, at ms, attack ms, decay ms, dB   ·   N filter, from Hz, to Hz, at ms, attack ms, decay ms, dB, Q
 const wall = (f) => [['T', 'triangle', f, f, 0, 8, 520, -20], ['T', 'sine', 2.007 * f, 2.007 * f, 0, 4, 300, -26], ['N', 'bandpass', 900, 3600, 0, 15, 260, -22, 1.6]];
@@ -36,6 +36,7 @@ export function recipe(e, chain = 0) {
     case 'count': return [['T', 'triangle', 440, 440, 0, 3, 170, -13], ['T', 'sine', 220, 220, 0, 3, 170, -13]];
     case 'go': return [['T', 'triangle', 880, 880, 0, 3, 480, -17], ['T', 'sine', 440, 440, 0, 3, 480, -17], ['T', 'sine', 110, 55, 0, 3, 420, -11]];
     case 'gate': return e.how === 'opens' ? [['N', 'bandpass', 500, 2600, 0, 220, 380, -6, 1.4], ['T', 'sine', 659.3, 659.3, 200, 8, 420, -18]] : e.how === 'runs' ? block(-3) : [['T', 'sine', 110, 55, 0, 4, 300, -10], ['T', 'triangle', 220, 196, 0, 3, 200, -18], ['N', 'lowpass', 500, 140, 0, 4, 180, -10, 0.7], ...boom];
+    case 'lit': { const f = NOTE[e.who] || 440; return e.first ? [...boom.map((q) => [...q.slice(0, 7), q[7] - 4, ...q.slice(8)]), ['T', 'triangle', f / 2, f / 2, 0, 3, 700, -17], ['T', 'sine', f, f, 60, 4, 500, -24], ['N', 'highpass', 3000, 3000, 0, 1, 30, -16, 1]] : [['T', 'triangle', f / 2, f / 2, 0, 3, 300, -21], ['N', 'highpass', 3000, 3000, 0, 1, 18, -20, 1]]; } // at the start: a machine of the row comes on
     case 'wakes': return [['T', 'sine', 55, 41, 0, 6, 700, -9]]; // the line of the second lap: one deep hit, and the light stands over the tower
     case 'out': return [['T', 'sine', 110, 110, 0, 3000, 900, -26], ['T', 'sine', 164.8, 164.8, 0, 3000, 900, -28]];
     default: return null;
