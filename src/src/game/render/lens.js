@@ -56,13 +56,8 @@ export function surface(S, scene) {
 }
 
 // ---- THE RACE OF LIGHT (light.js). Low, close and perfectly still: nothing in it shakes, bobs or swings past where it is going. The speed is told by the lines at the kerb
-export const LOW = { h: 1.35, back: 5, up: 3.4, from: 55, to: 70, best: 118, // metres, metres, degrees the lens looks up, its angle standing and at `best` m/s
-  wheel: { h: 0.45, side: 1.05, back: 1.75, up: 1.5, fov: 62 }, // the third view: beside the back wheel, a hand's breadth over the road
-  home: { h: 0.45, back: 7, by: 500 } }; // for whoever has won: it sinks and falls back a little, all the way until so many metres past the line
-/** past = metres since the line, for the winner only. calm: somebody has asked for less movement, so the angle does not open */
-export function lowLens(V, past = 0, calm = false, to = {}) {
-  const q = calm ? 0.35 : soft(over(V, 0, LOW.best)), w = soft(over(Math.max(0, past), 0, LOW.home.by)); to.fov = LOW.from + (LOW.to - LOW.from) * q; to.h = LOW.h + (LOW.home.h - LOW.h) * w; to.back = LOW.back + (LOW.home.back - LOW.back) * w; to.up = LOW.up; return to;
-}
+export const LOW = { h: 1.35, back: 5, up: 3.4, from: 46, // metres, metres, degrees the lens looks up, its angle: as it stands on the grid. Where it goes from there: light-lens.js
+  wheel: { h: 0.45, side: 1.05, back: 1.75, up: 1.5, fov: 62 } }; // the third view: beside the back wheel, a hand's breadth over the road
 /** the race of light, the first time a lap that he breaks: the lens is thrown to his side, on the side away from the barrier, and is behind him again before he is whole. out, on, h: metres aside, ahead and up;
  *  at: what it looks at, metres ahead and up; times in seconds since the blow */
 export const STRUCK = { out: 2.3, on: 0.6, h: 1.05, fov: 48, at: [0.9, 0.62], in: 0.08, until: 0.75, back: 0.3 };

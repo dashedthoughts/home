@@ -5,6 +5,7 @@ import { race, grid, T, STEP } from './light-ride.mjs';
 import { freshBody, stepBody, DT, nudge } from '../src/game/physics.js';
 import { CARS, tuned, keyOf, TIMES, WEATHER, DEFAULT_CONFIG } from '../src/game/config.js';
 import * as THREE from 'three';
+import { createSeat, SEATS, EASE } from '../src/game/render/light-lens.js';
 import { corners, TURN } from '../src/game/snap.js';
 import { turn, worst, part, others, HZ } from './snap-ride.mjs';
 import { createTones } from '../src/game/light-audio.js';
@@ -99,8 +100,10 @@ check('9b. too soon or dark it turns without the push, and whoever does not tap 
 });
 check('9b. a tap always answers: at any moment of the last two and a half seconds, at any speed and wherever he rides, he goes round, white or dark, and never through a barrier. Braked down for him it is even: no harder than 70 m/s²', () => {
   let count = 0, hits = 0, hard = 0; for (const [id, kmh] of [['o1', 180], ['o1', 260], ['o1', 330], ['o1', 400], ['r5', 160], ['r5', 300], ['o2', 200], ['o3', 380]]) for (const [k, e] of [-7, -2, 3, 6].entries()) for (let tap = 2.5 - 0.1 * k; tap > 0.14; tap -= 0.4) {
-    const q = turn({ id, e, kmh, tap }), at = `${id}, ${e} m, ${kmh} km/h, tapped ${tap.toFixed(1)} s before`; assert.ok(q.how === 'hit' || q.how === 'early', `${at}: ${q.how || 'nothing'}`); assert.ok(q.over < -0.3 && !q.met, `${at}: the barrier, ${q.over.toFixed(2)}`); if (q.how === 'early') assert.ok(q.rows.at(-1).V * KMH_ < 300, at); count++; hits += q.how === 'hit'; const i = q.rows.findIndex((r) => r.turn); if (!q.touched) /* in the bend before it the barrier brakes him, too */ for (let j = 1; j < i; j++) if (q.rows[j].d > q.c.s - 105) hard = Math.max(hard, (q.rows[j - 1].V - q.rows[j].V) * HZ);
-  } assert.ok(hits > 5 && hits < count / 2); assert.ok(hard < 71, `${hard}`); return `${count} taps, ${hits} of them hits`;
+    const q = turn({ id, e, kmh, tap }), at = `${id}, ${e} m, ${kmh} km/h, tapped ${tap.toFixed(1)} s before`; assert.ok(q.how === 'hit' || q.how === 'early', `${at}: ${q.how || 'nothing'}`); assert.ok(q.over < -0.3 && !q.met, `${at}: the barrier, ${q.over.toFixed(2)}`); if (q.how === 'early') assert.ok(Math.min(...part(q).slice(36).map((r) => r.V)) * KMH_ < TURN.holds + 1, at); count++; hits += q.how === 'hit'; const i = q.rows.findIndex((r) => r.turn); if (!q.touched) /* in the bend before it the barrier brakes him, too */ for (let j = 1; j < i; j++) if (q.rows[j].d > q.c.s - 105) hard = Math.max(hard, (q.rows[j - 1].V - q.rows[j].V) * HZ);
+  }
+  for (const id of ['r5', 'o1', 'o2']) for (const e of [-6, 0, 5]) for (const kmh of [200, 400]) { const q = turn({ id, e, kmh, tap: null, late: 0.07 }), at = `${id}, ${e} m, ${kmh} km/h, a hair too late`; assert.equal(q.how, kmh === 200 ? 'hit' : 'early', at); assert.ok(q.over < -0.3 && !q.met, `${at}: the barrier, ${q.over.toFixed(2)}`); const w = worst(part(q), q.c.hb, q.c.side); assert.ok(w.jerk < 64 && w.slip < 0.11, `${at}: ${JSON.stringify(w)}`); assert.equal(turn({ id, e, kmh, tap: null, late: 0.2 }).how, 'caught'); }
+  assert.ok(hits > 5 && hits < count / 2); assert.ok(hard < 71, `${hard}`); return `${count} taps, ${hits} of them hits`;
 });
 check('9b. it is one motion: heading, place and lens begin and end at rest, his and the lens of whoever watches, and the lens never looks past the straight he turns into', () => {
   // the nose: 90 degrees in TURN.time, eased in and out, is at most 1.5 times the even rate and gains at most 6 / time² of it a second. The lens the same with 1.875 and 5.78 over TURN.lens. A tenth is left for the clock. To the side he slips no faster than 9 m/s while he is led in, 7.5 cm a step
@@ -109,6 +112,14 @@ check('9b. it is one motion: heading, place and lens begin and end at rest, his 
   const calm = turn({ id: 'o1', kmh: 240, tap: 0.2, full: false }), cuts = part(calm).filter((r, i, a) => i && off(r.yaw, a[i - 1].yaw) > 5).length; assert.equal(cuts, 1, 'less movement: one cut and no sweep');
   const five = others(); assert.ok(five.length >= 40); for (const q of five) { const w = worst(q.rows, q.c.hb, q.c.side), over = Math.max(...q.rows.map((r) => r.off)); assert.ok(w.rate <= most.rate && w.jerk <= most.jerk && w.slip <= 0.16 && over < 0.1, `${q.name} at ${q.c.id}: ${JSON.stringify(w)}, ${over}`); }
   return `${count} turns and ${five.length} of the others: at most ${top.rate.toFixed(0)} degrees a second and ${top.jerk.toFixed(0)} more from one step to the next, the lens ${top.yaw.toFixed(0)} and ${top.yawJerk.toFixed(0)}`;
+});
+check('the lens belongs to the place: every seat of the list is reached, it opens and closes by no more than 4 degrees a second and never jumps, and before and in a right angle it holds still', () => {
+  const seat = createSeat(), had = {}, was = {}; let first = true, quick = [0, 0, 0, 0], jolt = 0, held = 0, r0 = 0, count = 0; const F = ['fov', 'h', 'back', 'up'], { S } = race({ map: 'field', assist: false, each: (S, sim, n) => {
+    if (n % 2 || S.count > 0) return; const L = seat.step(S, STEP * 2, first, false), id = S.done ? 'home' : S.end - S.d < EASE.last ? 'line' : T.main.D[Math.round(T.wrap(S.d) / T.main.ds)]; if (first) assert.equal(L.fov, SEATS.start[0]); else { const r = (L.fov - was.fov) * 60; F.forEach((k, i) => { quick[i] = Math.max(quick[i], Math.abs(L[k] - was[k]) * 60); }); jolt = Math.max(jolt, Math.abs(r - r0)); r0 = r; if (S.light.turn && S.light.turn.t > 0.1) { held = Math.max(held, Math.abs(r)); count++; } }
+    first = false; Object.assign(was, L); had[id] = L.fov; } }); // what it has come to when he leaves the place
+  F.forEach((k, i) => assert.ok(quick[i] <= EASE.most[i] + 1e-6, `${k}: ${quick[i]} a second`)); assert.ok(jolt < 0.7, `a jolt of ${jolt}`); assert.ok(count > 100 && held < 0.1, `in a corner still ${held.toFixed(2)} degrees a second`);
+  for (const id of ['ring', 'bridge', 'gate', 'red', 'floor', 'hall', 'old', 'line']) { const to = id === 'hall' ? SEATS.old : SEATS[id]; between(had[id], to[0] - 1.6, to[0] + 1.6, id); } assert.ok(S.light.won && had.home < SEATS.line[0]);
+  const calm = createSeat(); let same = null; race({ map: 'field', max: 60, each: (S, sim, n) => { if (n % 8) return; const L = JSON.stringify(calm.step(S, STEP * 8, false, true)); same ??= L; assert.equal(L, same); } }); return `${Object.entries(had).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ')}; at most ${quick[0].toFixed(1)} degrees a second`;
 });
 check('9b. two laps with every right angle: hit one and the next two are open at any speed. RED takes four of four, AMBER three, the rest two, and nobody leaves the road', () => {
   let over = -9; const { S, events } = race({ map: 'field', assist: false, each: (S) => { for (const r of S.rivals) { T.sample(T.main, T.wrap(r.d), turned); over = Math.max(over, Math.abs(r.x) - Math.min(turned.wl, turned.wr)); assert.ok(Number.isFinite(r.d + r.x + r.V)); } } }), mine = events.filter((e) => e.type === 'snap'); assert.ok(S.done); assert.deepEqual(mine.map((e) => e.how), Array(8).fill('hit')); assert.ok(mine[3].V * KMH_ > 260, `the last of the chain at ${(mine[3].V * KMH_).toFixed(0)}`); assert.ok(over < 0.1);
