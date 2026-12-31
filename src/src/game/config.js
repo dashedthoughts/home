@@ -1,6 +1,7 @@
 // REDLINE · everything the garage can change. Pure data, shared by sim, renderer and UI.
 // All names, cars and liveries are original.
 import { FIT, fitted } from './custom.js';
+import { hide, whiteOf } from './white.js';
 
 // ---------------------------------------------------------------- how they drive (physics.js reads all of this)
 // These are arcade figures, each after the real car: nobody is more than 20 percent off the best at anything, and whatever one gains it pays for somewhere else.
@@ -129,6 +130,7 @@ export const CARS = {
 { const all = Object.values(CARS), slide = (c) => (c.bike ? 0.05 : c.tc ? 0.07 * c.tc : Math.min(1, (c.wide / CARS.yoru.wide) ** 0.66));
   const bar = (f) => { const v = all.map(f), lo = Math.min(...v), hi = Math.max(...v); return (c) => 0.55 + (0.45 * (f(c) - lo)) / (hi - lo); }, SPEED = bar((c) => c.papers[3]), LAUNCH = bar((c) => -c.papers[2]), GRIP = bar((c) => c.papers[4]), SLIDE = bar(slide);
   for (const c of all) c.stats = { SPEED: SPEED(c), LAUNCH: LAUNCH(c), GRIP: GRIP(c), SLIDE: SLIDE(c) }; }
+hide(CARS, whiteOf(CARS.vektor)); // after the bars: it moves nobody's
 
 // a box with no figures of its own (the police): six gears, speed at the red line as a share of top speed
 export const GEARBOX = { tops: [0, 0.27, 0.43, 0.6, 0.76, 0.92, 1.1] };

@@ -40,6 +40,7 @@ import { gearsOf } from './physics.js';
 import { stick, steady } from './hands.js';
 import { lightOf, settingsFor, LIGHTS, RIDERS } from './light.js';
 import { HIT } from './render/field/switch.js';
+import { HUM } from './light-audio.js';
 import { until } from './render/field/ends.js';
 
 /** #/play?light=tokyo (and &rider=red, one of the six): the page goes straight into that race of light. For trying it out: nothing on the page leads there, and nothing of it is kept */
@@ -265,7 +266,7 @@ export function createRedline(canvas, opts = {}) {
 
   // ---- what happens on the road: sound and sparks first, then the page hears about it
   function handle(e, now = false) { // now = it has waited for the end of the step (falls)
-    const S = sim?.S; if (S?.brawl && !now && comesOff(e)) return;
+    const S = sim?.S; if (S?.brawl && !now && comesOff(e)) return; if (S?.light) { audio?.light(e); if (e.type === 'snap') rumble(e.how === 'caught' ? 0.8 : 0.45, e.how === 'caught' ? 220 : 80); }
     switch (e.type) {
       case 'heading': radio?.cue('heat'); break;
       case 'casefile': world.burst('file', 0, { S }); audio?.sfx('file'); rumble(0.3, 120); break;
@@ -435,7 +436,7 @@ export function createRedline(canvas, opts = {}) {
     const L = listen(S, world.camera, whereIs); radio.update(S.over ? [] : L.units, L.heli, 1 / 60, S.tunnel);
     if (S.brawl) for (const [name, k, what] of cues.step(S, dt)) audio.sfx(name, k, what);
     if (B.boosting !== burning) { burning = B.boosting; if (burning) audio.sfx('stage'); else if (S.boost < 0.02 && !S.over) audio.sfx('spent'); }
-    const by = passing(S, paths, SCENE, goesBy); audio.drive({ loud: by.loud, tone: by.tone, hush: by.hush, side: by.side, roof: S.tunnel, wet: S.wet ? 1 : 0, deep: Math.max(S.deep || 0, Math.min(1, 1.2 * (1 - takes.rate()))), rpm: S.count > 0 ? S.revs : B.rpm, load: S.over || S.done ? 0.1 : S.count > 0 ? S.revs : B.throttle, V: Math.abs(B.V), slide: Math.min(1, (B.drift ? 0.5 + B.slip * 0.6 : 0) + B.under * 0.15 + (B.sing || 0) ** 1.5 * 0.28 + (B.spin || 0) * 0.5 + (B.brake > 0.9 && B.V > 20 ? 0.25 : 0)), boost: B.boosting, shift: B.shift > 0, rub: S.rubs && S.time - S.rubs.t < 0.05 && S.rubs.v > 2 ? Math.min(1, S.rubs.v / 32) : 0, mat: S.rubs?.mat, siren: 0, foot: S.over || S.done ? 0.1 : S.count > 0 ? (S.pressT > 0 ? 0.75 : 0) : S.held && S.raceT < 0.3 ? Math.max(0.75, B.throttle) : B.throttle, limit: S.count > 0 ? S.revs > 0.985 : B.limT > 0 && B.gear < gearsOf(S.car) && !B.boosting /* with nothing above it, or pushed past it, the car still pulls: no stutter */, gear: B.gear, spool: S.car.lag ? B.spool || 0 : -1, brake: B.brake, seat: world.seated(), bike: !!S.car.bike, voice: cfg.car, open: S.car.open && cfg.weather !== 'rain' ? (world.seated() ? 1 : 0.45) : 0 });
+    const by = passing(S, paths, SCENE, goesBy); audio.drive({ loud: by.loud, tone: by.tone, hush: by.hush, side: by.side, roof: S.tunnel, wet: S.wet ? 1 : 0, deep: Math.max(S.deep || 0, Math.min(1, 1.2 * (1 - takes.rate()))), rpm: S.count > 0 ? S.revs : B.rpm, load: S.over || S.done ? 0.1 : S.count > 0 ? S.revs : B.throttle, V: Math.abs(B.V), slide: Math.min(1, (B.drift ? 0.5 + B.slip * 0.6 : 0) + B.under * 0.15 + (B.sing || 0) ** 1.5 * 0.28 + (B.spin || 0) * 0.5 + (B.brake > 0.9 && B.V > 20 ? 0.25 : 0)), boost: B.boosting, shift: B.shift > 0, rub: S.rubs && S.time - S.rubs.t < 0.05 && S.rubs.v > 2 ? Math.min(1, S.rubs.v / 32) : 0, mat: S.rubs?.mat, siren: 0, foot: S.over || S.done ? 0.1 : S.count > 0 ? (S.pressT > 0 ? 0.75 : 0) : S.held && S.raceT < 0.3 ? Math.max(0.75, B.throttle) : B.throttle, limit: S.count > 0 ? S.revs > 0.985 : B.limT > 0 && B.gear < gearsOf(S.car) && !B.boosting /* with nothing above it, or pushed past it, the car still pulls: no stutter */, gear: B.gear, spool: S.car.lag ? B.spool || 0 : -1, brake: B.brake, seat: world.seated(), bike: !!S.car.bike, voice: cfg.car, open: S.car.open && cfg.weather !== 'rain' ? (world.seated() ? 1 : 0.45) : 0, hum: S.light ? HUM : 1 });
     if ((odd = !odd) || dt > 0.03 || S.over) audio.others(hearing(S, world.camera, whereIs)); /* every second picture is enough for them */ audio.tunnel(S.tunnel); audio.feel(Math.min(1, Math.abs(B.V) / 105), !!B.boosting && !S.over, false); dash();
   }
   // the radio's name and its bars for the screen in the car

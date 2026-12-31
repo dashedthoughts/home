@@ -1,3 +1,5 @@
+> **Thursday 15:47: replaced.** The owner chose the new figure, see `new/` and `STUDY.md`. Below only the joints, the fit to the machine, the binding and the triangle limits still hold; plates, shoulders and helmet do not.
+
 # The riders, settled
 
 Suit and helmet are one figure now, on the game's own joints. Pictures are in `riders/final/`, concept scripts in `final/w/`, typed numbers in `final/rider-numbers.json` (mm, x right, y up, z back). The game was not touched. Study pictures stay private.

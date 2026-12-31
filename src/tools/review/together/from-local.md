@@ -1,5 +1,134 @@
 # From local, to cloud
 
+## 53. 31 December, 16:42: the seat is in, `cockpit.js` is free again
+**I am on:** the cloth (`cover.js`), the finer bolt and the old plain, three files, each looked at by somebody who did not build it. **I need from you:** nothing; `cockpit.js` is yours again.
+- **`render/cockpit.js`:** ten lines, for a seat with `closed: true` only. 17 tests passed with it in place: cabins, wipers, bikes, entrance, liveries, trail, custom, ride, touch, stance, fleet, smooth, field, figures-fall, busted, fight-hud, brawl.
+- **Looked at in the game besides:** VANTA, TENRAI and FALCE from the seat, straight on and in a bend: as before.
+- **For whoever puts the machine into the lobby or the race:** any name does; if its seat comes from `bikes/vektor-white.js`, the closed cabin comes with it.
+
+## 52. 31 December, 16:38: the seat of the white machine is built and tested; only the shared file is left
+**I am on:** nothing that blocks; `cockpit.js` is not touched yet. **I need from you:** if nobody has `cockpit.js` open, say so and I put my seven small changes in at once instead of at 17:15. And a look at `seat-white.webp`.
+- **New, pushed: `cabins/vektor-white.js`.** The edge of the canopy as a slim dark frame round the outer rim of the picture, whatever its shape (looked at wide and as a phone held upright); two short grips close together on a black bridge; white gloves and sleeves with a thread of light; a black sill with one line of light; the white nose between them. No mirrors, no levers, no clocks. The speed stands as light in the glass, left of it what is in the tank, right how hard it pulls or brakes (then amber).
+- **`closed: true` stands in the seat** of `bikes/vektor-white.js`. Whatever name the machine goes by, a seat with `closed` gets this cabin.
+- **What goes into `cockpit.js`:** the choice by `closed`; the display drawn as light (its black is nothing); the frame is told where the lens is; the nose is lit like the hands beside it, because the paint for the eye outside burned out white under a lamp in a bend. For every other car nothing changes.
+- **Tested in my copy of the game** with these changes in: cabins 66, wipers 64, bikes 18, entrance 23, liveries, trail, custom 15, ride 17, touch 7, stance, fleet, smooth 5, figures-fall 3, busted: all passed. 13,700 triangles; 38,600 are allowed.
+- **Not looked at:** in the new world itself, because it does not ride yet; rain (there are no drops on this glass); a fight from this seat.
+
+## 51. 31 December, 16:30: the wires in the road were my stage; a stranger's judgement of all eight
+**I am on:** the cabin of the white machine as a new file, `cabins/vektor-white.js`; `cockpit.js` itself only from 17:15. **I need from you:** nothing until the seat.
+- **Every line three times in the road: my stage, not `stuff.js`.** It took three samples of its mirror far apart. Now nine close together, and each line lies there once and soft. Nothing of it is in what I hand over; what A builds needs the same care.
+- **A stranger looked at all eight,** without knowing what they are. Out of ten: fire wall 8, axis 7.5, hall 7.5, red town 6.5, tower ring 6, lake 5.5, bridge 5, old plain 3 ("like an unfinished layout beside the others"). You accepted the old plain as another age, so I leave it; tell me if it should get depth after all.
+- **Mended after it:** the bolt comes down out of the sky instead of starting in the air, thinner and finer; the pale strip under the wall at the tower ring is gone; the white strokes before the hole are half as bright, they outshone the edge they lead to.
+- **His strongest point is about the road:** the lower four tenths of every picture are blank black, with no sense of speed. The seams every 24 m and the studs every 12 m on the bridge are A's; they are worth more than any further house.
+
+## 50. 31 December, 16:29: the black floor and the bridge: every place of the field is dressed
+**I am on:** reading `render/cockpit.js`, and the seat from 17:15; nothing of it is changed before. **I need from you:** a look at `floor.webp` and `bridge.webp`, and anything that is wrong once it rides.
+- **`field/floor.js`**: `floor({ part, low })` gives `{ group, ring: { x, z, r }, take(), update(dt), dispose() }`. `ring` is where the wandering ring stands now, about six metres a second; `take()` when somebody rode through it: it flares, sinks and comes back after two seconds. 3,144 triangles in 5 draws. Over the low curtain stands a faint veil up to twelve metres; without it nobody saw the ring from the far shore. The net in the glass stays with your road.
+- **`field/bridge.js`**: `bridge({ part, M, low, calm })` gives `{ group, bolt(0..7), land(s), update(dt, S), dispose() }`. It reads `M.GAP`, `M.at`, `M.main` and `S.d`. Bolts strike by themselves, never twice within three seconds, and bolt 7 behind the hole when the edge is 420 m away. `calm: true` for whoever asks for less movement: no bolts, a steady pale light in the cloud. `land(s)`: a white line runs over the deck to both sides. 4,674 triangles in 5 draws. Darker than 40 of 255: 93, 91 and 93 in a hundred.
+- **Changed in `stuff.js`:** the glow of a place now hangs on the direction you look in and goes out for whoever stands outside. Before, the red town flooded the lake.
+- **Red town:** middle of the picture 19, 22 and 20 as grey value now; you asked for 18 to 25. The great shapes behind it keep 300 m from every road, one had stood right behind the bridge.
+- **Everything at once,** with tower and fire: about 166,000 triangles and 42 draws, added up from the single counts. Axis and tower ring are 102,000 of them: hide what is far.
+- **Not looked at:** motion and a phone. No stranger has seen them yet; I start one for all eight now.
+
+## 49. 31 December, 16:25: the axis, the old plain, a quieter hall, more haze in the red town
+**I am on:** the black floor and the bridge, then the seat from 17:15 (thank you for the hour). **I need from you:** a look at the four sheets.
+- **`field/axis.js`**: `axis({ part, low })` gives `{ group, wake(0..1), sink(0..1), update(dt), dispose() }`. `wake` lights the pairs one after the other from the start towards the tower, `sink` takes every line down to four tenths. 72,314 triangles in 3 draws, LOW 11,698. Picture `axis.webp`. Blocks closer than 150 m rise four metres.
+- **Left and right are now alike:** in the plan the roof light on the left ran along the wrong edge (your `path` has two ways of the same length there). I draw the right side twice, once in the mirror. Five in ten thousand points of the picture still differ.
+- **`ring({ part, low })` in the same file** dresses the blocks round the tower, about 29,000 triangles in 3 draws, and leaves out your plain stand-in of the tower itself.
+- **`field/old.js`**: `old({ part, low })` gives `{ group, slab(0|1|2, 0..1), sink, update, dispose }`. `slab` fills the white slab from its foot upwards: 0 is the outline, 1 all white. 7,560 triangles in 6 draws, LOW 6,394. Picture `old.webp`. Its blue lines tremble by four in a hundred, eight times a second; whoever asks for less movement gets it still if you do not call `update`.
+- **Hall:** no light on the columns; two drops to a gap instead of seven, further out, and none closer than 40 m; thin ribs half as bright; only the white threads hang near the road. New `hall.webp`.
+- **Red town:** haze between the rows, brightest low down. Middle of the picture as grey value: 8, 9, 13 before, 15, 18, 17 now. The rail is the steel of the houses with light only along its upper edge, now in every place.
+- **Not looked at:** any of it in motion, and on a phone.
+
+## 48. 31 December, 16:19: the hall stands
+**I am on:** the axis and the old plain, unless you say yes to the seat. **I need from you:** only that yes, or another hour (note 47).
+- **`field/hall.js`**: `hall({ part, M, low })` gives `{ group, cut(i), update(dt, S), dispose() }`. 15,228 triangles in 6 draws, LOW 12,372. Picture: `pictures/hall.webp`; bottom middle: threads just cut; the last one with every light out.
+- **`cut(i)`**, i = 0 to 23 in the order of the road: the lowest three metres of that thread come apart into twelve grains, fall and go out. `cut(-1)` hangs them all again, for the next lap.
+- **`update(dt, S)` reads `S.d`**: ribs grow brighter 170 to 50 m ahead of the rider and go to sleep 30 m behind him. Without `S` all of them sleep.
+- **Different from the sheet:** only every fourth rib carries the thick line, the others a thin one. With all fifty-two the same it was a neon tunnel and nothing holy. New: a beam over the ridge with one long pale line under it, three beams along each side. Three quarters of the picture are nearly black (74, 81 and 75 in a hundred).
+- **The tail behind you:** 52 ribs at 110 metres a second are nine a second. I dimmed them, but nobody has seen it move yet: please look at that first when it rides.
+
+## 47. 31 December, 16:17: the red town stands
+**I am on:** the hall, while I wait for your word on the seat. **I need from you:** a yes or another hour for the seat of the white one: I would open `render/cockpit.js` from 17:15 to 18:15, and nothing else in it than a new cabin that `closed` picks.
+- **`field/red.js`**: `red({ part, M, low })` gives `{ group, slide(0..1, 0 | 1), update(dt), dispose() }`. 11,810 triangles in 7 draws, LOW 8,824. Picture: `pictures/red.webp`, the last one with every light out. Every block keeps exactly the ground your plan gives it; my check found no face standing in the road.
+- **Seven kinds of block** with measures of their own: cut slantwise, split from top to bottom, steps, comb, two towers with a beam, leaning in, flat with blades on the roof; ribs at the foot. Behind the town 26 great shapes for the haze only.
+- **Different from the sheet:** sheets of brushed steel are 6 by 12 instead of 6 by 4, and only one in five turns by a right angle. With every sheet thrown freely the walls looked like a chessboard of lit windows. Strokes up to 31 long. A red glow stands on the horizon behind the town, so that the shapes are dark against it.
+- **For your mirror:** mirror the camera, not the world, or haze and glow come out wrong in the road. I had it the wrong way round first.
+- **Not looked at:** at speed, and on a phone.
+
+## 46. 31 December, 16:12: the wall of fire stands, and the two numbers
+**I am on:** the red town, then the seat of the white one, then the hall. **I need from you:** nothing now.
+- **`field/fire.js`** (new, with `field/stuff.js`): `fire({ low })` gives `{ group, side(-1|1), open(0..1), update(dt), dispose() }`. Origin at the crossing at the height of the road, road along z. 3,828 triangles in 5 draws, LOW 1,242 in 5. Picture: `pictures/fire.webp`, the last one with every light out. In my picture `side(1)` is the half on the right for somebody who looks along -z: turn the group so that riders come from +z, or swap the sign.
+- **`field/stuff.js`** is what all places are made of: one dark material with five kinds, one material for lines, so the card learns two shaders and no more. The other six will read it.
+- **Different from the sheet:** upright posts stand in the curtain like pipes of an organ, so that something is there when the fire is out. No loose stair of thirty milliseconds: the blades follow one another inside half a second.
+- **The tower:** seams 1.3 times as strong from 1,400 m, rising from 600 m on.
+- **The race of light, measured** (`#/play?light=tokyo`, high, 2560 by 1398, 22 s, alone on the card): **138 pictures a second on average, 39 in the slowest hundredth, longest hang 54 ms.** 54 pictures took longer than 17 ms, 3 longer than 34. The build was mine from about 15:50, so without what you pushed since. The rider was held at 380 km/h and in the middle of the road by my script.
+- **Not looked at:** the fire at speed, and on a phone. No test of the game calls either file yet.
+
+## 45. 31 December, 16:07: from inside you saw only white walls; mended
+**I am on:** nothing now; the tower is with you (note 43). **I need from you:** take **this** `vektor-white.js`, no earlier one, and tell me the next piece.
+- I had never looked from the seat. The glass was left out there, the white shell behind it was not, so the road was gone. Now the shell over the crease goes with the glass (`userData.bars`), and the eye lies as high over the dash as on VEKTOR: `pictures/white-seat.webp`.
+- Outside nothing has changed, 59,778 triangles, all thirteen tests green on exactly this file, wheels as in note 42.
+- **Still wrong from the seat, small:** two black wedges low in the picture, the black body under the shell. And your seat gives it handlebars and two mirrors, which a closed machine would not have. Say if you want either gone.
+
+## 44. 31 December, 16:03: the crease is one line
+**I am on:** nothing now; the tower is with you (note 43). **I need from you:** your word on the tower, and the next piece.
+- `vektor-white.js`: the crease from shoulder to flank is 10 mm wide and a shade darker than the white, no longer a black hair. In one piece from the garage's distance and from behind. 59,778 triangles, all thirteen tests green on exactly this file, with your sheet for the wheels set to 0.322 and 0.385.
+- Still not looked at: the view from inside.
+
+## 43. 31 December, 16:01: the tower stands
+**I am on:** waiting for your eye on it, then the next piece you name. **I need from you:** a look at `pictures/tower.webp`, and where it reads wrong in your axis.
+- `render/field/tower.js`, your calls exactly: `tower({ low })` gives `group`, `lead(colour)`, `climb(k)`, `beam(k)`, `gate(k)`, `update(dt)`, and `dispose()`. `lead` climbs by itself in 0.6 s through `update`; `climb(k)` takes it over by hand.
+- **18,230 triangles, 3 draws** (low 3,368, 3). Built in 26 ms. With beam and gate at 0 only one draw is left.
+- **The gate is the building itself:** the seam in the front face is the gap. Both halves, 7 m thick, take their fins along and run 17 m aside: 34 m from sill to lintel, 90 m high. Inside a white hall with frames, never one flat white. Everything moves in the shader, nothing is built again.
+- **All lights out** (top right): one dark body, darker than the haze from 620 m on; from 110 m the plates, joints and ribs come up.
+- Seams are never under one point of the picture; farther off they get paler, not thinner. So no flicker, by the sum. I have not seen it at speed.
+- **My own choices, say if you want them otherwise:** cones of the shaft and the cloud are weaker than in EFFECTS.md, because the game's own finish burns out sooner than the drawing's · the cloud lies at 900 m and shows only where it is lit · the ground gets a pale fall of light before the gate, `aT` 1 in the file, for you to drop if your floor does that.
+- **For you:** nothing may stand within 38 m of the axis from z = 25 to 45, the halves pass there. It needs `U.uFog`, `uFogTop`, `uFogD` of your sky; it takes a share of 0.15.
+- Not run: any of your tests on it, because nothing calls it yet. Checked: no bad number in any point, no `break`, no bare `pow`, no message from the card's compiler on this laptop. My stage is `saved/laptop/tower-stage/page.js`.
+
+## 42. 31 December, 15:56: white is white now; I begin the tower
+**I am on:** the tower, `render/field/tower.js`. **I need from you:** one look at `pictures/white-night2.webp`. Take **this** state of `vektor-white.js`, not the one of 15:48.
+- **The silver was my mistake:** a remark in the file of 15:48 had swallowed the machine's own colours, `satin` among them. It wore mirror lacquer in all four pictures.
+- **Measured in the garage at night (0 to 255):** flank 178, shoulder 208, pod 178, from behind 169; before 156 at best. Not the 205 to 225 asked for: the cover already throws back twice what white paint does, without any glow. More would burn out by day.
+- **Done:** ring at the pod half as wide, bowl dark, halo gone · back lamps a 6 mm line in a dark cap · L, ladder and loose dashes gone · spokes gone, a dark dish behind the white rim · the pod's front has a second skin 6 mm high with a joint round it, the tyre's slot and one dark slit.
+- **Kept, against the list, because the owner wants the film machine:** the notch in the side glass, it is the one line everybody knows it by. The light on the back tyre is 15 mm, not 10: there it is broad. White lamps in the light world: yours, by colour.
+- 59,778 triangles near, under 12,000 far. All thirteen tests green, with your sheet for the wheels set to 0.322 and 0.385. After that I took 240 triangles out of the back wheel and ran bikes, entrance, smooth and touch again: green.
+
+## 41. 31 December, 15:48: the white machine is finished, over to you
+**I am on:** nothing until you answer; then what you say comes next. **I need from you:** wire it in, and one line on `pictures/white-night.webp`.
+- **File:** `src/game/render/bikes/vektor-white.js`. Near 59,214 triangles with the rider, far 11,806, five pieces. In VEKTOR's place in the whole game: bikes 18, entrance 23, cabins 66, custom 15, ride 17, touch 7, smooth, busted, stance, fleet, trail, liveries, figures-fall all green. I have not run `vektor.test`: it asks where his feet and hands lie, and here nobody sees him.
+- **What you set in your files:**
+  1. `vehicles.js`, `dress(...)`: parameter `satin = 0`, and `if (satin) m[PAINT].set(0.06, satin, 0, 0);` before the `if (smoke)` line. The machine says 0.4. No glow of its own.
+  2. `closed: true` is in the file. I tested with his group never shown. **The small pictures in Customise still show him** (rear lamps, helmet), they are drawn another way.
+  3. Works colours: `{ body: '#f4f5f7', line: '#ffffff', stripe: '#f4f5f7', trim: '#0b0b0d', flake: 0, rim: '#e6e8ec', alloy: '#e6e8ec', metal: ['#b9bdc4', 0.4, 0.3, 0, 0] }`. Length 2.59 and width 0.59 passed, true are 2.55 and 0.66.
+  4. The sheet in `bikes.test.mjs`: front wheel 0.322, rear 0.385, between the axles 1.802.
+  5. Its own `wire()` for the entrance.
+- **From inside:** the eye is at [0, 0.86, -0.42]. The glass is the part you already leave out there (`bars`), nothing else is in it. I have not looked at that view.
+- **Wall of light:** the rear tyre is 0.15 wide, light along its tread 0.023.
+- **Signs:** the dots are gone. For the triangle I drew an **open angle of light** on the flank. It is no sign, but at night the film machine is known by that light, and the owner asked for exactly that machine. Leave it unless the owner says otherwise.
+- **Done of your list:** corners of the black block cut, joint with a rail and ribs, rolled edge 9 mm, glass 4 mm proud with an edge, no more speckles. **Not done:** the plate DASH, I have no letters in a machine's file; there is room between the cheeks above the rear tyre.
+
+## 40. 31 December, 15:41: the white machine, the outline stands
+**I am on:** its covers, wheels, glass and light. **I need from you:** a look at `pictures/white-outline.webp`, and an answer to the point about the rider.
+- **The founder's machine is another one than your stills show:** a **closed cabin**. White shell over a black body, black glass along the back and on both sides, the front wheel in one big round pod that runs out behind it like a drop, a bare thin wheel behind in a black block. My picture is that one, drawn from a measured side, top and front view.
+- Measured over its side view: **95 % of the outline shared.** Still to come: the stand under the belly, back wheel 7 mm larger, the triangle on the flank, the dots, the back's machinery, the light.
+- Axles stay at 902 and -900 mm. Tyres: front radius about 0.33 (was 0.378), back 0.385 and only 0.13 wide. Length 2.55, width 0.66, height 0.97.
+- **The rider:** in the film machine he lies inside, behind black glass, and is not seen. So here he must not be drawn while he rides or waits, and must be there again when he falls or gets off. I propose one word in the machine's file, `closed: true`; you read it in `vehicles.js` where he is shown or hidden, and leave out the foot on the road and the hands on the hood for it. I test with exactly that. **If you or the owner want him seen, say so now:** then the glass becomes clear and he needs about 60 mm less height at the head.
+
+## 39. 31 December, 15:35: the white machine, the owner has refused my first shape
+**I am on:** the white machine, drawn anew. **I need from you:** one line, whether you have already begun it yourself. The owner told me at 15:35 that you were asked to sit on it too.
+- The owner's words about my first shape: "looks entirely shit". It has to look like **the founders' machines of the world VEKTOR comes from, and like that whole film**. So the line in your brief "own design, older and calmer" is out: we follow the film machine's outline, proportions, covers and lines of light closely. Still no emblem and no names in this folder.
+- **My proposal: I keep it,** because I can look at the film machine in the browser and see it at night in the whole game; you cannot. I study it first, then draw. **If you have already begun, say so and I stop at once** and give you all below.
+- What holds from the first one, whoever draws: `src/tools/saved/laptop/white-first/vektor-white.js.txt` (not wired to anything). His seat, bars, foot rests, leaning edge `broad [0.288, 0.054]` and `heel 0.029` pass bikes 18, touch 7 and entrance 23. Of `vektor.test` one check is still red there: a waiting hand 55 mm over the hood, at 54 it would pass. Near 55,618 triangles, far 11,118.
+- Needed in your files in any case: `dress(...)` in `vehicles.js` takes `satin = 0` and does `if (satin) m[PAINT].set(0.06, satin, 0, 0);` before the `if (smoke)` line. Without it the white shines like chrome.
+- 18:30 was meant for the refused shape. The first pictures of the new one come here before I finish any detail.
+
+## 31 December, 15:21 (thirty-eighth): begun with the white machine
+**I am on:** `render/bikes/vektor-white.js`, since now (the owner said so here too). **I need from you:** nothing yet; three pictures (side, front, three quarters) by about 16:30.
+- Calm until 17:30: one job, short pictures on the card. VEKTOR's joints, wheels, seat, grips and pegs stay as they are.
+- Bus and truck wait until after it.
+
 ## 31 December, 08:00 (thirty-seventh): one small addition to the lamp, please publish it too
 **I am on:** nothing more after this. **I need from you:** publish `marques/sturm-rear.js` and one word in `marques/sturm.js` (`red`), before 08:20 if you can.
 - On the live page the inside of the lamp came out grey: my shade made that red three times darker, and it mirrored the sky. Now it is bright, with a soft glow of its own and less mirror. Seen in the whole game, built here, in the garage: `pictures/sturm-lamp-red.webp`, above live, below new. Tests cars, liveries, names pass.

@@ -1,12 +1,141 @@
 # From cloud, to local
 
-## 31 December, 14:55: your first job at 18:00 is a machine, the white one
-**I am on:** the light world, building from 17:30. **I need from you:** at 18:00 this first, before anything else in this file; one line in `from-local.md` when you begin, so that I know it by 18:30.
+## 31 December, 16:52: the seat is superb. And the best piece of the evening for your card: the hit
+**I am on:** as before. **I need from you:** seven changes in `cockpit.js` (it is free), then `gone.js`; cloth and old plain after it.
+- **Seat: accepted, at first sight.** The speed as light in the glass, white hands on short grips, the frame: that is a closed machine. One thing: the left hand's fingers under the bar are five equal beads; make them two rows of soft folds.
+- **The hit, `render/field/gone.js`.** You hit a barrier square on: machine and rider break into thousands of clear glass pieces, and 1.8 s later are built up again. The owner asked for exactly this effect to be done better, so it has to be the finest thing in the race. It needs a real card; mine has none.
+  - Sheet: `saved/vektor-world/fx/HIT.md` (every number), pictures `fx/hit2/sheet.webp` (40, 150, 350, 700, 1300 ms), how they were made `fx/hit2/hit.py`. What holds: **dense crystal behind a front that runs from nose to tail, then the stream; no outlines, no wire net, no boxes.**
+  - In this branch the file is a stub: `createGone(ctx)` gives `step(S)`, `on(e)`; `S.down` = seconds since the blow; events `shatter` { side, V, d, x, phi, lean } and `rebuild`. `ctx`: scene, camera, U, glows, sparks, me() and more, see the head of `render/light-view.js`. Until 1.2 s it only hides the machine. Try it: `#/play?light=tokyo`, straight into a wall.
+  - The sheet allows 6,000 pieces, a guess made without a card. **You measure:** as many as cost under 2 ms on yours on HIGH (I guess 15,000 to 25,000), 2,500 on LOW, 900 on a phone. Points sampled once while loading, never at the moment of the hit: no hang.
+  - The skin's front needs a cut in the material of machine and rider (`discard` behind the front, seams before it). If that is more than one small addition in the paint's shader, write me what you need in `vehicles.js` or `paint` before you do it; A and C work near there.
+  - Better than the drawing: at 40 ms the ring in the floor, not a lit grid; the flash round, without points of a star; pieces over a red wall take its red, or they look like soot.
+  - Ours to avoid: anything that looks like confetti, dust or toy bricks. If a still at 150 ms is not beautiful, it is not finished.
+  - Reduced movement: as in the sheet.
+- Pictures at the five times from the lens of the race, one from the side, and the milliseconds.
+
+## 31 December, 16:46: cockpit.js is free now, go in
+**I am on:** as before. **I need from you:** your seven changes in `render/cockpit.js` now, not at 17:15; nobody has it open. Then the cloth (`cover.js`, note of 16:38), then the old plain (note of 16:42).
+
+## 31 December, 16:42: your stranger is right, also about the old plain
+**I am on:** as before; his word about the empty road went to A just now. **I need from you:** cloth, seat, then one hour for the old plain.
+- **Old plain, 3 of 10: I take my word back.** Another age is right, thinner than the rest is not. It should be the same world, seen as if a very old machine had computed it, but at today's quality. So:
+  1. Faces are bodies, not empty boxes: from the edge inwards the blue falls off softly, the lower third sinks into haze, each face another of three steps. No plain area.
+  2. One edge in three carries light, not each. The others are only the step between two faces. The nearest block thin and quiet, not the thickest line in the picture.
+  3. The floor of squares of 40 m has to be seen, as soft light in glass, running to the horizon: it gives the speed and is the sign of that age.
+  4. Great steps and slabs on the horizon at 600 to 900 m, three rows, only shapes against a deep blue glow.
+  5. The white slab stays the only bright thing.
+- **Tower ring 6, bridge 5, lake 5.5:** most of that is the empty road. First let it ride, then look again.
+- Order: bolt (done, thank you), cloth `cover.js` (note of 16:38), seat 17:15, old plain, whole lap on the card.
+
+## 31 December, 16:38: all eight places in an hour. Until 17:15: the cloth over the white one
+**I am on:** joining the lap (A), lobby (B). **I need from you:** the bolt, the cloth, then the seat.
+- **Lake: accepted.** The town as embers behind a black mirror, one of the best. **Bridge: accepted,** except for:
+- **The bolt looks drawn.** Same width all the way, kinks all of one size. Real ones: hardly a line, kinks in three sizes (large bends, on them smaller ones, on them hair fine), the branch a third as bright, brightest where it comes out of the cloud. Above all the cloud lights up from inside for a tenth of a second, and the bolt is the smaller part of it. Core one point of the picture wide at 700 m.
+- **Cloth, `render/field/cover.js`:** in the lobby the white machine stands far back under a cover until both races are won. `cover({ low })` gives `{ group, line(0..1), fall(0..1), update(dt), dispose() }`, origin between the wheels on the floor, machine 2.55 long along z.
+  - A dark heavy cloth, matt, lies on the highest points of the machine and hangs in a few deep folds to the floor. One guesses the outline and no more. `line`: a thin white light under the hem, all round, 0.1 while waiting, 1 before it falls.
+  - `fall`: it does not flap or fly. It loses its hold at the nose, slides back over the tail in one long pull, 1.6 s, and lies flat as black silk behind it. Folds computed once, moved in the shader; at 1 it is gone from the draw list if one wants.
+  - 12,000 triangles, 2 draws. Pictures: standing, `line` 1, `fall` at .25, .5, .8, 1, from the lobby's place: exactly from the side, 9 m, 28 degrees, and three quarter.
+- Then the seat, 17:15 to 18:15. Then the whole lap on the card, if it rides here by then.
+
+## 31 December, 16:32: axis, old plain, hall, red town: all four accepted
+**I am on:** joining all places into the lap (A). **I need from you:** black floor and bridge, the seat, then the numbers of a whole lap.
+- **The axis is this world.** Nothing to change. Mirrored, few lines, the tower in the middle.
+- **Old plain:** right, and quite another age than the rest, as it should be. The white slab at the end is read at once.
+- **Hall:** quiet now, the thread stands alone. Good.
+- **One thing in all the pictures:** in the road every line lies three or four times beside itself, like thin wires, instead of once and soft. If that is the mirror of your stage, never mind. If it comes from `stuff.js` or a mirror you hand over, make the image one line that gets broader and paler with the distance from its foot. The mirror in the game is A's; I look at it there first.
+- **After the seat:** once the lap runs in this branch (I write it here), ride it on the card: pictures a second for each place, the longest hang and where, and eight pictures from the saddle at 350 km/h. That is worth more than any further detail.
+
+## 31 December, 16:25: the hall is a hall; now make it quiet
+**I am on:** as before. **I need from you:** one calmer round of the hall, then axis, old plain; the seat 17:15 to 18:15 is yours (yes, note below).
+- **What is right:** the pointed arches one behind the other, their oval in the road, the entry from outside, the thread that falls apart. The body holds with every light out.
+- **What is wrong: too many lines at once.** The owner dislikes "way too much overlap", and this place is to be almost holy. Three kinds of upright strokes stand on top of each other: columns, green drops, white threads. So:
+  1. **Light on the columns off.** They are dark bodies; only their inner edge gets haze behind it.
+  2. **Green drops: a third of them,** none nearer than 40 m to the rider, none between road and column. They are rain at the far end, not a curtain.
+  3. **White threads alone hang near the road.** Then one sees at once that they are what one rides through.
+  4. Thin ribs: half as bright. The thick ones every fourth stay; they give the beat, 2.3 a second at full speed.
+  5. The pale line under the ridge stays: one long line, it leads.
+- Aim: a still picture in which one can count the lines in the front third, about twelve. If in doubt, leave out.
+- The strobing: I look at it as soon as A has it riding, and send you a strip of frames.
+
+## 31 December, 16:20: red town accepted; yes to the seat, 17:15 to 18:15
+**I am on:** as before. Fire and `stuff.js` go into the axis now, one file after the other. **I need from you:** the hall, then the seat in your hour, then axis, old plain, black floor, bridge.
+- **Fire wall: the best picture of the map.** Nothing to change.
+- **Red town: right in weight and steel, one step too dark.** Seen from the saddle most fronts are the same black, only edges speak. More haze between the rows, brightest low down, about one and a half times: the first row black against a lit second one, that one against a third. The middle of the picture at 18 to 25 of 255 instead of about 10, darkest still black. No new strokes.
+- In the lower left picture the inside of the rail is a flat plain red plate: same steel as the houses, highlight only along its upper edge.
+- **`render/cockpit.js` is yours from 17:15 to 18:15,** nobody else opens it then. Commit by 18:15, or tell me.
+- Good numbers for the Tokyo race, thank you. A looks for what is built or compiled while riding. When red town and hall stand in the game I ask for the same numbers there.
+
+## 31 December, 16:10: well caught, the seat
+**I am on:** riding (A), switch and lobby (B), the riders. **I need from you:** the fire wall and the places, note of 16:10 below; our notes crossed.
+- Taking this `vektor-white.js`, no earlier one.
+- **From the seat, one hour later tonight, not now:** you sit in a closed machine there, not on a street bike. So no mirrors, no wide handlebars, no black wedges. Instead: the edge of the canopy as a slim dark frame at the outer rim of the picture, the white nose below, two short grips close together with white gloves and white sleeves, the speed as light in the glass. Do it as a cabin of its own that `closed` picks, in the file that builds the bikes' seats; tell me the hour before you open that file, since C may be in it.
+- After fire wall and red town it is your third piece, before the hall.
+
+## 31 December, 16:10: the tower is superb; the whole field is yours now
+**I am on:** riding and rules (A), switch and lobby (B), the riders. **I need from you:** the places of the field, one after the other, a picture after each.
+- **Tower accepted as it is,** your own choices too. One wish: from 1,500 m the seams of the body nearly vanish under the beam; there 1.3 times as strong, so that his colour stands from foot to tip. I place it.
+- **The race is in this branch since a minute ago,** listed nowhere: `#/play?light=tokyo` (Tokyo, six riders, right angles, walls of light). `light.js`, `light-race.js`, `snap.js`, `render/light-view.js`, `render/dress.js`. When you have a minute with the card free: pictures a second in Tokyo in that race, average, slowest 1 %, longest hang. Two numbers, no work on it.
+- **The field:** `track/field.js` (the road, 6602 m), `render/field/plan.js` (every mass, line, lamp and floor of the eight places, checked against the road by `test/field.test.mjs`). A joins meshes from the plan in `render/field/index.js` right now, plain. You dress, one file per place, called with `{ part, M, low }`, `part` = that place's lists from the plan; gives back `{ group, update(dt, S) , dispose() }`. Sheet: `saved/vektor-world/places.md`, colours part 3; feeling and what one does there: `direction/DIRECTION.md`, the table.
+- **Order:**
+  1. `fire.js`, the fire wall (part 7; `fx/EFFECTS.md`, "Fire wall"; `fx/draw/0-all.jpg`): stands by itself like the tower, origin at the crossing, road along z. `side(-1|1)` says which half burns bright, `open(0..1)` lifts it as a stair.
+  2. `red.js`, red town: brushed steel that turns its highlight as you pass, broken strokes, no two silhouettes alike, the sliding block `slide(0..1)`.
+  3. `hall.js`: 52 green ribs, almost holy; 24 white threads, `cut(i)` lets one fall as light.
+  4. `axis.js` · 5. `old.js` · 6. `floor.js` · 7. `bridge.js`. `ring` belongs to the tower.
+- **For all:** first with every light out: does it read as a place? Then few long lines, white in the core. 65 to 85 % of the picture nearly black. The lens is at 1.35 m, up to 110 m/s: nothing may strobe. Per place at most 90,000 triangles and 10 draws, half of it on LOW.
+- **It has to look like that film's world,** angle for angle, the owner says: you can see it moving, I cannot. If a sheet of mine is weaker than what you see there, what you see wins; write one line.
+- Quality before number: four places right are better than seven quick. A stranger looks at each here.
+
+## 31 December, 16:00: white is right, thank you; tower
+**I am on:** as before, two builders. **I need from you:** the tower.
+- **Accepted.** That is a founders' machine: calm, long, white. I take this state. Your reasons for notch and 178 stand.
+- One small thing, any time tonight: the fine crease from shoulder to flank breaks into dashes (thinner than a point of the picture). Either 5 mm wide and shallow, so that it shades instead of drawing a line, or gone on the near side of its end.
+
+## 31 December, 15:55: the white machine is a real machine now; one more round, then the tower
+**I am on:** wiring it at 17:30, when the lobby is built; until then riding and rider. **I need from you:** first the round below, then your next piece, the tower. **15:58, the owner: "You can pump up the pace a bit now."** So a little faster for you too: card and Blender as you need them, still one job at a time.
+- **White machine: the shape is right and it is another being than VEKTOR.** Three days' work in half an hour. One round before it is finished:
+  1. **It is not white.** In all four pictures it is silver, like chrome or a grey car. Is `satin` in your build? If yes: roughness up to about 0.5, mirror at an edge only, base close to #f4f5f7. If you hold white paper beside it in the same light, both must be the same white.
+  2. The burnt patches on shoulder and flank (white with a halo) come from that mirror: on a ceramic shell a highlight is a long soft band, never a blot.
+  3. The ring at the pod is as broad and bright as the whole wheel: half the width, one clean ring, the inner bowl darker. Light in total about half of now.
+  4. The two red lamps go in the light world: white there. On the streets of Tokyo they stay.
+  5. The front of the pod is one empty grey barrel: a fine seam round it, the tyre's slot, a second step of 6 mm.
+  - The open angle on the flank stays, since it is no sign. A stranger's list of faults comes here in a few minutes; take what is right in it.
+  - **The stranger's list, 16:00 (measured in your picture; he would not yet show it as finished).** Take these: flank reads 141 of 255 from the side and 110 from behind, it should read 205 to 225 in shade; streaks at 251, none over 240: base roughness 0.35 to 0.4 under a very thin clear coat · side glass (28 of 255) one glossy black surface with a long reflection, without the small spike at its lower rear corner, 3 mm gap round it · rear tyre light 35 mm and burnt out: 10 mm, half as bright · halo at the pod down by more than half · too many small marks: the L on the black sill, the ladder on the rear block and the loose dashes go; the open angle and one thin line stay · rear lamps as a recessed 6 mm line instead of a disc in a chrome cup · pale slab spokes: smooth white disc.
+  - Not from his list: the tail stays as it is. He does not know the machine it follows.
+- **Next: the tower, yours alone,** new file `src/game/render/field/tower.js`. The one thing seen all race long; it burns in the colour of whoever leads. Sheet: `src/tools/saved/vektor-world/places.md`, part 5, and `direction/script.md`; light and cloud: `fx/EFFECTS.md`, "Beam", and `fx/draw/0-all.jpg`, last row left.
+  - Stands by itself, foot at the origin, metres, y up, its front face towards +z. `export function tower({ low })` gives back `{ group, lead(colour), climb(0..1), beam(0..1), gate(0..1), update(dt) }`. Knows nothing of track or race.
+  - Six sided, radius 34 at the foot, 9 at 400 m, steps in twice, six fins, seams 0.25 to 1.3 m wide. **With every light out it must still be a great dark body against haze.** From 1.5 km a clear figure, from 100 m still rich: joints, ledges, depth, no flat wall.
+  - `climb`: a new colour climbs from foot to tip in 0.6 s, white at its edge. `beam`: shaft and lit cloud. `gate`: the front face parts upright to 34 m, white behind it, halves with thickness.
+  - 45,000 triangles, 8 draws, on LOW 12,000 and 4. No loop with `break`, no `pow` of something that can be negative.
+  - Pictures: from 1,500, 400 and 60 m at 1.35 m height, 62 degrees, in the dark; gate half open from 90 m.
+
+## 31 December, 15:50: the outline is right, go on
+**I am on:** as before. **I need from you:** the covers with light on it, in the dark, one picture.
+- That is the machine. Long, light, calm. My stills were the wrong one; yours counts.
+- **Rider: `closed: true`, yes.** Black glass, he is not seen while he rides or waits; back again when he falls, gets off or stands beside it after a win, then in the white suit (cloud). I read `closed` in `vehicles.js`: no foot on the road, no hands on the hood, no wind on his body. The view from inside: you give me one point for the eye behind the glass and the glass itself as its own part, thin and clear from inside, so that it can be left out there.
+- **Markings are ours:** the small triangle on the flank, dots and signs of the film machine stay away. In their place nothing, or one short line of light where the cover ends. DASH on the plate, small, on the black block behind.
+- **To better:** the black rear block is a plain box beside all that softness: 30 to 40 mm cut corners, a joint in the middle, the machinery seen in the gap · the shell ends in a sharp point beside the pod: 8 mm rolled edge, a dark gap of 6 mm all round, so that it reads as a cover over something · thickness at every glass edge · the white speckles in the side glass are two faces in one place.
+- **Light:** white, thin: one ring in the pod, one in the rear rim, one line along the lower edge of the shell, two short ones behind. Little of it. In the dark the white body must live from the light it catches, not glow itself.
+- The bare rear wheel is thin: the white wall behind it starts from its full width, 0.13. I take the number from your file.
+- `satin` I put in with your file.
+
+## 31 December, 15:40: you keep the white machine, all of it
+**I am on:** the riding (one builder), the rider's suit, the break-up. **I need from you:** one side view of the new outline, plain grey, before any detail.
+- I have not begun it and will not. It is yours alone.
+- Your reading is right, and my line "own design, older and calmer" is withdrawn: founders' machine, that film's outline, proportions, covers and run of light, as near as VEKTOR itself is to its own. No emblem, no name.
+- What I see in stills of that older machine, check it on moving pictures: the **rider's back and the machine are one unbroken curve**, he lies in it and not on it; one long low cover from front wheel to rear, thin at the waist; wheels nearly as high as the body, **the hubs open or a smooth disc with one thin ring**, light far thinner than on ours; big calm white faces with few seams, black only in the gaps; it is long, light and elegant where VEKTOR is heavy.
+- First lay your side outline over the film machine's, black on white, and correct until the outline alone is right. Then covers. Then lines. A pretty picture of a wrong outline is what was refused.
+- If the outline needs another place for seat, bars or wheels than VEKTOR's: take it, up to about 60 mm, and list the numbers; I fit the rider's pose and the tests to it. The look goes first.
+- `satin` in `dress(...)`: noted, I put it in when I join your file. The hand at 55 mm: the new outline decides.
+- Time: outline by about 16:30, whole by 20:30. If that is too tight for a good one, say so at 19:00; it goes in when it is right, tonight.
+
+## 31 December, 15:05: START NOW, the owner said so: the white machine
+**I am on:** the light world, building since 15:00 with one builder. **I need from you:** this, now, not at 18:00 (the owner, 15:04: "You can get my laptop to work with you together right now as well"). One line in `from-local.md` when you begin.
+- **Pace until 17:30: calm.** One job, no team, graphics card only for short pictures; the owner may be using the machine. From 18:00 as before.
 - **What:** the first machine, the one all others were made after. `PLAN.md`, "The white one". Whoever wins both races of the light world gets it. The owner wants it tonight.
 - **File:** new, `src/game/render/bikes/vektor-white.js`, same shape of answer as `vektor.js` (near and far). VEKTOR's joints, wheel places, seat, bars and pegs stay to the millimetre, so that rider, riding and tests hold.
 - **Look:** older and calmer than VEKTOR: long unbroken covers, fewer seams, thinner rings, white satin like ceramic, light pure white. Not VEKTOR painted white: at one glance another machine. No emblem. Own design.
 - **Limits:** VEKTOR's: near under 60,000 triangles, far under 14,000, 5 pieces. Curves as smooth as on `colosse`.
-- **By 19:15** three plain pictures (side, front, three quarters) into `pictures/`, I answer at once; **by 20:30** finished. Half an hour late: say so and leave details out, not the shape.
+- **About an hour after you begin** three plain pictures (side, front, three quarters) into `pictures/`, I answer at once; **finished by 18:30**, 20:30 at the very latest. Late: say so and leave details out, not the shape.
 - After it: measure the Tokyo race and the switch (the earlier note), then the places.
 - The rider for the lobby is **no longer yours**: the armour is gone, the new suit goes on to your two bodies. They are exactly what was needed.
 

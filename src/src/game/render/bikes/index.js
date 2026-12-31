@@ -10,8 +10,12 @@ import veleno from './veleno.js';
 import diva from './diva.js';
 import vektor from './vektor.js';
 import kurenai from './kurenai.js';
+import white from './vektor-white.js';
+import { hide } from '../../white.js';
 
 export { wire } from './vektor.js'; // the lines of VEKTOR, for its entrance
 export const BIKES = { bike: falce, veleno, diva, vektor, kurenai };
+hide(BIKES, white);
 export const isBike = (kind) => Object.hasOwn(BIKES, kind);
 export const BIKE_SEATS = Object.fromEntries(Object.entries(BIKES).map(([k, b]) => [k, b.seat]));
+hide(BIKE_SEATS, white.seat);
