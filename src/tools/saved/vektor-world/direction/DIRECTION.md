@@ -74,6 +74,8 @@ All ten are pictures the player really sees. Riding lens: 1.35 m high.
 
 The owner: **"By evening, I want [this world] fully built out. That is the priority for the evening"** (11:21) and **"You can properly build post 5:30 pm in terms of resource allocation. Don't burn on high until then for sure"** (11:48). And at 14:45: "if you want to start building at low burn, you can start building at low burn from 3 pm". So: from 15:00 real building, but never more than one builder, one job after the other, until 17:30. From 17:30 three builders and one judge who builds nothing, on this alone. The judge checks each step while the builders do the next. Nobody goes on over a red check. Fast by working side by side, not by skipping looks. Effects: **`../fx/keep.md` first** ("It should basically feel like I am living the movie", the owner, 11:57), then `../fx/audit.md` for what replaces the rest, `EFFECTS.md` how (when done).
 
+**15:58, the owner: "You can pump up the pace a bit now."** B begins now with switch and lobby (`wt/world-b`), C as soon as the riders' files are there. A is already past snap and chain.
+
 | Time | A: rules, engine | B: picture, pages | C: riders, then places | Check; owner |
 |---|---|---|---|---|
 | 15:00, one builder, low burn | recording first; read `wt/v-map` and `wt/v-ride`; `blade()`, `light.js`; six riders, guards, lens; hooks for B and C; **then straight on: snap and chain, lamps out and kerb lines, so that a dark ride through Tokyo exists**; field joined, hidden, bare | rests | rests (his picture is drawn beside it) | tests 0 to 5; normal picture identical. By 17:20 a written job for each builder, hooks in place, so that nobody reads for half an hour at 17:30 |
@@ -87,11 +89,15 @@ The owner: **"By evening, I want [this world] fully built out. That is the prior
 
 **The owner, 11:52: "I would ideally want everything rideable to be a little faster and earlier. But quality and polish first."** So rideable comes early and plain, polish goes on until it is right, and no hour makes anything go live.
 
+**The riders are settled (the owner, 15:47: "Riders look right").** The figure of `../riders/new/rider-for-you.jpg`, rules in `../riders/STUDY.md`, files for the game in `../riders/new/GAME.md`. The armour of `RIDERS.md` is out; from that page only joints, fit to the machine and triangle limits still hold. Whoever builds keeps: slim body, one unbroken drawing of light from collar to boot, V on the back.
+
+**Variants (the owner, 15:49: "Add a few variants with the suit and helmet").** The player chooses in the lobby, one row under the colours: SUIT: FULL, BLADE, LINE, SHADOW · HELMET: DROP, VISOR, BLADE · rider: man or woman. Any with any colour, all open from the start; WHITE comes with the white machine. Kept in the settings, seen at once on the figure (light redraws in 300 ms), used in the race, entrance, win. Rivals wear their own (table in `../riders/new/GAME.md`); if you take RED's colour, RED takes yours. B builds the row, C the figure. Phone: three taps wide, no scrolling. If time runs short: the helmet choice waits, the suits do not (they are only lines).
+
 **The white machine, tonight, a must (the owner, 14:50).** What it is: PLAN.md, "The white one". First in Tokyo and first in the field, any order, kept in `light.wins`, unlock it.
 
 | When | Who | What |
 |---|---|---|
-| 18:00 to 20:30 | laptop, new file `render/bikes/vektor-white.js` | VEKTOR's bones and joints unchanged, so that rider, riding and tests hold; own calmer covers, thinner rings, white satin, pure white light; near and far, VEKTOR's triangle limits |
+| from 15:05, by 18:30 | laptop, new file `render/bikes/vektor-white.js` | VEKTOR's bones and joints unchanged, so that rider, riding and tests hold; own calmer covers, thinner rings, white satin, pure white light; near and far, VEKTOR's triangle limits |
 | 18:30 | B, with the lobby | the covered shape far back on the glass, two short lines, one per race |
 | 19:30 | A, with the finish | the two wins saved |
 | 20:45 | C, with the six patterns | the white suit: same body, drawing dark on white; white wall |
@@ -99,6 +105,8 @@ The owner: **"By evening, I want [this world] fully built out. That is the prior
 | 22:15 | judge | beside VEKTOR: at one glance another machine, older and finer; not VEKTOR painted white |
 
 If the laptop has not answered by 18:30, C makes the machine and the old plain goes. The scene at the start goes before this does.
+
+**The laptop has the white machine (standing at 15:48, `render/bikes/vektor-white.js`, one more round) and the tower with its gate (`render/field/tower.js`), from 16:00.** C only places the tower.
 
 C owns `render/bikes/vektor.js`, `render/helmet.js` (VEKTOR's part), `render/saddle.js` only for his body, and the files of axis, spire, black floor, hall and old plain; the rest stays as in `../spec/order.md`.
 
