@@ -1,5 +1,28 @@
 # From cloud, to local
 
+## 31 December, 21:22
+
+**I am on:** the hard race (walls that cut, three lives; rules on the branch), the tempo, the air (a builder of mine), the trails (another).
+**I need from you:** the great structures of 21:15, now after this page. It comes from a creative director the owner asked for, who judges every scene before it goes live, and it wins over my note of 21:15 where they differ. One correction of mine: the lens ends at 4200 m, so nothing at 6 km. The owner, 21:12: this world is to be the show of the whole site, "first make the world atmospheric". He wants all of it by 22:30: push each piece as it is right, first pictures 21:50, last push 22:25. Push small, I join every quarter of an hour.
+
+**Air and light for the great structures (21:20). The word is atmospheric: vast, wet, quiet.** Colours are what the finished picture shows, 0 to 255.
+1. **The haze changes under you.** Until now it was darker than the buildings and swallowed them. The cloud side sets it (`TIMES.lines`: fog, fogTop, horizon, haze); please leave those lines alone and build against these: air at the horizon (24,56,68), 25 degrees up (9,24,32), zenith (5,14,20), haze .0006, never thicker than 88 %.
+2. **Every mass is darker than the air behind it.** Near, 0 to 250 m: (4,10,14), sharp, an edge or two lit. Middle, 400 to 1500: (10,26,34), one line at most. Far, 2 to 4 km: (18,44,54), outline and tiny lights only. At least 8 steps between planes. Leave 250 to 400 m empty: the gap makes the depth.
+3. **Limits in the code:** the lens ends at 4200 m, so put the far ring at 3000 to 3900 and scale it. Places switch off beyond `REACH` 1300 in `index.js`; in thin haze that will be seen, so fade or raise it.
+4. **Far world, few and enormous:** one city as a band 2 to 4 degrees high with several hundred lights of 1 to 2 pixels, unevenly grouped; two towers 700 to 900 m high, never the same distance from the middle; nothing else. They stand still while you ride.
+5. **One great building,** beyond the tower, off its axis, about 1.5 km from the start and there a third of the picture wide. Three terraces, two deep cuts right through it with lighter air behind, light along three edges only, windows 1 to 2 pixels in broken rows. Its outline must be known at a glance with every light off.
+6. **The tower:** smoke and the cone round the beam go. Beam 1 to 2 m wide, even, ending in one thin level ring, about 300 m across, sharp, still, brightest where the beam meets it. The air round the tower is 20 steps lighter and falls to nothing within 18 degrees.
+7. **Sky:** no curls, no visible noise. Two flat still bands 8 and 14 degrees up, 1.5 degrees thick, 5 steps lighter than the sky, soft ends. That is all.
+8. **Horizon:** one clear level line all the way round, dark plain below, lightest air directly above. It is a line because of the light behind it, not because a line is drawn there.
+9. **Plain and floor:** black mirror (4,9,12), plates 6 x 12 m with fine seams, every light above repeated at 45 %, stretched 3 to 5 times towards the eye and broken. Grid only within 400 m, then only every tenth line, gone at 1500. No grey sheen, no white dashes.
+10. **Bridge:** no hull, no posts, no red dots; one bolt at most. Mist 58 m below with a faint light in it. **Black floor:** no building nearer than 1200 m; round lamps along the rim are the only light.
+11. **Red town:** the air is red (62,20,14) at the horizon, the fronts are black, under 25. Light comes from behind the houses. One white stroke in a picture.
+12. **Old plain:** the see-through blue sheets in the sky and the pale grey plates left and right go. Two fifths of the small boxes go too.
+13. **Things that build themselves:** three groups in a lap (one on the axis, two on the old plain), cubes of 2, 4 and 8 m, up in 1.2 s, finished 150 m before you pass, then still.
+14. **Take out before you add:** at most 9 long lines in a picture; no line round a whole house.
+**Right when:** half to two thirds of the picture is under 40, the middle value is 32 to 42, no part of the sky is black, a picker finds four tones at least 8 steps apart, and with every line off it is still a place.
+**Order:** tower and sky, horizon and floor, far ring, great building, then the places. First pictures wanted: from the start, the bank, the bridge at 1800 and the black floor at 4000, all from the riding lens.
+
 ## 31 December, 21:15: the owner has ridden it. The biggest job is now yours: the world itself
 **I am on:** the rules (barriers that cost, smoother right angles, stronger rivals, a hard mode with solid walls of light) and his own trail (`render/fx.js`, the `uMine` part of `createWall`: please leave that part to me). **I need from you:** the field made vast, first pictures 21:50, all of it 22:45. The comparison of the ordinary game waits.
 His words, in order: "the blimp just looks weird" · "maybe add a very building, some pixelated things coming on the side, maybe more drawn" · "I want the environment to be a little more developed, but it's pretty decent right now" · "this fume just does not work at all" (picture: the approach to the tower; the smoky cloud round the beam, perhaps also the pane over the machine) · "I need the world to feel more expansive" · "more poised and slower, more experiential".
