@@ -2,9 +2,9 @@
 // A few hundred points each, made when somebody asks for them, set by the body's own points so they stand on it. Nothing of the car itself is touched: as built is only the empty list.
 import { tag, GL } from './marques/tools.js';
 
-/** where the plate of each car sits: its middle over the road, how wide, how high. How far back is read off the body */
-const AT = { wedge: [0.478, 0.46, 0.11], yoru: [0.603, 0.335, 0.138], vespera: [0.41, 0.37, 0.165], tenrai: [0.489, 0.44, 0.092], ryusei: [0.405, 0.31, 0.15], skadi: [0.5665, 0.3, 0.157], aliseo: [0.427, 0.46, 0.108] };
-const OWN = { wedge: 'RL 077', yoru: 'YOR-90', vespera: 'DASH', tenrai: 'TNR-01', ryusei: 'RYU-026', skadi: 'SKA-08', aliseo: 'ALI-06' };
+/** where the plate of each car sits: its middle over the road, how wide, how high. How far back is read off the body, unless it stands here, and then how far it leans */
+const AT = { wedge: [0.478, 0.46, 0.11], yoru: [0.603, 0.335, 0.138], vespera: [0.41, 0.37, 0.165], tenrai: [0.489, 0.44, 0.092], ryusei: [0.405, 0.31, 0.15], skadi: [0.597, 0.3, 0.15, 2.009, -0.193], aliseo: [0.427, 0.46, 0.108], sturm: [0.51, 0.42, 0.112, 2.3] };
+const OWN = { wedge: 'RL 077', yoru: 'YOR-90', vespera: 'DASH', tenrai: 'TNR-01', ryusei: 'RYU-026', skadi: 'SKA-08', aliseo: 'ALI-06', sturm: 'STU-08' };
 export const plateFor = (kind) => OWN[kind] || '';
 export const letters = Object.keys(GL);
 
@@ -29,7 +29,7 @@ export function createFit({ kind, G, mat, body, Mesh, SLOT, material }) {
         const x = s * 0.4, base = top(x, z - 0.02) - 0.02; for (const q of [-1, 1]) m.surf((v, t) => { const c = 0.1 - 0.035 * v; return [x + q * 0.007 * (1 - t ** 4), base + (y + 0.01 - base) * v, z - 0.05 * (1 - v) + c * t]; }, lin(0, 1, 5), q > 0 ? [1, 0.75, 0, -0.75, -1] : [-1, -0.75, 0, 0.75, 1], SLOT.TRIM); m.box(x, base + 0.022, z - 0.05, 0.05, 0.012, 0.22, SLOT.TRIM); }
       return m.build(); },
   };
-  function plateGeo(text) { const a = AT[kind]; if (!a) return null; const [y, w, h] = a, m = new Mesh(), z = back(y, w, h) + 0.007; tag({ m, hi: true, RIM: SLOT.RIM, RUBBER: SLOT.RUBBER }, [0, y, z], 1, text || OWN[kind], w + 0.006, h + 0.006, 0.0085); return m.build(); }
+  function plateGeo(text) { const a = AT[kind]; if (!a) return null; const [y, w, h, z = back(y, w, h) + 0.007, lean = 0] = a, m = new Mesh(); tag({ m, hi: true, RIM: SLOT.RIM, RUBBER: SLOT.RUBBER }, [0, 0, 0], 1, text || OWN[kind], w + 0.006, h + 0.006, 0.0085); return m.build().rotateX(lean).translate(0, y, z); }
   const part = (id) => (made[id] ||= SHAPES[id]());
   /** the plate has a palette of its own and shares the light, the dents and all the rest with the car */
   const coloured = (m, p) => { for (const [k, col] of [[SLOT.RIM, p.color], [SLOT.RUBBER, p.ink]]) { m.uniforms.uCol.value[k].set(col); m.uniforms.uMt.value[k].set(0.05, 0.35, 0, 0); } return m; };

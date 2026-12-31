@@ -3,6 +3,7 @@
 import { THREE, Parts, S, area, disk, disc, mat4, on, lin, mix, clamp, fillet, rrect, inset, skin } from './kit.js';
 import { rim } from './fittings.js';
 import { SAY } from './dials.js';
+import { emblem } from './emblems.js';
 
 const { SOFT, SUEDE, GLOSS, METAL, DARK, RUBBER, LED, LINING, HOT, ACCENT, KNOB, CARBON } = S, SILVER = S.ARMOUR, TAU = Math.PI * 2;
 /** where things lie on the canvas: the three round pictures, and the touch glass, a tall picture on its side: x, y, w, h */
@@ -44,9 +45,9 @@ export function wheel(w, D) {
     const K = on(P, s * 0.142, -0.003, 0.0008); w.turn(K, [[0.0085, 0], [0.0085, 0.003], [0.0072, 0.0044], [0.0001, 0.0044]], DARK, { seg: 20 }); w.turn(K, [[0.0092, 0], [0.0092, 0.0008], [0.0086, 0.001]], METAL, { seg: 20 });
     for (const [x, y, a, b] of [[0.12, 0.008, 0.017, 0.012], [0.12, -0.0095, 0.017, 0.012], [0.098, 0.0085, 0.017, 0.013], [0.098, -0.0095, 0.017, 0.013]]) w.key(on(P, s * x, y, 0.001), a, b, { slot: DARK, mark: LED, r: 0.002, out: 0.0018 }); }
   { const o = fillet(both([[0.02, -0.158, 0.004], [0.024, -0.11, 0.01], [0.036, -0.05, 0.004]]).reverse(), 0.004, 3), g = fillet(both([[0.0135, -0.148, 0.004], [0.0155, -0.11, 0.004], [0.019, -0.074, 0.006]]).reverse(), 0.004, 3); w.plate(mat4(0, 0, 0.0115), o, 0.01, SILVER, { bevel: 0.003, holes: [] }); w.plate(mat4(0, 0, 0.0128), g, 0.004, GLOSS, { bevel: 0.0008 }); w.face(mat4(0, -0.112, 0.013), fillet(both([[0.0085, -0.024, 0.003], [0.0105, 0.024, 0.003]]).reverse(), 0.003, 3), LINING); for (const s of [-1, 1]) for (const y of [-0.142, -0.0805]) w.bolt(mat4(s * (y < -0.1 ? 0.0095 : 0.0135), y, 0.0128), 0.0026); }
-  // the boss: a cushion of leather, a bright ring let into it, and this car's own mark, a gust in three strokes on a dark round
+  // the boss: a cushion of leather, a bright ring let into it, and this car's own mark, the storm flag with three gusts (emblems.js)
   w.turn(mat4(0, 0, 0.004), [[0.066, -0.02], [0.067, 0.008], [0.064, 0.0165], [0.058, 0.0205], [0.0465, 0.0232], [0.0455, 0.0226, METAL], [0.044, 0.0238, METAL], [0.0432, 0.0232], [0.03, 0.026], [0.0001, 0.0272]], SOFT, { seg: 48, hard: 34 });
-  { const M = mat4(0, 0, 0.0316); w.turn(M, [[0.0138, -0.0016], [0.0138, 0.0008], [0.0128, 0.0014, METAL], [0.0122, 0.0006, GLOSS], [0.0001, 0.0006, GLOSS]], METAL, { seg: 32 }); for (const [y, a, b] of [[0.0044, -0.0074, 0.0052], [0, -0.0088, 0.0088], [-0.0044, -0.0046, 0.0072]]) { const n = 9, c = lin(0, 1, n).map((t) => [mix(a, b, t), y + 0.0011 * Math.sin(t * TAU), 0.0011 * Math.sin(Math.PI * clamp(t, 0.06, 0.94)) ** 0.7]); w.face(on(M, 0, 0, 0.0009), [...c.map(([x, q, k]) => [x, q - k]), ...c.reverse().map(([x, q, k]) => [x, q + k])], y ? METAL : ACCENT); } }
+  emblem(w, 'sturm', mat4(0, 0, 0.0308), 0.86);
   // the switch of tempers, hung under the right arm: a black round with a red heart
   { const M = mat4(0.088, -0.062, 0.006); w.sweep([[0.05, -0.04, -0.002, 1], [0.088, -0.062, -0.002, 1]], rrect(0.026, 0.012, 0.005, 2), DARK, { n: 3 }); w.turn(M, [[0.0195, -0.012], [0.0195, 0.006], [0.018, 0.0085], [0.0155, 0.009], [0.0148, 0.0078], [0.0085, 0.0078], [0.0082, 0.0098, HOT], [0.0068, 0.0108, HOT], [0.0001, 0.011, HOT]], DARK, { seg: 30 }); for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + 0.6; w.face(on(M, Math.cos(a) * 0.0118, Math.sin(a) * 0.0118, 0.0081, 0, 0, a), rrect(0.0032, 0.0011, 0.0003, 1), LED); } }
   const wrists = [1, -1].map((s) => { const g = 0.2, M = mat4(s * Math.cos(g) * R, Math.sin(g) * R, 0, 0, 0, s * g, s, 1, 1); fist(w, M); return new THREE.Vector3(0.08, -0.106, 0.094).applyMatrix4(M); }), elbows = [1, -1].map((s) => new THREE.Vector3(D.wheel[0] + s * 0.29, 0.44, 0.6));

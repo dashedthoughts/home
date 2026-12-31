@@ -1,4 +1,4 @@
-// The marks in the middle of the steering wheels, one for every make of this game. They are this game's own: six of a kind, each on a ground with its own outline.
+// The marks in the middle of the steering wheels, one for every make of this game. They are this game's own: seven of a kind, each on a ground with its own outline.
 // All are built the same way: a thin polished rim, a ground of enamel, and on it shapes cut like stones, one side of every edge light and the other in shade,
 // so that they can be read when they are no bigger than a finger nail. Drawn in millimetres, y up, straight towards the driver.
 //   emblem(w, 'vanta', M)  lays one on a hub: M = the middle of the skin it lies on. ENAMEL = its colours, cockpit.js paints with them
@@ -13,6 +13,7 @@ export const ENAMEL = {
   tenrai: { [RIM]: lit('#f2c247', 1.7), [GROUND]: glaze('#0a0a0d'), [LIGHT]: lit('#ffd65c', 2.3), [SHADE]: lit('#cf8a14', 1.7), [HUE]: lit('#e0a225', 1.8), [DEEP]: glaze('#0a0a0d') },
   ryusei: { [RIM]: lit('#dde3ec', 1.6), [GROUND]: glaze('#10162b'), [LIGHT]: lit('#f7f9ff', 2.2), [SHADE]: lit('#a3aec6', 1.7), [HUE]: lit('#ff7a14', 3), [DEEP]: lit('#d64a08', 2.2) },
   skadi: { [RIM]: lit('#c3d3e2', 1.5), [GROUND]: glaze('#0b1420'), [LIGHT]: lit('#d9f1ff', 1.8), [SHADE]: lit('#7ea6ca', 1.5), [HUE]: ['#8fe4ff', 0.4, 0.2, 0, 0.9], [DEEP]: lit('#4b7194', 1.5) },
+  sturm: { [RIM]: lit('#d9dee6', 1.5), [GROUND]: glaze('#0c1013'), [LIGHT]: lit('#f4f7fa', 2.3), [SHADE]: lit('#8794a3', 1.5), [HUE]: lit('#c4f020', 2.2), [DEEP]: lit('#6f9410', 1.6) },
   aliseo: { [RIM]: lit('#dfe7ea', 1.3), [GROUND]: lit('#04344c', 1.3, 0.08, 0.6), [LIGHT]: lit('#f7fafc', 2), [SHADE]: lit('#4f7480', 1), [HUE]: lit('#2ff0e2', 1.7), [DEEP]: lit('#0f9d9c', 1.5) },
 };
 
@@ -66,6 +67,9 @@ const DRAW = {
     const ear = [[0, 6.6, 1.3], [3.4, 2.2, 1.9], [11.8, 5, l], [13.6, 8.4, l], [11.6, 18.8, l], [5.8, 11.2, 1], [0, 9, l]], root = [2.5, 0.6, 1.2], side = [4.3, -6, 1.8], lip = [3.4, -8.9, 1.7], low = [1.5, -11.3, 1], under = [0, -12.2, 1.1], fur = [8, -9.2, 0.6];
     const nose = [[0, 5.4, 1.9], [0, -7.7, 3], lip, side, root], tip = [[0, -7.7, 3], under, low, lip], cheek = [root, side, fur, [12.4, -8.6, l], [11.4, -4.9, l], [14.6, -2.9, l], [13.2, 1.6, l], [7, -2.9, 1.2], [3.6, -1.5, 1.2]], chin = [side, lip, low, under, [0, -17, l], [3.8, -14.4, l], [8, -13.6, l], fur], eye = [[3.6, 0.7, 0.3], [6.8, -1.7, 0.3], [11.8, 3.1, 0.3]];
     b.cut(z, [[LIGHT, ...mir(ear)], [SHADE, ...ear], [LIGHT, ...mir(nose)], [SHADE, ...nose], [GROUND, ...mir(tip)], [GROUND, ...tip], [RIM, ...mir(cheek)], [DEEP, ...cheek], [SHADE, ...mir(chin)], [DEEP, ...chin]]); b.cut(z, [[HUE, ...eye], [HUE, ...mir(eye)]]); },
+  /** STURM V8: the flag that is hoisted before a storm, torn at its mast side, and on it three gusts, broad at the head and drawn out to points. The one in the middle is alight */
+  sturm(b) { const z = b.ground(fillet([[-26, -17.5, 2.5], [4, -14.5, 9], [33, 1.5, 2.5], [6, 15.5, 9], [-26, 17.5, 2.5], [-20.5, 0, 4]], 0, 3), { t: 1.3, foot: 2.6 }), gust = (p, h, c, d) => b.cut(z, blade(way(p, 9), h, c, d));
+    gust([[-21.5, 9.6, 0], [-14, 11.8, 2.1], [-4, 10.6, 2.6], [6, 8.8, 2.2], [15, 8.2, 1.2], [21.5, 6.6, 0]], 2.2, LIGHT, SHADE); gust([[-16.6, -0.6, 0], [-9, 2.2, 2.3], [2, 1, 2.9], [12, -0.2, 2.3], [21, 1.4, 1.2], [29, 1.6, 0]], 2.7, HUE, DEEP); gust([[-21.5, -11.6, 0], [-14, -8.6, 2.1], [-4, -9, 2.6], [6, -8.8, 2.2], [14, -6.6, 1.2], [20.5, -4.6, 0]], 2.2, LIGHT, SHADE); },
   /** ALISEO V6: a wind rose with swept points that seems to spin, and two streaks of wind that run round it and out into the tip of a drop */
   aliseo(b) { const g = 0.87, R = 21, a = lin(1.72, 6.3, 21).map((q) => [cos(q) * R, sin(q) * R]), z = b.ground([...a, [21.6, 9], [22.4, 18], [23.4, 25.6], [22.6, 26.6], [15.4, 23.2], [6, 21.2]], { t: 1.3, foot: 3 }), x = -2.6, y = 1.8;
     b.cut(z, star(x, y, [13.4, 9.4, 13.4, 9.4, 13.4, 9.4, 13.4, 9.4], 4.4, 2.6, LIGHT, SHADE, 0.17));
