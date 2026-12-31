@@ -21,7 +21,7 @@ function outline(g) {
   return { where, inside(p) { let d = 9; for (const [a, b] of rim) { const x = b[0] - a[0], y = b[1] - a[1], t = min(1, max(0, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y))); d = min(d, hypot(p[0] - a[0] - t * x, p[1] - a[1] - t * y)); } return where(p) ? d : -d; } };
 }
 const cars = Object.keys(CARS).filter((k) => !SEATS[k].bike);
-check('every car has a set, one big or two side by side, and no bike has one', () => { assert.equal(cars.length, 8); for (const k of Object.keys(CARS)) assert.equal(!!WIPERS[k], !SEATS[k].bike, k); for (const k of cars) assert.ok([1, 2].includes(WIPERS[k].length)); });
+check('every car has a set, one big or two side by side, and no bike has one', () => { assert.equal(cars.length, 9); for (const k of Object.keys(CARS)) assert.equal(!!WIPERS[k], !SEATS[k].bike, k); for (const k of cars) assert.ok([1, 2].includes(WIPERS[k].length)); });
 for (const k of cars) {
   const D = SEATS[k], c = cabinOf(k, D).build(D, k), glass = c.glass[0], S = rollOut(glass), pane = outline(glass), W = WIPERS[k], lip = (w, t) => lin(-w.blade[0], w.blade[1], 11).map((u) => lipAt(w, u, t));
   check(`${k}: the sheet lies on the pane`, () => { const P = glass.attributes.position; let off = 0; for (let i = 0; i < P.count; i++) off = max(off, abs(S.off([P.getX(i), P.getY(i), P.getZ(i)]))); say('off by mm', (off * 1e3).toFixed(1)); assert.ok(off < 0.003, `${(off * 1e3).toFixed(1)} mm off`); });
