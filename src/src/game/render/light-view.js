@@ -4,6 +4,8 @@
 //   tokyo/night.js the one thing of light in each stretch of that city that would only be dark
 //   field/switch.js the change in the garage, 2000 ms from the tap to the hit
 //   field/gone.js   somebody breaks into points of light and is built again
+//   field/chop.js   a rival in pieces, in the race of solid light: his wall goes out, and he is built again
+//   field/graze.js  you scrape along a wall that cuts
 //   field/ends.js   won and lost: the light running back into the city, the door
 //   (and one line that tells the places of the field what has been cut: field/index.js, call)
 //   field/slab.js   the slab outside each right angle: dark, or white when you may tap
@@ -20,6 +22,8 @@ import { createDress } from './dress.js';
 import { createNight } from './tokyo/night.js';
 import { createSwitch } from './field/switch.js';
 import { createGone } from './field/gone.js';
+import { createChop, burnt } from './field/chop.js';
+import { createGraze } from './field/graze.js';
 import { createEnds } from './field/ends.js';
 import { createSlabs } from './field/slab.js';
 import { createDeck } from './field/leap.js';
@@ -33,16 +37,17 @@ import { TURN } from '../snap.js';
 export { lightOf, othersOf, mineOf, coatOf, sixOf, LIGHT_WEIGHT };
 /** how far away the wall of another rider is still drawn, metres */
 export const SEEN = 420;
+const LAMP = 14; // the lines of light on a machine (vehicles.js, SLOT.LINE)
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), D = Math.PI / 180;
 
 export function createLightView(ctx) {
-  let parts = null, on = null, change = null, blow = null; const LENS = {}, P = new Vector3(), A = new Vector3(), T1 = new Vector3(), see = { full: true, mode: 'chase', clock: 0 }, each = (what, ...a) => { for (const p of parts) p[what]?.(...a); };
+  let parts = null, chop = null, on = null, change = null, blow = null; const LENS = {}, P = new Vector3(), A = new Vector3(), T1 = new Vector3(), see = { full: true, mode: 'chase', clock: 0 }, each = (what, ...a) => { for (const p of parts) p[what]?.(...a); };
   /** he has just met a barrier: is it the first time in this lap, and which way did he stand */
   function aside(S, full, me, y0) {
     if (!S.down) { if (blow) blow.now = false; return; } if (blow?.now) return;
     const again = blow && blow.S === S && blow.lap === S.lap && S.raceT >= blow.t; blow = { S, lap: S.lap, t: S.raceT, now: true, seen: full && !again, side: S.x > 0 ? -1 : 1, yaw: -me.root.rotation.y, at: { x: me.root.position.x, y: y0, z: me.root.position.z } };
   }
-  const made = () => (parts ||= [createDress(ctx), createNight(ctx), createGone(ctx), createEnds(ctx), createSlabs(ctx), createDeck(ctx), createAnswers(ctx)]);
+  const made = () => (parts ||= [createDress(ctx), createNight(ctx), createGone(ctx), (chop = createChop(ctx)), createGraze(ctx), createEnds(ctx), createSlabs(ctx), createDeck(ctx), createAnswers(ctx)]);
   return {
     /** the colour of the wall behind rider i (-1: yours), into c. How bright it is lies in the colour */
     /** how high over the road he flies: rival r, or you */
@@ -57,6 +62,9 @@ export function createLightView(ctx) {
     step(S, dt, fx, mode, clock) {
       change?.away(); see.full = !!fx.full; see.mode = mode; see.clock = clock; if (on !== S.light) { if (on && !S.light) each('leave'); on = S.light; if (on) { made(); each('enter', S, see); } } if (on) each('step', S, dt, see);
     },
+    /** the race of solid light (hard.js). away: there is nothing of this rival, only his wall going out · rival: he is seated, take him apart or build him again (field/chop.js) · blade: his wall for this picture: it cuts, how much of it is out already, and how near he is to coming across your bows */
+    away: (v, r) => !!chop?.away(v, r), rival(i, v, r, S, dt) { chop?.rival(i, v, r, S, dt); },
+    blade(S, i, wall, v, dt) { const hard = !!S.light?.hard, r = S.rivals[i], to = hard && r && !r.gone && S.light.hunter === i ? 1 : 0; v.bold = clamp((v.bold || 0) + (to ? dt / 0.12 : -dt / 0.3), 0, 1); wall.cuts(hard, v.bold, r?.gone ? burnt(r.gone) : 0); const m = v.mat?.uniforms.uMt.value[LAMP]; if (m) { v.lampWas ??= m.w; m.w = v.lampWas * (1 + 1.6 * v.bold); } },
     /** the race is gone, whatever the rules say: another map, or the garage */
     stop() { if (on) each('leave'); on = null; },
     on(e, S) { if (!on) return; if (e.type === 'cross' && see.full) ctx.ripple(e.idx); each('on', e, S); },

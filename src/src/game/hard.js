@@ -3,6 +3,7 @@
 // Everybody has the same three lives. Each time you break one is gone; with the last the race is over for you. The others are built again as you are, and whoever has no life left stays away.
 // In both kinds of race the pillars of the hall are in the way (PILLAR) and the burning half of the gate is shut (light-race.js).
 //
+// S.light.hunter = who is on his way across to you, or -1 (read-only)
 // S.light.hard = { lives, cuts } or null · R.gone = seconds since rival R broke, 0 = he rides · R.lives · R.out = he has none left
 import { sample, main, wrap, SCENE, LAP_LENGTH } from './track/circuit.js';
 import { THREADS } from './light.js';
@@ -48,12 +49,15 @@ export function createHard({ S, emit, lineOf, wipe, shatter }) {
   const wide = (d) => (d > LAP_LENGTH ? THREADS.wide : 1);
   // ---------------------------------------------------------------- they go for you: whoever is next ahead comes across to where you are, a little late, and in the race of solid light his wall comes with him
   let hunter = null, t = 0, rest = 2, to = 0;
+  const next = () => { let best = null; for (const r of S.rivals) { const g = r.d - S.d; if (!r.gone && !r.home && g > HUNT.reach[0] && g < HUNT.reach[1] && (!best || r.d < best.d)) best = r; } return best && Math.abs(sample(main, wrap(best.d + 60), at).k) < 0.006 ? best : null; };
   function hunt(dt, level) {
     const [on, off] = HUNT[level] || HUNT.street; to += (S.x - to) * Math.min(1, dt / HUNT.lag); if (S.done || S.down || S.count > 0) { hunter = null; return; }
     if (hunter) { t += dt; const g = hunter.d - S.d; if (t > on || hunter.gone || g < HUNT.reach[0] || g > HUNT.reach[1] * 1.3) { hunter = null; rest = off; } return; }
-    rest -= dt; if (rest > 0) return; let best = null; for (const r of S.rivals) { const g = r.d - S.d; if (!r.gone && !r.home && g > HUNT.reach[0] && g < HUNT.reach[1] && (!best || r.d < best.d)) best = r; } if (best && Math.abs(sample(main, wrap(best.d + 60), at).k) < 0.006) { hunter = best; t = 0; }
+    rest -= dt; if (rest > 0) return; const best = next(); if (best) { hunter = best; t = 0; }
   }
+  /** read-only, for the picture: S.light.hunter = who comes across to you, or will in the next 0.3 s, as an index into S.rivals, or -1 */
+  const told = (dt, level) => { hunt(dt, level); const h = hunter || (rest < 0.3 && !S.done && !S.down && !(S.count > 0) ? next() : null); S.light.hunter = h ? S.rivals.indexOf(h) : -1; };
   /** where the hunter wants to be, metres from the middle, or null for everybody else: past you, so that his light crosses your bows */
   const after = (R) => (R === hunter ? to + (Math.sign(to - R.x) || 1) * (S.light.hard ? 1.2 : 0) : null);
-  return { start, cut, chop, lose, paid, away, dear, hunt, after, get hunter() { return hunter; } };
+  return { start, cut, chop, lose, paid, away, dear, hunt: told, after, get hunter() { return hunter; } };
 }

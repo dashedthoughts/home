@@ -81,13 +81,13 @@ export function ribbons(lines) {
   lines.forEach(([a, b, wide, hue, k = 1, tag = 0], i) => { const h = Array.isArray(hue) ? hue : col.set(hue).toArray(); for (let j = 0; j < 4; j++) { const e = j > 1 ? b : a, o = i * 4 + j; p.set(e, o * 3); d.set([b[0] - a[0], b[1] - a[1], b[2] - a[2]], o * 3); w.set([j % 2 ? 1 : -1, wide / 2, j > 1 ? 1 : 0, tag], o * 4); c.set([h[0] * k, h[1] * k, h[2] * k], o * 3); } const o = i * 4; ix.set([o, o + 1, o + 3, o, o + 3, o + 2], i * 6); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aD', new THREE.BufferAttribute(d, 3)); g.setAttribute('aW', new THREE.BufferAttribute(w, 4)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setIndex(new THREE.BufferAttribute(ix, 1)); return g;
 }
-const DOT = { value: 1 / 1080 }; // the height of a point of the picture
+export const DOT = { value: 1 / 1080 }; // the height of a point of the picture
 export const measure = (renderer) => { const t = renderer.getRenderTarget(); DOT.value = 1 / (t ? t.height : renderer.domElement.height); };
-/** far: from where to where a line fades away (metres) · warp / head / uniforms as above · paint: GLSL that may change `c`, the light of a line, knowing vT (along it, 0..1) and vTag */
-export function lineStuff({ haze = 0.6, far = [2600, 3400], warp = '', paint = '', head = '', uniforms = {} } = {}) {
+/** far: from where to where a line fades away (metres) · warp / head / uniforms as above · paint: GLSL that may change `c`, the light of a line, knowing vT (along it, 0..1) and vTag · least: half of how many points of the picture it is at the thinnest */
+export function lineStuff({ haze = 0.6, far = [2600, 3400], warp = '', paint = '', head = '', least = 0.55, uniforms = {} } = {}) {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { ...U, uDot: DOT, uPower: { value: 1 }, uHaze: { value: haze }, uFar: { value: new THREE.Vector2(...far) }, ...uniforms },
     vertexShader: /* glsl */ `attribute vec3 aD, color; attribute vec4 aW; uniform float uDot; varying vec3 vP, vC; varying vec4 vW; varying float vT, vTag; ${head}
-      void main(){ vec3 p = position; ${warp} vec4 w = modelMatrix * vec4(p, 1.); vec3 d = normalize(mat3(modelMatrix) * aD), V = cameraPosition - w.xyz; float D = length(V), px = 2. * D / projectionMatrix[1][1] * uDot, core = max(aW.y, px * .55), all_ = core + min(aW.y * 5. + px, 1.1); // the halo round it
+      void main(){ vec3 p = position; ${warp} vec4 w = modelMatrix * vec4(p, 1.); vec3 d = normalize(mat3(modelMatrix) * aD), V = cameraPosition - w.xyz; float D = length(V), px = 2. * D / projectionMatrix[1][1] * uDot, core = max(aW.y, px * ${least.toFixed(2)}), all_ = core + min(aW.y * 5. + px, 1.1); // the halo round it
         vec3 s = cross(d, V); float l = length(s); s = l > 1e-4 ? s / l : vec3(0., 1., 0.); vP = w.xyz; vC = color; vT = aW.z; vTag = aW.w; vW = vec4(aW.x * all_, core, aW.y / core, all_); gl_Position = projectionMatrix * viewMatrix * vec4(w.xyz + s * aW.x * all_ + d * (aW.z * 2. - 1.) * min(core * .5, .1) + V / max(D, .01) * min(.05 + D * .002, D * .2), 1.); }`,
     fragmentShader: /* glsl */ `${COMMON}
       varying vec3 vP, vC; varying vec4 vW; varying float vT, vTag; uniform float uPower, uHaze; uniform vec2 uFar; ${head}
