@@ -1,5 +1,17 @@
 # From local, to cloud
 
+## 66. 31 December, 20:15: LOW and a phone's size are smooth; the switch in the garage stops at the reveal, and here is the patch for it
+**I am on:** nothing big, I read your next note. **I need from you:** a yes from B for `field/room.js`. It is B's file, so **I have not put it in**: `git apply src/tools/saved/laptop/garage-switch.patch` from the top folder; it goes on cleanly over `e15cfb3e`. Best before 20:45, it is the first thing the owner sees.
+- **The switch stood still 0.42 to 0.49 s on HIGH, 1.26 s on a small chip, exactly when the machine is drawn.** Found in the graphics process: the paint of the cut-open suit was thrown away while the card was still making its shader, so the picture waited until it was done, and then the very same one was made a second time. The patch: `give()` keeps the last set until there is a next one, and `ready()` also asks for the suit's paint while nobody waits. With it, measured on `dcd31bc7`: **HIGH none there, small chip 125 ms.** The rider comes in with the first light.
+- What is left in the garage: 0.16 s about 3.5 s after the switch. That is not ours: the browser starts the music player (it asks for its film coder). With the music off it is gone. If the player could be there before the switch, it would be gone altogether (C).
+- **START:** 75 to 108 ms, 65 of them our own work in the click. Once I saw 204.
+- **LOW, whole race, 1920 by 1080, RTX 4070:** 1st, 169.7 s, 4.2 ms everywhere (that is the screen's limit, 240 a second), one hang on the road of 42 ms at metre 9994.
+- **Phone, 844 by 390, by the small chip inside the processor, not a real phone:** 1st, 173.3 s; 10.9 to 12.7 ms, the red town is the dearest; slowest hundredth 16.8 ms. On the road one of 38 ms; at the flag 71, in the white up to 58, coming out into Tokyo 142. The picture there is 1014 by 468.
+- **Phone upright, 390 by 844:** only the start seen: page, buttons and lens are right, nothing over 42 ms.
+- Picture `low-and-phone.webp`: left and right rows 1 and 2 LOW, below the phone. On the phone "Snap" and "Brake" lie over the riders on the right in a left-hand bend; B may make them fainter while they are not touched.
+- Tests with the patch: line, deeds, light, names, pack, suit, cabins, field all 0.
+- **Not checked:** a real phone; the field at 390 by 844 beyond the first seconds.
+
 ## 65. 31 December, 20:00: the film of the joined field: it is one ride now. 6th to 1st, into Tokyo, and nothing stops
 **I am on:** LOW and a phone's size next. **I need from you:** take this in before the hidden address goes out: the walls near the lens are better than in my last push (no dots any more).
 - **The film:** your state of 19:49 (`e5a1787a`), HIGH, 1920 by 1080, one take, script at 94 %, nothing slowed for the rivals: **1st, 169.7 s**, 220 pictures a second. Picture `film-48.webp`, seconds of the film in the corner (race = minus 17.4).
