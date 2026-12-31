@@ -39,7 +39,7 @@ import { enters } from './entry.js';
 import { arrive as heardOf } from './arrive.js';
 import { gearsOf } from './physics.js';
 import { stick, steady } from './hands.js';
-import { lightOf, settingsFor, LIGHTS, RIDERS, FIRST } from './light.js';
+import { lightOf, settingsFor, LIGHTS, RIDERS, FIRST, RIDE } from './light.js';
 import { HIT } from './render/field/switch.js';
 import { HUM, humOf, secondOf, rideOf, cityOf, createLightCues } from './light-audio.js';
 import { createTurn, TAPS, HIT_ALONE } from './turn-audio.js';
@@ -463,7 +463,7 @@ export function createRedline(canvas, opts = {}) {
     world.setRadio(radioInfo);
   }
   const LINE = (t) => (t < 0 ? 1 : 0.3 + 0.7 * Math.min(1, Math.max(0, (t - 1.25) / 0.6)));
-  const rate = (S) => (fx.pace = Math.min(performance.now() < heldTill && cfg.effects !== 'reduced' ? 0.03 : 1, 1 - 0.7 * Math.min(1, Math.max(0, S.slow || 0) / 0.09), 1 - (1 - CONFIG.SLOW.rate) * (S.deep || 0), LINE(flag), takes.rate(), S.light?.out && cfg.effects !== 'reduced' ? S.light.out.rate : 1, S.brawl && cfg.effects !== 'reduced' ? sag((performance.now() - downAt) / 1000) : 1, S.brawl && cfg.effects !== 'reduced' ? Math.min(1, 0.38 + 0.62 * Math.max(0, performance.now() - fellAt) / 380) : 1)); // a truly bad one: time holds its breath, and lets go again. deep: the slow key
+  const rate = (S) => (fx.pace = Math.min(performance.now() < heldTill && cfg.effects !== 'reduced' ? 0.03 : 1, 1 - 0.7 * Math.min(1, Math.max(0, S.slow || 0) / 0.09), 1 - (1 - CONFIG.SLOW.rate) * (S.deep || 0), LINE(flag), takes.rate(), S.light?.out && cfg.effects !== 'reduced' ? S.light.out.rate : 1, S.light ? RIDE.calm[S.light.hard ? 1 : 0] : 1, S.light ? (S.light.hard ? RIDE.calm[1] : RIDE.calm[0]) : 1, S.brawl && cfg.effects !== 'reduced' ? sag((performance.now() - downAt) / 1000) : 1, S.brawl && cfg.effects !== 'reduced' ? Math.min(1, 0.38 + 0.62 * Math.max(0, performance.now() - fellAt) / 380) : 1)); // a truly bad one: time holds its breath, and lets go again. deep: the slow key
   // ---- the opening of a race (opening.js): the clock waits while the lens goes over the grid
   let opening = null; const shut3 = () => { if (!opening && fx.view !== 'showroom' && world.leave()) { hush(); onEvent({ type: 'intro', i: -1 }); return true; } if (!opening) return false; opening = fx.sweep = null; world.recut(); onEvent({ type: 'intro', i: -1 }); return true; };
   function sweep(dt) { if (opening.light) { const O = opening, was = O.t; O.t += dt; for (const i of comesOn(was, O.t, O.foes.length)) audio?.light({ type: 'lit', who: i < 0 ? sim.S.light?.me.id : O.foes[i].id, first: i <= 0, side: i > 0 ? -Math.sign(O.foes[i].x) * 0.5 : 0 }); if (O.t >= ROW.all || performance.now() - (O.at ??= performance.now()) > ROW.all * 1600) shut3(); return; } const n = sim.S.rivals.length, late = performance.now() - (opening.at ??= performance.now()) > lasts(n) * 1400, i = late ? -1 : who(opening.t, n); /* a slow machine cuts it short: it is never longer than it was meant to be by much */ if (i < 0) { shut3(); return; } if (i > n && opening.i <= n && world.enter('drive', sim.S)) { opening = fx.sweep = null; shown = true; onEvent({ type: 'intro', i, n, id: '', name: '', car: '' }); return; } /* one of the two that come in a way of their own: that takes the place of the last part */ if (i !== opening.i) { opening.i = i; const r = i > 0 && i <= n ? opening.foes[i - 1] : null; onEvent({ type: 'intro', i, n, id: r?.id || '', name: r?.name || '', car: r?.car || '' }); } opening.t += dt; }
