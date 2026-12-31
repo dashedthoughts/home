@@ -17,8 +17,8 @@ export function Frame({ on, cut = 12, weight = 2 }) {
 }
 
 /** the switch. A tube of light with a knob in it: orange when that world is on */
-export function WorldSwitch({ on, fresh, busy, onThrow, bare }) {
-  return <button type="button" role="switch" aria-checked={on} aria-label="VEKTOR world" title="One machine, its own world. L" className={`rlv-sw ${on ? 'on' : ''} ${fresh ? 'fresh' : ''} ${bare ? 'bare' : ''}`} aria-busy={busy} onClick={onThrow}>
+export function WorldSwitch({ on, fresh, busy, onThrow, onTouch, bare }) {
+  return <button type="button" role="switch" aria-checked={on} aria-label="VEKTOR world" title="One machine, its own world. L" className={`rlv-sw ${on ? 'on' : ''} ${fresh ? 'fresh' : ''} ${bare ? 'bare' : ''}`} aria-busy={busy} onPointerDown={onTouch} onClick={onThrow}>
     <svg className="rlv-tube" viewBox="-14 -14 92 52" fill="none" aria-hidden="true"><path className="k" d="M6 1H58L63 6V18L58 23H6L1 18V6Z" strokeWidth="5" opacity=".45" style={{ filter: 'blur(4px)' }} /><path className="k" d="M6 1H58L63 6V18L58 23H6L1 18V6Z" strokeWidth="2" />{fresh && <path className="glint" d="M6 1H58L63 6V18L58 23H6L1 18V6Z" pathLength="1" strokeWidth="2.5" />}
       <g className="knob"><path className="k" d="M5 12H29" strokeWidth="18" opacity=".5" style={{ filter: 'blur(6px)' }} /><path className="k" d="M5 12H29" strokeWidth="12" /><path d="M8 12H26" stroke="#fffdf8" strokeWidth="7" /></g></svg>
     <span className="rlv-sw__txt"><Letters text="VEKTOR" h={14} w={2} c="#eaf6ff" core="#fff" glow={0.2} /><small>{busy ? 'Loading' : on ? 'World on' : 'World off'}</small></span>

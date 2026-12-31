@@ -41,6 +41,7 @@ import { coarse } from './front.js';
 import { useTilt, Lean, TiltSwitch } from './Tilt.jsx';
 import { lined, merge, wins, win, WON, COLOURS, placed, due, moment } from './line.js';
 import { useLine } from './useLine.js';
+import { useNear } from './useNear.js';
 import { WorldSwitch, WorldLobby, WorldSongs } from './Line.jsx';
 import { WorldHud, WorldPause, WorldEnd, WorldOut } from './LineRace.jsx';
 import Tune, { hasBench, hasGears } from './Tune.jsx';
@@ -267,6 +268,7 @@ export default function Shell({ front }) {
 
   live.current.throwIt = other.throwIt;
   const lit = world || (phase !== 'garage' && /[?&]light=/.test(window.location.hash)); // a race of light, from its lobby or straight from the address (engine.js, askedFor): it has a display of its own
+  useNear(rootRef, lit && phase === 'race');
   const face = useMemo(() => createBanner(() => rootRef.current), []), tune0 = useRef(''); tune0.current = cfg.music ? (yt ? song?.name : cfg.track) || '' : ''; // face: on a phone, what stands under the top edge
   /** one line for the player. On a phone it waits, for four seconds at most, while a bend or the police have the place */
   const say = useCallback((text, sub = '', tone = '', ms = 1900) => {
@@ -595,8 +597,8 @@ export default function Shell({ front }) {
       <Wait ref={lamps} on={!world && phase === 'garage' && !off && (!ready || want)} here={phase === 'garage' && !off} hush={wait || side || !!panel || more || bench || coat} touch={touch} word={!ready ? '' : laying ? MORE.laying : MORE.paint} />
       {phase === 'garage' && (
         <div className="rl-garage in">
-          <header className="rl-top"><Link to="/arcade" aria-label="Back to arcade"><span className="rl-long">‹ Back to arcade</span><span className="rl-short">‹ Arcade</span></Link><Link to="/">Portfolio</Link><WorldSwitch on={other.on} fresh={!kept.line?.used} busy={!ready || laying || want} onThrow={other.throwIt} /></header>
-          {world ? <WorldLobby l={kept.line} stage={other.stage} busy={want} all={looksAll} onSet={(p) => { update({ line: { ...kept.line, ...p } }); eng()?.uiSound('ui'); }} onStart={() => (want && ready ? eng()?.stocking(true, true) : begin())} /> : <><section className="rl-panel">
+          <header className="rl-top"><Link to="/arcade" aria-label="Back to arcade"><span className="rl-long">‹ Back to arcade</span><span className="rl-short">‹ Arcade</span></Link><Link to="/">Portfolio</Link><WorldSwitch on={other.on} fresh={!kept.line?.used} busy={!ready || laying || want} onThrow={other.throwIt} onTouch={() => eng()?.wakeSound()} /></header>
+          {world ? <WorldLobby l={kept.line} stage={other.stage} busy={want} all={looksAll} onSet={(p) => { update({ line: { ...kept.line, ...p } }); eng()?.uiSound('pick'); }} onStart={() => { eng()?.uiSound('start'); if (want && ready) eng()?.stocking(true, true); else begin(); }} /> : <><section className="rl-panel">
             <h1>REDLINE</h1>
             <p className={`rl-story${stale ? ' rl-stale' : ''}`}>{stale ? STORY.stale : roam ? ROAM.title : STORY.title}</p>
             {carsRow}

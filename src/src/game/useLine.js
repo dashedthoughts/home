@@ -8,7 +8,7 @@ export function useLine({ kept, set, eng, front, shut, calm, close }) {
   const swap = useCallback(() => { const next = thrown(now.current.kept); now.current.kept = next; front.line(next.line.on, next); set(next); }, [front, set]);
   const throwIt = useCallback(() => {
     if (raf.current) { eng()?.hurry(); return; } const { kept: k, shut: no, calm: still } = now.current; if (no || !eng()) return; const way = k.line.on ? -1 : 1; close();
-    if (still) { swap(); return; } eng().lobby(way); setAct({ way, n: 0 }); let n = 0, done = false;
+    if (still) { eng().struck(); swap(); return; } eng().lobby(way); setAct({ way, n: 0 }); let n = 0, done = false;
     const end = () => { cancelAnimationFrame(raf.current); raf.current = 0; for (const e of ['pointerdown', 'keydown']) window.removeEventListener(e, quick, true); setAct(null); }, quick = () => eng()?.hurry();
     const look = () => {
       raf.current = requestAnimationFrame(look); const g = eng(), t = g?.changing ?? 1e6, m = stageOf(t, way); // no clock: the card was reset in the middle of it. Then it is simply done

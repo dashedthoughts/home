@@ -253,7 +253,7 @@ export function createAudio() {
     /** for whoever checks: how the engine is made just now */
     get engine() { return { way, on: !!live?.on, id: live?.id || E?.id || '', others: others.filter((o) => o.key != null).length }; },
     /** something has happened in a race of light (light-audio.js) */
-    light(e) { if (!ac || !cfg.sound) return; (tones ||= createTones({ now: () => ac.currentTime, tone, noise, bus: (side) => { const p = side && ac.createStereoPanner?.(); if (!p) return sfxBus; p.pan.value = 0.7 * side; p.connect(sfxBus); return p; } }))(e, e.chain); },
+    light(e) { if (!ac || !cfg.sound) return; (tones ||= createTones({ now: () => ac.currentTime, tone, noise, bus: (side, e) => { if (e.under) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = e.under; f.connect(sfxBus); return f; } const p = (side || e.over) && ac.createStereoPanner?.(); if (!p) return sfxBus; p.pan.value = 0.7 * side; if (e.over) { p.pan.setValueAtTime(-0.7, ac.currentTime); p.pan.linearRampToValueAtTime(0.7, ac.currentTime + e.over); } p.connect(sfxBus); return p; } }))(e, e.chain); },
     clean(v) { clean = v; },
     sfx(name, p = 0, what = 'car') {
       if (!ac || !cfg.sound || (clean && SILENT.has(name))) return;
