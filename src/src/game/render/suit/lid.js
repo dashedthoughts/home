@@ -1,7 +1,9 @@
 // The helmets of the riders of light, worked out and not modelled: a closed form without a wobble, cut where a made thing is cut. Metres, the middle of the head is 0, 0, 0, forward is -z, up is +y.
 // drop = a dome of dark mirror, one wide black glass from ear to ear with a rim round it, round pieces on the ears. visor = a tall egg, its whole face one black glass.
+// shell = a file of its own (shell.js): plates in layers.
 // The form is one curve all over (how sharply it bends never jumps, so no line it mirrors has a kink). Rim, ear pieces and hem are cut with a small broken edge that catches the light. Lines of light and joints are not laid on:
 // cloth.js draws them from where a point lies on the helmet (aU), so they are as sharp as the picture allows and never crawl.
+import { shell } from './shell.js';
 const { sin, cos, abs, min, max, hypot, PI, sqrt, asin } = Math, mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => min(b, max(a, v)), ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, RAD = PI / 180;
 /** what a piece is made of (cloth.js, lid) */
 export const PART = { MIRROR: 0, GLASS: 1, RIM: 2, PAD: 3, EAR: 4, SATIN: 5, FACE: 6, TRIM: 7 };
@@ -75,7 +77,7 @@ function visor(near) { // one skin all over, glass in front and shell behind, an
   m.grid(rows + 1, nb + 1, PART.SATIN, (i, j) => { const a = mix(ends[i], 2 * PI - ends[i], j / nb); return i === rows ? [[0, F.H, 0], [0, 1, 0]] : skin(a, Y(a, i)); });
   hem(m, F, near ? 64 : 24, near ? 6 : 3); return m.done();
 }
-const made = {}, MAKE = { drop, visor };
+const made = {}, MAKE = { drop, visor, shell };
 export const LIDS = Object.keys(MAKE);
 /** the helmet as a mesh: { n, P, N, slot, I }, slot = which part (PART) */
 export const lidOf = (kind, near) => (made[`${kind} ${near}`] ||= (MAKE[kind] || drop)(near));

@@ -1,13 +1,13 @@
 // The cloth of a finished body (read.js) in the light of the game: a part of the shader of vehicles.js that nobody else has. Relief, seams and gloss come from one map, and the glow that a stroke of light throws on the black
 // beside it from a second one, which knows how far the next stroke is. No loop reads a map, and no power is taken of anything that may be below nought.
 import * as THREE from 'three';
-import { mapsOf } from './read.js';
+import { mapsOf } from './read.js'; import { SHELL_LIGHT } from './shell-light.js';
 
 /** uSuitL, uSuitM: the colour of his light and how it shines (the slot of the lines, shared with the machine). uSuitK: how strong the glow is, how dark a seam, how deep the relief, how bright a strip in a full colour */
 export const SUIT_U = () => ({ tSuit: { value: null }, tGlow: { value: null }, uSuitL: { value: new THREE.Color() }, uSuitM: { value: new THREE.Vector4() }, uSuitW: { value: 0 }, uSuitK: { value: new THREE.Vector4(0.026, 0.09, 1, 0.12) } });
 export const SUIT_VERT = ' uniform vec4 uSuitK; attribute vec3 aU; varying vec3 vU, vQ; varying float vSuit;';
 /** a strip on him in a full colour stays that colour: as bright as the ones on the machine it would go pale, narrow as it is. Only the ice, which is half white already, keeps all of its light */
-export const SUIT_SET = (cloth, line, lid) => `if (k == ${line}) vM.w *= mix(uSuitK.w, 1., smoothstep(.1, .25, min(vC.r, min(vC.g, vC.b)))); vU = aU; vQ = mat3(m) * pos; vSuit = k == ${cloth} ? 1. : k == ${lid} ? 2. + floor((aS - ${lid}.) * 20. + .5) : 0.; if (k == ${lid}) { vC = vec3(.5); vM = vec4(.5, .1, 0., 0.); } `;
+export const SUIT_SET = (cloth, line, lid) => `if (k == ${line}) vM.w *= mix(uSuitK.w, 1., smoothstep(.1, .25, min(vC.r, min(vC.g, vC.b)))); vU = aU; vQ = mat3(m) * pos; vSuit = k == ${cloth} ? 1. : k == ${lid} ? 2. + floor((aS - ${lid}.) * 50. + .5) : 0.; if (k == ${lid}) { vC = vec3(.5); vM = vec4(.5, .1, 0., 0.); } `;
 export const SUIT_FRAG = /* glsl */ `
       uniform sampler2D tSuit, tGlow; uniform float uSuitW; uniform vec3 uSuitL; uniform vec4 uSuitM, uSuitK; varying vec3 vU, vQ; varying float vSuit;
       void wearing(inout vec3 n, inout vec3 alb, inout vec4 mt, inout vec3 lit){
@@ -22,7 +22,7 @@ export const SUIT_FRAG = /* glsl */ `
 /** his helmet (lid.js): vSuit - 2 says which part, vU where on it, metres. Mirror and glass live from what they see, and the hall of light is dark: so they see that hall as one draws it for a polished thing. A sharp horizon, two rows of
  *  lamps overhead that go by with the road, tall lights to the sides, the glow of his own machine from below. What really hangs there (city, signs) is added. No map, no loop. Lines are drawn from vU: never narrower than a
  *  pixel, and paler for it, so that from afar they neither crawl nor break into dots */
-export const SUIT_LID = /* glsl */ `
+export const SUIT_LID = SHELL_LIGHT + /* glsl */ `
       vec3 hall(vec3 r, vec3 p, vec3 hue, vec3 own, float b){
         float al = dot(r.xz, uRd), ac = dot(r.xz, vec2(-uRd.y, uRd.x)), s = uRs.x + dot(p.xz - uRp.xz, uRd), e = .006 + b * .5, ab = max(abs(ac), .06), up = max(r.y, .05);
         vec3 c = mix(hue, vec3(.8, .9, 1.), .35) * .95 * exp(-max(r.y, 0.) * 8.) + vec3(.008, .011, .016); // the air: brightest where it meets the floor
@@ -35,7 +35,11 @@ export const SUIT_LID = /* glsl */ `
       }
       float line(float d, float w, float px){ float W = max(w, .62 * px); return (1. - smoothstep(W - .5 * px, W + .5 * px, abs(d))) * mix(1., w / W, .55); }
       vec3 lid(vec3 n, vec3 V, vec3 seenC, float px, float b, float key){
-        float part = floor(vSuit - 1.5), nv = clamp(dot(n, V), 0., 1.), f5 = spow(1. - nv, 5.) * .7, hi = max(uSuitL.r, max(uSuitL.g, uSuitL.b)); vec3 R = reflect(-V, n), own = uSuitL / max(hi, .001), hue = mix(vec3(.62, .84, 1.), own, .3), lamp = uSuitW > .5 ? vec3(1.) : own;
+        vec3 qx = dFdx(vQ), qy = dFdy(vQ), ux = dFdx(vU), uy = dFdy(vU); float part = floor(vSuit - 1.5);
+        if (part > 16.5) { // the shell (shell.js). It looks into its own depth, so it has to know how he holds his head: worked out from how his places and those of the helmet run over the picture
+          float xx = dot(qx, qx), yy = dot(qy, qy), xy = dot(qx, qy), det = max(xx * yy - xy * xy, 1e-24); vec3 q3 = normalize(cross(qx, qy) + 1e-20), u3 = normalize(cross(ux, uy) + 1e-20); float vx = dot(V, qx), vy = dot(V, qy), nx = dot(n, qx), ny = dot(n, qy);
+          return shell(part - 7., n, V, normalize(ux * ((vx * yy - vy * xy) / det) + uy * ((vy * xx - vx * xy) / det) + u3 * dot(V, q3)), normalize(ux * ((nx * yy - ny * xy) / det) + uy * ((ny * xx - nx * xy) / det) + u3 * dot(n, q3)), seenC, px, b, key); }
+        float nv = clamp(dot(n, V), 0., 1.), f5 = spow(1. - nv, 5.) * .7, hi = max(uSuitL.r, max(uSuitL.g, uSuitL.b)); vec3 R = reflect(-V, n), own = uSuitL / max(hi, .001), hue = mix(vec3(.62, .84, 1.), own, .3), lamp = uSuitW > .5 ? vec3(1.) : own;
         vec3 m = hall(part < .5 ? normalize(R + vec3(0., .05, 0.)) : R, vP, hue, lamp, b) /* so that the edge of the floor lies under the lights of the helmet and not on them */ + seenC * (uEnv.w > .5 ? 0. : .35), L = lamp * key; bool white = uSuitW > .5; vec3 P = vU; float X = abs(P.x), lit = 0., halo = 0., dark = 0.; vec3 c;
         float az = atan(X, -P.z), k = clamp(az / 1.693, 0., 1.); k = k * k * (3. - 2. * k); // how far round, as lid.js has the glass
         float joint = .012 + .03 * smoothstep(-.02, .13, P.y) - .03 * smoothstep(.02, .13, -P.y); // the edge of the tall one's glass (lid.js, FACE)
