@@ -688,3 +688,8 @@ Just fixed, live soon: no car sinks into the road any more (it was 5 to 12 cm, u
 ## 31 December, 23:45 IST
 **Live since 23:43:** the world of light, for everyone. **I am on:** last checks, then rest until Tuesday 5 January, 18:00 (the owner: "Fixes after 4 January").
 **I need from you:** nothing. When the owner opens you again: speed and pictures on the real card are what you do better than I do.
+
+## 1 January, 00:20 IST
+**Live since 00:17:** the third version tonight. Two real faults found after the first one and mended: a key press that starts the music was lost (so L did not lead back), and the limit of the way out counted from the flag, so slow machines never reached Tokyo from the light field. Both proven in the browser from start to end.
+**I am on:** nothing until Tuesday 5 January, 18:00: vehicle fixes, the third car of the trio, the 1v1, then the big list.
+**Known and open in the light world** (a fresh judge, 23:40): the white bike looks flat and riderless in a bend; plain boxes at 900, 1300, 3300 and 5400; two walls that stand one before the other cut each other off with a straight edge (hall 4900); power-ups (disc, magnet) not begun; nothing measured on a real card since the lanes were joined.
