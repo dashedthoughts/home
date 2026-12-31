@@ -41,7 +41,7 @@ export function* buildField({ S, add, lite, phone, quality }) {
       sample(map.main, S.d, here); const x = here.x + Math.cos(here.h) * S.x, z = here.z + Math.sin(here.h) * S.x;
       for (const id in at) { const b = at[id]; places[id].group.visible = Math.hypot(Math.max(b.min.x - x, 0, x - b.max.x), Math.max(b.min.z - z, 0, z - b.max.z)) < REACH; }
       roadLight({ x, z, h: here.h }, S.light ? S.light.me.line : '#000000', S.light && !S.down ? 1 : 0);
-      const L = S.light; for (const id in places) if (!calm || (id !== 'old' && id !== 'axis' && id !== 'ring')) places[id].update(dt, S); // these three only tremble or run
+      const L = S.light; for (const id in places) if (!calm || (id !== 'old' && id !== 'axis' && id !== 'ring')) places[id].update(dt, S, calm); // these three only tremble or run
       const up = L && !calm && S.count > 0 ? Math.max(0, Math.min(1, 1 - (S.count - 0.2) / TOWER.wake)) : 1; if (up !== woke) { woke = up; for (const id of ['axis', 'ring']) places[id]?.wake?.(up); }
       T.lead(L ? first(S) : TOWER.plain); const g = gateOf(S, gate, dt, calm), b = L && S.d > map.LAP_LENGTH ? 1 : 0, to = (v, w, s) => (calm ? w : v + Math.max(-dt / s, Math.min(dt / s, w - v)));
       if (g !== gate) { T.gate((gate = g)); for (const id of ['axis', 'ring', 'old']) places[id]?.sink?.(gate); } if (b !== shaft) T.beam((shaft = to(shaft, b, TOWER.shaft))); T.update(dt);
