@@ -26,12 +26,12 @@ export function sideCut(F) {
 }
 
 export function sideIn(F, saw) {
-  const { sk, half, hi, some, far, lin, line, S, R, move, sink, TRIM, RUBBER, METAL, LENS, DRL } = F, OUT = [1, 0.2, 0]; void DRL;
+  const { sk, half, hi, some, far, lin, line, S, R, move, sink, TRIM, RUBBER, METAL, LENS, RIM } = F, OUT = [1, 0.2, 0]; void METAL;
   // THE WINDOW
   { const W = [[0.262, 0.862, 0.02], [0.4, 1.068, 0.05], [0.26, 1.09], [0.013, 1.093], [-0.2, 1.077], [-0.324, 1.05], [-0.448, 1.012], [-0.571, 0.964], [-0.694, 0.905], [-0.775, 0.866, 0.01], [-0.542, 0.874], [-0.076, 0.869]], { out, rim } = sk.cut(R(W), ZY, (x, y) => x > 0.5 && y > 0.84); half.push(...wall(rim, sink(0.012), RUBBER)); (some ? saw.glass : half).push(...move(out, sink(0.002), LENS)); }
   // THE ARC: a round bright band that stands 9 mm out of the skin
   { const P = bow(ARC, hi ? 5 : some ? 2 : 1), n = P.length, prof = hi ? [[-0.1, -0.004], [0, 0.0055], [0.25, 0.0095], [0.75, 0.0095], [1, 0.0055], [1.08, -0.01]] : [[0, 0], [0.5, 0.009], [1, 0]], on = (i, u, d) => { const [z, y] = inner(P, i, wide(P[i][2], P[i][1]) * u), e = sk.at(0, 1, P[i][1] - 0.001, P[i][2], 0.1), p = sk.at(0, 1, y, z, 0.1) || e; return [p[0] + p[3] * d, p[1] + p[4] * d, p[2] + p[5] * d]; };
-    S((i, k) => on(i, ...prof[k]), P.map((_, i) => i), prof.map((_, k) => k), METAL + 0.36, OUT); }
+    S((i, k) => on(i, ...prof[k]), P.map((_, i) => i), prof.map((_, k) => k), RIM + 0.2, OUT); }
   if (hi) {
     line(bow([[-0.867, 0.854], [-0.885, 0.808], [-0.897, 0.765], [-0.902, 0.704], [-0.903, 0.607], [-0.9, 0.51], [-0.891, 0.413], [-0.88, 0.328], [-0.868, 0.279]], 3), 0, 1); line(bow(SEAM, 3), 0, 1); line(bow(BELT.slice(2), 2), 0, 1, 0.003);
     line([[-0.9, 0.6], [-0.985, 0.6], [-1.075, 0.592]], 0, 1); line(bow([[0.785, 0.87], [0.9, 0.86], [1.0, 0.8], [1.08, 0.735]], 5), 0, 1);
@@ -45,6 +45,6 @@ export function mirror(m, { lin, far, TRIM, LENS, METAL, PAINT }) {
   const X = 0.985, Y = 0.908, rx = 0.1, ry = 0.052, Z = -0.555, o = (a) => { const c = cos(a), s = sin(a), p = (v, e) => Math.sign(v) * abs(v) ** e; return [X + rx * p(c, 0.75), Y + ry * p(s, 0.8) * (1 - 0.18 * c) - 0.012 * c]; };
   const shell = (a, t) => { const [x, y] = o(a), c = max(0, cos(t)); return [mix(X - 0.02, x, c ** 0.8), mix(Y - 0.004, y, c ** 0.8), Z - 0.12 * sin(t) - 0.03 * ((x - X) / rx) * c]; }, T = lin(0, PI / 2 - 0.001, far(8, 3));
   m.surf(shell, lin(0, PI, far(15, 6)), T, TRIM); m.surf(shell, lin(PI, 2 * PI, far(15, 6)), T, PAINT); m.surf((a, k) => { const [x, y] = o(a), s = k; return [mix(X, x, s), mix(Y, y, s), Z - 0.03 * ((x - X) / rx) * s + 0.001]; }, lin(0, 2 * PI, far(25, 9)), [0.01, 1], LENS);
-  m.surf((t, k) => { const [x, y] = o(k < 0 ? PI : 0), c = cos(t); return [mix(X - 0.02, x, c ** 0.8) + 0.0015 * k, mix(Y, y, c) + 0.004 * (k < 0 ? -1 : 1), Z - 0.121 * sin(t)]; }, T, [-1, 1], METAL);
+  m.surf((t, k) => { const c = max(0, cos(t)), x = X + rx * (k < 0 ? -1 : 1); return [mix(X - 0.02, x, c ** 0.8), Y - 0.012 * k * c + 0.004, Z - 0.1215 * sin(t)]; }, T.slice(0, -1), [-1, 1], METAL);
   m.tube([[0.862, 0.842, -0.79, 0.004, 0.008], [0.895, 0.85, -0.72, 0.011, 0.03], [0.925, 0.868, -0.66, 0.011, 0.03], [0.955, 0.888, -0.6, 0.015, 0.03]], PAINT, far(8, 3), far(11, 5));
 }

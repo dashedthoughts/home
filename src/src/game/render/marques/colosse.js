@@ -18,7 +18,7 @@ const COWL = [[-0.2, -1.556], [0.044, -1.557], [0.33, -1.556], [0.438, -1.476], 
 const GLASS = [[-0.2, -1.488], [0.12, -1.488], [0.27, -1.478], [0.4, -1.4], [0.55, -1.252], [0.66, -1.118], [0.712, -1.03], [0.732, -0.97, 0.01], [0.71, -0.81], [0.683, -0.66], [0.651, -0.535], [0.62, -0.487, 0.02], [0.557, -0.474], [0.282, -0.497], [0, -0.51], [-0.2, -0.51]];
 
 export const colosse = {
-  L: Z1 - Z0, wr: RF, wrR: RR, zf: ZF, zr: ZR, tw: 0.285, twR: 0.355, arch: 0.37, archR: 0.405, sill: 0.13, poke: [0, 0], style: 'marque', wheel: 'loop', wing: { at: [0, 0.86, 2.0], rise: 0.17, tilt: [-0.06, -0.3] },
+  L: Z1 - Z0, wr: RF, wrR: RR, zf: ZF, zr: ZR, tw: 0.285, twR: 0.355, arch: 0.37, archR: 0.405, sill: 0.13, poke: [0, 0], style: 'marque', wheel: 'tulip', wing: { at: [0, 0.86, 2.0], rise: 0.17, tilt: [-0.06, -0.3] },
   hw: [[Z0, 0.3], [-2.15, 0.6], [-1.92, 0.9], [-1.75, 0.98], [ZF, 1.019], [-0.9, 0.973], [0, 0.955], [0.6, 0.98], [ZR, 1.019], [1.75, 1.01], [1.94, 0.93], [2.05, 0.8], [Z1, 0.3]], ys: [[Z0, 0.45], [-1.95, 0.66], [ZF, 0.85], [-0.5, 0.858], [0.35, 0.842], [0.9, 0.98], [1.4, 0.98], [Z1, 0.8]], roof: [[-1.25, 0.86], [-0.5, 1.15], [0.1, 1.217], [0.7, 1.179], [1.2, 1.09], [1.85, 0.93]],
   seat: { eye: [SX, 1.0, 0.16], tip: 0.11, base: [0.86, -1.2], head: [1.13, -0.48], wb: 0.7, wt: 0.55, wheel: [SX, 0.68, -0.27], tilt: 0.4, rim: 0.18, dy: 0, style: 'gt', cut: -0.95, roof: 1, sq: 0.4, hood: 0.98, shy: true },
   hue: ['#eef2f6', 0.2, 0.12, 0, 0.012], opts: { drl: '#f4f8ff', head: '#f7fbf2', rim: '#b9bfc6', caliper: '#4f9fd0', bend: 1, red: ['#60030a', 0.045, 0.07, 0, 0] }, tint: Object.fromEntries(LIVERIES.map((l) => [l.name, l.body])),
@@ -48,7 +48,7 @@ export const colosse = {
     // ---------------------------------------------------------------- UNDER IT: arches closed at the back, the floor
     m.mirrorX(() => {
       for (const [z, y, A, B] of ARCH) m.surf((a, k) => { const t = clamp(a, 0, PI), low = a < 0 || a > PI; return [0.621, mix(y, low ? 0.125 : y + sin(t) * (B + 0.004), low ? 1 : k), z + cos(t) * (A + 0.01) * (low ? 1 : k)]; }, [-0.01, ...lin(0, PI, far(15, 8)), PI + 0.01], [0, 1], RUBBER);
-      m.surf((z, k) => { const near_ = min(abs(z - ZF) / 0.39, abs(z - ZR) / 0.41); return [k * (near_ < 1.005 ? 0.622 : max(0.4, side(z, 0.2)[0] - 0.02)), 0.124, z]; }, [-2.12, -1.9, ZF - 0.402, ZF - 0.39, ZF + 0.39, ZF + 0.402, 0, ZR - 0.422, ZR - 0.41, ZR + 0.41, ZR + 0.422, 1.93], [0, 1], RUBBER);
+      m.surf((z, k) => { const near_ = min(abs(z - ZF) / 0.39, abs(z - ZR) / 0.41); return [k * (near_ < 1.005 ? 0.622 : max(0.4, side(z, 0.2)[0] - 0.05)), 0.145, z]; }, [-2.12, -1.9, ZF - 0.402, ZF - 0.39, ZF + 0.39, ZF + 0.402, 0, ZR - 0.422, ZR - 0.41, ZR + 0.41, ZR + 0.422, 1.8], [0, 1], RUBBER);
       mirror(m, { lin, far, TRIM, LENS, METAL, PAINT });
     }); yield;
 
@@ -65,3 +65,15 @@ export const colosse = {
     shut.body = m.i.length; shut.glass = g.i.length; lay(m, saw.body); lay(g, saw.glass); void aero; void stay;
   },
 };
+
+// ---------------------------------------------------------------- its wheel: five pairs of slim arms. Each pair starts together at the nuts, opens like a tulip and meets the rim at ten even
+// places. The faces are bright, their sides and the bed are black; five nuts, and a small cap far inside
+export function tulip({ m, rr, h, q, lathe, round, RIM, TRIM, METAL, RUBBER }) {
+  const TAU = PI * 2, near = q > 0.5, k0 = rr / 0.28; lathe([[h + 0.0068, rr - 0.0035], [h + 0.0062, rr - 0.0085]], RIM + 0.35, round); lathe([[h + 0.0062, rr - 0.0085], [h + 0.001, rr - 0.012], [h - 0.012, rr - 0.02], [h - 0.03, rr - 0.028]], TRIM, round);
+  const A = [[0.045, 0.012, 0.0125], [0.075, 0.0185, 0.0115], [0.11, 0.034, 0.0095], [0.15, 0.0505, 0.0085], [0.195, 0.0635, 0.0082], [0.235, 0.0735, 0.009], [0.262, 0.081, 0.013]].map((a) => a.map((v) => v * k0)), x = (r) => h - 0.004 - 0.05 * (1 - clamp(r / rr, 0, 1)) ** 1.35, I = near ? Array.from({ length: 13 }, (_, i) => i / 2) : [0, 2, 4, 6];
+  for (let k = 0; k < 5; k++) { const a0 = ((k + 0.5) / 5) * TAU, c = cos(a0), d = sin(a0), P = (r, u, z) => [z, c * r - d * u, d * r + c * u], pick = (i) => { const j = clamp(Math.floor(i), 0, 5), t = i - j; return [0, 1, 2].map((n) => mix(A[j][n], A[j + 1][n], t)); };
+    for (const s of [-1, 1]) { const at = (i, v, dx) => { const [r, u, w] = pick(i); return P(r * cos(0.06) - v * w * 0.35, s * (u + v * w), x(r) + dx); }; m.surf((i, v) => at(i, v, 0.0015 * (1 - v * v)), I, near ? [-1, 0, 1] : [-1, 1], RIM + 0.35); if (near) for (const e of [-1, 1]) m.surf((i, v) => at(i, e, -0.034 * v), I, [0, 1], TRIM); }
+    if (near) { const [y, z] = [c * 0.057 * k0, d * 0.057 * k0]; m.cyl(x(0.057) + 0.001, y, z, 0.0095, 0.0095, 0.02, RUBBER, 'x', 12); m.cyl(x(0.057) + 0.0025, y, z, 0.0062, 0.0062, 0.02, METAL, 'x', 6); } }
+  m.cyl(h - 0.066, 0, 0, 0.074 * k0, 0.07 * k0, 0.045, TRIM, 'x', near ? 30 : 12); m.cyl(h - 0.056, 0, 0, 0.033, 0.035, 0.045, RUBBER, 'x', near ? 22 : 8); if (near) lathe([[h - 0.033, 0.033], [h - 0.0325, 0.029]], METAL, 22);
+}
+tulip.bed = 2; tulip.round = 60;
