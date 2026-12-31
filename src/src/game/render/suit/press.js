@@ -37,3 +37,10 @@ export function eased(P, M, man, D, part, rounds = 14) {
   const S0 = S.slice(); for (let r = 0; r < rounds; r++) { const was = S.slice(); links.forEach((l, i) => { if (long[i] < 0.02 || !l.size) return; for (let e = 0; e < 3; e++) { let m = 0; for (const j of l) m += was[j * 3 + e]; S[i * 3 + e] = was[i * 3 + e] + 0.5 * long[i] * (m / l.size - was[i * 3 + e]); } }); }
   for (let i = 0; i < n; i++) { const j = of[i] * 3, d = [S[j] - S0[j], S[j + 1] - S0[j + 1], S[j + 2] - S0[j + 2]]; if (Math.hypot(...d) < 1e-4) continue; back(M, man, i, d, D); }
 }
+/** where the cloth has been evened out (eased) a strip that lies on it would stand beside its own place: it goes where the cloth goes and dives under it, and the cloth, which shines under every strip (cloth.js), shows it alone. on(i) = is it cloth, strip(i) = is it a strip */
+export function dive(man, D, on, strip, far = 0.002, near = 0.02, deep = 0.016) {
+  const g = man.geo, R = g.attributes.position.array, N = g.attributes.normal.array, cell = new Map(), key = (x, y, z) => (Math.floor(x / near) + 128) * 65536 + (Math.floor(y / near) + 8) * 256 + Math.floor(z / near) + 128;
+  for (const [i, d] of D) { if (!on(i) || Math.hypot(d[0], d[1], d[2]) < far) continue; const k = key(R[i * 3], R[i * 3 + 1], R[i * 3 + 2]), l = cell.get(k); if (l) l.push(i); else cell.set(k, [i]); }
+  if (cell.size) for (let i = 0; i < man.share.length; i++) { if (!strip(i)) continue; const x = R[i * 3], y = R[i * 3 + 1], z = R[i * 3 + 2]; let hit = -1, best = near * near; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) for (const j of cell.get(key(x + a * near, y + b * near, z + c * near)) || []) { const q = (R[j * 3] - x) ** 2 + (R[j * 3 + 1] - y) ** 2 + (R[j * 3 + 2] - z) ** 2; if (q < best) { best = q; hit = j; } }
+    if (hit >= 0) { const d = D.get(hit); D.set(i, [d[0] - N[i * 3] * deep, d[1] - N[i * 3 + 1] * deep, d[2] - N[i * 3 + 2] * deep]); } }
+}
