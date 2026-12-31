@@ -12,7 +12,7 @@ export const POSTERS = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'], WIDE = 
 
 export function eastSheet({ quality = 'high' } = {}) {
   if (sheet) return sheet;
-  const k = quality === 'low' ? 0.5 : 1, c = document.createElement('canvas'); c.width = W * k; c.height = H * k; const g = c.getContext('2d'); g.scale(k, k); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); const uv = {}; let x = 4, y = 4, row = 0;
+  const k = quality === 'low' ? 0.5 : 1, c = document.createElement('canvas'); c.width = W * k; c.height = H * k; const g = c.getContext('2d', { willReadFrequently: true }); g.scale(k, k); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); const uv = {}; let x = 4, y = 4, row = 0;
   const cell = (key, w, h, draw) => { if (x + w + 4 > W) { x = 4; y += row + 8; row = 0; } g.save(); g.beginPath(); g.rect(x - 3, y - 3, w + 6, h + 6); g.clip(); g.translate(x, y); draw(w, h); g.restore(); uv[key] = [(x + 1) / W, 1 - (y + h - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H]; x += w + 8; row = Math.max(row, h); };
   const wash = (w, h, a, b, t = 0) => { const q = g.createLinearGradient(0, 0, w * t, h); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(-4, -4, w + 8, h + 8); };
   const disc = (X, Y, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(X, Y, r, 0, 7); g.fill(); }, poly = (f, ...p) => { g.fillStyle = f; g.beginPath(); p.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath(); g.fill(); }, slab = (f, a, b, w, h, r = 0) => { g.fillStyle = f; g.beginPath(); if (r && g.roundRect) g.roundRect(a, b, w, h, r); else g.rect(a, b, w, h); g.fill(); };

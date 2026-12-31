@@ -6,10 +6,10 @@ import { main, sample, wrap, SCENE } from './track/circuit.js';
 import { until } from './render/field/ends.js';
 import { SHUT } from './render/field/gate.js';
 
-/** lay = the share of the last lap in which Tokyo is laid, place = for whoever is at least so far in front · front = seconds of the lens ahead of him, from, to = metres it stands away, low = how high, fov
+/** lay = the share of the last lap in which Tokyo is laid, place = for whoever is at least so far in front: for all six, for the lead is only won in the last plain, and a quarter of a minute is what it takes to lay it unseen · front = seconds of the lens ahead of him, from, to = metres it stands away, low = how high, fov
  *  round = in the white the road under him goes round, nobody sees it: from so far past the flag, so many metres back (after that it bends) · patience = seconds the white waits for the street at most · clear = metres without traffic
  *  close = seconds in which the cut behind him shuts after that, word = seconds after that cut before anything is written · wide, high = the cut, metres */
-export const RIDE_OUT = { lay: 0.5, place: 3, front: 1.2, from: 12, to: 7, low: 0.45, fov: 40, close: 0.9, word: 2, wide: 3.4, high: 7.5, round: [578, 28], patience: 5, clear: 190,
+export const RIDE_OUT = { lay: 0.5, place: 6, front: 1.2, from: 12, to: 7, low: 0.45, fov: 40, close: 0.9, word: 2, wide: 3.4, high: 7.5, round: [578, 28], patience: 5, clear: 190,
   within: { back: [6.6, 3.6], time: 3.2, high: 0.95, look: 0.62, fov: 50, ease: 0.7 } }; // the lens in the white: metres behind him, from, to, in what time, how high, where it looks, seconds in which it comes there
 /** not first: two cuts. A lens that stands still, at metres past the flag, on the door as it closes, from before = seconds ahead of its first move; then, as it is shut, one low beside him: back, side, look = metres. left = he stands in the right half, the words are on the left */
 export const TOO_LATE = { at: 306 /* in front of all six and of him, wherever they come to rest (stopsBy, REST, light.js) */, low: 0.45, up: 17, fov: 8, before: 0.1, back: 4.6, side: 1.5, over: 2.3, left: 3.1, near: 40 };
@@ -61,7 +61,7 @@ export function createWayOut(h) {
         waits = -1; t = 0; room.visible = false; sample(main, wrap(OUT.to.s), at); cut.position.set(at.x + Math.cos(at.h) * S.x, at.y, at.z + Math.sin(at.h) * S.x); cut.rotation.y = -at.h; cut.scale.set(RIDE_OUT.wide, RIDE_OUT.high, 1); cut.visible = true; h.lens(lens); h.hold(); return;
       }
       if (!S.light || !SCENE?.field) { if (room?.visible) room.visible = false; return; }
-      if (begins(S, small)) h.lay(ARRIVES); else if (S.done && !S.light.won) { h.drop(); if (!calm) { const k = Math.max(late, lateLens(Math.abs(S.B.V) < 3 ? 0 : until(S))); if (k !== late) { late = k; c0 = S.end + TOO_LATE.at; h.lens(k === 1 ? still : beside); } } }
+      if (begins(S, small)) h.lay(ARRIVES); else if (S.done && !S.light.won && S.doneT > 0.05 /* in the picture in which he crosses the line nobody has said yet who has won: the city was thrown away there and laid again in the white */) { h.drop(); if (!calm) { const k = Math.max(late, lateLens(Math.abs(S.B.V) < 3 ? 0 : until(S))); if (k !== late) { late = k; c0 = S.end + TOO_LATE.at; h.lens(k === 1 ? still : beside); } } }
       const O = S.light.out; if (!O) { if (room) room.visible = false; return; } if (!room) make();
       room.visible = true; room.scale.x = 11; room.material.uniforms.uK.value = O.white; room.material.depthWrite = O.white >= 1; /* full white: nothing beyond it is drawn over it */ if (O.white >= 1) upright(S.B, dt, O.since > 0.3); if (O.white >= 1 && O.past > RIDE_OUT.round[0]) S.d -= RIDE_OUT.round[1]; here(S); if (O.white >= 1 && !calm) h.lens(within);
       if (O.since < OUT.hold || !h.ready()) return;

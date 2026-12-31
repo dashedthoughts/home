@@ -36,14 +36,16 @@ function createDock(renderer) {
   }
   /** a drawing. Two may ask for the same one at once: whoever comes second goes on with the strips of the first. Each with strips of his own, the small versions of the drawing were never made, and every sign in the street stayed black */
   function* picture(t) {
-    if (across.has(t)) return; let g = under.get(t); if (!g) { under.set(t, (g = strips(t))); t.addEventListener('dispose', () => under.delete(t)); }
+    if (across.has(t)) return; let g = under.get(t); if (!g) { under.set(t, (g = strips(t))); t.addEventListener('dispose', () => { under.delete(t); across.delete(t); /* given back: whoever lays this town a second time has to bring it again */ }); }
     while (!g.next().done) yield; under.delete(t);
   }
-  /** in strips. The small versions of it are made by the card when the last strip is there */
+  /** in strips. The small versions of it are made by the card when the last strip is there.
+   *  Every sheet is painted in plain memory (willReadFrequently), and so is the strip: a canvas that lies on the card costs it eleven milliseconds for each strip of a coloured sheet, one in memory less than half of one.
+   *  With 512 strips in the great sheet of signs that was five seconds of the card, and whoever asked it anything meanwhile stood still for up to three */
   function* strips(t) {
     if (across.has(t) || !t.image || !(t.version > 0)) return; const im = t.image, W = im.width, H = im.height, data = im.data && ArrayBuffer.isView(im.data) ? im.data : null, size = data ? data.byteLength : W * H * 4 || 0;
     if (size < piece * 1.5 || !(data || im.getContext) || t.isCompressedTexture || t.isCubeTexture) { renderer.initTexture(t); sent += size; across.add(t); yield; return; }
-    const mips = t.generateMipmaps, h = Math.max(4, Math.floor((piece * H) / size)), c = data ? null : document.createElement('canvas'), g = c?.getContext('2d'), each = data ? data.length / H : 0; if (c) c.width = W;
+    const mips = t.generateMipmaps, h = Math.max(4, Math.floor((piece * H) / size)), c = data ? null : document.createElement('canvas'), g = c?.getContext('2d', { willReadFrequently: true }), each = data ? data.length / H : 0; if (c) c.width = W;
     t.source.dataReady = false; renderer.initTexture(t); t.source.dataReady = true; yield; // room for it first
     for (let y = 0; y < H; y += h) {
       const n = Math.min(h, H - y), last = y + h >= H; let part;

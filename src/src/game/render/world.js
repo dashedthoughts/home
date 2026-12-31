@@ -378,7 +378,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   }
   const ends = [0, 0, 0, 0];
   /** what hangs in the air fades whoever drives now, and its band is free again afterwards; a jump to another place takes all of it away at once */
-  const fade = (dt) => { if (now?.light) lit6.thin(bands.filter((b) => b.six && b.v && b.r.mesh.visible).map((b) => b.r), dt); for (const b of bands) { if (!b.seen) { const m = b.r.mesh.material.uniforms; b.r.update(null, null, tc.copy(m.uLine.value), dt, 0, m.uStreak.value ? 1.5 : b.six ? lit6.life(mk) : 3.2, m.uStreak.value); b.v = null; } b.seen = false; } }, wipeBands = () => { for (const b of bands) { b.r.update(null, null, tc.set(0), 99); b.k = 0; } };
+  const fade = (dt) => { if (now?.light) lit6.thin(bands.filter((b) => b.six && b.v && b.r.mesh.visible).map((b) => b.r), dt); for (const b of bands) { if (!b.seen) { const m = b.r.uniforms; b.r.update(null, null, tc.copy(m.uLine.value), dt, 0, m.uStreak.value ? 1.5 : b.six ? lit6.life(mk) : 3.2, m.uStreak.value); b.v = null; } b.seen = false; } }, wipeBands = () => { for (const b of bands) { b.r.update(null, null, tc.set(0), 99); b.k = 0; } };
   let police = null, cops = [], arrest = null; /* the cut scene when they have you (busted.js) */ if (!bare) ask('car', ...COP_SHAPES[0]); if (!bare) later.push(...COP_SHAPES.slice(0, 1).map((a) => sliced(shapes(...a))), all(() => { police = createPoliceView({ add, hideInMirror, seat, light, tails, smoke, sparks, camera }); cops = police.duo; arrest = createBusted({ add, seat, light, plant, tails, offFoot, lampsOf, unit: (i) => (i < 0 ? null : unit_(i)), police, glows, pools, shades, camera, shift, fovFor, me: () => me, root: () => place.root }); }));
 
   // ---- camera state
@@ -839,7 +839,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     /** another map at once, from the menu. circuit.js already has it in use */
     move(laid) { enter?.stop(); const old = place; place = laid || createPlace(mapId, lite, cfg.quality).now(); scene.remove(old.root); old.free(Infinity, place); place.enter(scene); settle(place); if (cfg.weather) applyConfig(cfg); sun.stale(); cam.first = true; skids.clear(); smoke.clear(); police?.clear(); },
     /** the same beside the one you look at, from the menu */
-    beside: (P) => P.spread(renderer, camera, true, (Q) => company(Q, false)),
+    beside: (P, all = false) => P.spread(renderer, camera, !all, (Q) => company(Q, all)),
     /** the next map, to be built while you drive: a function to call every frame (place.js, spread), with .into(from, to) for when it is ready */
     prepare(id) {
       const next = createPlace(id, lite), work = next.spread(renderer, camera, false, (P) => company(P, true));

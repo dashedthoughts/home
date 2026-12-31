@@ -19,7 +19,7 @@ const LOOK = {
 
 /** the drawings: the mark, open and shut, and the name over each door */
 function* drawings(list) {
-  const c = document.createElement('canvas'), W = 1024, H = 512, uv = {}; c.width = W; c.height = H; const g = c.getContext('2d'), cut = (n, x, y, w, h) => { uv[n] = [(x + 1) / W, 1 - (y + h - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H]; };
+  const c = document.createElement('canvas'), W = 1024, H = 512, uv = {}; c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }), cut = (n, x, y, w, h) => { uv[n] = [(x + 1) / W, 1 - (y + h - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H]; };
   const mark = (x, col, open) => { g.save(); g.translate(x, 0); g.fillStyle = '#04100c'; g.fillRect(0, 0, 256, 256); g.strokeStyle = col; g.lineWidth = 9; g.strokeRect(12, 12, 232, 232); g.lineWidth = 27; g.lineJoin = 'miter'; g.lineCap = 'butt'; g.beginPath(); g.moveTo(38, 134); g.lineTo(128, 54); g.lineTo(218, 134); g.stroke(); g.beginPath(); g.arc(128, 172, open ? 41 : 32, 0, 7); if (open) { g.fillStyle = col; g.fill(); } else { g.lineWidth = 13; g.stroke(); g.fillStyle = col; g.fillRect(74, 164, 108, 16); } g.restore(); };
   const strokes = function* () {
     mark(0, MINT, true); mark(260, SHUT, false); yield;
