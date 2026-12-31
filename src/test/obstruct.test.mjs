@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createSim, STEP, SIZES, mulberry } from '../src/game/sim.js';
 import { FACE, across } from '../src/game/hits.js';
 import { FIGHTS } from '../src/game/track/routes.js';
-import { buildTraffic } from '../src/game/render/vehicles.js';
+import { buildRoad, ROAD_SPECS } from '../src/game/render/road/index.js'; import { sizeOf } from '../src/game/road.js';
 import * as T from '../src/game/track/circuit.js';
 
 let n = 0, failed = 0; const say = (...a) => process.env.VERBOSE && console.log('   ', ...a), check = (name, f) => { try { f(); n++; console.log('ok', name); } catch (e) { failed++; console.log('FAILED', name, '\n   ', (e.stack || e.message).split('\n').slice(0, 4).join('\n    ')); } };
@@ -41,7 +41,7 @@ check('the steel in the back road does not hold anybody: foot down and nothing e
   }
 });
 check('the traffic is as solid as it is drawn, and no wider', () => {
-  for (const [kind, [w, l]] of Object.entries(SIZES)) { const P = buildTraffic(kind).body.attributes.position.array, xs = [], zs = []; for (let i = 0; i < P.length; i += 3) { xs.push(Math.abs(P[i])); zs.push(P[i + 2]); } xs.sort((a, b) => a - b); const W = 2 * xs[Math.floor(xs.length * 0.98)], L = zs.reduce((a, z) => Math.max(a, z), -99) - zs.reduce((a, z) => Math.min(a, z), 99); say(kind, w, W, l, L); assert.ok(w - W < 0.1 && l - L < 0.1, `${kind}: solid ${w} x ${l}, drawn ${W.toFixed(2)} x ${L.toFixed(2)}`); }
+  for (const kind of Object.keys(ROAD_SPECS)) { const [w, l] = sizeOf(kind), P = buildRoad(kind, 'near').body.attributes.position.array, xs = [], zs = []; for (let i = 0; i < P.length; i += 3) { xs.push(Math.abs(P[i])); zs.push(P[i + 2]); } xs.sort((a, b) => a - b); const W = 2 * xs[Math.floor(xs.length * 0.98)], L = zs.reduce((a, z) => Math.max(a, z), -99) - zs.reduce((a, z) => Math.min(a, z), 99); say(kind, w, W, l, L); assert.ok(w - W < 0.1 && l - L < 0.1, `${kind}: solid ${w} x ${l}, drawn ${W.toFixed(2)} x ${L.toFixed(2)}`); }
 });
 
 /** somebody who is no good at it: foot down nearly always, sees the traffic every other time, forgets the bars for a second or two, and now and then steers the wrong way */
