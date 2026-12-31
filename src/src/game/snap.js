@@ -9,10 +9,11 @@ import { main, sample, wrap, LAP_LENGTH, SNAPS, LESSON } from './track/circuit.j
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), gap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), soft = (u) => u * u * (3 - 2 * u), KMH = 3.6;
 /** time: seconds the nose takes to come round · ahead: seconds before that in which it lies down and the lens sets off · up: seconds after it until it stands · lean: radians it lies over · lens: seconds the lens takes, in one arc (render/light-view.js)
- *  white: km/h at which a slab turns white, holds: and stays so up to · arm: seconds before the zone from which a tap answers, early: from which it is a hit if the slab is white · brake: m/s², the least and the most it brakes itself with
+ *  white: km/h at which a slab turns white, holds: and stays so up to · arm: seconds before the zone from which a tap answers, early: from which it is a hit if the slab is white · late: seconds after the last place to turn at which a tap is still taken: the turn that catches him is the same one so far, and only then costs him anything
+ *  brake: m/s², the least and the most it brakes itself with
  *  room: metres left to the barrier · push: seconds of the shove behind it (RIDE.kick) · ease: seconds until the road is yours again · must: km/h above which somebody who has not tapped is caught at the end of the zone, out: km/h he is left with, in: seconds that takes
  *  lead: metres before the zone over which whoever is too far outside is led in */
-export const TURN = { time: 0.28, ahead: 0.14, up: 0.17, lean: 0.85, lens: 0.6, white: 245, holds: 270, arm: 2.7, early: 0.35, brake: [28, 70], room: 1, push: 0.4, ease: 0.48, must: 150, out: 110, in: 0.35, lead: 70 };
+export const TURN = { time: 0.28, ahead: 0.14, up: 0.17, lean: 0.85, lens: 0.6, white: 245, holds: 270, arm: 2.7, early: 0.35, late: 0.12, brake: [28, 70], room: 1, push: 0.4, ease: 0.48, must: 150, out: 110, in: 0.35, lead: 70 };
 /** how far on, as a share of the way ridden, a right angle carries you along the line you come from */
 const ON = (() => { let m = 0; for (let i = 0; i < 64; i++) m += Math.cos((Math.PI / 2) * soft((i + 0.5) / 64)); return m / 64; })();
 
@@ -41,13 +42,15 @@ export function createSnap({ S, emit }) {
   /** where you are, seen from corner c */
   function seen(c) { sample(main, wrap(S.d), at); const X = at.x + Math.cos(at.h) * S.x - c.P[0], Z = at.z + Math.sin(at.h) * S.x - c.P[1]; return { t: X * c.fa[0] + Z * c.fa[1], e: X * c.out[0] + Z * c.out[1], h: at.h + S.B.phi }; }
   /** the speed t seconds into a turn: as it was, or on its way down to T.to within T.over seconds */
-  const pace = (T, t) => T.V + (T.to - T.V) * soft(clamp(t / T.over, 0, 1));
-  const slowing = (V, how, free, cap = TURN.holds) => (how === 'caught' ? { V, to: Math.min(V, TURN.out / KMH), over: TURN.in } : { V, to: free ? V : Math.min(V, cap / KMH), over: TURN.ease });
+  const pace = (T, t) => T.V + (T.to - T.V) * soft(clamp((t - T.at) / T.over, 0, 1));
+  const slowing = (V, how, free, cap = TURN.holds) => (how === 'caught' ? { V, to: Math.min(V, TURN.out / KMH), over: TURN.in, at: TURN.late } : { V, to: free ? V : Math.min(V, cap / KMH), over: TURN.ease, at: 0 });
   /** how far on you come during a turn that starts now with heading h: along the first line */
   function reach(c, h, T) { const by = gap(c.hb - h), a = h - c.ha; let m = 0; for (let i = 0; i < 10; i++) { const u = (i + 0.5) / 10; m += Math.cos(a + by * soft(u)) * pace(T, u * TURN.time); } return (m / 10) * TURN.time; }
   const lapOf = (d) => gap(((d % LAP_LENGTH) / LAP_LENGTH) * 2 * Math.PI) / (2 * Math.PI) * LAP_LENGTH; // the short way round the lap, + ahead
   const swing = (c) => { if (L.swing?.c !== c || L.swing.t >= TURN.lens) L.swing = { c, t: 0, on: -1, lean: S.B.lean }; L.swing.n = n; }; // the lean and the lens go by one clock. on = seconds since the nose moves, -1 = not yet
-  function begin(c, p, V, how, free, cap) { L.turn = { n: c.n, c, how, from: p.h, by: gap(c.hb - p.h), t: 0, ...slowing(V, how, free, cap), off: null, done: 0 }; swing(c); L.slab = null; if (how === 'caught') L.chain = 0; else { L.snaps++; if (c.chain) L.chain = c.n === list.length - 1 ? 0 : L.chain + 1; } emit({ type: 'snap', how, n: c.n, side: c.side, V, chain: L.chain, d: S.d, x: S.x }); }
+  function begin(c, p, V, how, free, cap) { L.turn = { n: c.n, c, how, from: p.h, by: gap(c.hb - p.h), t: 0, ...slowing(V, how, free, cap), off: null, done: 0 }; swing(c); L.turn.free = free; L.turn.cap = cap; L.slab = null; if (how !== 'caught') say(L.turn, V); }
+  /** what it has come to: said once, and for whoever is caught only when it is too late to tap */
+  function say(T, V) { const c = T.c; T.said = true; if (T.how === 'caught') L.chain = 0; else { L.snaps++; if (c.chain) L.chain = c.n === list.length - 1 ? 0 : L.chain + 1; } emit({ type: 'snap', how: T.how, n: c.n, side: c.side, V, chain: L.chain, d: S.d, x: S.x }); }
   /** how far it lies over: down before the nose moves, up again behind it */
   function lie(c, dt) { const W = L.swing; W.n = n; const r = soft(clamp((W.t += dt) / 0.16, 0, 1)), f = L.turn ? soft(clamp((L.turn.t - TURN.time * 0.55) / (TURN.time * 0.45 + TURN.up), 0, 1)) : 0; return (W.lean * (1 - r) + c.side * TURN.lean * r) * (1 - f); }
   const road = (dt) => { const B = S.B; sample(main, wrap(S.d), at); return sample(main, wrap(S.d + (B.V * Math.cos(B.phi) * dt) / Math.max(0.35, 1 - S.x * at.k)), at); }; // where he will be at the end of this step
@@ -55,8 +58,9 @@ export function createSnap({ S, emit }) {
   function step(inp, dt, racing, help) {
     if (!inp.hand) spent = false; const tap = !!inp.hand && !spent, all = corners(); if (!all.length) return null; const B = S.B, V = Math.abs(B.V); n++; if (S.down || (L.swing?.on < 0 && L.swing.n < n - 1)) L.swing = null; // spent: one press answers once, and one that began a little too soon counts from the moment it can
     if (L.turn) {
-      const T = L.turn, c = T.c, t = (T.t += dt), over = T.how === 'caught' ? 0.5 : TURN.ease; L.swing.on = t; spent ||= tap; inp.hand = false; road(dt); const lean = lie(c, dt);
-      if (t < over || (T.off && t < TURN.time + 0.5) || (t < over + 0.4 && Math.abs(at.k) > 0.002)) return { phi: gap(T.from + T.by * soft(clamp(t / TURN.time, 0, 1)) - at.h), lean, beta: T.how === 'caught' ? c.side * 0.95 * Math.sin(Math.PI * Math.min(1, t / 0.5)) ** 2 : 0 };
+      const T = L.turn, c = T.c, t = (T.t += dt); if (!T.said) { if (tap && t <= TURN.late) Object.assign(T, slowing(V, 'late', T.free, T.cap), { how: T.white ? 'hit' : 'early', at: t }); if (T.how !== 'caught' || t >= TURN.late) say(T, V); }
+      const over = T.how === 'caught' ? 0.5 + TURN.late : TURN.ease; L.swing.on = t; spent ||= tap; inp.hand = false; road(dt); const lean = lie(c, dt);
+      if (t < over || (T.off && t < TURN.time + 0.5) || (t < over + 0.4 && Math.abs(at.k) > 0.002)) return { phi: gap(T.from + T.by * soft(clamp(t / TURN.time, 0, 1)) - at.h), lean, beta: T.how === 'caught' ? c.side * 0.95 * Math.sin(Math.PI * clamp((t - TURN.late) / 0.5, 0, 1)) ** 2 : 0 };
       L.turn = null; B.lat = 0;
     } else if (L.swing?.on >= 0 && (L.swing.t += dt) >= TURN.lens) L.swing = null;
     let c = null, far = 1e9; for (const q of all) { const g = lapOf(q.s - S.d); if (g > -12 && g < far) { far = g; c = q; } } if (!c || far > 420 || !racing || S.down) { L.slab = null; return null; }
@@ -68,7 +72,7 @@ export function createSnap({ S, emit }) {
     if (wait < TURN.arm) inp.hand = false; // from here the hand brake is only the tap
     if (tap && V > 8 && wait <= TURN.arm) { spent = true; if (!K.due) emit({ type: 'armed', n: c.n, side: c.side, white: K.white, V }); if (K.white && wait <= TURN.early) K.due = 'hit'; else K.due ||= 'early'; K.cap = K.white ? TURN.holds : TURN.white; } // tapped too soon he may tap again when it is white, and that one counts
     if ((K.due || V * KMH > TURN.must) && front < TURN.lead && p.e > c.edge) { const w = p.e - c.edge; S.x += c.side * Math.min(w, 9 * dt, ((w * V * dt) / (Math.max(0, front) + 4)) * clamp((TURN.lead - front) / 25, 0, 1)); }
-    if (!K.due) { const T = slowing(V, 'caught'); if (V * KMH <= TURN.must || p.t + reach(c, p.h, T) < c.most(e) - V * dt * 1.01) return null; begin(c, p, V, 'caught'); return step(inp, dt, racing, help); }
+    if (!K.due) { if (V * KMH <= TURN.must || p.t + reach(c, p.h, slowing(V, 'hit', true)) < c.most(e) - V * dt * 1.01) return null; begin(c, p, V, 'caught', free, K.white ? TURN.holds : TURN.white); L.turn.white = K.white; return step(inp, dt, racing, help); }
     const left = aimOf(c, e) - on, soon = left / Math.max(1, V), cap = K.cap / KMH; // left: metres until the nose has to move
     if (!free) { K.slow = true; K.was = V; if (V > cap + 0.2) { K.a = Math.min(K.a + 900 * dt, clamp((V * V - cap * cap) / (2 * Math.max(1, left)), ...TURN.brake)); inp.brake = 1; inp.throttle = 0; } inp.boost = false; } // hard and evenly, and there it stays
     if (left <= V * dt * 0.5) { begin(c, p, V, K.due, free, K.cap); return step(inp, dt, racing, help); }

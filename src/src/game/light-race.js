@@ -30,7 +30,7 @@ export function createLight({ S, emit, fill, cfg, still, settleAt, speed, end })
   function lineOf(i, d) { const q = lines[i], k = Math.floor(d / GRAIN); if (!q || q.last === null || k > q.last || k <= q.last - KEPT) return null; const n = ((k % KEPT) + KEPT) % KEPT; return S.time - q.t[n] > WALLS.life ? null : q.x[n]; }
   /** the gate in the fire: the bright half is open and fills the tank, the burning one is shut. They change over again and again, and from FIRE.hold seconds before it they stay as they are: that long you have to see it */
   function fire(dt, racing) {
-    const F = S.light.fire; if (!F) return; const g = (((SCENE.fire - S.d) % LAP_LENGTH) + LAP_LENGTH) % LAP_LENGTH, through = F.ahead !== null && g > F.ahead + LAP_LENGTH / 2; F.ahead = g; F.t += dt;
+    const F = S.light.fire; if (!F) return; const g = (((SCENE.fire - S.d) % LAP_LENGTH) + LAP_LENGTH) % LAP_LENGTH, through = F.ahead !== null && F.ahead < 40 && g > F.ahead + LAP_LENGTH / 2; F.ahead = g; F.t += dt;
     if (through && racing) { const bright = Math.sign(S.x) === F.side; if (bright) fill(FIRE.pays); emit({ type: 'fire', side: S.x < 0 ? -1 : 1, bright, V: S.B.V }); if (!bright && Math.abs(S.x) > FIRE.post && !(S.safe > 0)) hard.lose('gate'); }
     if (F.t >= FIRE.every && g > FIRE.hold * Math.max(1, S.B.V) && g < LAP_LENGTH - 40) { F.side = -F.side; F.t = 0; }
   }
@@ -88,6 +88,6 @@ export function createLight({ S, emit, fill, cfg, still, settleAt, speed, end })
   /** what the road itself does with the machine in this step: the leap (deeds.js), the right angles (snap.js) */
   const hands = (inp, dt, racing, help) => deeds.hands(inp, dt, racing) || snap.step(inp, dt, racing, help), moved = (dt) => { snap.moved(dt); return deeds.moved() || !!S.light.turn; };
   /** a rival in this step: true when he is not to be driven. And what a place across the road costs him */
-  const away = (R, dt) => hard.away(R, dt), dear = (R, c) => hard.dear(R, c), watch = (dt) => { pack.watch(dt); hard.hunt(dt, cfg().difficulty); }, hunted = (R) => hard.after(R);
-  return { start, ready, field, pack, snap, hands, moved, follow, lineOf, meet, between, shatter, broken, after, cap, away, dear, watch, hunted };
+  const away = (R, dt) => hard.away(R, dt), dear = (R, c) => hard.dear(R, c), way = (R, c) => hard.way(R ? S.rivals.indexOf(R) : 5, c), watch = (dt) => { pack.watch(dt); hard.hunt(dt, cfg().difficulty); }, hunted = (R) => hard.after(R);
+  return { start, ready, field, pack, snap, hands, moved, follow, lineOf, meet, between, shatter, broken, after, cap, away, dear, way, watch, hunted };
 }

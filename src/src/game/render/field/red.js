@@ -3,7 +3,7 @@
 // Every block keeps to the ground the plan gives it; what stands on that ground is its own. Reads: stuff.js.
 import * as THREE from 'three';
 import { sample } from '../../track/build.js';
-import { bodies, solidStuff, Solid, lineMesh, glow, rnd, free, KIND } from './stuff.js';
+import { bodies, solidStuff, Solid, lineMesh, rnd, free, KIND } from './stuff.js';
 
 const mix = (a, b, t) => a + (b - a) * t, RED = '#ff4a30', CREAM = '#fff0e8';
 
@@ -31,8 +31,7 @@ export function red({ part, M, low = false }) {
   // behind the town, where its floor ends: great dark shapes, only for the haze
   const far = []; for (let s = 0; s < M.main.L; s += 30) { const v = sample(M.main, s, {}); far.push([v.x, v.z]); } // none of them within 300 m of any road: the bridge and the lake keep their empty sky
   for (let i = 0; i < 40; i++) { const w = 60 + 90 * rnd(i + 900), x = i < 28 ? -2130 - 190 * rnd(i + 910) : -2060 + (i - 28) * 60, z = i < 28 ? -820 + i * 34 : -900 - 130 * rnd(i + 920); if (far.some((v) => Math.hypot(v[0] - x, v[1] - z) < 300 + w / 2)) continue; S.prism({ poly: [[x - w / 2, z + 30], [x + w / 2, z + 30], [x + w / 2, z - 30], [x - w / 2, z - 30]], y0: -60, y1: rnd(i + 930) < 0.5 ? [1, 0.7, 0.7, 1].map((k) => k * (150 + 150 * rnd(i + 940))) : 130 + 170 * rnd(i + 940), kind: KIND.red, seed: rnd(i + 950) }); }
-  const steel = solidStuff({ lit: '#ff3a1e', haze: 0.9, mist: [0.23, 42, 200] }), town_ = new THREE.Mesh(S.geometry(), steel); town_.name = 'dark'; group.add(town_);
-  const G = glow({ x: -1600, z: -400, r: [900, 760], y: -60, high: 620, colour: '#ff2a12', k: 0.2 }); G.name = 'glow'; group.add(G);
+  const steel = solidStuff({ lit: '#ff3a1e', haze: 0.9, mist: [0.10, 30, 240] }), town_ = new THREE.Mesh(S.geometry(), steel); town_.name = 'dark'; group.add(town_);
   // the strokes: a few on a side, upright or across, one in ten nearly white; what the plan wrote for its plain boxes is left out, these lie on the shapes
   for (const l of part.lines) if (l[2] < 0.2) L.push(l);
   faces.forEach(([a, b, lo, hi, id], i) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, r = (k) => rnd(i * 17 + k + id), m = l < 14 ? (r(0) < 0.35 ? 1 : 0) : Math.floor(r(0) * (low ? 1.7 : 2.7)); for (let k = 0; k < m; k++) { const up = r(1 + k * 5) < 0.62, len = Math.min(5 + 26 * r(2 + k * 5) ** 1.5, (up ? hi - lo : l) - 5); if (len < 3) continue; const u = 2 + r(3 + k * 5) * (l - 4 - (up ? 0 : len)), h = mix(lo + 3, hi - (up ? len : 0) - 2, r(4 + k * 5) ** 1.5), at = (p, q) => [mix(a[0], b[0], p / l) + nx * 0.14, q, mix(a[1], b[1], p / l) + nz * 0.14]; L.push([at(u, h), up ? at(u, h + len) : at(u + len, h), 0.35, r(5 + k * 5) < 0.1 ? CREAM : RED, 1.25]); } });
