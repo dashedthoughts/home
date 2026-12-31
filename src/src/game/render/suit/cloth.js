@@ -54,8 +54,8 @@ export const SUIT_LID = /* glsl */ `
         else if (part < 6.5) { c = vec3(.0012, .0016, .002) + m * (.042 + .958 * f5) * 1.5; if (X < .108) { float u = clamp((P.z + .118) / .13, 0., 1.), d = (P.y + .112 - .070 * spow(max(u, .0001), 1.6)) / sqrt(1. + .74 * u); lit = line(d, .0028, px); halo = exp(-abs(d) * 90.); dark = line(P.z - joint + .0006, .0008, px); } } // the tall glass (and, farther out than it is wide, the lens on an ear of the mirror): one stroke along the jaw, closed at the chin, from the ear on up over the back of the crown
         else if (part < 7.5) c = vec3(.004) + m * (.035 + .3 * f5); // the hem
         else if (part < 9.5 || part > 12.5 && part < 13.5) { // the plates of the edge: matt, so they show their form by the way they face. The broken edges between them are bare metal and catch the light
-          float up = n.y * .5 + .5, front = dot(n.xz, uRd) * .5 + .5; c = (white ? vec3(.62, .64, .68) : vec3(.036, .040, .046)) * (.08 + .8 * up * up + .25 * front) + panes(R, .5) * (white ? .10 : .05) + vec3(.05, .06, .07) * f5;
-          if (part > 8.5) c = c * 1.6 + (panes(R, .2) * .22 + .035 * up); if (part > 9.5) c += L * .55; }
+          float up = n.y * .5 + .5, front = dot(n.xz, uRd) * .5 + .5; c = (white ? vec3(.62, .64, .68) : vec3(.036, .040, .046)) * (.10 + (white ? .8 : .42) * up * up + .25 * front) + panes(R, .5) * (white ? .10 : .022) + vec3(.03, .036, .042) * f5;
+          if (part > 8.5) c = c * 1.5 + panes(R, .2) * .16 + .022 * up; if (part > 9.5) c += L * .55; }
         else if (part < 10.5) c = vec3(.0025, .003, .0035);
         else if (part < 11.5) { c = vec3(0.); lit = 1.; }
         else if (part < 12.5) c = L * .42 + .004;
