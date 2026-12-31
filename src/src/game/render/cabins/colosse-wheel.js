@@ -11,7 +11,7 @@ const DIAL = [0, 0, 256, 256], LEFT = [262, 0, 300, 220], RIGHT = [568, 0, 300, 
 
 export function instruments(m, scr, D) {
   const X = D.wheel[0], M = mat4(X, 0.722, -0.53, -0.34), r = 0.069;
-  m.turn(M, [[r + 0.0105, -0.07], [r + 0.011, 0.014], [r + 0.0098, 0.021], [r + 0.0078, 0.023], [r + 0.006, 0.02], [r + 0.0045, 0.006], [r + 0.004, 0.0014, SILVER], [r + 0.0004, 0.0006, SILVER], [r - 0.0004, -0.001]], METAL, { seg: 48, hard: 50 }); disk(scr, M, r, area(...DIAL));
+  m.turn(M, [[r + 0.0105, -0.07], [r + 0.011, 0.014], [r + 0.0098, 0.021], [r + 0.0078, 0.023], [r + 0.006, 0.02], [r + 0.0045, 0.006], [r + 0.004, 0.0014, SILVER], [r + 0.0004, 0.0006, SILVER], [r - 0.0004, -0.001]], METAL, { seg: 40, hard: 50 }); disk(scr, M, r, area(...DIAL));
   for (const s of [-1, 1]) screen(m, scr, mat4(X + s * 0.143, 0.722, -0.52, -0.34, -s * 0.24), 0.108, 0.0792, area(...(s < 0 ? LEFT : RIGHT)), { t: 0.004, d: 0.02, r: 0.012, frame: GLOSS, rim: 0.0016 });
   m.loft([0, 0.5, 1].map((t) => lin(-0.23, 0.23, 13).map((a) => [X + a, mix(0.636, 0.62, t) - 0.1 * a * a, mix(-0.57, -0.47, t)])), DARK); // the shelf they stand on
 }
@@ -26,17 +26,17 @@ export function column(m, D) {
 
 export function wheel(w, D) {
   const R = D.rim, sec = fillet([[-0.0165, -0.011], [0, -0.0172], [0.0156, -0.0105], [0.0162, 0.004], [0.003, 0.016], [-0.0135, 0.0118]], 0.0095, 2), flat = flatRim(R, 0.82, 0.024), line = (a) => { const [x, y] = flat(a); return [x, y, 1 + 0.08 * Math.exp(-(((Math.sin(a) - 0.3) / 0.22) ** 2))]; };
-  rim(w, line, sec, SOFT, { n: 88 });
+  rim(w, line, sec, SOFT, { n: 64 });
   { const as = lin(0, TAU, 97), f = skin(as.map((a) => { const p = line(a), l = Math.hypot(p[0], p[1]); return sec.map(([u, v]) => { const k = (l + u * p[2] * 1.012) / l; return [p[0] * k, p[1] * k, v * p[2] * 1.012]; }); }), as), i = sec.length - 2; w.seam(w.trace(f, [[0.02, i], [TAU - 0.02, i]], 92), SOFT, { two: false, w: 0.006 }); }
   // the arms: two to each side that open like a fork, two that run down to the flat foot
   const arm = (P, r = 0.006) => { for (const s of [-1, 1]) { const o = fillet(P.map(([x, y, q]) => [x * s, y, q]), r, 3); if (s < 0) o.reverse(); w.plate(on(mat4(0, 0, 0.012), 0, 0, 0, 0, -s * 0.05), o, 0.011, SILVER, { bevel: 0.0035 }); } };
   arm([[0.045, 0.004, 0.004], [0.095, 0.004, 0.02], [0.166, 0.012, 0.004], [0.165, 0.036, 0.004], [0.1, 0.022, 0.02], [0.045, 0.03, 0.004]]); arm([[0.045, -0.034, 0.004], [0.1, -0.032, 0.02], [0.167, -0.036, 0.004], [0.169, -0.016, 0.004], [0.1, -0.014, 0.02], [0.045, -0.01, 0.004]]); arm([[0.018, -0.045, 0.004], [0.034, -0.095, 0.02], [0.044, -0.142, 0.004], [0.066, -0.14, 0.004], [0.053, -0.09, 0.02], [0.042, -0.04, 0.004]]);
   for (const s of [-1, 1]) {
     const P = on(mat4(0, 0, 0.0125), 0, 0, 0, 0, -s * 0.05); w.plate(on(P, s * 0.112, -0.004, -0.002), rrect(0.056, 0.026, 0.008, 3), 0.008, GLOSS, { bevel: 0.001 }); for (const k of [-1, 0, 1]) w.key(on(P, s * (0.112 + k * 0.0165), -0.004, -0.0014), 0.0145, 0.02, { slot: DARK, mark: LED, r: 0.003, out: 0.0016 });
-    const B = mat4(s * 0.082, -0.066, 0.006); w.sweep([[s * 0.046, -0.044, 0, 1], [s * 0.082, -0.066, 0, 1]], rrect(0.022, 0.012, 0.005, 2), SILVER, { n: 3 }); w.turn(B, [[0.019, -0.01], [0.019, 0.0065], [0.0178, 0.009], [0.0158, 0.0094], [0.0152, 0.0082, ACCENT], [0.0148, 0.0098, ACCENT], [0.0125, 0.0112, ACCENT], [0.0001, 0.0122, ACCENT]], SILVER, { seg: 32 }); w.face(on(B, 0, 0, 0.0124), s > 0 ? rrect(0.0024, 0.012, 0.0008, 1) : disc(0.0034, 14), KNOB); // starts, and tempers
+    const B = mat4(s * 0.082, -0.066, 0.006); w.sweep([[s * 0.046, -0.044, 0, 1], [s * 0.082, -0.066, 0, 1]], rrect(0.022, 0.012, 0.005, 2), SILVER, { n: 3 }); w.turn(B, [[0.019, -0.01], [0.019, 0.0065], [0.0178, 0.009], [0.0158, 0.0094], [0.0152, 0.0082, ACCENT], [0.0148, 0.0098, ACCENT], [0.0125, 0.0112, ACCENT], [0.0001, 0.0122, ACCENT]], SILVER, { seg: 20 }); w.face(on(B, 0, 0, 0.0124), s > 0 ? rrect(0.0024, 0.012, 0.0008, 1) : disc(0.0034, 14), KNOB); // starts, and tempers
   }
   // the middle: a round of leather in a bright ring, plain
-  w.turn(mat4(0, 0, 0.004), [[0.06, -0.02], [0.061, 0.008], [0.0585, 0.017], [0.0545, 0.0205, METAL], [0.052, 0.0205, METAL], [0.0505, 0.019], [0.046, 0.022], [0.03, 0.0262], [0.0001, 0.0278]], SOFT, { seg: 48, hard: 34 }); w.turn(mat4(0, 0, 0.0318), [[0.0135, -0.001], [0.0135, 0.0008], [0.0128, 0.0014], [0.0001, 0.0014]], SILVER, { seg: 32 });
+  w.turn(mat4(0, 0, 0.004), [[0.06, -0.02], [0.061, 0.008], [0.0585, 0.017], [0.0545, 0.0205, METAL], [0.052, 0.0205, METAL], [0.0505, 0.019], [0.046, 0.022], [0.03, 0.0262], [0.0001, 0.0278]], SOFT, { seg: 36, hard: 34 }); w.turn(mat4(0, 0, 0.0318), [[0.0135, -0.001], [0.0135, 0.0008], [0.0128, 0.0014], [0.0001, 0.0014]], SILVER, { seg: 22 });
   void RUBBER; void clamp; return { wrists: hands(w, R, { grip: 0.24 }), elbows: [1, -1].map((s) => new THREE.Vector3(D.wheel[0] + s * 0.29, 0.48, 0.6)) };
 }
 

@@ -17,12 +17,13 @@ export const WIPERS = {
   vespera: [{ pivot: [0.669, -0.025], arm: 0.53, blade: [0.254, 0.254], askew: -0.119, rest: 0.096, far: 1.55, bow: true }, { pivot: [-0.18, -0.036], arm: 0.321, blade: [0.23, 0.23], askew: -0.147, rest: 0.228, far: 1.85, bow: true }],
   aliseo: [{ pivot: [0.4, 0.052], arm: 0.377, blade: [0.271, 0.271], askew: -0.058, rest: 0.032, far: 1.857 }, { pivot: [-0.29, 0.007], arm: 0.254, blade: [0.2, 0.2], askew: -0.122, rest: 0.672, far: 2.198 }],
   sturm: [{ pivot: [0.529, 0.063], arm: 0.369, blade: [0.259, 0.179], askew: -0.127, rest: 0.058, far: 1.629 }, { pivot: [0.109, -0.031], arm: 0.332, blade: [0.256, 0.292], askew: -0.152, rest: 0.325, far: 1.909 }],
+  colosse: [{ pivot: [0.51, 0.133], arm: 0.447, blade: [0.233, 0.238], askew: -0.132, rest: 0.082, far: 1.784 }, { pivot: [0.073, -0.029], arm: 0.303, blade: [0.162, 0.215], askew: -0.119, rest: 0.413, far: 2.453 }],
   tenrai: [{ pivot: [0.001, -0.027], arm: 0.44, blade: [0.295, 0.295], askew: -0.098, rest: 0.3, far: 2.607, big: true }],
   skadi: [{ pivot: [0.2, -0.036], arm: 0.5, blade: [0.35, 0.35], askew: -0.02, rest: 0.38, far: 2.03, big: true }],
 };
 
 /** the same sets as they stand outside: the screen of a body is a little narrower than the pane of its cabin, so each is laid on that glass by itself. The others are the set of the seat, trimmed: [size, how much of the sweep, metres up the glass] */
-const TRIMMED = { wedge: [1, 0.96, 0.02], sturm: [1, 0.98, 0], skadi: [0.76, 1, 0] };
+const TRIMMED = { wedge: [1, 0.96, 0.02], sturm: [1, 0.98, 0], colosse: [0.98, 0.98, 0], skadi: [0.76, 1, 0] };
 export const OUTSIDE = {
   yoru: [{ pivot: [0.52, 0.005], arm: 0.382, blade: [0.261, 0.261], askew: -0.17, rest: 0.173, far: 1.559, bow: true }, { pivot: [-0.06, -0.037], arm: 0.334, blade: [0.251, 0.251], askew: -0.122, rest: 0.378, far: 1.855, bow: true }],
   ryusei: [{ pivot: [0.599, -0.025], arm: 0.453, blade: [0.235, 0.235], askew: -0.136, rest: 0.3, far: 1.263, bow: true }, { pivot: [0.042, -0.036], arm: 0.414, blade: [0.234, 0.234], askew: -0.118, rest: 0.371, far: 1.692, bow: true }],
@@ -35,11 +36,11 @@ export const OUTSIDE = {
 // ---------------------------------------------------------------- the glass, rolled out
 /** a smooth sheet laid through points [x, y, z] of a pane. foot = the middle of its lower edge, up = the way up the glass there. at(a, b, out) -> point; flat(p) -> [a, b] */
 export function sheet(points, foot, up) {
-  const l = hypot(up[1], up[2]), dy = up[1] / l, dz = up[2] / l, nx = 4, nb = 4, N = nx * nb, A = Array.from({ length: N }, () => new Float64Array(N + 1)), f = new Float64Array(N);
+  const l = hypot(up[1], up[2]), dy = up[1] / l, dz = up[2] / l, nx = 5, nb = 5, N = nx * nb, A = Array.from({ length: N }, () => new Float64Array(N + 1)), f = new Float64Array(N);
   const span = max(...points.map((p) => (p[1] - foot[1]) * dy + (p[2] - foot[2]) * dz)), tall = clamp(span, 0.3, 1.3), wide = 0.7;
   const base = (x, b) => { const q = (x / wide) ** 2, v = b / tall; let u = 1; for (let i = 0; i < nx; i++) { let w = u; for (let j = 0; j < nb; j++) { f[i * nb + j] = w; w *= v; } u *= q; } return f; };
   for (const p of points) { const b = (p[1] - foot[1]) * dy + (p[2] - foot[2]) * dz, h = (p[1] - foot[1]) * dz - (p[2] - foot[2]) * dy; base(p[0], b); for (let i = 0; i < N; i++) { for (let j = 0; j < N; j++) A[i][j] += f[i] * f[j]; A[i][N] += f[i] * h; } }
-  for (let i = 0; i < N; i++) A[i][i] += 1e-6 * points.length; // calm where there are few points
+  for (let i = 0; i < N; i++) A[i][i] += 1e-7 * points.length; // calm where there are few points
   for (let i = 0; i < N; i++) { let k = i; for (let j = i + 1; j < N; j++) if (abs(A[j][i]) > abs(A[k][i])) k = j; [A[i], A[k]] = [A[k], A[i]]; for (let j = 0; j < N; j++) if (j !== i) { const m = A[j][i] / A[i][i]; for (let c = i; c <= N; c++) A[j][c] -= m * A[i][c]; } }
   const C = A.map((r, i) => r[N] / r[i]), raw = (x, b) => { base(x, b); let s = 0; for (let i = 0; i < N; i++) s += C[i] * f[i]; return s; }, h = (x, b) => { const c = clamp(b, 0, tall); return c === b ? raw(x, b) : raw(x, c) + ((b - c) * (raw(x, c ? c : 0.02) - raw(x, c ? c - 0.02 : 0))) / 0.02; }; // under the foot and over the head it goes straight on
   // metres along the bend, measured at a third of the height

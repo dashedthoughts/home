@@ -91,6 +91,15 @@ export const MOTORS = {
     up: { box: 'twin', shake: 0.012, hold: 0, land: 54, under: 0, settle: 25, hole: [0, 40, 0.42, 6], rough: [0.3, 100], swell: [4, 95], burst: { at: 2, p: 1, n: [1, 2], db: 11, hz: 1000, hard: 0.9, ms: 6, gap: 15 }, clacks: [] },
     down: { dip: 0, up: 52, back: 85, over: 0.075, load: 0.8, pops: [0, 2], clacks: [] }, seat: [1500, 0.55], gain: [0.505, 0.762],
   },
+  // sixteen in four banks: a push every eighth of a turn, so its note stands where a V8 has it an octave lower. Four turbos, two after the other two, and a great deal of air let go when the foot comes off
+  colosse: {
+    red: 6700, idle: 800, turns: 2, cyl: row(16, (i) => i * 45, [0, 1], [0.4, 0.42, 0.43, 0.41]), pipe: [[1, 0], [0.86, 0.1]], skew: [0.03, 2], seed: 16,
+    fc: 210, n: [1.05, 2.1], snap: 0.12, echo: 0.28, bite: 0.4, lift: 1.2, over: [0.4, 0.14, 1], purr: 3.4, wild: [0.035, 0.18, 0.2], ring: [[92, 2.6, 3], [410, 2, 4], [980, 1.5, 5]], tail: [84, 0.05], hiss: [0.7, 900, 5000, 1500],
+    intake: [0.3, 0.8, [240, 1.3, 5], [720, 1.3, 5]], valves: [0.05, 3000], sing: [['road', 17, 0.003, 0.2, 1]], turbo: [1500, 4300, 0.018, 0.2], dump: { kind: 'blow', from: 4200, to: 1500, ms: 260, lv: 0.2 },
+    pops: { groups: [1, 3], db: 9, hz: 260, hard: 0.45, ms: 9 }, limit: [14, 0.42, 0.16, 0.3],
+    up: { box: 'twin', shake: 0.01, hold: 0, land: 60, steep: true, under: 0.01, settle: 90, hole: [0, 52, 0.36, 8], dump: 34, puff: 0.3, rough: [0.3, 120], swell: [3, 120], burst: { at: 4, p: 1, n: [2, 3], db: 5, hz: 220, hard: 0.35, ms: 8, gap: 20 }, clacks: [[58, 'thud', 0.8]] },
+    down: { dip: 0, up: 74, back: 130, over: 0.05, load: 0.75, pops: [0, 2], clacks: [[4, 'thud', 0.6]] }, seat: [1000, 0.45], gain: [0.6, 0.95],
+  },
   // a narrow V of sixty five degrees over a plain flat crank: two pushes half a turn apart from one bank, then the same two from the other, sixty five degrees late. A four with a limp:
   // its note is still there, but the growl beside it (one and a half, two and a half, three and a half times a turn) is louder. One pipe for all of them, long and wide
   bike: {

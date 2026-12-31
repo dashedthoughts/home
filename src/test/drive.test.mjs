@@ -47,7 +47,7 @@ check('with a dab of the handbrake the others slide there too, each in its way: 
 check('every car slides on the same tyre: only the drift coupe has settings of its own for it, and no car gets by without traction control figures that a real one would have', () => {
   // the old numbers (gas, at, snap) were a switch and are gone: see handling.test.mjs for what the slide has to do instead
   assert.deepEqual([TYRES.spin, TYRES.keys, TYRES.caster], [1.6, 0.6, 0.14]); for (const [k, c] of Object.entries(CARS)) { assert.ok(c.gas === undefined && c.at === undefined && c.snap === undefined, k); if (k !== 'yoru') assert.ok(c.late === undefined && c.rest === undefined && c.trail === undefined && c.sure === undefined, k); }
-  assert.deepEqual(Object.keys(CARS).filter((k) => CARS[k].tc), ['wedge', 'tenrai', 'skadi', 'aliseo', 'sturm']);
+  assert.deepEqual(Object.keys(CARS).filter((k) => CARS[k].tc), ['wedge', 'tenrai', 'skadi', 'aliseo', 'sturm', 'colosse']);
 });
 
 check('the rivals corner on your tyres: whatever they do, on the line, off it or on nitrous, wet or dry, their path never asks for more grip than there is', () => {

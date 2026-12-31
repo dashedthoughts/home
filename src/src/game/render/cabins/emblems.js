@@ -14,6 +14,7 @@ export const ENAMEL = {
   ryusei: { [RIM]: lit('#dde3ec', 1.6), [GROUND]: glaze('#10162b'), [LIGHT]: lit('#f7f9ff', 2.2), [SHADE]: lit('#a3aec6', 1.7), [HUE]: lit('#ff7a14', 3), [DEEP]: lit('#d64a08', 2.2) },
   skadi: { [RIM]: lit('#c3d3e2', 1.5), [GROUND]: glaze('#0b1420'), [LIGHT]: lit('#d9f1ff', 1.8), [SHADE]: lit('#7ea6ca', 1.5), [HUE]: ['#8fe4ff', 0.4, 0.2, 0, 0.9], [DEEP]: lit('#4b7194', 1.5) },
   sturm: { [RIM]: lit('#d9dee6', 1.5), [GROUND]: glaze('#0c1013'), [LIGHT]: lit('#f4f7fa', 2.3), [SHADE]: lit('#8794a3', 1.5), [HUE]: lit('#c4f020', 2.2), [DEEP]: lit('#6f9410', 1.6) },
+  colosse: { [RIM]: lit('#e6d8c0', 1.5), [GROUND]: glaze('#0a1830', 1.3), [LIGHT]: lit('#fff4e0', 2.4), [SHADE]: lit('#b59a78', 1.7), [HUE]: lit('#4aa3ff', 2.2), [DEEP]: lit('#1f5fae', 1.7) },
   aliseo: { [RIM]: lit('#dfe7ea', 1.3), [GROUND]: lit('#04344c', 1.3, 0.08, 0.6), [LIGHT]: lit('#f7fafc', 2), [SHADE]: lit('#4f7480', 1), [HUE]: lit('#2ff0e2', 1.7), [DEEP]: lit('#0f9d9c', 1.5) },
 };
 
@@ -70,6 +71,10 @@ const DRAW = {
   /** STURM V8: the flag that is hoisted before a storm, torn at its mast side, and on it three gusts, broad at the head and drawn out to points. The one in the middle is alight */
   sturm(b) { const z = b.ground(fillet([[-26, -17.5, 2.5], [4, -14.5, 9], [33, 1.5, 2.5], [6, 15.5, 9], [-26, 17.5, 2.5], [-20.5, 0, 4]], 0, 3), { t: 1.3, foot: 2.6 }), gust = (p, h, c, d) => b.cut(z, blade(way(p, 9), h, c, d));
     gust([[-21.5, 9.6, 0], [-14, 11.8, 2.1], [-4, 10.6, 2.6], [6, 8.8, 2.2], [15, 8.2, 1.2], [21.5, 6.6, 0]], 2.2, LIGHT, SHADE); gust([[-16.6, -0.6, 0], [-9, 2.2, 2.3], [2, 1, 2.9], [12, -0.2, 2.3], [21, 1.4, 1.2], [29, 1.6, 0]], 2.7, HUE, DEEP); gust([[-21.5, -11.6, 0], [-14, -8.6, 2.1], [-4, -9, 2.6], [6, -8.8, 2.2], [14, -6.6, 1.2], [20.5, -4.6, 0]], 2.2, LIGHT, SHADE); },
+  /** COLOSSE W16: the giant that stands astride the way into a harbour, a crown of light over its head and one long wave between its feet */
+  colosse(b) { const z = b.ground(fillet([[-19, -18.5, 3], [19, -18.5, 3], [27, 3, 5], [0, 22, 7], [-27, 3, 5]], 0, 3), { t: 1.3, foot: 2.6 });
+    for (const s of [-1, 1]) b.cut(z, blade([[0, 6.4, 0], [s * 3.6, 1.6, 2.1], [s * 8, -6.4, 2.7], [s * 12.4, -14.2, 2.3], [s * 13.8, -16.4, 0]], 2.4, s < 0 ? SHADE : LIGHT, s < 0 ? LIGHT : SHADE));
+    b.cut(z, star(0, 11.2, [7, 3.6, 5.6, 3.2, 3.2, 3.2, 5.6, 3.6], 1.9, 2.2)); b.cut(z, blade(way([[-7.4, -14.4, 0], [-3.6, -12.4, 1.1], [0.4, -13.6, 1.5], [4, -13, 1.1], [7.6, -11.2, 0]], 8), 1.6, HUE, DEEP)); },
   /** ALISEO V6: a wind rose with swept points that seems to spin, and two streaks of wind that run round it and out into the tip of a drop */
   aliseo(b) { const g = 0.87, R = 21, a = lin(1.72, 6.3, 21).map((q) => [cos(q) * R, sin(q) * R]), z = b.ground([...a, [21.6, 9], [22.4, 18], [23.4, 25.6], [22.6, 26.6], [15.4, 23.2], [6, 21.2]], { t: 1.3, foot: 3 }), x = -2.6, y = 1.8;
     b.cut(z, star(x, y, [13.4, 9.4, 13.4, 9.4, 13.4, 9.4, 13.4, 9.4], 4.4, 2.6, LIGHT, SHADE, 0.17));
