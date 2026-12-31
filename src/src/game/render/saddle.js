@@ -51,7 +51,7 @@ function poseOf(F, s, lean, m, q, lift = 0) {
   const side = clamp((chestX * G.chest - hipX * G.hip) / len(NECK), -0.6, 0.6), iv0 = iv, iq0 = iq; let w = null;
   for (let n = 0; n < 40; n++) {
     iv = iv0; iq = iq0; T.q.copy(turned(F.pelvis + (back ? 0 : up * mix(F.give, 0.8, s.stand)) + s.curl * free + 0.3 * ease, -s.hipYaw * free * (F.top ? 0.22 : 1), -s.hipRoll * 0.6 * free - (0.13 + 0.09 * ease) * tilt)); T.c.copy(chestTo(F.chest + up - low * 0.6, chestX * G.chest + 0.02 * tilt, -s.chestRoll * m * m_ + 0.05 * ease * tilt, side, 0.3 * ease * (1 - by * 2))); if (F.top) { let h = Math.max(-0.03, F.top(T.p[2] - 0.01) + 0.121 - 0.02 * s.stand - sit) /* his thighs */; for (let i = 0; i < 4; i++) { const p = spun(T.q, SEAT[i]); h = Math.max(h, F.top(T.p[2] + p[2]) - 0.02 - sit - p[1]); } T.p[1] = sit + h - 0.004 * s.stand; } /* he sits on the seat and not in it */ w = add(T.p, spun(T.q, WAIST)); let far = -9, deep = -9;
-    for (let i = 0; i < 2; i++) far = Math.max(far, gap(on(hold, i * 2 - 1), add(w, spun(T.c, SHOULDER[i]))) - ARM - FIST * 0.8 - 0.012 * s.stand - (i === by || F.top ? ease : 0));
+    for (let i = 0; i < 2; i++) far = Math.max(far, gap(on(hold, i * 2 - 1), add(w, spun(T.c, SHOULDER[i]))) - ARM - FIST * 0.8 - 0.012 * s.stand - (i === by ? ease : 0));
     if (F.top) for (let i = 0; i < 4; i++) { const p = add(w, spun(T.c, LOW[i])); if (Math.abs(p[0]) < F.tank) deep = Math.max(deep, F.top(p[2]) + 0.013 - p[1]); }
     if (far > 0 && !(deep > 0.002)) { const w0 = up; up += reachBy(w, far, hold); if (Math.abs(up - w0) > 1e-4) continue; } // his arms are straight: he comes up no further
     if (deep > 0.002 && far < -0.01) { up += Math.max(0.004, deep * 2); continue; } break; // and he lies no lower than the tank lets him
