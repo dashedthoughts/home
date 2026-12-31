@@ -12,7 +12,7 @@ import { ENV, THIN } from './env.js';
 import { MARQUES, WHEELS } from './marques.js';
 import { COPS } from './cops/cops.js';
 import { ATLAS, drawWrap } from './liveries.js'; import { bannerOf, headOf } from './banner.js';
-import { helmet, forge } from './helmet.js'; import { buildHer, HERS } from './her.js';
+import { helmet, forge } from './helmet.js'; import { buildHer, HERS } from './her.js'; import { lined } from './lines.js';
 import { order } from './shop.js';
 import { createFit } from './fit.js';
 import { BIKES, isBike } from './bikes/index.js';
@@ -677,6 +677,7 @@ function sitBack(geo, G, up, brake = 0) {
 /** any bike, made once for each fineness */
 const tools = (q, shell = helmet, lid = '') => kitOf({ THREE, Mesh, SLOT, lin, ss, curve, helmet: shell, plain, patrolWord, SKIN, lid /* the helmet he has picked, '' = the one that comes with the machine */ }, q), bikeKey = (kind, q, police, lid = '', her = false) => `${kind}${q}${police && BIKES[kind].force ? 'patrol' : lid}${her ? ' her' : ''}`; // force: it has a form for the patrol
 /** the suit that belongs to one machine alone (its sits.man), standing, worn in the saddle and on foot */
+const glowing = (man, q, police) => (police ? man : lined(man, SLOT.LINE, q > 0.6)); // the lines in the colour of the machine, for racers only
 const suited = (kind, q) => once(`suit${kind}${q > 0.6 ? 1 : 0.5}`, () => BIKES[kind].sits.man(tools(q > 0.6 ? 1 : 0.5)));
 const ROAD = (m, at, look, q) => helmet(m, at, look, Math.min(q, 0.85)); // on the road he wears the plainer helmet. Up close the full one is drawn in its place (saddle.js, twoHelmets)
 const bikeOf = (kind, q, police = false, lid = '', her = false) => once(bikeKey(kind, q, police, lid, her), () => {
@@ -685,7 +686,7 @@ const bikeOf = (kind, q, police = false, lid = '', her = false) => once(bikeKey(
   }
   const fit = BIKES[kind].sits, G = BIKES[kind].build(q, tools(q, fit ? ROAD : helmet, lid), police); for (const g of G.wheelGeos) { const S = g.attributes.aS; for (let i = 0; i < S.count; i++) if (S.getX(i) < 0.0002) S.setX(i, 0.0005); } /* a hair over PAINT: a livery stays off a disc that turns with the wheel, it goes dark */
   if (!fit) return G; // sits: the man of afoot.js rides it, and saddle.js moves him
-  const sat = fit.own ? hangOn(G, fit) : sitDown(fit.man ? suited(kind, q) : once(`sat${q > 0.6 ? 1 : 0.5}${police}${!!fit.trunk}${police ? '' : lid}`, () => buildMan({ ...tools(q > 0.6 ? 1 : 0.5, helmet, lid), flat: !!fit.trunk }, police, patrolWord, 0.72)), G.joints, fit);
+  const sat = fit.own ? hangOn(G, fit) : sitDown(fit.man ? suited(kind, q) : once(`sat${q > 0.6 ? 1 : 0.5}${police}${!!fit.trunk}${police ? '' : lid}`, () => glowing(buildMan({ ...tools(q > 0.6 ? 1 : 0.5, helmet, lid), flat: !!fit.trunk }, police, patrolWord, 0.72), q, police)), G.joints, fit);
   if (q > 0.6 && !fit.man) twoHelmets(sat, new Mesh(), (m) => { helmet(m, fit.own ? G.joints.head : { x: 0, y: REST.head[1], z: REST.head[2] }, (!police && lid) || 'bike', 1); if (police) plain(m.s, 0, SLOT); }, fit.own);
   return Object.assign(G, { sat, rider: sat.rider, parts: sat.parts, joints0: G.joints, joints: sat.joints });
 });
@@ -694,7 +695,7 @@ export const helmetShape = (kind, look = '') => once(`lid${look || kind}`, () =>
   const G = bikeOf(kind, 0.5), g = new THREE.BufferGeometry(), I = G.rider.index.array, [, a, b] = G.parts.find(([n]) => n === 'head'), tri = []; for (let i = 0; i < I.length; i += 3) if (I[i] >= a && I[i] < b) tri.push(I[i] - a, I[i + 1] - a, I[i + 2] - a);
   for (const k of ['position', 'normal', 'aS']) { const A = G.rider.attributes[k]; g.setAttribute(k, new THREE.BufferAttribute(A.array.slice(a * A.itemSize, b * A.itemSize), A.itemSize)); } g.setIndex(tri); const P = g.attributes.position, lo = [9, 9, 9], hi = [-9, -9, -9]; for (const i of tri) for (let c = 0; c < 3; c++) { const v = P.getComponent(i, c); lo[c] = Math.min(lo[c], v); hi[c] = Math.max(hi[c], v); } g.translate(...lo.map((v, c) => -(v + hi[c]) / 2)); return g; });
 /** a rider standing on his own feet, the same for every machine: he wears the colours of whoever it is (afoot.js). Made once for each fineness */
-export const manOf = (q, police = false, lid = '', her = false) => once(`man${q > 0.6 ? 1 : 0.5}${police}${police ? '' : lid}${her ? ' her' : ''}`, () => (her ? buildHer(tools(q > 0.6 ? 1 : 0.5, helmet, lid)) : buildMan(tools(q > 0.6 ? 1 : 0.5, helmet, lid), police, patrolWord)));
+export const manOf = (q, police = false, lid = '', her = false) => once(`man${q > 0.6 ? 1 : 0.5}${police}${police ? '' : lid}${her ? ' her' : ''}`, () => glowing(her ? buildHer(tools(q > 0.6 ? 1 : 0.5, helmet, lid)) : buildMan(tools(q > 0.6 ? 1 : 0.5, helmet, lid), police, patrolWord), q, police));
 const wareOf = (name) => once(`ware-${name}`, () => { const m = new Mesh(), long = ware(m, name, SLOT, lin); return { geo: m.build(), long }; });
 /** the paint of the patrol: white and midnight blue */
 export const PATROL = { name: 'PATROL', body: '#dfe4ea', stripe: '#0d1830', trim: '#111', line: '#9fb0c4', flake: 0 };
