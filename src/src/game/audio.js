@@ -7,13 +7,14 @@ import { MOTORS, motorFor } from './motor/specs.js';
 import { isPhone } from './config.js';
 import { wind, roar } from './render/lens.js';
 import { createTones, SILENT } from './light-audio.js';
+import { createBed } from './light-bed.js';
 /* global __REDLINE_MOTOR__ */ // the engine's own file beside this one, named by the build (tools/workers.mjs)
 const BY = { lamp: [0.36, 1150, 520, 1.2, 5], car: [0.8, 760, 300, 3.4, 13], mouth: [0.5, 260, 120, 3, 18], joint: [0.42, 170, 90, 0.5, 2.5] }; // how loud at most, what it sounds like coming and going (Hz), and metres of it before and after
 const LOUD = 0.24, FEW = 2; // the model beside the music and everything else, and how many of the others are heard at once
 
 export function createAudio() {
   let ac = null;
-  let master, sfxBus, ride /* hum, wind, road and whoever is near: what light-audio.js makes holes in */, hole, musicBus, noiseBuf, echoSend, inTunnel = false, E = null, crashAt = -9, crashK = 0;
+  let bed = null; let master, sfxBus, ride /* hum, wind, road and whoever is near: what light-audio.js makes holes in */, hole, musicBus, noiseBuf, echoSend, inTunnel = false, E = null, crashAt = -9, crashK = 0;
   let cfg = { sound: true, music: true, volume: 0.7 }, tones = null, clean = false /* the race of light: none of the arcade tones */;
   let mu = null, musicOn = false, timer = 0, want = 0, muffled = 0, feelV = 0.4, feelN = false; const heard = new Set();
   const told = () => heard.forEach((f) => f());
@@ -24,8 +25,8 @@ export function createAudio() {
     if (!AC) return false;
     ac = new AC(); ac.onstatechange = told;
     master = ac.createGain();
-    // the last thing before the speakers: untouched up to three quarters, then it bends and never reaches the top. No crash can crackle in a small speaker
-    const soft = ac.createWaveShaper(), sc = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 4, a = Math.abs(x); sc[i] = Math.sign(x) * (a < 0.75 ? a : 0.75 + 0.22 * Math.tanh((a - 0.75) / 0.22)); } soft.curve = sc;
+    // the last thing before the speakers: untouched up to two thirds, then it bends and stays a decibel and a half below the top (0.841). No crash can crackle in a small speaker
+    const soft = ac.createWaveShaper(), sc = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 4, a = Math.abs(x); sc[i] = Math.sign(x) * (a < 0.66 ? a : 0.66 + 0.181 * Math.tanh((a - 0.66) / 0.181)); } soft.curve = sc;
     const quarter = ac.createGain(); quarter.gain.value = 0.25; master.connect(quarter); quarter.connect(soft); soft.connect(ac.destination);
     const comp = ac.createDynamicsCompressor();
     comp.threshold.value = -14;
@@ -254,6 +255,7 @@ export function createAudio() {
     /** for whoever checks: how the engine is made just now */
     get engine() { return { way, on: !!live?.on, id: live?.id || E?.id || '', others: others.filter((o) => o.key != null).length }; },
     /** something has happened in a race of light (light-audio.js) */
+    bed(on) { if (!ac || !noiseBuf || (!on && !bed)) return; (bed ||= createBed(ac, sfxBus, noiseBuf)).set(!!on); }, // so that the other lobby is never dead (light-bed.js)
     light(e) { if (!ac || !cfg.sound) return; (tones ||= createTones({ now: () => ac.currentTime, tone, noise, bus: (side, e, hit) => { const to = hit ? sfxBus : ride; if (e.under) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = e.under; f.connect(sfxBus); return f; } const p = (side || e.over) && ac.createStereoPanner?.(); if (!p) return to; p.pan.value = 0.8 * side; if (e.type === 'cross') { p.pan.setValueAtTime(0.8 * side, ac.currentTime); p.pan.linearRampToValueAtTime(-0.8 * side, ac.currentTime + 0.18); } /* a wall you go through passes from one ear to the other */ if (e.over) { p.pan.setValueAtTime(-0.7, ac.currentTime); p.pan.linearRampToValueAtTime(0.7, ac.currentTime + e.over); } p.connect(to); return p; } }))(e, e.chain); },
     clean(v) { clean = v; },
     sfx(name, p = 0, what = 'car') {

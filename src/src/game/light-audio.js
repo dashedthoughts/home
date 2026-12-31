@@ -25,7 +25,7 @@ export function recipe(e, chain = 0) {
     case 'pass': return wall((NOTE[e.who] || 440) / 2, -3); // somebody and his wall go by, on his side
     case 'nearmiss': return [['N', 'bandpass', 500, 2400, 0, 60, 240, -4, 1.2]];
     case 'home': return [['T', 'sine', 110, 55, 0, 4, 700, e.won ? -8 : -12], ...(e.won ? surge(-8) : [])];
-    case 'city': return [...Array.from({ length: 5 }, (_, i) => [['N', 'highpass', 2200, 2200, 800 * i, 700, 1100, -30 - i, 0.7], ['N', 'bandpass', 900, 900, 800 * i, 700, 1100, -24 - i, 0.7]]).flat(), ['N', 'lowpass', 220, 220, 0, 1200, 1200, -14, 0.7]]; // the real one: rain, and far away the city
+    case 'city': return [...Array.from({ length: 5 }, (_, i) => [['N', 'highpass', 2200, 2200, 800 * i, 700, 1100, -32 - i, 0.7], ['N', 'bandpass', 900, 900, 800 * i, 700, 1100, -26 - i, 0.7]]).flat(), ['N', 'lowpass', 220, 220, 0, 1200, 1200, -16, 0.7]]; // the real one: rain, and far away the city
     case 'fill': return Array.from({ length: Math.min(3, e.many || 1) }, (_, i, m = Math.min(3, e.many || 1)) => SCALE[Math.max(0, Math.min(9, e.n - m + 1 + i))]).flatMap((f, i) => [['T', 'triangle', f, f, i * 70, 6, 300, -18], ['T', 'sine', 2 * f, 2 * f, i * 70, 4, 160, -27]]);
     case 'burn': return [['T', 'sawtooth', 220, 110, 0, 20, 360, -22], ['T', 'sine', 110, 55, 0, 6, 300, -12], ['N', 'bandpass', 400, 2400, 0, 40, 360, -13, 0.9]];
     case 'follow': return [['T', 'sine', 220, 329.6, 0, 40, 400, -29]];
@@ -84,5 +84,5 @@ export function rideOf(S) {
   if (GAP && V >= LEAP.from && near(GAP.from - wrap(S.d), HOLE.lip)) return 0; if (!S.end || S.done || S.count > 0) return 1;
   let lead = S.d; for (const r of S.rivals) lead = Math.max(lead, r.d); return near(S.end - S.d, HOLE.line) || (S.laps > 1 && near(S.end - LAP_LENGTH - S.d, HOLE.line)) || near(S.end - 420 - lead, HOLE.door) ? 0.08 : 1;
 }
-/** out of the white into the real city, t seconds ago (below 0: still in it): it comes up, stays four decibels lower, and is itself after some ten seconds */
-export const cityOf = (t) => (t < 0 ? 0 : 0.6 * Math.min(1, t / 0.6) + 0.4 * Math.min(1, Math.max(0, (t - 2) / 8)));
+/** out of the white into the real city, t seconds ago (below 0: still in it): it comes up, stays six decibels lower, and is itself after some sixteen seconds */
+export const cityOf = (t) => (t < 0 ? 0 : 0.48 * Math.min(1, t / 0.6) + 0.52 * Math.min(1, Math.max(0, (t - 4) / 12)));

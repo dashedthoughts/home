@@ -9,7 +9,7 @@ import { createRide, alive } from '../ride.js';
 import * as THREE from 'three';
 import { U, COMMON, LAMP_H, TUBE_H } from './lib.js';
 import { COAT } from './coat.js';
-import { INK } from './satin.js';
+import { INK, PALE } from './satin.js';
 import { ENV, THIN } from './env.js';
 import { MARQUES, WHEELS } from './marques.js';
 import { COPS } from './cops/cops.js';
@@ -265,7 +265,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
       ${instanced ? 'varying float vSee;' : 'uniform float uSee;'}
       vec4 gOut; void shade(){ // the haze is laid over it at one place, in main(): Windows writes it out again for every way that leads there
         ${`if (${instanced ? 'vSee' : 'uSee'} < .98 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= ${instanced ? 'vSee' : 'uSee'}) discard;`}
-        vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n; vec4 mt = vM; vec3 alb = vC;${ink ? ' float ink = step(vM.z, -.5); mt.z = max(mt.z, 0.);' : ''}${suit ? ' vec3 lit = vec3(0.); wearing(n, alb, mt, lit);' : ''}
+        vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n; vec4 mt = vM; vec3 alb = vC;${ink ? ' float pale = step(vM.z, -1.5), ink = step(vM.z, -.5) - pale; mt.z = max(mt.z, 0.);' : ''}${suit ? ' vec3 lit = vec3(0.); wearing(n, alb, mt, lit);' : ''}
         ${glass || instanced || suit ? '' : /* glsl */ `vec3 ab = abs(vW.xyz), dx = dFdx(vL), dy = dFdy(vL); vec2 fw = fwidth(vec2(ab.y - max(ab.x, ab.z), ab.x - ab.z));
         vec3 fp = vL; float hole = 0.; if (uWrap.z > 0. && vW.w < .9) { vec2 g; vec3 d = normalize(vL - vE); hole = smoothstep(-.05, -.02, shell(vL, g)) * step(vL.z, uWrap.w) * step(uNose[5], vL.y); for (int i = 0; i < 4; i++) { float f = shell(fp, g); fp -= d * clamp(f / max(d.z - g.x * d.x - g.y * d.y, .22), -.5, .5); } ab = vec3(step(1., abs(g.x)), 0., 1. - step(1., abs(g.x))); fw = vec2(1e-4); dx = dFdx(fp); dy = dFdy(fp); }
         if (uWrap.x > 0. && vW.w > .4) { // the livery: its colour, and gloss or matt from the same picture. Where it is cut away the paint is the paint
@@ -318,7 +318,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
         c += open * (alb * .75 + .012) * vec3(.62, .74, 1.) * mix(.35, 1., under) * (.045 + .16 * max(0., dot(n, uSunD)) + .07 * up * up + .42 * (.2 + .8 * up) * spow(1. - nv, 3.5));
         c += (alb + .02) * vT * .055 * step(uEnv.w, .5) * (1. - uDay);
         c = coat(c, base, refl, nc, V, F, rough, lacquer);           // COAT
-        gOut = vec4(c${suit ? ' + lit' : ''}, 1.);`}
+        ${ink ? PALE : ''}gOut = vec4(c${suit ? ' + lit' : ''}, 1.);`}
       }
       void main(){ shade(); gl_FragColor = vec4(fogged(gOut.rgb, vP), gOut.a); }`,
   });
@@ -331,7 +331,7 @@ export function dress(mat, paint, { head = '#eaf2ff', tail = '#ff1420', caliper 
   set(TRIM, '#08080a', 0.045, 0.12, 0, 0); set(RUBBER, '#111113', 0.035, 0.8, 0, 0); set(METAL, ...(paint.metal || metal || ['#6c7078', 0.55, 0.3, 0, 0]));
   set(HEAD, head, 0.04, 0.1, 0, 2.6); set(TAIL, paint.lamps?.[0] || tail, 0.04, 0.1, 0, 0.9 * (paint.lamps?.[1] || 1)); set(CLOTH, ...(Array.isArray(cloth) ? cloth : [cloth, 0.03, 0.8, 0, 0])); set(DRL, drl, 0.04, 0.1, 0, 1.6);
   set(LENS, '#020203', 0.09, 0.02, 0, 0); set(CALIPER, paint.caliper || caliper, 0.05, 0.3, 0, 0); set(RED, ...(paint.red || red || ['#ff1020', 0.04, 0.1, 0, 0.12])); set(BLUE, ...(blue || ['#1040ff', 0.04, 0.1, 0, 0.12])); /* only the police have a use for it: anybody else may keep one more finish in it */ set(RIM, paint.alloy || rim, 0.5, 0.2, 0, 0); set(LINE, paint.lit || paint.line || '#8ff2ff', 0.04, 0.1, 0, 1.9); /* lit: what a lamp has to be made of to look like line when it burns, for a colour that goes pale */
-  if (satin) m[PAINT].set(0.06, satin, 0, 0); // ceramic and not lacquer
+  if (satin) { m[TRIM].z = m[LENS].z = -1; m[PAINT].set(0.06, satin, -2, 0); if (paint.stripe === paint.body) m[STRIPE].copy(m[PAINT]); m[RIM].z = -2; } // ceramic and not lacquer, and white in any light (satin.js): -2 says so
   if (smoke) { const d = Math.max(c[PAINT].r, c[PAINT].g, c[PAINT].b, 0.02); c[PAINT].multiplyScalar(((1 - smoke) * (0.35 + 0.65 * d)) / d); m[PAINT].set(0.09, 0.03, 0, 0); } // glass and not lacquer: the paint is only the tint in it, and equally deep whichever paint it is
   if (ink) { c[PAINT].set(ink[0]); m[PAINT].set(ink[1], ink[2], -1, 0); c[TRIM].set(ink[0]); m[TRIM].set(ink[1] * 0.8, ink[2] + 0.06, -1, 0); m[METAL].z = m[RIM].z = m[LENS].z = -1; } // satin black: -1 where the flake stands says so to the shader
   return mat;
@@ -789,7 +789,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   });
   /** the wheels a livery brings: the car's own finish everywhere else, one colour changed. The plate and the cooler share the slot of the rims, so the wheels get a palette of their own, and share all the rest */
   let hoop = null; const rimmed = (m, p) => { if (p.rim && !bike) m.uniforms.uCol.value[kind === 'yoru' /* a polished lip, and the spokes in the colour of the brakes */ ? CALIPER : RIM].set(p.rim); return m; };
-  const shoe = (p) => { if (bike || police || ghost || !(q > 0.7) || (!p.rim && !hoop)) return; if (p.rim) { hoop ||= Object.assign(vehicleMaterial(), { uniforms: { ...mat.uniforms, uCol: { value: mat.uniforms.uCol.value.map((c) => c.clone()) } } }); mat.uniforms.uCol.value.forEach((c, i) => hoop.uniforms.uCol.value[i].copy(c)); rimmed(hoop, p); } for (const w of wheels) w.disc.material = p.rim ? hoop : mat; }; shoe(paint); const fit = !bike && !ghost && !police && q > 0.7 ? createFit({ kind, G, mat, body, Mesh, SLOT, material: vehicleMaterial, W: G.W }) : null; fit?.set(paint);
+  const shoe = (p) => { if (bike || police || ghost || !(q > 0.7) || (!p.rim && !hoop)) return; if (p.rim) { hoop ||= Object.assign(vehicleMaterial(), { uniforms: { ...mat.uniforms, uCol: { value: mat.uniforms.uCol.value.map((c) => c.clone()) } } }); mat.uniforms.uCol.value.forEach((c, i) => hoop.uniforms.uCol.value[i].copy(c)); rimmed(hoop, p); } for (const w of wheels) w.disc.material = p.rim ? hoop : mat; }; shoe(paint); const fit = (!bike || kind === 'white') && !ghost && !police && q > 0.7 ? createFit({ kind, G, mat, body, Mesh, SLOT, material: vehicleMaterial, W: G.W }) : null; fit?.set(paint);
   const wing = G.aero ? new THREE.Group() : null, carry = (g, o) => { const [x, y, z] = spec.wing.at; o.position.set(x, y, z); body.add(o); if (!g.userData.home) { g.translate(x, y, z); g.userData.home = true; } add(g, mat, o).position.set(-x, -y, -z); }; if (wing) carry(G.aero, wing); const legs = wing && G.stay ? new THREE.Group() : null; if (legs) { legs.name = 'legs'; carry(G.stay, legs); } // the one that moves. Its points are the car's own metres, so a livery runs on over it
   if (!bike && !ghost) hurt = createDamage({ G, S: spec, kind, u: mat.uniforms, root, body, skin, mat, own: q > 0.7 && !police, slot: SLOT }); const lidded = () => hurt?.lidded();
   /** a wing on one drive (spec.wing.way: k 0..1 -> where it stands). Down up to 14 m/s, a good half up at speed, down again flat out, all the way up under hard braking. It starts and stops softly, however long a frame is */
