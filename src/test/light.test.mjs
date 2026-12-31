@@ -119,4 +119,6 @@ check('the hall and the high bank: a thread for a wheel that comes near enough, 
 });
 { const { struck, STRUCK } = await import('../src/game/render/lens.js'), { RIDE } = await import('../src/game/light.js');
   check('at a blow the lens is at his side within 80 ms, stays until 0.75 s, and is behind him while he is built again', () => { assert.deepEqual([struck(0), struck(-1), struck(STRUCK.until + STRUCK.back), struck(9)], [0, 0, 0, 0]); for (let t = STRUCK.in; t <= STRUCK.until; t += 0.01) assert.equal(struck(t), 1); assert.ok(struck(0.04) > 0.4 && struck(0.04) < 0.6 && STRUCK.until + STRUCK.back < RIDE.build - 0.5); }); }
+{ const { mineOf, othersOf, coatOf, FIRST } = await import('../src/game/light.js');
+  check('the white machine rides both races: it is the seventh, in no list, and all five others stay who they are', () => { for (const id of ['light-tokyo', 'light-field']) assert.equal(settingsFor(id, 'white').car, 'white'); assert.equal(settingsFor('light-field', 'red').car, 'vektor'); assert.ok(!RIDERS.includes(FIRST)); const c = { light: 'white' }; assert.equal(mineOf(c), FIRST); assert.deepEqual(othersOf(c).map((r) => r.id), ['red', 'amber', 'rose', 'green', 'blue']); assert.equal(coatOf(FIRST).line, '#ffffff'); assert.equal(coatOf(FIRST).body, CARS.white.works.body); }); }
 console.log(`\nlight: ${n} checks passed`);
