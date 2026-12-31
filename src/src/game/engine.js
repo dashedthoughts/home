@@ -18,6 +18,7 @@ import { U } from './render/lib.js';
 import { createWarm, sendEarly } from './render/warm.js';
 import { OPEN, opens } from './render/open.js';
 import { createPalette } from './render/palette.js';
+import { hold as holdShaders, letGo as letShaders } from './render/hold.js';
 import { raced, planOf } from './track/routes.js';
 import { createAudio } from './audio.js';
 import { dockOf } from './render/dock.js';
@@ -50,7 +51,7 @@ import { createWayOut, ARRIVES } from './way-out.js';
 /** #/play?light=tokyo (and &rider=red, one of the six): the page goes straight into that race of light. For trying it out: nothing on the page leads there, and nothing of it is kept */
 export function askedFor(address = globalThis.location?.hash || '') { const q = new URLSearchParams(address.split('?')[1] || ''), id = q.get('light'), r = LIGHTS.find((l) => l.map === id); return r ? { id: r.id, map: r.map, rider: q.get('rider') === FIRST.id || RIDERS.some((c) => c.id === q.get('rider')) ? q.get('rider') : null } : null; }
 
-const RODE = 9, STOOD = 1.1; // a race of light is over: seconds a winner rides on, seconds a loser stands before the numbers come
+const RODE = 5.2, STOOD = 1.1; // a race of light is over: seconds a winner rides on, seconds a loser stands before the numbers come
 let audioSingleton = null;
 export const getAudio = () => (audioSingleton ||= createAudio());
 
@@ -232,7 +233,7 @@ export function createRedline(canvas, opts = {}) {
     if (menu && ahead < AHEAD.length) { peek(); if (!rush) return; }
     const all = warm.more(false, rush ? 8 : 3), long = rush ? Math.max(ms, Math.min(120, raw * 600)) : ms; // a slow machine draws less and hands over more
     if (all && !extras.length && !stocked) { stocked = true; onEvent({ type: 'stocked' }); }
-    if (!(turns++ % 8)) aim(); if (!fence.passed() && !(rush && performance.now() - handed > 40)) return; handed = performance.now(); /* a card that is busy with a picture can be handed more meanwhile, when somebody is waiting for it */ warm.pieces(rush ? 1048576 : menu ? undefined : 131072); const across = warm.ship(bytes, long, false, looked); looked = false; /* what the picture itself has handed over counts, once */ if (across && stocked) { if (stocked !== 'all') { stocked = 'all'; opts.palette?.let(); } } else if (!across) fence.set();
+    if (!(turns++ % 8)) aim(); if (!fence.passed() && !(rush && performance.now() - handed > 40)) return; handed = performance.now(); /* a card that is busy with a picture can be handed more meanwhile, when somebody is waiting for it */ warm.pieces(rush ? 1048576 : menu ? undefined : 131072); const across = warm.ship(bytes, long, false, looked); looked = false; /* what the picture itself has handed over counts, once */ if (across && stocked) { if (stocked !== 'all') { stocked = 'all'; opts.palette?.let(); if (!SCENE?.field) letShaders(); } } else if (!across) fence.set();
   }
   /** the garage, before the drive */
   const menu = () => fx.view === 'showroom' && !lite && sim.mode !== 'play';
@@ -254,7 +255,7 @@ export function createRedline(canvas, opts = {}) {
   function ready() { if (!world.place.made) return false; if (stocked === 'all') return true; if (ahead < AHEAD.length || extras.length) return false; const t = performance.now() - hurried; if (warm.counts().rest && t < 2500) return false; if (warm.have(false)) return true; if (t < 1000) return false; warm.standIn(true); return warm.have(true); }
   /** another city, from the menu: lay the new road, build on it, give the old one back to the graphics card, and start the drive afresh */
   function changeMap(laid) {
-    learnt = 0; useMap(cfg.map); outro = null; noTake(); pace.clear(); coming?.drop(); coming = null;
+    learnt = 0; useMap(cfg.map); if (SCENE?.field && !lite) holdShaders(renderer); outro = null; noTake(); pace.clear(); coming?.drop(); coming = null;
     sim.setGhost(null); sim.reset(); world.applyConfig(cfg); world.move(laid); fresh = performance.now() + 12000;
     world.snap(); stocked = false; ahead = 0; held = performance.now() + (laid ? 3000 : 8000); // one laid beside the old one is across already, but not yet let into the picture: a frame or two
   }
@@ -361,6 +362,7 @@ export function createRedline(canvas, opts = {}) {
     if (sim.S.light) outro.cut = kind === 'win' ? RODE : until(sim.S) + STOOD; // the light comes back into the city while you ride on, or the door shuts and you stand before it
   }
   function stepOutro(dt) {
+    { const G = world.races?.group; if (G && G.visible === !!through) G.visible = !through; } // home through the gate: no frames of other races over the street
     if (!outro) { post.lens.uFade.value = Math.max(0, post.lens.uFade.value - dt * 4); return; }
     outro.t += dt; const { t } = outro, way = sim.S.light?.out, cut = way ? OUT.most /* Tokyo is not there after all: then it is written in the white */ : outro.cut; if (flag >= 0) flag += dt;
     post.lens.uFade.value = sim.S.light ? 0 : t < cut ? Math.max(0, 1 - (cut - t) / 0.28) : Math.max(0, 1 - (t - cut) / 0.45);
@@ -571,8 +573,8 @@ export function createRedline(canvas, opts = {}) {
   const music = () => cfg.music && (!cfg.radio || cfg.radio === 'synth');
 
   async function lay(L) { // the same work as in a tunnel (place.js, spread): shaders side by side, drawings in strips, every house once where nobody sees it
-    const work = world.beside(L.place); let t = performance.now();
-    while (!work(9, null, 4e6)) { await (performance.now() - t < 5 ? pause(8) : breathe()); if (laying !== L || gone) return; t = performance.now(); }
+    const under = () => L.waits && !sim.S.done, work = world.beside(L.place, L.waits); let t = performance.now(); // under: it is laid while he rides, and nothing may be felt of it
+    while (!work(under() ? 4 : 9, null, under() ? 1.2e6 : 4e6)) { await (performance.now() - t < 5 ? pause(8) : breathe()); if (laying !== L || gone) return; t = performance.now(); }
     if (laying === L) { L.there = true; if (!L.waits) api.configure(L.next); }
   }
 

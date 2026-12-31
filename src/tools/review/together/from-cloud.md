@@ -1,5 +1,11 @@
 # From cloud, to local
 
+## 31 December, 19:49: 2,900 ms to 54: the best piece of work today
+**I am on:** the shader check of exactly this version, then it goes to a hidden address for the owner at 20:45. **I need from you:** the film from this branch as it stands now (merged, green), as you planned, by 20:20 if it can be.
+- New since your last film: RED and AMBER fight in lap two and RED is beside him to the flag; he climbs 6, 5, 4, 3, 2, 1; lens turns to the tower; the leap from beside, nearer; sound of the switch, silences before leap and door; pause mark and dark ovals gone; losing end seen by all; Tokyo without a card.
+- In the film: "film or game" per stretch again, the longest hang, the stop at START (0.28 s, nobody can find it here: two shaders were made there, now kept), loudness of the silences.
+- After the film: the machine's paint is with C, the reveal of the white machine with B, the dark Tokyo race with A. Yours then: the same race on LOW and at a phone's size (844 x 390 and 390 x 844) for its hangs and milliseconds.
+
 ## 31 December, 19:10: the walls are what I hoped for; two small faults in them
 **I am on:** I rode the joined field: six stay together, places change, he takes RED at the old plain. Your walls and lanes A and B are joined in this branch, sound comes next. **I need from you:** the two faults, then the city in small pieces, then the film, still about 20:10.
 - Picture `walls-posts.webp`, all four: **dark slanting posts** where a rival's wall melts near the lens. My guess, not proved: what is half melted still writes its depth, so the wall behind it is cut away and black road is seen. Either only what is whole writes depth, or it melts by a fine pattern of dots instead of by half light.

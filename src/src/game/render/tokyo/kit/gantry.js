@@ -66,7 +66,7 @@ const SIZE = { guide: (s) => [s.rows ? 5.4 : s.route && !['up', 'down'].includes
 let sheets = [];
 class Sheet {
   constructor() {
-    this.S = 2048; const c = document.createElement('canvas'); c.width = c.height = this.S; this.g = c.getContext('2d'); this.cells = new Map(); this.x = this.y = this.row = 0; this.users = 0;
+    this.S = 2048; const c = document.createElement('canvas'); c.width = c.height = this.S; this.g = c.getContext('2d', { willReadFrequently: true }); this.cells = new Map(); this.x = this.y = this.row = 0; this.users = 0;
     this.tex = new THREE.CanvasTexture(c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8; this.uniform = { value: this.tex };
   }
   put(s, w, h, ppm) {

@@ -1,6 +1,7 @@
 // THE RACE OF LIGHT in the picture: the one place where render/world.js and engine.js hand over to it. Outside such a race nothing in here runs, and the picture is the one it always was.
 // It draws nothing itself. It says which light a machine draws behind it, where the lens stands, and passes everything else on to five parts, each with a file and an owner of its own:
 //   dress.js        the city in the dark: lamps out, lines of light along the kerbs (Tokyo). The other world has its places in render/field/
+//   tokyo/night.js the one thing of light in each stretch of that city that would only be dark
 //   field/switch.js the change in the garage, 2000 ms from the tap to the hit
 //   field/gone.js   somebody breaks into points of light and is built again
 //   field/ends.js   won and lost: the light running back into the city, the door
@@ -16,6 +17,7 @@ import { lowLens, LOW, STRUCK, struck } from './lens.js';
 import { lightOf, othersOf, mineOf, shineOf, coatOf, sixOf, leanFor, LIGHT, WALLS } from '../light.js';
 import { LIGHT_WEIGHT } from '../ride.js';
 import { createDress } from './dress.js';
+import { createNight } from './tokyo/night.js';
 import { createSwitch } from './field/switch.js';
 import { createGone } from './field/gone.js';
 import { createEnds } from './field/ends.js';
@@ -40,7 +42,7 @@ export function createLightView(ctx) {
     if (!S.down) { if (blow) blow.now = false; return; } if (blow?.now) return;
     const again = blow && blow.S === S && blow.lap === S.lap && S.raceT >= blow.t; blow = { S, lap: S.lap, t: S.raceT, now: true, seen: full && !again, side: S.x > 0 ? -1 : 1, yaw: -me.root.rotation.y, at: { x: me.root.position.x, y: y0, z: me.root.position.z } };
   }
-  const made = () => (parts ||= [createDress(ctx), createGone(ctx), createEnds(ctx), createSlabs(ctx), createDeck(ctx), createAnswers(ctx)]);
+  const made = () => (parts ||= [createDress(ctx), createNight(ctx), createGone(ctx), createEnds(ctx), createSlabs(ctx), createDeck(ctx), createAnswers(ctx)]);
   return {
     /** the colour of the wall behind rider i (-1: yours), into c. How bright it is lies in the colour */
     /** how high over the road he flies: rival r, or you */
