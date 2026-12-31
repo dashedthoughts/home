@@ -17,10 +17,10 @@ import { GRADE, GRADE_U } from './grade.js';
 const SOUND = 'float okf(float x){ uint u = floatBitsToUint(x) & 0x7fffffffu; return u > 0x7f800000u ? 0. : clamp(x, 0., 64.); } vec3 ok3(vec3 c){ return vec3(okf(c.r), okf(c.g), okf(c.b)); }\n';
 
 const Final = {
-  uniforms: { ...EYE_U, ...GRADE_U(), uLaid: { value: 1 }, tDiffuse: { value: null }, tBloom: { value: null }, uSpeed: { value: 0 }, uStreak: { value: 0 }, uRun: { value: 1 }, uBoost: { value: 0 }, uFade: { value: 0 }, uExp: { value: 1 }, uAspect: { value: 1.7 }, uFlash: { value: 0 }, uLens: { value: 0 }, uT: { value: 0 } },
+  uniforms: { ...EYE_U, ...GRADE_U(), uLaid: { value: 1 }, uSeat: { value: 0 }, tDiffuse: { value: null }, tBloom: { value: null }, uSpeed: { value: 0 }, uStreak: { value: 0 }, uRun: { value: 1 }, uBoost: { value: 0 }, uFade: { value: 0 }, uExp: { value: 1 }, uAspect: { value: 1.7 }, uFlash: { value: 0 }, uLens: { value: 0 }, uT: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse, tBloom; uniform float uSpeed, uStreak, uRun, uBoost, uFade, uExp, uAspect, uFlash, uLens, uT; varying vec2 vUv;
+    uniform sampler2D tDiffuse, tBloom; uniform float uSpeed, uSeat, uStreak, uRun, uBoost, uFade, uExp, uAspect, uFlash, uLens, uT; varying vec2 vUv;
     #define WORLD tDiffuse
     ${SCREEN}
     #ifndef BARE
@@ -34,7 +34,7 @@ const Final = {
       return o; }
     void main(){
       vec2 c = vUv - vec2(.5, .55); float r = length(c * vec2(uAspect, 1.));
-      float b = (uSpeed * smoothstep(.45, 1.15, r) * .045 + uBoost * smoothstep(.42, 1.1, r) * .034) * (1. - uFxBlur) * uRun; /* the true smear stands in for it. uRun: 0 = no motion blur of any kind is wanted */ // on nitrous the picture runs out past you: only a small round of it, the car and the road it goes to, stands still
+      float b = (uSpeed * smoothstep(.45, 1.15, r) * .045 + uBoost * smoothstep(.42, 1.1, r) * .034) * (1. - uFxBlur) * uRun * (1. - uSeat); /* in the seat the world has it already (seats.js), and the hands stay sharp. The true smear stands in for it. uRun: 0 = no motion blur of any kind is wanted */ // on nitrous the picture runs out past you: only a small round of it, the car and the road it goes to, stands still
       vec3 col = vec3(0.), glow = vec3(0.); int n = b < .0008 ? 1 : 5; float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); // each point begins somewhere else on the first fifth of the way, so five looks make one smear. Beginning all at nearly the same spot they made five copies: the signs at the rim had their letters twice
       #ifdef CALM
       n = 1; col = ok3(textureLod(tDiffuse, vUv, 0.).rgb); glow = ok3(textureLod(tBloom, vUv, 0.).rgb); // the garage, where nothing drives
@@ -84,6 +84,7 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
   for (const m of bp.separableBlurMaterials) { m.fragmentShader = m.fragmentShader.replace(/texture2D\( colorTexture, ([^)]+) \)/g, 'textureLod(colorTexture, $1, 0.)'); /* a picture without small versions: the same, and Windows need not work out in a loop which of them it would be */ const u = m.uniforms.gaussianCoefficients, n = u.value.length, s = n / 2.4; u.value = u.value.map((_, i) => Math.exp((-0.5 * i * i) / (s * s))); }
   const lens = {}; for (const k in Final.uniforms) lens[k] = k in EYE_U && k !== 'uLaid' ? EYE_U[k] : { value: Final.uniforms[k].value };
   const fin = new THREE.ShaderMaterial({ uniforms: lens, vertexShader: Final.vertexShader, fragmentShader: Final.fragmentShader, defines: rungs ? {} : { BARE: 1 }, depthTest: false, depthWrite: false }); if (makes) fin.userData.pass = rungs ? {} : { BARE: 1 }; // two makes (rich.js): the garage is opened with the short one
+  for (const k of ['uSpeed', 'uBoost', 'uRun', 'uAspect']) cp.q.material.uniforms[k] = lens[k];
   // the glow is added in the last pass: laying it over the picture first cost a second full screen with every sample of it, and a second resolve
   const own = bp.fsQuad, paint = own.render.bind(own); own.render = (r) => { if (own.material !== bp.blendMaterial) paint(r); }; lens.tBloom.value = bp.renderTargetsHorizontal[0].texture;
   const last = { eye: new THREE.Matrix4(), turned: new THREE.Matrix4() }, from0 = new THREE.Vector3(), here0 = new THREE.Vector3(), step0 = new THREE.Matrix4(); /* where the lens stood in the last picture (screen.js, fill) */ let seen = camera, W = W0, H = H0, tick = 0, cuts = -1, first = true, wanted = 0, primed = false;
@@ -115,7 +116,7 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
       wanted = rungs ? on('ao') + on('rays') + on('beam') + on('blur') * smear : 0; world.resolveDepthBuffer = wanted > 0;
       renderer.setRenderTarget(world); renderer.clear(); renderer.render(scene, camera); let from = world;
       sight(world, camera, wanted > 0 ? on : () => 0, { dt, cut: cold, smear: on('blur') * smear, open, feign });
-      if (cp.enabled) { cp.render(renderer, inside, world); from = inside; } lens.uLaid.value = wanted > 0 && !cp.enabled ? 1 : 0;
+      if (cp.enabled) { cp.render(renderer, inside, world); from = inside; } lens.uLaid.value = wanted > 0 && !cp.enabled ? 1 : 0; lens.uSeat.value = cp.enabled ? 1 : 0;
       bp.render(renderer, null, from, dt, false); lens.tDiffuse.value = from.texture; draw(fin, null); turn(); renderer.autoClear = was;
     },
     /** every pass of the small pictures once, where nobody sees it: many cards finish a shader with the first thing it draws, and a rung that comes back in a drive must not stop it */

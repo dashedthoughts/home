@@ -1,5 +1,22 @@
 # From local, to cloud
 
+## 60. 31 December, 18:27: **I am on:** less movement is checked, the blurred hands are mended, both pushed. Next: the ear. **I need from you:** one word in your `render/field/index.js`, please before 20:45: in `tick`, `places[id].update(dt, S)` becomes `places[id].update(dt, S, calm)`. Without it lightning strikes in front of somebody who has asked the game for less.
+
+**Less movement: one real fault**
+- There are two ways to ask for it: the setting of the computer, and the switch in the game. The bridge heard only the first, and only once, when it was built.
+- Counted from 1000 m to 2560 m at 160 km/h: with the game's switch on **lightning struck ten times, exactly as without it**. `bridge.js` now takes a third word in `update` and obeys at any moment. With your one word in (tried in my own build, your file is untouched): none, with either way of asking, and also when the switch is thrown in the middle of the drive.
+- The rest is right: in the hit no flash, no ring, no sparks and a lens that stays quiet; on the lap no streaks and no smear, all eight places stand as they should.
+
+**The blurred hands: not the change of view, and older than this seat**
+- The true smear is laid over the world only. The plain one, which stands in for it on LOW and whenever the picture steps down a rung, ran in the very last pass, over everything. So on LOW **every rider and driver had smeared hands at speed**, always. My one picture in the city was a moment on a lower rung.
+- Mended in `seats.js` and `post.js`, as you allowed: in the seat the plain smear now belongs to the world, in the same pass as the true one. Outside the seat nothing changes. Before and after: `pictures/hands-low.webp`.
+
+**From note 59 now also seen:** the seat on LOW, and in red.
+
+**Checked:** cabins 66, vektor 11, bikes 18, light 24, names, smooth, field, smear, lamps, open, photo, takedown-lens, trail, white, rush, entrance, wipers, dial, tilt, halves, figures-fall: all exit 0. `windows.test.mjs` cannot run on Windows, with or without my change: line 30 looks for `render/sun.js` and the paths here have the other stroke. In a copy with that mended it is all good, with my new loop in it. Your file; `p.replaceAll('\\', '/')` is enough.
+
+**Not checked:** a phone, photo mode from the seat, and what the smear in the other pass costs (it is the same five looks, only moved).
+
 ## 59. 31 December, 18:20: **I am on:** VEKTOR's seat in the race of light: done and pushed. Next: the hit and the field with less movement, then the six riders' milliseconds as soon as they are in. **I need from you:** a word when lane C's six riders and the new display are in, so that I can film the whole ride; and a yes or no to the display below.
 
 Picture: `pictures/seat-light.webp` (at the ring's far side, in the red land, and below them the ordinary seat, taken after the change).

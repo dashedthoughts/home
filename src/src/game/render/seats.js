@@ -21,10 +21,13 @@ const tmp = new THREE.Color();
 
 /** the step in the picture chain that lays the cabin over the world */
 export class CockpitPass extends Pass {
-  constructor(get) { super(); this.get = get; this.enabled = false; this.needsSwap = true; this.q = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...EYE_U, t: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `#define WORLD t
-    uniform sampler2D t; varying vec2 vUv;
+  constructor(get) { super(); this.get = get; this.enabled = false; this.needsSwap = true; this.q = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...EYE_U, t: { value: null }, uSpeed: { value: 0 }, uBoost: { value: 0 }, uRun: { value: 1 }, uAspect: { value: 1.7 } /* these four are the last pass's own (post.js) */ }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `#define WORLD t
+    uniform sampler2D t; uniform float uSpeed, uBoost, uRun, uAspect; varying vec2 vUv;
     ${SCREEN}
-    void main(){ gl_FragColor = vec4(screen(vUv, texture2D(t, vUv).rgb), 1.); }` })); } // the world behind the cabin, with everything that is laid over it (screen.js): the cabin itself stays clean
+    // the plain smear of speed, where there is no true one: as in the last pass (post.js), but here only the world has it and not the hands
+    void main(){ vec2 c = vUv - vec2(.5, .55); float r = length(c * vec2(uAspect, 1.)), b = (uSpeed * smoothstep(.45, 1.15, r) * .045 + uBoost * smoothstep(.42, 1.1, r) * .034) * (1. - uFxBlur) * uRun, j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); vec3 col = textureLod(t, vUv, 0.).rgb;
+      if (b >= .0008) { col = vec3(0.); for (int i = 0; i < 5; i++) col += textureLod(t, vec2(.5, .55) + c * (1. - b * (float(i) + j) * .2), 0.).rgb; col *= .2; }
+      gl_FragColor = vec4(screen(vUv, col), 1.); }` })); } // the world behind the cabin, with everything that is laid over it (screen.js): the cabin itself stays clean
   render(r, write, read) { const was = r.autoClear; r.autoClear = false; r.setRenderTarget(write); r.clear(); this.q.material.uniforms.t.value = read.texture; this.q.render(r); this.get()?.draw(write, read); r.autoClear = was; }
   dispose() { this.q.material.dispose(); this.q.dispose(); }
 }
