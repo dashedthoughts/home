@@ -31,7 +31,8 @@ export function* buildDaikoku(ctx) {
   for (const s of D.spirals) { const b = S.at(s.x, s.z), H = 34; beam(b, s.x, 0, s.z, s.x, H, s.z, 0.8, STEEL); placed.push([s.x, s.z, 8]); for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, x = s.x + Math.cos(a) * 2, z = s.z + Math.sin(a) * 2; beam(b, s.x, H, s.z, x, H - 0.3, z, 0.12, STEEL); box(b, mat(x, H - 0.4, z, 0.7, 0.14, 0.7), rgb('#ffc079', 1), 0.8); L.add(x, H - 0.5, z, 8, [1.6, 0.95, 0.42]); } L.add(s.x, H - 1, s.z, 60, [0.1, 0.055, 0.022]); air.add(s.x, 14, s.z, 62, '#ff9a3c', 0.6);
     for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = 6 + r() * (s.r - 20), x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d, k = 1.2 + r() * 1.6; ctx.trees.push([x, y, z, k * 0.42]); } }
   yield;
-  hang({ group: new THREE.Group().add(L.mesh({ haze: 0.5 })), stats: {} }, { at: [cx, cz], r: 340 });
+  const high = L.mesh({ haze: 0.5, gain: 0.999 }); high.userData.glow = true; // of its own, so that dress.js can put these out
+  hang({ group: new THREE.Group().add(high), stats: {} }, { at: [cx, cz], r: 340 });
   glints.push([cx, cz + 60, 14, 120, '#cfdcff', 0.16]);
 
   yield;
