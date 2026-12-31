@@ -118,9 +118,9 @@ export function createPlace(id, lite, quality = 'high') {
     },
     /** it comes into view */
     enter(scene) { worn(P.root, matsOf); scene.add(P.root); trackLight(); setAir(P.city.air); const f = P.city.before || []; scene.onBeforeRender = (gl, _s, cam) => { for (const g of f) g(gl, cam); lookAll(P.bundles, cam); }; },
-    /** give it back to the graphics card: all of it at once, or with a number, that many things and true when there is nothing left. now = the place in use: what the two share stays */
-    free(some = Infinity, now = null) {
-      if (!gone) { P.root.removeFromParent(); gone = []; P.root.traverse((o) => { if (o.geometry) gone.push(o); }); P.root.clear(); kept = new Set(); now?.root.traverse((o) => { if (o.geometry) kept.add(o.geometry); for (const k of matsOf(o)) { kept.add(k); texturesOf(k).forEach((t) => kept.add(t)); } }); P.statics.length = P.hideInMirror.length = P.props.length = P.posts.length = P.shut.length = P.bundles.length = 0; P.tick = () => {}; P.signsAt = P.cones = null; }
+    /** give it back to the graphics card: all of it at once, or with a number, that many things and true when there is nothing left. now = the place in use, also = one that is kept: what they share stays */
+    free(some = Infinity, now = null, also = null) {
+      if (!gone) { P.root.removeFromParent(); gone = []; P.root.traverse((o) => { if (o.geometry) gone.push(o); }); P.root.clear(); kept = new Set(); for (const q of [now, also]) q?.root.traverse((o) => { if (o.geometry) kept.add(o.geometry); for (const k of matsOf(o)) { kept.add(k); texturesOf(k).forEach((t) => kept.add(t)); } }); P.statics.length = P.hideInMirror.length = P.props.length = P.posts.length = P.shut.length = P.bundles.length = 0; P.tick = () => {}; P.signsAt = P.cones = null; }
       for (let n = 0; n < some && gone.length; n++) { const m = gone.pop(); if (!kept.has(m.geometry)) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); for (const k of matsOf(m)) if (!kept.has(k)) { for (const t of texturesOf(k)) if (!kept.has(t)) t.dispose(); if (!spared(k)) k.dispose(); } }
       if (gone.length) return false; for (const x of P.textures) x.dispose(); P.textures.length = 0; P.city.forget?.(); P.city = {}; return true;
     },

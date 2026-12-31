@@ -21,7 +21,7 @@
 
   /* ---- right: the map and the pause */
   .rl.rl--race.rl--touch .rl-tr { width: var(--map); } .rl.rl--race.rl--touch .rl-tr .rl-mini { width: 100%; margin: 0; } .rl.rl--race.rl--touch .rl-tr > .rl-map:not(.rl-mini) { width: 100%; height: var(--map); max-height: none; margin: 0; padding: 6px; }
-  .rl.rl--race.rl--touch .rl-mapbtn { width: var(--map); } .rl.rl--race.rl--touch .rl-pausebtn { top: calc(var(--g) - 6px); right: calc(var(--g) + var(--map) + 6px); } .rl.rl--race.rl--touch .rl-viewbtn { display: none; } /* it is in the pause menu */
+  .rl.rl--race.rl--touch .rl-mapbtn { width: var(--map); } .rl.rl--race.rl--touch .rl-pausebtn { top: calc(var(--g) - 6px); right: calc(var(--g) + var(--map) + 6px); } .rl.rl--race.rl--touch .rl-viewbtn { top: calc(var(--g) + 42px); right: calc(var(--g) + var(--map) + 6px); } /* under the pause, beside the map: one tap, no menu */
   .rl.rl--race.rl--touch .rl-files { display: none; } .rl.rl--race.rl--touch.rl--duel .rl-files.new { display: flex; } /* a file found is said in the middle, and counted in the pause. In a duel nothing is said, so there the number comes for a moment */
 
   /* ---- the middle: one thing at a time */
