@@ -16,7 +16,7 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 | SKADI V8 | 2.45 s | 3.1 s | 9.1 s | 425 km/h | 20.5 m | 1.66 |
 | ALISEO V6 | 2.4 s | 3.35 s | 9.2 s | 395 km/h | 19.5 m | 1.8 |
 | STURM V8 | 2.4 s | 3.2 s | 9.1 s | 405 km/h | 20.5 m | 1.75 |
-| COLOSSE W16 | 2.45 s | 3.05 s | 9.05 s | 415 km/h | 22 m | 1.62 |
+| COLOSSE W16 | 2.45 s | 3.1 s | 9.1 s | 415 km/h | 22 m | 1.62 |
 | FALCE V4 | 2.35 s | 3.25 s | 9.1 s | 356 km/h | 21.5 m | 1.85 |
 | VELENO V4 | 2.3 s | 3.15 s | 9 s | 362 km/h | 22.5 m | 1.9 |
 | DIVA 4 | 2.5 s | 3.45 s | 9.35 s | 368 km/h | 22 m | 1.78 |

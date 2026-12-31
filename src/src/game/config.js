@@ -88,11 +88,11 @@ export const CARS = {
   },
   // the heaviest here and the one with the longest breath: sixteen cylinders in four banks, two turbos awake early and two that wake late. It wants room to stop and a long road
   colosse: {
-    name: 'COLOSSE W16', kind: 'Sixteen cylinder giant', blurb: 'Four turbos, and two of them wake up late. Then it never stops pulling. It is heavy, so brake early and be patient in slow bends.', papers: [1500, 1850, 2.45, 415, 1.62],
-    mass: 1.93, kw: 1103.2, eta: 0.922, speeds: [0, 104, 150, 204, 262, 322, 380, 436], cut: 0.06, engine: [0.7, 0.62, 0.95, 1.5], lag: [0.34, 0.3], top: 115.7, grip: 17.104, aero: 0.0009, brake: 17.899, bite: 0.763, tc: 2.6,
+    name: 'COLOSSE W16', kind: 'Sixteen cylinder giant', blurb: 'Four turbos, two of them late. Then it never stops pulling. Heavy: brake early, wait in slow bends.', papers: [1500, 1850, 2.45, 415, 1.62],
+    mass: 1.93, kw: 1103.2, eta: 0.901, speeds: [0, 104, 150, 204, 262, 322, 380, 436], cut: 0.06, engine: [0.7, 0.62, 0.95, 1.5], lag: [0.34, 0.3], top: 115.7, grip: 17.081, aero: 0.0009, brake: 17.967, bite: 0.764, tc: 2.6,
     turn: 1.03, charge: 0.9, tough: 1.45, w: 2.038, l: 4.544,
     wb: 2.711, front: 0.43, shift: 0.15, turnInertia: 1.9, lock: 0.57, gripF: 1.015, gripR: 1.12, barF: 0.08, barR: 0.07, peakF: 0.125, peakR: 0.1, fallF: 1.42, fallR: 1.22,
-    rwd: 1, power: 2.2, bias: 0.64, counter: 1, caster: 0.8, calm: 3.2, fin: 6.5, wide: 0.13, soft: 0.03, cda: 1.057, loose: 4,
+    rwd: 1, power: 2.2, bias: 0.64, counter: 1, caster: 0.8, calm: 3.2, fin: 6.5, wide: 0.13, soft: 0.03, cda: 1.032, loose: 4,
   },
   // a narrow four that beats like something bigger: the strongest in the middle of the revs, stops shorter than any other bike here, and wings that keep its front wheel on the road
   bike: {
