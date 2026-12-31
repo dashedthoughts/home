@@ -25,6 +25,7 @@ import { foesOf, steel } from './last.js';
 import { lookOf, sizeOf } from './road.js';
 import { LIGHT, RIDE, REST } from './light.js';
 import { createLight } from './light-race.js';
+import { HARD } from './hard.js';
 import { HOLD as PACK } from './pack.js';
 
 export const STEP = DT;
@@ -115,7 +116,7 @@ export function createSim(opts = {}) {
     });
     if (rivals) {
       const side = duel ? 2 : 2.6; S.rivals = foes.map((q) => ({ ...RIVALS[q.i], car: q.car, idx: q.i })).map((r, i) => driver({ ...r, d: T0 + (duel ? -12 : GRID[i]), x: i % 2 ? side : -side, tx: i % 2 ? side : -side, spec: rivalSpec(r.car), w: CARS[r.car].w, l: CARS[r.car].l, mass: CARS[r.car].mass }));
-      if (lit) { S.light = neon.start(way); S.rivals = neon.field().map(driver); }
+      if (lit) { S.light = neon.start(way); S.rivals = neon.field().map(driver); neon.ready(); }
       S.field = 1 + S.rivals.length; S.pos = duel ? 1 : S.field;
     }
     if (solo && R.rivals) { S.goal = { kind: way.kind, value: 0, marks: RIVALS.map((r, i) => ({ name: r.name, v: way.kind === 'speed' ? Math.round(way.marks[i] * (0.5 + 0.5 * MARKS[cfg.difficulty])) : Math.round((way.marks[i] * MARKS[cfg.difficulty] ** 2) / 100) * 100 })) }; S.field = 4; S.pos = 4; }
@@ -244,7 +245,7 @@ export function createSim(opts = {}) {
   function gather() {
     others.length = 0;
     for (const c of S.cars) others.push(c);
-    for (const r of S.rivals) if (!r.brawl?.down) others.push(r); // somebody lying on the road is not one more thing to crash into
+    for (const r of S.rivals) if (!r.brawl?.down && !r.gone) others.push(r); // somebody lying on the road is not one more thing to crash into
     for (const r of S.patrol) if (!r.brawl.down) others.push(r);
     for (const k of S.cops) if (!k.pi) others.push(k);
     for (const k of S.posts) others.push(k);
@@ -280,10 +281,10 @@ export function createSim(opts = {}) {
   /** one computer driver: follows the racing line at `pace`, passes, defends, makes the odd mistake */
   function stepDriver(R, dt, pace, cap = 999) {
     sample(main, R.d, Q); R.nose = (R.nose || 0) * Math.exp(-dt * 7); if (R.loose > 0 && spun(R, dt)) return;
-    const spec = R.spec || CARS.wedge, W = Q.bl - (R === S.auto ? 1.9 : 1.35), prof = S.light ? neon.snap.limits(R, limits(spec, R.d), cfg.difficulty === 'chill') : limits(spec, R.d);
+    const spec = R.spec || CARS.wedge, W = (Q.bl - (R === S.auto ? 1.9 : 1.35)) * (S.light?.hard ? HARD.room : 1), hunts = S.light ? neon.hunted(R) : null, prof = S.light ? neon.snap.limits(R, limits(spec, R.d), cfg.difficulty === 'chill') : limits(spec, R.d);
     const line = clamp(lineAt(R.d + R.V * 0.3), -W, W);
     let base = line;
-    if (R.aim) base = clamp(R.aim.x, -W, W); else if (R.defend > 0) { R.defend -= dt; base = R.side * W * 0.72; } else if (R.plan) base = R.plan.side * W * (R.plan.how === 'dive' ? 0.8 : 0.62); else if (R.lit != null && Math.abs(Q.k) < 0.0095) base = R.lit * W; // covering a bend, or on his way past somebody
+    if (R.aim) base = clamp(R.aim.x, -W, W); else if (R.defend > 0) { R.defend -= dt; base = R.side * W * 0.72; } else if (R.plan) base = R.plan.side * W * (R.plan.how === 'dive' ? 0.8 : 0.62); else if (R.lit != null && Math.abs(Q.k) < 0.0095) base = R.lit * W; if (hunts !== null) base = clamp(hunts, -W, W); // covering a bend, or on his way past somebody
     const jam = R.brawl && S.count <= 0 ? (R.jam = R.V < 4 ? (R.jam || 0) + dt : Math.max(0, (R.jam || 0) - dt * 2)) > 0.8 : false, lanes = jam ? 41 : 5; // a motorbike does not wait in a jam: it looks for the gap and threads through
     R.think -= dt;
     if (R.think <= 0) {
@@ -293,7 +294,7 @@ export function createSim(opts = {}) {
       const bend = Math.abs(Q.k) * 60;
       for (let i = -1; i < lanes; i++) {
         const c = i < 0 ? base : jam ? (-1 + i / 20) * W : (-0.9 + i * 0.45) * W;
-        let v = Math.abs(c - base) * (0.35 + bend * 0.4) + Math.abs(c - R.x) * 0.22 + Math.abs(c - R.tx) * 0.12;
+        let v = Math.abs(c - base) * (0.35 + bend * 0.4) + Math.abs(c - R.x) * 0.22 + Math.abs(c - R.tx) * 0.12 + (S.light ? neon.dear(R, c) : 0);
         for (const o of others) {
           if (o === R) continue;
           const g = o.d - R.d, half = (across(o) + R.w) / 2, near = (along(o) + R.l) / 2;
@@ -306,7 +307,7 @@ export function createSim(opts = {}) {
         }
         if (v < cost) { cost = v; best = c; }
       }
-      R.tx = best; R.own = best === base && !(R.defend > 0) && !R.aim && !(S.light && R.lit != null); // own = on the racing line, not in a lane of its choosing
+      R.tx = best; R.own = best === base && !(R.defend > 0) && !R.aim && !(S.light && (R.lit != null || hunts !== null || (S.light.hard && Math.abs(lineAt(R.d)) > W))); // own = on the racing line, not in a lane of its choosing
       R.blocked = cost > 30;
       // the quick line is the quick line because it is the widest one. In any other lane the bends are tighter, and have to be taken slower
       R.lane = 999; const at = R.own ? R.x : best; if (!R.own || Math.abs(R.x - line) > 1.5) { const g0 = R.G || spec.grip, b = stopAt(spec) * 0.75; for (let g = 0, far = (R.V * R.V) / (2 * b) + 16; g < far; g += 9) { const k = Math.abs(roadK(R.d + g, at)) - 0.004 * Math.max(0, 1 - Math.abs(at - line) / 1.5); if (k > 0.002) R.lane = Math.min(R.lane, behind(Math.sqrt((g0 * (R.aim ? 1 : 0.9)) / k), g - 6, b)); } }
@@ -358,9 +359,10 @@ export function createSim(opts = {}) {
   const fight = createBrawl({ S, emit, rnd: () => rnd(), fill, others: () => others, fighters: () => { crew.length = 0; for (const r of S.rivals) crew.push(r); for (const r of S.patrol) crew.push(r); return crew; }, difficulty: () => cfg.difficulty, cfg: () => cfg, speed: (R) => (R ? lineSpeed(limits(R.spec || S.car, R.d), R.d) : lineSpeed(limits(S.car, S.d), S.d)), fall: (side) => fall(side), push(v) { const B = S.B; setTravel(B, B.V * Math.cos(B.phi), B.V * Math.sin(B.phi) + v); B.leanR += v * 0.4; } });
   function stepRivals(dt) {
     if (S.hp > 0 && S.hp < 0.5 && !S.brawl && mends() && !S.over && !S.done && S.time - (S.hurtT || 0) > 3) S.hp = Math.min(0.5, S.hp + dt * 0.05); // keep it clean for a while and the car comes back
-    if (S.rivals.length && !S.done && !S.over) { minds.watch(dt); if (S.light) neon.pack.watch(dt); }
+    if (S.rivals.length && !S.done && !S.over) { minds.watch(dt); if (S.light) neon.watch(dt); }
     for (const R of S.rivals) {
       if (S.count > 0) { R.V = R.vx = 0; R.tx = R.x; R.think = 0; R.brake = false; continue; } // before the lights they stand where they were put: the clutch is in, and nothing rolls or turns
+      if (S.light && neon.away(R, dt)) continue;
       let pace = S.done || S.over ? R.level || 0.9 : minds.think(R, dt, S.end - R.d); if (S.light) { if (!S.done && !S.over) pace = neon.pack.ride(R, S.rivals.indexOf(R), dt); else R.shove = 0, R.holds = 1, R.lit = null; if (neon.snap.rival(R, dt, cfg.difficulty === 'chill')) continue; }
       if (S.done || S.over) pace *= 0.82;
       if (S.brawl && R.brawl.down) foot.rival(R, dt); else stepDriver(R, dt, S.brawl && !S.done && !S.over ? fight.pace(R, pace) : pace, S.brawl ? fight.cap(R) : S.light ? neon.cap(R) : 999);
@@ -392,7 +394,7 @@ export function createSim(opts = {}) {
   const den = createDen({ S, input, emit, police, fill, near: (m) => near(m), still: (V) => still(V), bank: () => bank() }); // safe houses
 
   /** the race of light: light-race.js */
-  const neon = createLight({ S, emit, fill, cfg: () => cfg, still: (V) => still(V), speed: (car, d, f) => lineSpeed(f(limits(car, d)), d), settleAt: (gap) => { S.x = clamp(S.x, gap - P.wl - (P.gl || 0), P.wr + (P.gr || 0) - gap); } });
+  const neon = createLight({ S, emit, fill, end: (why) => end(why), cfg: () => cfg, still: (V) => still(V), speed: (car, d, f) => lineSpeed(f(limits(car, d)), d), settleAt: (gap) => { S.x = clamp(S.x, gap - P.wl - (P.gl || 0), P.wr + (P.gr || 0) - gap); } });
 
   // ------------------------------------------------------------------ contact: two boxes, turned the way they really stand, sharing momentum (hits.js)
   const mends = () => S.hp >= 0.15 || cfg.difficulty !== 'redline'; // on HARD a car that is nearly gone stays that way: there a wreck is a real ending

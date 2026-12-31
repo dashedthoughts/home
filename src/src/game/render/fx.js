@@ -83,7 +83,7 @@ export function createRibbon(n = 96) {
 /** THE WALL OF LIGHT behind each of the six in the race of light. Everything about its look belongs in here.
  *  Called like a ribbon: world.js (trail) lays it with update(M, ends = [half thickness, foot, top, how far back], colour, dt, k = 0..1 how strong, life = seconds). ripple(x, y, z): somebody has just gone through it there. all(k): the whole of it at once, 0 = out. row = the places it was laid at, the newest first: world.js takes from it where the road beside it glows.
  *  It leaves the machine leaning as the machine leans, and stands up straight and to its full height within a third of a second. It is solid: what stands behind it is not seen, so two of them never mix and each keeps its own colour. White is only the line along its upper edge.
- *  Behind the machine it is whole for a while and sinks to a low line further back (field/thin.js, FAR), or whoever rides behind sees walls and nobody. Near the lens somebody else's melts away. Your own (mine) hides nothing and is thin while you look along it, so the machine is seen */
+ *  Behind the machine it is whole for a while and sinks to a low line further back (field/thin.js, FAR), or whoever rides behind sees walls and nobody. Near the lens somebody else's melts away. Your own (mine) is the blade the machine draws in the street: narrow, white-hot along its top, and no veil over the machine or the floor */
 // edge, foot, sheet (above, at the road): how bright, in parts of his colour · core: the white in the edge · near: metres from the lens, gone .. whole · grow: metres behind the wheel until it is whole
 const WALL = { low: 0.83, stands: 0.35, near: [3.5, 9], grow: 0.6, ring: 14, wave: 0.9, gone: 0.7, edge: '1.25', core: '.9', foot: '.5', sheet: ['.34', '.6'], image: '.5' };
 export function createWall(n = 144) {
@@ -113,13 +113,20 @@ export function createWall(n = 144) {
         #ifndef IMAGE
         if (uMine < .5) left = min(1., left * 1.25);
         #ifdef VEIL
-        if (uMine > .5 || melt >= 1.) discard; left *= melt;
+        if (uMine > .5 || melt >= 1.) discard; left *= melt; sheet = 0.; left *= clamp(edge + foot, 0., 1.); // so near the lens only its two lines are left: a pane laid over the picture is no light
         #else
         if (uMine < .5 && melt < 1.) discard;
         #endif
         #endif
-        if (left < .01) discard; float most = max(uLine.r, max(uLine.g, uLine.b)); vec3 c = uLine * (sheet + edge * ${WALL.edge} + foot * ${WALL.foot}) + vec3(most) * core * ${WALL.core} * smoothstep(4., 14., away);
-        gl_FragColor = vec4(c * left * lit * .8, left); }` });
+        float most = max(uLine.r, max(uLine.g, uLine.b)); vec3 c = uLine * (sheet + edge * ${WALL.edge} + foot * ${WALL.foot}) + vec3(most) * core * ${WALL.core} * smoothstep(4., 14., away); c *= .8; float over = left;
+        if (uMine > .5) { // your own: the blade of light the machine draws in the street (createRibbon), white-hot along its top. You look along it all the time, so its sides hardly cover anything, and in the floor it is seen only from the side
+          float e = 1. - u, hot = max(smoothstep(.86, 1., e) * (1. - top), top), mid = top * smoothstep(0., .42, min(vK - 1., 2. - vK));
+          left = clamp((1. - smoothstep(.55, 1., vA.x)) * vA.y * uAll * smoothstep(0., .3, back) * smoothstep(.7, 2.4, away), 0., 1.);
+          #ifdef IMAGE
+          left *= smoothstep(.10, .45, flat_) * vA.z * ${WALL.image}; hot = 0.;
+          #endif
+          c = uLine * (mix(.34, .62, e * e) + smoothstep(.07, 0., e) * .9) * mix(.35, 1., smoothstep(.03, .3, flat_)) + (uLine * 1.6 + vec3(.5) * mix(.6, mid, top)) * hot; over = clamp(.3 + .45 * hot, 0., 1.) * left; }
+        if (left < .01) discard; gl_FragColor = vec4(c * left * lit, over); }` });
   const mesh = new THREE.Mesh(geo, paint(false)), image = new THREE.Mesh(geo, paint(true)), veil = new THREE.Mesh(geo, paint(false, true)), mat = mesh.material; mesh.frustumCulled = image.frustumCulled = veil.frustumCulled = false; veil.renderOrder = 8.9; mesh.add(veil); mesh.renderOrder = 8; image.renderOrder = 7; mesh.visible = false; mesh.add(image);
   const v = new THREE.Vector3(), w = new THREE.Vector3(), row = [], X = mat.uniforms; let since = 0; for (let i = 0; i < n; i++) row.push({ t: 9, k: 0, on: 1, p: new Float32Array(12), u: new Float32Array(3) }); // row[0] is where he is now. p: its foot, the left side in 0..2, the right one in 9..11
   return { mesh, image, veil, row, uniforms /* ask these, not the mesh: while a shader is still being built it wears a plain stand-in that has none (warm.js) */, ripple(x, y, z) { X.uRing.value.set(x, y, z, 0); }, /** all of it at once, 1 = as it is, 0 = out */ all(k) { X.uAll.value = k; }, update(M, ends, col, dt, k = 1, life = 5, on = 1 /* 0 = no road under him, so no image in it */, wide = 0 /* 1 = on the black floor, where they are to cross: FAR */, mine = X.uMine.value > 0.5) {

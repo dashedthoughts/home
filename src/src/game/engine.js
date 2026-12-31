@@ -49,7 +49,7 @@ import { ROW, comesOn } from './render/field/row.js';
 import { createWayOut, ARRIVES } from './way-out.js';
 
 /** #/play?light=tokyo (and &rider=red, one of the six): the page goes straight into that race of light. For trying it out: nothing on the page leads there, and nothing of it is kept */
-export function askedFor(address = globalThis.location?.hash || '') { const q = new URLSearchParams(address.split('?')[1] || ''), id = q.get('light'), r = LIGHTS.find((l) => l.map === id); return r ? { id: r.id, map: r.map, rider: q.get('rider') === FIRST.id || RIDERS.some((c) => c.id === q.get('rider')) ? q.get('rider') : null } : null; }
+export function askedFor(address = globalThis.location?.hash || '') { const q = new URLSearchParams(address.split('?')[1] || ''), id = q.get('light'), r = LIGHTS.find((l) => l.map === id); return r ? { id: r.id, map: r.map, rider: q.get('rider') === FIRST.id || RIDERS.some((c) => c.id === q.get('rider')) ? q.get('rider') : null, hard: q.get('hard') === '1' } : null; }
 
 /** the ride home of a race of light looks like a free drive and is none: the gates, garages, zones and cameras of the city have nothing to say on it, and nothing of it is written down */
 export const DUMB = new Set(['race-found', 'zone', 'camera', 'out', 'gate', 'garage', 'casefile', 'arrive', 'duel-offer', 'duel-on', 'duel-off', 'duel-home', 'duel-end']);
@@ -136,7 +136,7 @@ export function createRedline(canvas, opts = {}) {
   const lite = !!opts.lite, reduced = !!opts.reducedMotion;
   const goes = lite ? null : askedFor(); let wished = null; // goes: the race of light the address asks for. wished: the map the page thinks it is on
   /** a race of light has a machine, a sky and a road of its own, whatever else is picked. The settings themselves know nothing of it */
-  const settled = (c) => { if (goes) { wished = c.map; c = { ...c, ...settingsFor(goes.id, goes.rider) }; } return lightOf(c) ? { ...c, ...settingsFor(c.route, c.light) } : c; };
+  const settled = (c) => { if (goes) { wished = c.map; c = { ...c, ...settingsFor(goes.id, goes.rider, goes.hard) }; } return lightOf(c) ? { ...c, ...settingsFor(c.route, c.light, c.hard) } : c; };
   let cfg = settled({ ...DEFAULT_CONFIG, ...(opts.config || {}) });
   if (reduced) cfg.effects = 'reduced';
 
@@ -597,7 +597,7 @@ export function createRedline(canvas, opts = {}) {
     stocking(hurry, skip) { const now = performance.now(); if (skip && world.place.made) hurried = grown = now - 20000; else if (hurry && !hurried) hurried = now; if (!running || paused) { stock(); tick++; } if (ready()) return false; return !world.place.made || now - Math.max(hurried || opened, grown) < (warm.have(true) ? 6000 : 20000); },
     start() { if (!stillNow()) start(); if (goes && !goes.gone) { goes.gone = true; setTimeout(() => { if (!gone) onEvent({ type: 'pad-start' }); }, 300); } }, // the address asks for a race: as if somebody had pressed Drive
     /** straight into a race of light, from wherever you are: id 'light-tokyo' or 'light-field', rider = one of the six or nothing. Nothing of it is kept. Returns S.light */
-    light(id = 'light-tokyo', rider = null) { api.lobby(0); api.configure(settingsFor(id, rider)); api.setView('chase'); api.setMode('play'); api.restart(); return sim.S.light; },
+    light(id = 'light-tokyo', rider = null, hard = false) { api.lobby(0); api.configure(settingsFor(id, rider, hard)); api.setView('chase'); api.setMode('play'); api.restart(); return sim.S.light; },
     /** the change in the garage: way 1 into the race of light, -1 out of it, 0 = put away. From here on the picture is told the time every frame (render/field/switch.js), and at HIT, 2000 ms, onEvent hears { type: 'lobby', way, hit: true }. on = false in the event that opens it */
     lobby(way) { if (!way) { if (change) world.light?.change(null, 0, fx.full); change = null; return; } change = { way, t: 0, hit: false, turn: createTurn(way) }; if (way > 0) world.soon?.(); api.wakeSound(); handle({ type: 'lobby', way, hit: false }); },
     /** how far the change is, ms, and null when there is none. hurry: a press goes straight to its end */

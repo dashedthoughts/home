@@ -4,8 +4,8 @@ import * as T from '../src/game/track/circuit.js';
 import { corners, createSnap } from '../src/game/snap.js';
 export { T, STEP };
 /** a sim that stands on the grid of it */
-export function grid({ map = 'tokyo', seed = 1, difficulty = 'street', weather = 'clear', light = 'ice', assist = true } = {}) {
-  T.useMap(map); const events = [], sim = createSim({ mode: 'play', seed, onEvent: (e) => events.push({ ...e, at: sim?.S.time }), config: { mode: 'race', map, route: `light-${map}`, car: 'vektor', bike: 'vektor', difficulty, weather, light, assist } }); return { sim, S: sim.S, events };
+export function grid({ map = 'tokyo', seed = 1, difficulty = 'street', weather = 'clear', light = 'ice', assist = true, hard = false } = {}) {
+  T.useMap(map); const events = [], sim = createSim({ mode: 'play', seed, onEvent: (e) => events.push({ ...e, at: sim?.S.time }), config: { mode: 'race', map, route: `light-${map}`, car: 'vektor', bike: 'vektor', difficulty, weather, light, assist, hard } }); return { sim, S: sim.S, events };
 }
 /** pace = how much of the best possible speed he dares, keys = only full left, full right and nothing, by turns · stand: he never goes off · each(S, sim) after every step, false = enough · snap: he takes the right angles as RED does, a fifth of a second early (null = he leaves them alone) */
 export function race({ pace = 0.92, keys = true, stand = false, max = 400, after = 12, each, snap = 0.2, ...o } = {}) {
@@ -18,4 +18,4 @@ export function race({ pace = 0.92, keys = true, stand = false, max = 400, after
   }
   return { sim, S, events };
 }
-if (process.argv[1]?.endsWith('light-ride.mjs')) { const { S, events } = race({ seed: +(process.argv[2] || 1), pace: +(process.argv[3] || 0.92) }), c = {}; for (const e of events) c[e.type] = (c[e.type] || 0) + 1; console.log(`home after ${S.raceT.toFixed(1)} s, place ${S.pos}, the others ${S.rivals.map((r) => `${r.name} ${r.home ? r.home.toFixed(1) : '-'}`).join(', ')}`, JSON.stringify(c)); }
+if (process.argv[1]?.endsWith('light-ride.mjs')) { const { S, events } = race({ seed: +(process.argv[2] || 1), pace: +(process.argv[3] || 0.92), map: process.argv[4] || 'field', hard: process.argv[5] === 'hard' }), c = {}; for (const e of events) c[e.type] = (c[e.type] || 0) + 1; console.log(`home after ${S.raceT.toFixed(1)} s, place ${S.pos}, the others ${S.rivals.map((r) => `${r.name} ${r.home ? r.home.toFixed(1) : '-'}`).join(', ')}`, JSON.stringify(c), S.light.hard || '', events.filter((e) => ['cut', 'chop', 'pillar'].includes(e.type)).map((e) => `${e.type} ${e.why || e.by || ''} ${e.idx ?? ''}`).join(', ')); }
