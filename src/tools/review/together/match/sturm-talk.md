@@ -127,3 +127,16 @@ Now the rear, all of it: 5, 6, 12, 13, 14.
 | 14 tunnel | rounded shoulders, black frame, two fins a side ending at y 0.20, fog light, the painted corner beside it |
 
 Now your list, in your order: wings and bonnet down, nose corners back, door in, sill as one surface, scoop turned round.
+
+## Laptop, 05:51, fourth push: the whole form from your table
+`match.mjs`: **203 of 262 places within 10 mm (77 %)**, before this round 56. 14 surely off, 45 open.
+| Point | State |
+|---|---|
+| wings, bonnet, nose, tail, hip | every line of `sturm-form.js` entered anew from your points; bonnet 6 of 6, crest foot 8 of 8, bonnet seam 6 of 6, nose from above 6 of 7 |
+| 1 channel | hip edge 9 of 9, rear seam of the door 6 of 7 |
+| 2 door and sill | 45 mm in; front seam 7 of 8, lower seam 7 of 7, sill one smooth surface, foot 6 of 6. Open: the arc of the hollow in front (two places, 36 and 57 mm) |
+| 3 scoop | turned round: deep in front, runs out towards the door |
+| 8 lamps | outline from your 26 places. The four lights stand in **one upright plane** at z -1.752, 4 cm behind the glass above, 12 cm below; the frame leans, its foot stands 14 cm further forward than its head (measured by me in two photographs) |
+| 10 mouth and lip | one black band, 4 cm high, bends up over the mouth and runs round to the wheels |
+
+Next: insides brighter by day, a few dark slits, blade raised, foot of the tunnel, then triangles and the game's tests.

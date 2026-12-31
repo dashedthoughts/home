@@ -14,7 +14,7 @@ const { PI, hypot, abs, max, min, sin, cos, exp } = Math, ZY = [2, 1], XY = [0, 
 const Z0 = -2.3215, Z1 = 2.3215, ZF = -1.2835, ZR = 1.4465, RF = 0.347, RR = 0.364, AF = 0.386, AR = 0.402;
 const SX = 0.335; // the middle of a seat
 /** the front edge of the glass and of the black in front of it, from above: z at x */
-const foot = (x) => -1.0 + 0.275 * (abs(x) / 0.655) ** 2.6, cowl = (x) => -1.112 + 0.4 * (abs(x) / 0.7) ** 2.5;
+const foot = (x) => -1.0 + 0.275 * (abs(x) / 0.655) ** 2.6, cowl = (x) => -1.131 + 0.42 * (abs(x) / 0.7) ** 2.4;
 
 export const sturm = {
   L: Z1 - Z0, wr: RF, wrR: RR, zf: ZF, zr: ZR, tw: 0.265, twR: 0.325, arch: AF, archR: AR, sill: 0.105, poke: [0, 0], style: 'marque', wheel: 'loop', wing: { at: [0, 0.822, 2.13], rise: 0.085, tilt: [-0.1, -0.3] },
@@ -37,12 +37,12 @@ export const sturm = {
     const F = { ...c, c, sk, half, pane, R, some, fine, far, top, side, noseZ, tailZ, move, sink, S, wallIn, line, bend, wing: sturm.wing.at, plate: (M, x, pts, th, slot) => plate(c, M, x, pts, th, slot) };
 
     // ---------------------------------------------------------------- PAINT AND SEAMS on the whole skin
-    if (hi) { line(bend([[0, -2.148], [0.2, -2.135], [0.32, -2.1], [0.414, -2.048], [0.5, -2.018], [0.566, -2.0]], 6), 1, 1, 0.0014); }
+    if (hi) { line(bend([[0, -2.14], [0.1, -2.134], [0.2, -2.114], [0.3, -2.079], [0.36, -2.054], [0.413, -2.036], [0.5, -2.012], [0.566, -1.988]], 6), 1, 1, 0.0014); }
     // ---------------------------------------------------------------- THE OPENINGS
-    for (const [z, r, A] of [[ZF, RF, AF], [ZR, RR, AR]]) { const { rim } = sk.cut(oval(z, r, A, A, 0, hi ? 60 : some ? 26 : 16), ZY, (x) => x > 0.45), lip = (p) => [p[0] - 0.014, p[1], p[2]]; half.push(...wall(rim, lip, PAINT, (p) => [0.7, ((r - p[1]) / A) * 0.7, ((z - p[2]) / A) * 0.7]), ...wall(push(rim, lip), (p) => [0.58, p[1], p[2]], RUBBER)); } yield;
+    for (const [z, r, A] of [[ZF, RF, AF], [ZR, RR, AR]]) { const { rim } = sk.cut(oval(z, r, A * (z < 0 ? 0.992 : 1), A * (z < 0 ? 0.953 : 0.98), 0, hi ? 60 : some ? 26 : 16), ZY, (x) => x > 0.45), lip = (p) => [p[0] - 0.014, p[1], p[2]]; half.push(...wall(rim, lip, PAINT, (p) => [0.7, ((r - p[1]) / A) * 0.7, ((z - p[2]) / A) * 0.7]), ...wall(push(rim, lip), (p) => [0.58, p[1], p[2]], RUBBER)); } yield;
     frontCut(F); yield; sideCut(F); yield; rearCut(F); yield;
     // THE SCREEN: black in front of it and round it, then the glass
-    { const G = (z) => z < -0.3, X = lin(0, 1, far(13, 5)), W0 = [[-0.3, cowl(0)], ...X.map((t) => [t * 0.7, cowl(t * 0.7)]), [0.545, -0.372, 0.03], [-0.3, -0.372]], W1 = [[-0.3, foot(0)], ...X.map((t) => [t * 0.655, foot(t * 0.655)]), [0.512, -0.402, 0.04], [-0.3, -0.402]], up = (x, y, z) => y > 0.77 && G(z);
+    { const G = (z) => z < -0.3, X = lin(0, 1, far(13, 5)), W0 = [[-0.3, cowl(0)], ...X.map((t) => [t * 0.7, cowl(t * 0.7)]), [0.719, -0.605], [0.7, -0.53], [0.617, -0.383], [0.545, -0.372, 0.03], [-0.3, -0.372]], W1 = [[-0.3, foot(0)], ...X.map((t) => [t * 0.693, foot(t * 0.693)]), [0.675, -0.546], [0.592, -0.402, 0.03], [-0.3, -0.402]], up = (x, y, z) => y > 0.77 && G(z);
       sk.cut(R(W0), XZ, up, TRIM); const { out, rim } = sk.cut(R(W1), XZ, up); half.push(...wall(rim, sink(0.02), RUBBER)); (some ? pane : half).push(...move(out, sink(0.002), LENS)); if (hi) half.push(...move(out.filter((t) => (t[0][2] + t[1][2] + t[2][2]) / 3 < -0.93), sink(0.03), RUBBER)); }
     // THE SIDE: a black panel over the belt, as far as the hoop, and the window in it
     const saw = { body: [], glass: [] };
@@ -57,8 +57,7 @@ export const sturm = {
       for (const [z, r, A] of [[ZF, RF, AF], [ZR, RR, AR]]) m.surf((a, k) => { const t = clamp(a, 0, PI), low = a < 0 || a > PI; return [0.581, mix(r, low ? 0.115 : r + sin(t) * (A + 0.01), low ? 1 : k), z + cos(t) * (A + 0.01) * (low ? 1 : k)]; }, [-0.01, ...lin(0, PI, far(15, 8)), PI + 0.01], [0, 1], RUBBER);
       m.surf((z, k) => { const near_ = min(abs(z - ZF) / AF, abs(z - ZR) / AR); return [k * (near_ < 1.005 ? 0.582 : max(0.4, side(z, 0.17)[0] - 0.02)), 0.112, z]; }, [-2.12, -1.9, ZF - AF - 0.012, ZF - AF, ZF + AF, ZF + AF + 0.012, 0, ZR - AR - 0.012, ZR - AR, ZR + AR], [0, 1], RUBBER);
       m.surf((z, k) => { const s = side(min(z, 2.05), 0.31); return [mix(0.53, z > 2.05 ? 0.79 - (z - 2.05) * 1.5 : s[0] - 0.012, k), mix(0.36, 0.312, k), z]; }, [ZR + AR, 1.95, 2.05, 2.2], [0, 1], RUBBER); // under the tail, behind the wheels, where the body ends high above the road
-      const way = [...lin(0, 0.62, far(13, 5)).map((x) => [x, noseZ(x, 0.17)]), ...lin(-2.09, -1.7, far(8, 3)).map((z) => [side(z, 0.15)[0], z])], nw = way.length, sp = way.map(([x, z], i) => { const a = way[max(0, i - 1)], b = way[min(nw - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, o = 0.014 * (1 - 0.6 * ss(nw - 4, nw - 1, i)), y = 0.122 - 0.012 * ss(0, nw * 0.6, i); return [[-0.02, y + 0.04], [o, y + 0.02], [o + 0.003, y + 0.01], [o - 0.003, y], [-0.16, y - 0.004]].map(([d, h]) => [x + nx * d, h, z + nz * d]); });
-      half.push(...sheet(sp, TRIM, [0, 1, -1])); lay(m, half.splice(0), false); mirror(m, { lin, far, TRIM, LENS, RUBBER });
+      lay(m, half.splice(0), false); mirror(m, { lin, far, TRIM, LENS, RUBBER });
     }); yield;
 
     // ---------------------------------------------------------------- THE CABIN, seen from outside: black, with a soft grey heart in the seats
