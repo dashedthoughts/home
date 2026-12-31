@@ -5,7 +5,7 @@ import { COLOURS, PLACES, FIELD, places, LOOKS, offer, offered, FRESH, cleanLine
 import { race as race2 } from './light-ride.mjs';
 import { DOOR, SHUT, shutting, soon, doorAt } from '../src/game/render/field/ends.js';
 import { REST, OUT as WHITE } from '../src/game/light.js';
-import { begins, ARRIVES, RIDE_OUT } from '../src/game/way-out.js';
+import { begins, ARRIVES, RIDE_OUT, lateLens } from '../src/game/way-out.js';
 import { sew, cover } from '../src/game/render/field/cover.js';
 import { dulled } from '../src/game/render/dress.js';
 import { GLYPHS, line, frame } from '../src/game/letters.js';
@@ -74,5 +74,6 @@ await ok('home first in the other world: Tokyo is laid in the last half lap for 
   const S = (o) => ({ light: { won: false }, laps: 2, lap: 2, len: 6000, end: 12000, d: 9500, pos: 1, done: false, over: false, ...o }); assert.ok(begins(S(), false)); assert.ok(!begins(S(), true)); assert.ok(!begins(S({ d: 8000 }), false)); assert.ok(!begins(S({ pos: 5 }), false)); assert.ok(!begins(S({ lap: 1, d: 5900 }), false));
   assert.ok(begins(S({ done: true, d: 12010, light: { won: true } }), true)); assert.ok(!begins(S({ done: true, d: 12010, pos: 2 }), false)); assert.ok(!begins({ light: null }, false)); assert.equal(ARRIVES.mode, 'roam'); assert.equal(ARRIVES.start.s, WHITE.to.s); assert.ok(RIDE_OUT.round[0] < WHITE.white && RIDE_OUT.word >= 2);
 });
+await ok('not first: his own lens, then the door from the moment it moves until it is shut, then the one beside him', () => assert.deepEqual([3, 2.3, 2.1, 1, 0.3, 0.2, 0].map(lateLens), [0, 0, 1, 1, 1, 2, 2]));
 await ok('its words: no long dashes, nothing smaller than it may be', () => { const s = ['Line.jsx', 'LineRace.jsx', 'line.js', 'useLine.js'].map((f) => readFileSync(new URL(`../src/game/${f}`, import.meta.url), 'utf8')).join(''); assert.ok(!/[\u2013\u2014]/.test(s)); assert.ok(ARTISTS.length); });
 console.log(`${n} checks passed`);

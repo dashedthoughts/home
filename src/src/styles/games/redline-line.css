@@ -76,7 +76,7 @@
 .rlv-won::before { content: ''; position: absolute; left: 0; bottom: 0; width: 520px; height: 420px; background: radial-gradient(farthest-side at 0 100%, rgba(2, 5, 7, .8), transparent); }
 .rlv-out { position: absolute; z-index: 6; left: var(--gl, var(--g)); top: var(--gt, var(--g)); display: flex; align-items: center; gap: 18px; font: 500 1.15rem / 1 'Chakra Petch', var(--f-body); color: #f2fbff; text-shadow: 0 0 6px #020507, 0 0 2px #020507; animation: rlv-in 400ms linear both; } @keyframes rlv-in { from { opacity: 0; } } .rlv-out button { min-height: 44px; min-width: 44px; padding: 0 14px; border: 1px solid #cfe6ef; border-radius: 0; background: rgba(2, 5, 7, .55); color: inherit; font: inherit; cursor: pointer; } .rlv-out button:focus-visible { outline: 2px solid #f2fbff; outline-offset: 3px; }
 /* from the flag until he is out in the street nothing lies over the picture (Escape still stops it) */
-.rl--line:is(.rl--over, .rl--out):not(.rl--paused) .rl-pausebtn.rl-pausebtn { visibility: hidden; }
+.rl--line:is(.rl--over, .rl--out):not(.rl--paused) .rl-pausebtn.rl-pausebtn { visibility: hidden; } .rl--line.rl--out:not(.rl--paused) :is(.rl-stick, .rl-tb.rl-tb, .rl-stick__note) { visibility: hidden; }
 /* ---- low windows */
 @media (max-height: 760px) and (min-height: 521px) { .rlv-name { margin-top: 28px; } .rlv-sets { gap: 14px; } .rlv-places button { height: 138px; padding: 10px 14px 8px; } .rlv-start { height: 64px; } }
 /* ---- a phone on its side */
