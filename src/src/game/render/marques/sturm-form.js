@@ -38,10 +38,17 @@ function steady(p) {
   return (x) => { let i = 0; while (i < n - 2 && x > p[i + 1][0]) i++; const t = (x - p[i][0]) / h[i]; if (t < 0) return p[0][1] + m[0] * (x - p[0][0]); if (t > 1) return p[n - 1][1] + m[n - 1] * (x - p[n - 1][0]); const u = 1 - t; return u * u * (1 + 2 * t) * p[i][1] + t * t * (3 - 2 * t) * p[i + 1][1] + h[i] * (t * u * u * m[i] - t * t * u * m[i + 1]); };
 }
 
+/** a line without ripples: each point goes to where the curve through its four neighbours would have it, but never further than FAIR from the measured place */
+const FAIR = 0.0025;
+function fair(P, L, rounds = 60) {
+  const Z = L.map((k) => P[k][2]), O = L.map((k) => [...P[k]]), W = Z.map((z, i) => (i < 2 || i > Z.length - 3 ? null : [-2, -1, 1, 2].map((a) => [-2, -1, 1, 2].reduce((w, b) => (a === b ? w : (w * (z - Z[i + b])) / (Z[i + a] - Z[i + b])), 1))));
+  for (let r = 0; r < rounds; r++) for (let d = 0; d < 2; d++) { const V = L.map((k) => P[k][d]); W.forEach((w, i) => { if (w) P[L[i]][d] = Math.min(O[i][d] + FAIR, Math.max(O[i][d] - FAIR, V[i] + 0.4 * (w[0] * V[i - 2] + w[1] * V[i - 1] + w[2] * V[i + 1] + w[3] * V[i + 2] - V[i]))); }); }
+}
+
 export function cage() {
   const P = [], Q = [], put = (x, y, z) => P.push([x, y, z]) - 1, H = FLANK.length;
   const line = (L, i, all) => { const C = all === FLANK ? steady : curve, X = C(L.map(([z, x]) => [z, x])), Y = C(L.map(([z, , y]) => [z, y])), a = L[0][0] - AT[0], b = L[L.length - 1][0] - AT[N - 1]; return AT.map((s) => { const z = s + a * Math.max(0, (s + 1.2) / (AT[0] + 1.2)) ** 1.6 + b * Math.max(0, (s - 1.4) / (AT[N - 1] - 1.4)) ** 1.6; return put(L[0][1] === 0 ? 0 : X(z), Y(z), z); }); };
-  const S = FLANK.map(line), T = TOP.map(line), K = T.length - 1; S.push(T[0]);
+  const S = FLANK.map(line), T = TOP.map(line), K = T.length - 1; [...S, ...T].forEach((L) => fair(P, L)); S.push(T[0]);
   for (let i = 0; i < N - 1; i++) { for (let h = 0; h < H; h++) Q.push([S[h][i], S[h + 1][i], S[h + 1][i + 1], S[h][i + 1]]); for (let k = 0; k < K; k++) Q.push([T[k][i], T[k + 1][i], T[k + 1][i + 1], T[k][i + 1]]); }
   const face = (i, M, d) => { const F = M.map(([ym, zm], h) => T.map((t, k) => { if (!k) return S[h][i]; const c = P[S[h][i]], f = P[T[k][i]][0] / P[T[0][i]][0], e = f ** 2; return put(c[0] * f, ym + (c[1] - ym) * e, zm + (c[2] - zm) * (d < 0 ? f ** 1.8 : f ** 2 + (f ** 6 - f ** 2) * 0.38 * Math.min(1, Math.max(0, (ym - 0.49) / 0.09)))); })); F.push(T.map((t) => t[i])); return F; };
   const A = face(0, CHIN, -1), B = face(N - 1, RUMP, 1);
