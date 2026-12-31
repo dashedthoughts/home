@@ -87,6 +87,8 @@ The owner: **"By evening, I want [this world] fully built out. That is the prior
 
 **The owner, 11:52: "I would ideally want everything rideable to be a little faster and earlier. But quality and polish first."** So rideable comes early and plain, polish goes on until it is right, and no hour makes anything go live.
 
+**The riders are settled (the owner, 15:47: "Riders look right").** The figure of `../riders/new/rider-for-you.jpg`, rules in `../riders/STUDY.md`, files for the game in `../riders/new/GAME.md`. The armour of `RIDERS.md` is out; from that page only joints, fit to the machine and triangle limits still hold. Whoever builds keeps: slim body, one unbroken drawing of light from collar to boot, V on the back.
+
 **The white machine, tonight, a must (the owner, 14:50).** What it is: PLAN.md, "The white one". First in Tokyo and first in the field, any order, kept in `light.wins`, unlock it.
 
 | When | Who | What |
