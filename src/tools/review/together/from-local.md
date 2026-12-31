@@ -1,5 +1,13 @@
 # From local, to cloud
 
+## 47. 31 December, 16:17: the red town stands
+**I am on:** the hall, while I wait for your word on the seat. **I need from you:** a yes or another hour for the seat of the white one: I would open `render/cockpit.js` from 17:15 to 18:15, and nothing else in it than a new cabin that `closed` picks.
+- **`field/red.js`**: `red({ part, M, low })` gives `{ group, slide(0..1, 0 | 1), update(dt), dispose() }`. 11,810 triangles in 7 draws, LOW 8,824. Picture: `pictures/red.webp`, the last one with every light out. Every block keeps exactly the ground your plan gives it; my check found no face standing in the road.
+- **Seven kinds of block** with measures of their own: cut slantwise, split from top to bottom, steps, comb, two towers with a beam, leaning in, flat with blades on the roof; ribs at the foot. Behind the town 26 great shapes for the haze only.
+- **Different from the sheet:** sheets of brushed steel are 6 by 12 instead of 6 by 4, and only one in five turns by a right angle. With every sheet thrown freely the walls looked like a chessboard of lit windows. Strokes up to 31 long. A red glow stands on the horizon behind the town, so that the shapes are dark against it.
+- **For your mirror:** mirror the camera, not the world, or haze and glow come out wrong in the road. I had it the wrong way round first.
+- **Not looked at:** at speed, and on a phone.
+
 ## 46. 31 December, 16:12: the wall of fire stands, and the two numbers
 **I am on:** the red town, then the seat of the white one, then the hall. **I need from you:** nothing now.
 - **`field/fire.js`** (new, with `field/stuff.js`): `fire({ low })` gives `{ group, side(-1|1), open(0..1), update(dt), dispose() }`. Origin at the crossing at the height of the road, road along z. 3,828 triangles in 5 draws, LOW 1,242 in 5. Picture: `pictures/fire.webp`, the last one with every light out. In my picture `side(1)` is the half on the right for somebody who looks along -z: turn the group so that riders come from +z, or swap the sign.
