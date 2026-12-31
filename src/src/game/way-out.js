@@ -1,5 +1,5 @@
 // Home first in the other world (S.light.out, deeds.js): he rides through the open gate into white and comes out of it in the real Tokyo, in the rain, without a cut to black, a loading picture or a word.
-// Tokyo is laid beside this world while the last half lap is ridden (a phone: from the flag on, it has less room). In the white there is only the rider and the last of his wall. Then a lens in the street ahead of him, looking back at the cut he comes out of, and after one cut his own lens again. From there on it is a free drive, and the hands are his.
+// Tokyo is laid beside this world while the last lap is ridden (a phone: from the flag on, it has less room). In the white there is only the rider and the last of his wall. Then a lens in the street ahead of him, looking back at the cut he comes out of, and after one cut his own lens again. From there on it is a free drive, and the hands are his.
 import * as THREE from 'three';
 import { OUT, FIRST } from './light.js';
 import { main, sample, wrap, SCENE } from './track/circuit.js';
@@ -7,10 +7,10 @@ import { until } from './render/field/ends.js';
 import { SHUT } from './render/field/gate.js';
 import { PLATE, SPIRE } from './render/field/plan.js';
 
-/** lay = the share of the last lap in which Tokyo is laid, place = for whoever is at least so far in front: for all six, for the lead is only won in the last plain, and a quarter of a minute is what it takes to lay it unseen · front = seconds of the lens ahead of him, from, to = metres it stands away, low = how high, fov
+/** lay = the share of the last lap in which Tokyo is laid, place = for whoever is at least so far in front: for all six, for the lead is only won in the last plain, and it is some 1560 pictures' work, a small piece in each: 26 s at sixty a second, 52 at thirty · front = seconds of the lens ahead of him, from, to = metres it stands away, low = how high, fov
  *  round = in the white the road under him goes round, nobody sees it: from so far past the flag, so many metres back (after that it bends) · patience = seconds the white waits for the street at most · clear = metres without traffic
  *  close = seconds in which the cut behind him shuts after that, word = seconds after that cut before anything is written · wide, high = the cut, metres */
-export const RIDE_OUT = { lay: 0.5, place: 6, front: 1.2, from: 12, to: 7, low: 0.45, fov: 40, close: 0.9, word: 2, wide: 3.4, high: 7.5, round: [578, 28], patience: 5, clear: 190,
+export const RIDE_OUT = { lay: 0.8, place: 6, front: 1.2, from: 12, to: 7, low: 0.45, fov: 40, close: 0.9, word: 2, wide: 3.4, high: 7.5, round: [578, 28], patience: 5, clear: 190,
   within: { back: [6.6, 3.6], time: 3.2, high: 0.95, look: 0.62, fov: 50, ease: 0.7 } }; // the lens in the white: metres behind him, from, to, in what time, how high, where it looks, seconds in which it comes there
 /** not first: two cuts. A lens that stands still, at metres past the flag, on the door as it closes, from before = seconds ahead of its first move; then, as it is shut, one low beside him: back, side, look = metres. left = he stands in the right half, the words are on the left */
 export const TOO_LATE = { at: 306 /* in front of all six and of him, wherever they come to rest (stopsBy, REST, light.js) */, low: 0.45, up: 17, fov: 8, before: 0.1, back: 4.6, side: 1.5, over: 2.3, left: 3.1, near: 40 };
