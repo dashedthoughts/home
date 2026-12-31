@@ -8,7 +8,7 @@ const wide = (z, y) => mix(0.021, 0.035, ss(0.25, 0.7, z) * ss(1.1, 0.95, y)), S
 const CREST = [[0.8, 0.806, 0.69], [0.746, 0.743, 0.74], [0.715, 0.673, 0.746], [0.7, 0.58, 0.704], [0.664, 0.502, 0.662], [0.587, 0.425, 0.651], [0.4, 0.33, 0.7]]; // where the panel turns in: z, y, x
 const EDGE = [[0.869, 0.809, 0.735], [0.845, 0.746, 0.764], [0.826, 0.665, 0.776], [0.812, 0.582, 0.762], [0.8, 0.493, 0.711], [0.758, 0.423, 0.691], [0.62, 0.33, 0.72]]; // where its paint ends, deep behind the arc
 const UP = ARC.filter((p) => p[2] > 0.2 && p[1] < 0.9).reverse(); // the arc behind the door, from above down
-const END = 1.12; // the paint stops just behind the crest
+const END = 2; // the paint goes as far as its measured edge
 const BELT = [[0.71, 0.826], [0.543, 0.833], [0.375, 0.841], [0.194, 0.846], [0.012, 0.85], [-0.076, 0.853], [-0.309, 0.856], [-0.542, 0.858], [-0.704, 0.856], [-0.867, 0.854]];
 const along = (P, y, a, b) => { let i = 0; while (i < P.length - 2 && P[i + 1][b] > y) i++; const p = P[i], q = P[i + 1]; return mix(p[a], q[a], clamp((y - p[b]) / (q[b] - p[b]), 0, 1)); };
 /** a smooth way through points, k steps between two of them */
