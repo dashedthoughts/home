@@ -120,9 +120,10 @@ function running(f, G, M, inv) {
   T.p = [Math.sin(a - d * PI + PI / 2) * 0.012 * go, mix(0.925, 0.885, hard) - mix(0.008, 0.032, hard) * bob * go, -0.02 - 0.05 * hard]; const lean = -(0.03 + 0.17 * hard + 0.03 * clamp((G.push || 0) / 4, -1, 1.5));
   const twist = Math.sin(a - d * PI) * go; // which leg is forward: + his right one swings through
   T.q = turned(lean * 0.6, twist * 0.1, sw * 0.03 * go); T.c = turned(lean * 1.7, -twist * (0.1 + 0.16 * hard), -sw * 0.02 * go); T.h = turned(-0.05 * hard, -twist * 0.02, 0); // the helmet stays level and looks where he goes
+  const ease = G.easy ? 1 - go : 0; if (ease) { T.p[0] += 0.034 * ease; T.p[1] -= 0.012 * ease; T.q.multiply(turned(0, 0.05 * ease, 0.055 * ease)); T.c.multiply(turned(0, -0.03 * ease, -0.035 * ease)); T.h.multiply(turned(0, 0.06 * ease, 0)); }
   for (let i = 0; i < 2; i++) {
     const s = i * 2 - 1, P = G.feet[i], ph = (G.ph + i * 0.5) % 1, at = footAt(ph, v), wide = mix(0.1, 0.05, hard), Y = -FORE_; let ball, tip;
-    if (go < 0.02) { ball = [s * 0.13, 0, REST.ball[2] + 0.02]; tip = 0; P.at = null; }
+    if (go < 0.02) { ball = G.easy ? (i ? [0.125, 0, REST.ball[2] + 0.035] : [-0.215, 0, REST.ball[2] - 0.035]) : [s * 0.13, 0, REST.ball[2] + 0.02]; tip = 0; P.at = null; }
     else if (at.down) {
       if (!P.at) { const z = mix(Y, Y + TREAD, at.u); V.set(s * wide, 0, z).applyMatrix4(M); P.at = [V.x, V.y, V.z]; } // it comes down here, and here it stays
       V.set(...P.at).applyMatrix4(inv); ball = [V.x, V.y, V.z]; tip = roll(at.u, v); P.off = [ball[0], ball[1], ball[2], tip];
@@ -170,8 +171,9 @@ function thrown(B) {
   T.p = add(T.p, sub(S.shoulders, to(shoulderOf(T, 0), shoulderOf(T, 1), 0.5))); for (let i = 0; i < 2; i++) T.w[i] = S.hands[i]; return T;
 }
 /** one rider off his bike. step() is told where he is and hands back his skeleton; M = where his frame stands in the world (feet at 0, looking down -z), B = the machine, for the lifting */
-export function createBody() {
-  const G = { ph: 0, V: 0, push: 0, feet: [{ at: null, off: null }, { at: null, off: null }] }, inv = new THREE.Matrix4(), was = { T: null }, now = {}; let phase = '', since = 9, last = null, fast = true;
+/** easy: standing, he has his weight on one leg and the other foot out to the side */
+export function createBody({ easy = false } = {}) {
+  const G = { easy, ph: 0, V: 0, push: 0, feet: [{ at: null, off: null }, { at: null, off: null }] }, inv = new THREE.Matrix4(), was = { T: null }, now = {}; let phase = '', since = 9, last = null, fast = true;
   return {
     gait: G, get pose() { return last; }, reset() { phase = ''; last = null; since = 9; G.feet.forEach((p) => { p.at = p.off = null; }); },
     step(f, dt, M, B = null) {

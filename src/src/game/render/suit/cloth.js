@@ -3,13 +3,13 @@
 import * as THREE from 'three';
 import { mapsOf } from './read.js';
 
-/** uSuitL, uSuitM: the colour of his light and how it shines (the slot of the lines, shared with the machine). uSuitK: how strong the glow is, how dark a seam, how deep the relief */
-export const SUIT_U = () => ({ tSuit: { value: null }, tGlow: { value: null }, uSuitL: { value: new THREE.Color() }, uSuitM: { value: new THREE.Vector4() }, uSuitK: { value: new THREE.Vector3(0.05, 0.09, 1) } });
-export const SUIT_VERT = ' attribute vec3 aU; varying vec3 vU, vQ; varying float vSuit;';
+/** uSuitL, uSuitM: the colour of his light and how it shines (the slot of the lines, shared with the machine). uSuitK: how strong the glow is, how dark a seam, how deep the relief, how bright a strip in a full colour */
+export const SUIT_U = () => ({ tSuit: { value: null }, tGlow: { value: null }, uSuitL: { value: new THREE.Color() }, uSuitM: { value: new THREE.Vector4() }, uSuitK: { value: new THREE.Vector4(0.026, 0.09, 1, 0.25) } });
+export const SUIT_VERT = ' uniform vec4 uSuitK; attribute vec3 aU; varying vec3 vU, vQ; varying float vSuit;';
 /** a strip on him in a full colour stays that colour: as bright as the ones on the machine it would go pale, narrow as it is. Only the ice, which is half white already, keeps all of its light */
-export const SUIT_SET = (cloth, line) => `if (k == ${line}) vC *= mix(.34, 1., smoothstep(.1, .25, min(vC.r, min(vC.g, vC.b)))); vU = aU; vQ = mat3(m) * pos; vSuit = k == ${cloth} ? 1. : 0.; `;
+export const SUIT_SET = (cloth, line) => `if (k == ${line}) vM.w *= mix(uSuitK.w, 1., smoothstep(.1, .25, min(vC.r, min(vC.g, vC.b)))); vU = aU; vQ = mat3(m) * pos; vSuit = k == ${cloth} ? 1. : 0.; `;
 export const SUIT_FRAG = /* glsl */ `
-      uniform sampler2D tSuit, tGlow; uniform vec3 uSuitL, uSuitK; uniform vec4 uSuitM; varying vec3 vU, vQ; varying float vSuit;
+      uniform sampler2D tSuit, tGlow; uniform vec3 uSuitL; uniform vec4 uSuitM, uSuitK; varying vec3 vU, vQ; varying float vSuit;
       void wearing(inout vec3 n, inout vec3 alb, inout vec4 mt, inout vec3 lit){
         vec4 t = texture2D(tSuit, vU.xy); vec2 g = texture2D(tGlow, vU.xy).rg; vec3 px = dFdx(vQ), py = dFdy(vQ); vec2 ux = dFdx(vU.xy), uy = dFdy(vU.xy); if (vSuit < .5) return;
         float det = ux.x * uy.y - uy.x * ux.y, s = det < 0. ? -1. : 1.; vec3 a = (px * uy.y - py * ux.y) * s, b = (py * ux.x - px * uy.x) * s; float la = dot(a, a), lb = dot(b, b); // which way u and v run on him

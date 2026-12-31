@@ -46,12 +46,12 @@ function meshOf(u) {
 const TOP = [0, 1.6377, -0.06], HER = 0.94;
 /** him standing, dressed: { geo, bones, share } like buildMan of afoot.js, but on 25 bones (hands: true). road = [points, corners of triangles] of the plainer one, which comes first; behind it lies the one for up close, if it is wanted. aU = where on the maps, and which side of him (0 left, 1 right) */
 export function buildSuit(name, near, SLOT) {
-  const L = look(name), sorts = near && set.near && got.body[L.body].near ? ['road', 'near'] : ['road'], k = L.body === 'woman' ? HER : 1, SHELL = [L.lid === 'visor' ? SLOT.CALIPER : SLOT.TRIM, SLOT.LENS, SLOT.RUBBER, SLOT.LINE + 0.335]; let n = 0, c = 0; const all = [];
+  const L = look(name), sorts = near && set.near && got.body[L.body].near ? ['road', 'near'] : ['road'], k = L.body === 'woman' ? HER : 1, SHELL = [L.lid === 'visor' ? SLOT.CALIPER : SLOT.TRIM, SLOT.LENS, SLOT.RUBBER, SLOT.LINE + 0.35 /* a finger narrower than the strokes on him: brighter, so that it reads the same */]; let n = 0, c = 0; const all = [];
   for (const q of sorts) for (const [what, u] of [['body', got.body[L.body][q]], ['light', got.light[L.body][L.draw][q]], ['lid', got.lid[L.lid][q]]]) { const M = meshOf(u); all.push([what, M, n, c]); n += M.n; c += M.I.length; }
   const P = new Float32Array(n * 3), N = new Float32Array(n * 3), S = new Float32Array(n), U = new Float32Array(n * 3), I = n > 65535 ? new Uint32Array(c) : new Uint16Array(c), bones = new Uint8Array(n * 2), share = new Float32Array(n);
   for (const [what, M, a, b] of all) {
     N.set(M.N, a * 3); for (let i = 0; i < M.I.length; i++) I[b + i] = M.I[i] + a;
-    for (let i = 0; i < M.n; i++) { const j = a + i, x = M.P[i * 3]; for (let e = 0; e < 3; e++) P[j * 3 + e] = what === 'lid' ? M.P[i * 3 + e] * k + TOP[e] : M.P[i * 3 + e];
+    for (let i = 0; i < M.n; i++) { const j = a + i, x = M.P[i * 3]; for (let e = 0; e < 3; e++) P[j * 3 + e] = what === 'lid' ? (M.P[i * 3 + e] + (M.slot[i] === 3 ? 0.0012 * M.N[i * 3 + e] : 0)) * k + TOP[e] : M.P[i * 3 + e];
       S[j] = what === 'body' ? SLOT.CLOTH : what === 'light' ? SLOT.LINE + 0.335 : SHELL[M.slot[i]]; U[j * 3] = M.uv ? M.uv[i * 2] : 0.5; U[j * 3 + 1] = M.uv ? M.uv[i * 2 + 1] : 0.6; U[j * 3 + 2] = Math.min(1, Math.max(0, 0.5 + x * 60));
       if (M.bones) { bones[j * 2] = M.bones[i * 2]; bones[j * 2 + 1] = M.bones[i * 2 + 1]; share[j] = M.share[i]; } else bones[j * 2] = bones[j * 2 + 1] = 4; } }
   const geo = new THREE.BufferGeometry(); for (const [w, A, z] of [['position', P, 3], ['normal', N, 3], ['aS', S, 1], ['aU', U, 3]]) geo.setAttribute(w, new THREE.BufferAttribute(A, z)); geo.setIndex(new THREE.BufferAttribute(I, 1)); geo.computeBoundingSphere();

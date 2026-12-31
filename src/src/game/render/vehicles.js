@@ -3,7 +3,7 @@
 // One shader paints everything: a vertex carries a slot number, a slot is a colour plus how it shines (or glows).
 import { fight, fighter, ware, WARES, createRope, linked, lowWay, markOf, jointsOf } from './fight.js';
 import { REST, buildMan, createBody, dressed, liftFor, lieOn, patrolWord, plain, shellPoints } from './afoot.js';
-import { hullOf } from './suit/press.js'; import { SUIT_U, SUIT_VERT, SUIT_SET, SUIT_FRAG, clothed } from './suit/cloth.js';
+import { hullOf } from './suit/press.js'; import { createLife } from './suit/life.js'; import { SUIT_U, SUIT_VERT, SUIT_SET, SUIT_FRAG, clothed } from './suit/cloth.js';
 import { ownOf, sitDown, hangOn, wear as wearRide, CALM, twoHelmets, limbs } from './saddle.js';
 import { createRide, alive } from '../ride.js';
 import * as THREE from 'three';
@@ -679,6 +679,7 @@ function sitBack(geo, G, up, brake = 0) {
 
 /** one of the six of the race of light asks for his own suit and helmet with a lid called six-red, six-ice ... (light.js, sixOf). A machine that has them says so with `six: true` (bikes/vektor.js): it is then built once for each of them, and finds in its tools who it is for: six = 'red', '' in the ordinary game. Until then all of them wear the same */
 const ofSix = (kind, lid, near = false) => (BIKES[kind].sits?.worn ? BIKES[kind].sits.worn.name(lid, near) : lid?.startsWith('six-') && !BIKES[kind].six ? '' : lid), sixth = (lid) => (lid?.startsWith('six-') ? lid.slice(4) : '');
+let LIVES = 0;
 /** the name of the clothes he gets with this lid just now, '' = those that are drawn with the machine */
 export const dressedAs = (kind, lid, q = 1) => (isBike(kind) ? ofSix(kind, lid, q > 0.6) : '');
 /** any bike, made once for each fineness */
@@ -760,7 +761,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const add = (geo, mt, parent = body) => { const o = new THREE.Mesh(geo, mt); parent.add(o); return o; };
   const skin = add(G.body, mat);
   const rider = bike ? new THREE.Group() : null;
-  let suitMat = null, v_due = false; const fitted = bike && BIKES[kind].sits?.worn; // v_due: his clothes are on their way (suit/read.js), and he is not seen in others
+  let suitMat = null, v_due = false, life = null; const fitted = bike && BIKES[kind].sits?.worn; // v_due: his clothes are on their way (suit/read.js), and he is not seen in others
   const rideGeo = bike ? (G.sat?.hands ? ownOf(G.rider) : G.rider.clone()) : null; let hung = 0, rose = 0, sat = 0, fought = false, still = null, sprung = null, idle = null, downs = null, worn = null, prop = 0, rests = 0; const breath = {}; const foot_ = (++riders * 7) % 5 < 2 ? 1 : -1 /* the foot he puts down when he waits */, eye = { drawn: false, unseen: 0, far: 0, close: 0, full: true, tick: riders }; // eye: how the lens sees him: riders far away or behind it are not worked out in every picture
   if (bike) {
     body.add(rider); const o = add(rideGeo, mat, rider), T = G.sat?.tris; if (T) rideGeo.setDrawRange(...T.road); if (G.sat?.hands) { o.material = suitMat = clothed(vehicleMaterial({ suit: true }), mat, G.sat.look, LINE); suitMat.name = 'suit'; } if (BIKES[kind].closed || (v_due = !!fitted?.due(lid, q > 0.6) && !G.sat?.hands)) o.visible = false; // he lies inside, behind black glass. Off it (afoot) he is somebody again
@@ -860,7 +861,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     /** the man on his own feet: { root: stands on the road where he is, step(f, dt, bike) }. One drawing, for which the one in the saddle goes away */
     afoot() {
       if (legs_) return legs_; const man = BIKES[kind]?.sits?.man && !police ? suited(kind, v.look ? 0.5 : q, v.look) : manOf(q, force, lid, her && !BIKES[kind].sits?.own), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(man.geo.attributes.position.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('normal', new THREE.BufferAttribute(man.geo.attributes.normal.array.slice(), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aS', man.geo.attributes.aS); if (man.hands) geo.setAttribute('aU', man.geo.attributes.aU); geo.setIndex(man.geo.index); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
-      const m = vehicleMaterial({ suit: !!man.hands }); m.uniforms.uCol.value = mat.uniforms.uCol.value; m.uniforms.uMt.value = mat.uniforms.uMt.value; if (man.hands) clothed(m, null, man.look, LINE); const o = new THREE.Mesh(geo, m), at = new THREE.Group(), who = createBody(); at.add(o); at.name = 'afoot'; o.userData.now = true; at.visible = false;
+      const m = vehicleMaterial({ suit: !!man.hands }); m.uniforms.uCol.value = mat.uniforms.uCol.value; m.uniforms.uMt.value = mat.uniforms.uMt.value; if (man.hands) clothed(m, null, man.look, LINE); const o = new THREE.Mesh(geo, m), at = new THREE.Group(), who = createBody({ easy: !!man.hands }); at.add(o); at.name = 'afoot'; o.userData.now = true; at.visible = false;
       const B = bike ? { J, side: 1, at: (p) => v.onRoad(p) } : null;
       return (legs_ = { root: at, mesh: o, mat: m, W: 0.3, L: 0.6, bike: true, wheels: [], body: who, bones: null, reset: () => who.reset(), step(f, dt, side) { at.updateMatrixWorld(); if (B) { B.side = side || 1; B.sat = null; if (!who.pose && f.phase === 'fly') { const K = jointsOf((G.fighter ||= fighter(G.rider.attributes.position.array, G.parts, J)), rideGeo.attributes.position.array), mid = (a, b) => a.map((x, i) => (x + b[i]) / 2); B.sat = { hands: [K['arm-1'][2], K.arm1[2]], shoulders: mid(K['arm-1'][0], K.arm1[0]), hips: mid(K['leg-1'][0], K.leg1[0]) }; { const [x, y] = hung ? [frame.position.x, frame.position.y] : v.edge_ || [0, 0]; for (const q of [...B.sat.hands, B.sat.shoulders, B.sat.hips]) { q[0] += x; q[1] += y; } } /* leaning it had come up on the edge of its tyres, and he with it */ } } this.bones = who.step(f, dt, at.matrixWorld, B); dressed(man, this.bones, geo); } });
     },
@@ -868,7 +869,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     /** how he fits this machine (saddle.js) */
     seat_: () => G.sat?.F || null,
     worn: () => G.sat, wornTris: () => { const [a, n] = G.sat.tris?.road || [0, G.rider.index.count]; return G.rider.index.array.subarray(a, a + n); }, // his points, their bones and the triangles he has on the road: for the tests
-    sit(i, dt) { if (!G.sat) return null; i.side ??= foot_; return (sprung ||= createRide()).step(i, dt); },
+    sit(i, dt) { if (!G.sat) return null; i.side ??= foot_; const s = (sprung ||= createRide()).step(i, dt); if (G.sat.hands) s.life = (life ||= createLife((LIVES++ * 0.37) % 1)).step(i, dt); return s; },
     /** he is in the pose he was drawn in, as an entrance leaves him: from there he goes on */
     settle() { if (!G.sat) return; (sprung ||= createRide()).rest(CALM); v.came = true; },
     /** set down somewhere else: he sits there at once as he is to sit, and does not have to get there */
