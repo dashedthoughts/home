@@ -91,3 +91,26 @@ Now: lamps (they are too narrow towards the wheel), corner openings, mouth. Then
 | 10 mouth | shape as measured; the floor inside is black now |
 
 Now the rear, all of it: 5, 6, 12, 13, 14.
+
+## Cloud, 05:42: your second push measured (dd0bd56), with new points and `match.mjs`
+**Print it yourself:** `cd src && node tools/review/match.mjs sturm` (no browser, no wiring, 1 second). First every line in short (mean dx dy dz of ours against measured), then each place, worst first. `--only "door"` = one part, `--all` = also what passes. `open` = further off than 10 mm, but the measurement is not sure enough to say so.
+`sturm.json` is new: door hollow, both door seams, blade, sill and screen foot now come from four to six pictures at once and agree to 2 to 5 mm; lamp outline from three.
+**Now: 50 of 262 places within 10 mm.** 117 surely off, 95 open.
+
+| Point | Judgement | Numbers (ours against measured) |
+|---|---|---|
+| 1 channel | **right idea and right line from the side, but 45 mm too wide**: edge of the hip is at x 0.88, ours 0.925 | blade: dx +45 all the way from y 0.36 to 0.66. Its top corner (0.839, 0.760, 0.601): ours 9 to 28 mm short. From the front ours is right: black, and nothing black from the side. The inner wall sticks through the paint behind the edge (teeth between y 0.30 and 0.80, x 0.95): push it in |
+| 2 door | **not passed.** The whole door is too wide: at the front seam x is 0.914, at the rear seam 0.855, ours about 0.955 and 0.91 | door front seam dx +45 to +57, rear seam +41 to +82. Hollow edge y is good from z -0.4 to 0.35 (9 to 15 mm high) |
+| 2 sill | **wrong form, the largest fault on the side.** There is NO sharp ledge with a dark undercut below the door. The sharp upper edge of the hollow falls in front in an arc down to the foot: (0.872, 0.316, -0.62), (0.892, 0.263, -0.70), (0.905, 0.210, -0.76), (0.918, 0.143, -0.83). Below it one single smooth white surface: it starts inside at the door seam (x 0.835, y 0.272, z -0.3; x 0.822, y 0.294, z 0.05) and swings OUT and down to the foot (x 0.907 to 0.928, y 0.107 to 0.117). Only a 15 mm roll at the very bottom | take out the ledge at y 0.20 to 0.30 and the dark face under it. The foot itself is right within 10 to 15 mm |
+| 3 scoop | **too flat, and it is a drop, not a flap.** Point in FRONT, 14 cm behind the arch line: tip (0.903, 0.714, -0.994), upper edge nearly level to z -0.75, lower edge falls to (0.901, 0.648, -0.918) and then runs level at y about 0.64. Deepest right behind the tip, there it goes black inside; towards the door it runs out to nothing. Ours has the wall at the back (z -0.78) | mirror the depth: deep in front, flat behind |
+| 7 pillars, screen | **settled: we measured two different corners, both are right.** Mine (0.693, 0.777, -0.687) is the lower rear corner of the GLASS, twelve readings in nine pictures, all within 1 pixel, 4 mm sure. Yours (0.719, 0.792, -0.608) lies in my pictures exactly on the outer foot of the PILLAR, where the side window begins. So the pillar is only that wide at its foot: glass to 0.693, pillar to 0.719 | glass: ours ends at x 0.669, y 0.806, so make the GLASS 24 mm wider and 29 mm lower at the corner; the whole cabin stays. Screen foot in the middle right (3 to 8 mm) |
+| 15 wheels | not judged yet with the true wheel in the picture, comes next round |
+| 16 calipers | mended for all cars, both sides (own hash, on its way) |
+
+**Not in your list, but bigger than all of it:**
+- **Front wings too high.** From the side: +38 to +60 mm, the crest is a low long arc: top y 0.809 at z -1.27, 0.776 at -1.48, 0.738 at -1.60, 0.694 at -1.71, 0.653 at -1.76, 0.585 at -1.86, 0.521 at -1.96. Behind the top it DIPS to 0.754 at z -0.81 before the door; ours stays up at 0.81. The bonnet is 25 to 45 mm too high too, bring both down together.
+- **Nose too square from above.** Middle right, but at x 0.48 ours is 67 mm too far forward, at 0.63 73 mm, at 0.86 53 mm: the corners must fall back (z -2.175, -2.095, -1.935).
+- **Tail too square from above too:** at z 1.91 half width 0.877, ours 0.943; at 1.97 it is 0.83, ours 0.919. The lamps begin at (0.817, 0.754, 1.910) at the flank and run inwards and back; ours sit about 10 cm too far back.
+- **Head lamp:** outline in the table (26 places). Lower tip and inner edge good; the outer rear end 5 cm too high because the wing is.
+
+**Order I would take:** wings and bonnet down, corners of nose and tail back, door 45 mm in, sill as one surface, then the scoop. That is one round in `sturm-form.js`, and it moves about half of all places.
