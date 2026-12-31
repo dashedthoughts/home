@@ -120,9 +120,10 @@ function running(f, G, M, inv) {
   T.p = [Math.sin(a - d * PI + PI / 2) * 0.012 * go, mix(0.925, 0.885, hard) - mix(0.008, 0.032, hard) * bob * go, -0.02 - 0.05 * hard]; const lean = -(0.03 + 0.17 * hard + 0.03 * clamp((G.push || 0) / 4, -1, 1.5));
   const twist = Math.sin(a - d * PI) * go; // which leg is forward: + his right one swings through
   T.q = turned(lean * 0.6, twist * 0.1, sw * 0.03 * go); T.c = turned(lean * 1.7, -twist * (0.1 + 0.16 * hard), -sw * 0.02 * go); T.h = turned(-0.05 * hard, -twist * 0.02, 0); // the helmet stays level and looks where he goes
+  const ease = G.easy ? 1 - go : 0; if (ease) { T.p[0] += 0.034 * ease; T.p[1] -= 0.012 * ease; T.q.multiply(turned(0, 0.05 * ease, 0.055 * ease)); T.c.multiply(turned(0, -0.03 * ease, -0.035 * ease)); T.h.multiply(turned(0, 0.06 * ease, 0)); }
   for (let i = 0; i < 2; i++) {
     const s = i * 2 - 1, P = G.feet[i], ph = (G.ph + i * 0.5) % 1, at = footAt(ph, v), wide = mix(0.1, 0.05, hard), Y = -FORE_; let ball, tip;
-    if (go < 0.02) { ball = [s * 0.13, 0, REST.ball[2] + 0.02]; tip = 0; P.at = null; }
+    if (go < 0.02) { ball = G.easy ? (i ? [0.125, 0, REST.ball[2] + 0.035] : [-0.215, 0, REST.ball[2] - 0.035]) : [s * 0.13, 0, REST.ball[2] + 0.02]; tip = 0; P.at = null; }
     else if (at.down) {
       if (!P.at) { const z = mix(Y, Y + TREAD, at.u); V.set(s * wide, 0, z).applyMatrix4(M); P.at = [V.x, V.y, V.z]; } // it comes down here, and here it stays
       V.set(...P.at).applyMatrix4(inv); ball = [V.x, V.y, V.z]; tip = roll(at.u, v); P.off = [ball[0], ball[1], ball[2], tip];
@@ -170,8 +171,9 @@ function thrown(B) {
   T.p = add(T.p, sub(S.shoulders, to(shoulderOf(T, 0), shoulderOf(T, 1), 0.5))); for (let i = 0; i < 2; i++) T.w[i] = S.hands[i]; return T;
 }
 /** one rider off his bike. step() is told where he is and hands back his skeleton; M = where his frame stands in the world (feet at 0, looking down -z), B = the machine, for the lifting */
-export function createBody() {
-  const G = { ph: 0, V: 0, push: 0, feet: [{ at: null, off: null }, { at: null, off: null }] }, inv = new THREE.Matrix4(), was = { T: null }, now = {}; let phase = '', since = 9, last = null, fast = true;
+/** easy: standing, he has his weight on one leg and the other foot out to the side */
+export function createBody({ easy = false } = {}) {
+  const G = { easy, ph: 0, V: 0, push: 0, feet: [{ at: null, off: null }, { at: null, off: null }] }, inv = new THREE.Matrix4(), was = { T: null }, now = {}; let phase = '', since = 9, last = null, fast = true;
   return {
     gait: G, get pose() { return last; }, reset() { phase = ''; last = null; since = 9; G.feet.forEach((p) => { p.at = p.off = null; }); },
     step(f, dt, M, B = null) {
@@ -243,11 +245,12 @@ export function patrolWord(m, f, slot, lift = 0.0035) {
   const text = 'PATROL', W_ = 1 / (text.length * 1.28 - 0.28), I = [0, 0.5, 1]; [...text].forEach((c, k) => { const x = k * 1.28 * W_; for (const q of LETTERS[c]) { const [a, b, d, e] = q.length === 4 && typeof q[0] === 'number' ? [[q[0], q[3]], [q[2], q[3]], [q[2], q[1]], [q[0], q[1]]] : q; const at = (s, t) => { const u = mix(mix(a[0], b[0], s), mix(e[0], d[0], s), t), v = mix(mix(a[1], b[1], s), mix(e[1], d[1], s), t); return f(x + u * W_, v); }; m.surf(at, I, I, slot, -lift); } });
 }
 
-const MAT = new Float64Array(23 * 12);
+const MAT = new Float64Array(25 * 12);
 /** put the skin on the skeleton: points and which way they look. n = only the first n points. This runs for every rider in every picture: one flat loop, nothing made anew */
 export function dressed(man, K, geo, n = man.share.length) {
   const PA = geo.attributes.position, NA = geo.attributes.normal, P = PA.array, N = NA.array, P0 = man.geo.attributes.position.array, N0 = man.geo.attributes.normal.array, on_ = man.bones, share = man.share, M = MAT;
   for (let i = 0; i < 23; i++) { const b = K.bones[i], e = MM.makeRotationFromQuaternion(b.q).elements, f = b.from, j = i * 12; for (let r = 0; r < 3; r++) { const k = j + r * 4; M[k] = e[r]; M[k + 1] = e[4 + r]; M[k + 2] = e[8 + r]; M[k + 3] = b.at[r] - e[r] * f[0] - e[4 + r] * f[1] - e[8 + r] * f[2]; } }
+  if (man.hands) { M.copyWithin(23 * 12, 13 * 12, 14 * 12); M.copyWithin(24 * 12, 22 * 12, 23 * 12); } // a finished body has hands of its own: they go with the forearms
   let m0 = 0, m1 = 0, m2 = 0, m3 = 0, m4 = 0, m5 = 0, m6 = 0, m7 = 0, m8 = 0, m9 = 0, mA = 0, mB = 0, wasA = -1, wasB = -1, wasW = -1; // most points hang on the same bone as the one before: then nothing has to be mixed again
   for (let i = 0, q = 0; i < n; i++, q += 3) {
     let w = share[i], a = on_[i * 2] * 12, b = on_[i * 2 + 1] * 12; if (w >= 1) { a = b; w = 0; } if (w <= 0) b = a; const x = P0[q], y = P0[q + 1], z = P0[q + 2], u = N0[q], s = N0[q + 1], t = N0[q + 2];

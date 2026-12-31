@@ -2,7 +2,7 @@
 // All of it is drawn from measured points (millimetres; tools/review/FIGURES.md): 1.80 m between the axles, 2.59 m long, 0.59 m wide, tyres 0.76 m high.
 // In the tables below z counts forwards, as you read a side view; the game's forward is minus, and mm() turns it round.
 import { REST } from '../afoot.js';
-import { suitOf } from './vektor-suit.js';
+import { suitOf } from './vektor-suit.js'; import { suitHere, suitDue, buildSuit, nameOf, look } from '../suit/read.js';
 
 const AF = [902, 378], AR = [-900, 358], RF = 0.378, RR = 0.358, RING = [264, 315];
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t;
@@ -190,8 +190,12 @@ function detail({ m, glass }, { hi, lin, TAU, mix, clamp, tube, pair, plate, PAI
  */
 export function mood(s, o) {
   for (const k in s) o[k] = s[k]; const w = s.stand, r = 1 - w, b = Math.min(1, Math.abs(s.hipX)), p = (s.pitch > 0 ? Math.max(0, s.pitch - 0.2 * b) /* in a bend he stays down */ : s.pitch) * r, z = s.hipZ + 0.2 * w;
-  o.hipY = 0.12 * s.hipY * r + 0.019 * w; o.hipZ = 0.05 * z - 0.045 * w; o.hipRoll = 0.15 * s.hipRoll; o.hipYaw = 0.12 * s.hipYaw; o.curl = 0; const flat = Math.tanh(Math.max(0, -p) / 0.15); o.pitch = p > 0 ? 0.046 * Math.tanh(p / 0.16) : -0.024 * flat; o.chestRoll = 0.35 * s.chestRoll; o.chestYaw = 0.3 * s.chestYaw;
-  o.kneeL = o.kneeR = 0.15 * w; o.footL = Math.min(s.footL, w); o.footR = Math.min(s.footR, w); o.elbow = mix(-1.1 + 0.35 * clamp(p / 0.25, 0, 1) - 0.35 * flat, 0.1, w); o.nod = mix((s.nod < 0 ? 0.65 : 0.45) * s.nod + 0.25 - 0.4 * flat, s.nod, w); o.look = 0.8 * s.look; o.level = 0.36 * s.level; o.crane = Math.max(-0.8, 0.4 * s.crane - 0.5 * r); return o;
+  o.hipY = 0.12 * s.hipY * r + 0.019 * w; o.hipZ = 0.05 * z - 0.045 * w; o.hipRoll = 0.15 * s.hipRoll; o.hipYaw = 0.12 * s.hipYaw; o.curl = 0; const flat = Math.tanh(Math.max(0, -p) / 0.15) * (s.life ? 0.3 + 0.7 * s.life.flat : 1); o.pitch = p > 0 ? 0.046 * Math.tanh(p / 0.16) : -0.024 * flat; o.chestRoll = 0.35 * s.chestRoll; o.chestYaw = 0.3 * s.chestYaw;
+  o.kneeL = o.kneeR = 0.15 * w; o.footL = Math.min(s.footL, w); o.footR = Math.min(s.footR, w); o.elbow = mix(-1.1 + 0.35 * clamp(p / 0.25, 0, 1) - 0.35 * flat, 0.1, w); o.nod = mix((s.nod < 0 ? 0.65 : 0.45) * s.nod + 0.25 - 0.4 * flat, s.nod, w); o.look = 0.8 * s.look; o.level = 0.36 * s.level; o.crane = Math.max(-0.8, 0.4 * s.crane - 0.5 * r); const L = s.life; if (L) {
+    // he lives (../suit/life.js). Riding along he carries his chest a little higher than he could, so that lying down flat is something he does
+    const go = 1 - Math.max(L.flat, 0); o.pitch += r * (0.05 * go + 0.075 * L.rise - 0.13 * L.give + 0.013 * L.breath); o.hipY += r * (0.03 * L.rise - 0.004 * L.give); o.hipZ += r * 0.03 * L.flat; o.elbow += r * (0.05 * L.breath + 0.3 * L.give - 0.3 * L.flat);
+    o.look += r * 0.42 * L.lead; o.level += r * 0.12 * L.lead; o.nod += r * (0.12 * L.give - 0.1 * L.rise - 0.02 * L.breath); o.chestX += r * (0.45 * L.weight - 0.35 * L.lead); o.hipX += r * 1.2 * L.weight; o.chestRoll += r * 0.06 * L.weight; o.chestYaw += r * 0.08 * L.weight;
+  } return o;
 }
 
 /** a yoke on each side takes hold of the inner rim, the grips point back from the top of it */
@@ -210,9 +214,12 @@ function bars(b, { hi, tube, pair, plate, TRIM, RUBBER, METAL, LENS, LINE, RIM }
   b.surf((x, t) => [x * 0.1, 0.752 + 0.03 * t, -0.455 - 0.075 * t], [-1, 1], [0, 1], LENS); b.surf((x, t) => [x * 0.084, 0.7615 + 0.006 * t, -0.4725 - 0.015 * t], [-1, 1], [0, 1], LINE);
 }
 
+/** who wears what on these machines (../suit/read.js). name(lid, near) = one name for the same clothes, '' as long as they are not here: then it is the suit drawn in vektor-suit.js. due = they are on their way */
+export const WORN = { name: (lid, near) => (suitHere(lid, near) ? nameOf(look(lid)) : ''), due: suitDue, man: (K, name) => (name ? buildSuit(name, K.hi, K.SLOT) : suitOf(K)) };
+
 export default {
-  build, opts: { rim: '#aeb4be', smoke: 0.94, blue: ['#0c0c0f', 0.05, 0.42, 0, 0] /* dull black: the frame of his helmet */, red: ['#b4b9c2', 0.42, 0.26, 0, 0] /* the pale metal let into it */, caliper: '#141418' /* there are no brakes to be seen on it: the armour of his suit */, cloth: '#0b0b0d' },
-  sits: { deep: true, tank: TANK, G: { hip: 0.005, chest: 0.069, drop: 0.012, knee: 0.4 }, lies: { mood, give: 0.12, rest: [0.13, 0.814, -0.455] }, man: suitOf }, // half the width between his knees, how far he goes to the side, how he lies in it, and his own suit (saddle.js)
+  build, six: true, opts: { rim: '#aeb4be', smoke: 0.94, blue: ['#0c0c0f', 0.05, 0.42, 0, 0] /* dull black: the frame of his helmet */, red: ['#b4b9c2', 0.42, 0.26, 0, 0] /* the pale metal let into it */, caliper: '#141418' /* there are no brakes to be seen on it: the armour of his suit */, cloth: ['#141a24', 0.032, 0.5, 0, 0] },
+  sits: { deep: true, tank: TANK, G: { hip: 0.005, chest: 0.069, drop: 0.012, knee: 0.4 }, lies: { mood, give: 0.12, rest: [0.13, 0.814, -0.455] }, face: [0.028, -0.005, 0.05, 0.12, 0.92], toes: 0.27, man: WORN.man, worn: WORN }, // half the width between his knees, how far he goes to the side, how he lies in it, and his own suit (saddle.js)
   seat: { eye: [0, 1.08, -0.2], tip: 0.2, base: [0.826, -0.82], head: [0.9, -0.72], wb: 0.1, wt: 0.13, style: 'bike', cut: 0.02, dark: -1.4, roof: 0, bike: true, clear: true },
   measure: { Z0: -1.29, Z1: 1.3, zf: -0.902, zr: 0.9, af: 0.32, ar: 0.32, ry: RF, rr: RR, sill: 0.13, hw: 0.26, ys: 0.62, yc: 0.8, edge: 0.12, low: 0.09, roof: 0.85, cz: [-0.42, 0.3], screen: [-0.8, -0.6], roofPanel: [0.35, 1.0], rail: 0.7 },
 };
