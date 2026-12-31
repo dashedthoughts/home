@@ -40,20 +40,20 @@ import { arrive as heardOf } from './arrive.js';
 import { gearsOf } from './physics.js';
 import { stick, steady } from './hands.js';
 import { lightOf, settingsFor, LIGHTS, RIDERS, FIRST, RIDE } from './light.js';
-import { HIT } from './render/field/switch.js';
+import { HIT, wayEnds } from './render/field/switch.js';
 import { AIR, humOf, rideOf, cityOf, createLightCues } from './light-audio.js';
 import { createTurn, TAPS, HIT_ALONE } from './turn-audio.js';
 import { until } from './render/field/ends.js';
 import { OUT } from './light.js';
 import { ROW, comesOn } from './render/field/row.js';
-import { createWayOut, ARRIVES } from './way-out.js';
+import { createWayOut, arrivesOn } from './way-out.js';
 
 /** #/play?light=tokyo (and &rider=red, one of the six): the page goes straight into that race of light. For trying it out: nothing on the page leads there, and nothing of it is kept */
 export function askedFor(address = globalThis.location?.hash || '') { const q = new URLSearchParams(address.split('?')[1] || ''), id = q.get('light'), r = LIGHTS.find((l) => l.map === id); return r ? { id: r.id, map: r.map, rider: q.get('rider') === FIRST.id || RIDERS.some((c) => c.id === q.get('rider')) ? q.get('rider') : null, hard: q.get('hard') === '1' } : null; }
 
 /** the ride home of a race of light looks like a free drive and is none: the gates, garages, zones and cameras of the city have nothing to say on it, and nothing of it is written down */
 export const DUMB = new Set(['race-found', 'zone', 'camera', 'out', 'gate', 'garage', 'casefile', 'arrive', 'duel-offer', 'duel-on', 'duel-off', 'duel-home', 'duel-end']);
-const RODE = 5.2, STOOD = 1.1; // a race of light is over: seconds a winner rides on, seconds a loser stands before the numbers come
+const RODE = 5.2, STOOD = 1.1, GONE = 0.8 /* his last life: he is not built again, the street is empty for so long */; // a race of light is over: seconds a winner rides on, seconds a loser stands before the numbers come
 let audioSingleton = null;
 export const getAudio = () => (audioSingleton ||= createAudio());
 
@@ -322,7 +322,7 @@ export function createRedline(canvas, opts = {}) {
       case 'count': audio?.sfx('count'); break;
       case 'go': audio?.sfx('go'); break;
       case 'over': audio?.sfx('over'); startOutro(e); break;
-      case 'complete': if (S.light) e.light = lightOf(cfg); audio?.sfx(e.reason === 'finish' && e.pos > 1 && (e.mode === 'race' || e.mode === 'brawl') ? 'split' : 'win'); startOutro(e); break;
+      case 'complete': if (S.light) e.light = lightOf(cfg); audio?.sfx(e.reason === 'out' || (e.reason === 'finish' && e.pos > 1 && (e.mode === 'race' || e.mode === 'brawl')) ? 'split' : 'win'); startOutro(e); break;
       default:
     }
     world.light?.on(e, S); if (!(through && DUMB.has(e.type))) onEvent(e);
@@ -358,15 +358,15 @@ export function createRedline(canvas, opts = {}) {
   // ---- the closing shot: the run rolls on for a moment, a quick fade, then the car where it ended up
   let flag = -1, outro = null, nabbed = null; // nabbed = the arrest it is about
   function startOutro(e) {
-    const kind = e.reason === 'wreck' ? 'wreck' : e.reason === 'busted' ? 'busted' : e.reason === 'finish' && (e.mode === 'race' || e.mode === 'brawl') ? (e.pos === 1 ? 'win' : 'lose') : 'dawn', line = e.reason === 'finish' && !e.duel?.late && !sim.S.light && cfg.effects !== 'reduced'; // over the line: time slows, and the lens walks round to the side of the car
+    const kind = e.reason === 'wreck' ? 'wreck' : e.reason === 'busted' ? 'busted' : e.reason === 'finish' && (e.mode === 'race' || e.mode === 'brawl') ? (e.pos === 1 ? 'win' : 'lose') : e.reason === 'out' ? 'lose' : 'dawn', line = e.reason === 'finish' && !e.duel?.late && !sim.S.light && cfg.effects !== 'reduced'; // over the line: time slows, and the lens walks round to the side of the car
     flag = line ? 0 : -1;
     outro = { kind, t: 0, cut: kind === 'wreck' ? 1.15 : kind === 'busted' ? 0.7 : line ? 2.5 : 1.7, done: false, free: !!e.free, cue: 0 };
-    if (sim.S.light) outro.cut = kind === 'win' ? RODE : until(sim.S) + STOOD; // the light comes back into the city while you ride on, or the door shuts and you stand before it
+    if (sim.S.light) outro.cut = kind === 'win' ? RODE : e.reason === 'out' ? GONE : until(sim.S) + STOOD; // the light comes back into the city while you ride on, or the door shuts and you stand before it
   }
-  function stepOutro(dt) {
+  function stepOutro(dt, wall = 0) {
     { const G = world.races?.group; if (G && G.visible === !!through) G.visible = !through; } // home through the gate: no frames of other races over the street
     if (!outro) { post.lens.uFade.value = Math.max(0, post.lens.uFade.value - dt * 4); return; }
-    outro.t += dt; const { t } = outro, way = sim.S.light?.out, cut = way ? OUT.most /* Tokyo is not there after all: then it is written in the white */ : outro.cut; if (flag >= 0) flag += dt;
+    outro.t += sim.S.light?.out ? Math.max(dt, wall) /* on a slow machine the white lasts no longer than anywhere else */ : dt; const { t } = outro, way = sim.S.light?.out, cut = way ? OUT.most /* Tokyo is not there after all: then it is written in the white */ : outro.cut; if (flag >= 0) flag += dt;
     post.lens.uFade.value = sim.S.light ? 0 : t < cut ? Math.max(0, 1 - (cut - t) / 0.28) : Math.max(0, 1 - (t - cut) / 0.45);
     if (!outro.done && t >= cut && sim.S.light?.won && !way && !lite) { stays(); return; }
     if (!outro.done && t >= cut) { outro.done = true; if (fx.scene) noTake(); if (!sim.S.light) world.setOutro(outro.kind); /* the race of light has no other place to go to: the card comes up over the ride itself */ audio?.quiet(); radio?.quiet(); onEvent({ type: 'outro', kind: outro.kind, free: outro.free }); }
@@ -409,7 +409,7 @@ export function createRedline(canvas, opts = {}) {
   }
 
   // ---- loop
-  let raf = 0, running = false, paused = false, stood = 0, last = 0, tick = 0, frameAvg = 16, drew = 0, raw = 0.016; const HERE = { x: 0, z: 0 };
+  let raf = 0, running = false, paused = false, stood = 0, last = 0, tick = 0, frameAvg = 16, drew = 0, raw = 0.016, whole = 0; /* seconds since the last picture by the clock on the wall */ const HERE = { x: 0, z: 0 };
   let heldTill = 0, fellAt = -1e9, downAt = -1e9; // downAt: you put somebody down, and the clock sags (takedown.js). // a blow that lands holds the picture for a moment. A fall too, and then the clock takes a third of a second to run again: long enough to see who it was
   let lensCam = ''; audio?.radio.set(cfg.track);
   const fx = { full: cfg.effects !== 'reduced', view: opts.view || 'chase', cam: !lite && CAMS.includes(cfg.cam) ? cfg.cam : 'chase', orbit: null, frame: opts.frame?.() || null, photo: null, pin: null }; // opts.frame: the lens of the very first picture, so that it lies on the still before it
@@ -427,7 +427,7 @@ export function createRedline(canvas, opts = {}) {
     L.uSpeed.value = fx.full && live && !lite ? rim(S.speed) + (sp > 0.4 ? 0.7 * punch + 0.35 * (S.deep || 0) : 0) : 0; L.uStreak.value = fx.full && live && !lite && !world.seated() ? streak(S.speed) : 0; /* only where the edges are being drawn that way already: it costs nothing more */
     L.uRun.value = cfg.blur === false ? 0 : 1; L.uBoost.value += ((live && fx.full && S.B.boosting ? 1 + punch : 0) - L.uBoost.value) * Math.min(1, dt * (punch ? 16 : 7));
     L.uT.value = (L.uT.value + dt) % 900; L.uLens.value += ((cfg.weather === 'rain' && !lite && !S.tunnel && !(S.house && S.house.floor > 0.9) && !world.outro() && fx.view !== 'showroom' ? (world.seated() ? (S.car.bike ? 1.5 : 0) : 0.8) : 0) - L.uLens.value) * Math.min(1, lensCam === fx.cam && dt ? dt * 1.5 : 1); lensCam = fx.cam;
-    L.uExp.value = (1.15 + (cfg.weather === 'rain' ? -0.06 : 0)) * (world.light?.bright ?? 1);
+    L.uExp.value = (1.15 + (cfg.weather === 'rain' ? -0.06 : 0)) * (world.light?.bright ?? 1) * (fx.open ?? 1);
     tint(L, cfg.time, cfg.weather === 'rain', fx.view === 'showroom' || fx.grade === false ? 0 : ladder.on('relief'));
     post.seat.enabled = world.seated(); world.renderSun(ladder.on('shadow'), ladder.top > 0); world.renderSky(ladder.on('sky')); world.renderMirror(); world.renderRear();
     if (smear) world.stir(); post.render({ on: ladder.on, dt: since, cut: world.cuts(), smear: smear ? 1 : 0, open: (1 + 0.35 * L.uBoost.value) * (weighing ? 1 : shutter(sim.S.speed)), feign: weighing ? 1 : 0 }); /* nitrous: the shutter stays open longer */ since = 0; clock.end();
@@ -486,13 +486,13 @@ export function createRedline(canvas, opts = {}) {
     if (weighing) { last = now; return; }
     if (paused || lost) { last = now; if (paused && !dark && sim.mode === 'play') pollPad(); /* the pad is the only hand some players have: it has to open the menu it closed */ return; }
     const every = lite ? EVERY.hero : sim.mode === 'attract' ? EVERY.watch : 0; if (every && now - drew < every - 3) return; // the drive moves on only when a picture is drawn
-    raw = Math.max(0.001, Math.min(0.1, (now - last) / 1000 || 0.016)); last = now; if (!stands) drag = raw > 0.05 ? drag + 1 : 0; if (sim.mode === 'play') { const x = HERE.x, z = HERE.z; whereIs(sim.S, HERE); if (!held && Math.hypot(HERE.x - x, HERE.z - z) > 150) { held = now + 8000; world.recut(); } } // set down somewhere else: the old picture stands until that place is there. Seldom more than a few frames, but a slow machine that is let go early starts its race in a street with holes in it
+    whole = Math.min(0.5, (now - last) / 1000 || 0); raw = Math.max(0.001, Math.min(0.1, (now - last) / 1000 || 0.016)); last = now; if (!stands) drag = raw > 0.05 ? drag + 1 : 0; if (sim.mode === 'play') { const x = HERE.x, z = HERE.z; whereIs(sim.S, HERE); if (!held && Math.hypot(HERE.x - x, HERE.z - z) > 150) { held = now + 8000; world.recut(); } } // set down somewhere else: the old picture stands until that place is there. Seldom more than a few frames, but a slow machine that is let go early starts its race in a street with holes in it
     if (held) { const b = warm.sent(); move(0); warm.wish(warm.view()); aim(); const there = warm.ship(1.6e7, 40, true) && warm.have() &&  (warm.round(260) || (warm.ship(1.6e7, 40), warm.round(260))); warm.settle(); if (!there && now < held) return; held = 0; warm.standIn(true); if (warm.sent() > b) return; } // the old picture stands until the new city can be drawn
     if (laying && !laying.waits && frameAvg > 34) return; if (waits()) return; // a slow machine lays the next map first and draws afterwards
     if (sim.mode === 'play') feed(); else if (!lite && fx.view === 'showroom') pollPad();
     const dt = Math.min(raw, world.entering() ? 0.1 : 0.05); // an entrance is as long as it is, on a slow machine too
-    if (change) { const full = cfg.effects !== 'reduced', c = change; c.t = full ? c.t + raw * 1000 : HIT; world.light?.change(c.t, c.way, full); if (audio) for (const e of c.turn.step(c.t, !!audio.bus())) audio.light(e); if (!c.hit && c.t >= HIT) { c.hit = true; handle({ type: 'lobby', way: c.way, hit: true }); } }
-    if (!greeted) { greeted = true; if (!touched && menu() && !lightOf(cfg)) arrive(); } /* the garage opens: the bike you left there comes in once, unless you are already busy */ advanceSim(dt); entrances(); pass(dt); stepOutro(dt); wayOut?.step(sim.S, dt, isPhone(), cfg.effects === 'reduced'); sound(dt);
+    if (change) { const full = cfg.effects !== 'reduced', c = change, end = Math.max(HIT, wayEnds(c.way)); c.t = full ? c.t + raw * 1000 : end; world.light?.change(c.t, c.way, full); if (audio) for (const e of c.turn.step(c.t, !!audio.bus())) audio.light(e); if (!c.hit && c.t >= end) { c.hit = true; handle({ type: 'lobby', way: c.way, hit: true }); } }
+    if (!greeted) { greeted = true; if (!touched && menu() && !lightOf(cfg)) arrive(); } /* the garage opens: the bike you left there comes in once, unless you are already busy */ advanceSim(dt); entrances(); pass(dt); stepOutro(dt, whole); wayOut?.step(sim.S, dt, isPhone(), cfg.effects === 'reduced', whole); if (wayOut) fx.open = wayOut.open; sound(dt);
     frameAvg += (raw * 1000 - frameAvg) * 0.03; tick++; if (lite) turnBack();
     govern(now, raw); const t0 = performance.now(); draw(dt); spent = performance.now() - t0; drew = now; // a new size comes before the picture: it empties the canvas
     if (!world.coming()) { stock(); rise(); if (menu() && !change && !(stocked === 'all' && shelved())) fill(); } // two and a half seconds that belong to the picture alone: whatever is made behind it waits
@@ -556,8 +556,8 @@ export function createRedline(canvas, opts = {}) {
   // ---- home first in the other world: on into the real Tokyo, in one ride (way-out.js)
   /** the race in Tokyo: he is out in the lit city already. No card and no end: the same street, the same speed, and the hands are his */
   function stays() {
-    const S = sim.S, B = S.B, was = { s: wrap(S.d), x: S.x, V: B.V, rpm: B.rpm, gear: B.gear, lean: B.lean, phi: B.phi }; came = { ...cfg }; through = 1;
-    api.configure({ ...ARRIVES, light: S.light.me.id, start: { map: mapOf(cfg.map), s: was.s } }); outro = null; pace.clear(); sim.reset(); const N = sim.S; N.x = was.x; Object.assign(N.B, { V: was.V, wf: was.V, wr: was.V, rpm: was.rpm, gear: was.gear, lean: was.lean, phi: was.phi }); N.cars = []; N.nextT = N.d + 190; onEvent({ type: 'through', word: true });
+    const S = sim.S, B = S.B, was = { s: wrap(S.d), x: S.x, V: B.V, rpm: B.rpm, gear: B.gear, lean: B.lean, phi: B.phi }; came = { ...cfg }; through = 1; const over = wayOut.over();
+    api.configure({ ...arrivesOn(S.light.me.id), start: { map: mapOf(cfg.map), s: was.s } }); outro = null; pace.clear(); sim.reset(); const N = sim.S; N.x = was.x; Object.assign(N.B, { V: was.V, wf: was.V, wr: was.V, rpm: was.rpm, gear: was.gear, lean: was.lean, phi: was.phi }); N.cars = []; N.nextT = N.d + 190; fx.after = over; onEvent({ type: 'through', word: true });
   }
   let through = 0, came = null; const unlay = () => { laying?.place.free(); laying = null; };
   const wayOut = lite ? null : createWayOut({ scene: world.scene, get camera() { return world.camera; }, player: () => world.player(),
@@ -566,10 +566,12 @@ export function createRedline(canvas, opts = {}) {
     lens(f) { if (fx.photo === f) return; fx.photo = f; world.recut(); }, said: () => onEvent({ type: 'through', word: true }) });
 
   const stillNow = () => reduced && sim.mode === 'attract';
+  /** the lobby of the race of light without a loop: what stands far back under its cloth is made in small pieces after the settled frame, and then that frame is drawn once more */
+  let sewing = 0, sewn = ''; const sew = () => { if (sewing || !world.light?.stage?.root.visible) return; sewing = setTimeout(() => { sewing = 0; if (gone || !stillNow()) return; const w = fx.wins || []; if (!world.other(8, !!(w[0] && w[1]))) sew(); else if (sewn !== (sewn = `${cfg.car}${w}`)) still(); }, 30); };
   function still() {
     if (fx.view !== 'showroom') for (let i = 0; i < 60; i++) sim.step(STEP);
     const was = fx.orbit; if (fx.view === 'showroom' && was == null) fx.orbit = 0.6;
-    fx.full = false; for (let i = 0; i < 30; i++) world.update(sim, 0.05, fx); draw(0); fx.orbit = was; emitTick();
+    fx.full = false; for (let i = 0; i < 30; i++) world.update(sim, 0.05, fx); draw(0); fx.orbit = was; emitTick(); sew();
   }
   const clearInput = () => Object.keys(input).forEach((k) => { input[k] = typeof input[k] === 'boolean' ? false : 0; });
   const music = () => cfg.music && (!cfg.radio || cfg.radio === 'synth');
@@ -598,10 +600,10 @@ export function createRedline(canvas, opts = {}) {
     start() { if (!stillNow()) start(); if (goes && !goes.gone) { goes.gone = true; setTimeout(() => { if (!gone) onEvent({ type: 'pad-start' }); }, 300); } }, // the address asks for a race: as if somebody had pressed Drive
     /** straight into a race of light, from wherever you are: id 'light-tokyo' or 'light-field', rider = one of the six or nothing. Nothing of it is kept. Returns S.light */
     light(id = 'light-tokyo', rider = null, hard = false) { api.lobby(0); api.configure(settingsFor(id, rider, hard)); api.setView('chase'); api.setMode('play'); api.restart(); return sim.S.light; },
-    /** the change in the garage: way 1 into the race of light, -1 out of it, 0 = put away. From here on the picture is told the time every frame (render/field/switch.js), and at HIT, 2000 ms, onEvent hears { type: 'lobby', way, hit: true }. on = false in the event that opens it */
-    lobby(way) { if (!way) { if (change) world.light?.change(null, 0, fx.full); change = null; return; } change = { way, t: 0, hit: false, turn: createTurn(way) }; if (way > 0) world.soon?.(); api.wakeSound(); handle({ type: 'lobby', way, hit: false }); },
+    /** the change in the garage: way 1 into the race of light, -1 out of it, 2 = the first machine comes out (reveal.js), 0 = put away. From here on the picture is told the time every frame (render/field/switch.js), and at HIT, 2000 ms, onEvent hears { type: 'lobby', way, hit: true }. on = false in the event that opens it */
+    lobby(way) { if (!way) { if (change) world.light?.change(null, 0, fx.full); change = null; return; } change = { way, t: 0, hit: false, turn: createTurn(way) }; if (way === 1) world.soon?.(); api.wakeSound(); handle({ type: 'lobby', way, hit: false }); },
     /** how far the change is, ms, and null when there is none. hurry: a press goes straight to its end */
-    get changing() { return change ? change.t : null; }, hurry() { if (change && change.t > 200) change.t = Math.max(change.t, change.way > 0 ? HIT : 1200); },
+    get changing() { return change ? change.t : null; }, hurry() { if (change && change.t > 200) change.t = Math.max(change.t, wayEnds(change.way)); },
     pause() { hush(); if (!paused) stood = performance.now(); paused = true; audio?.quiet(); radio?.quiet(); audio?.feel(0, false, true); },
     resume() { api.develop(null); paused = false; if (opening?.at && stood) opening.at += performance.now() - stood; if (stood) world.waited(performance.now() - stood); stood = 0; /* the grid waited too */ if (!mute) unheard = heard1; /* an entrance goes on, and so does its sound */ last = performance.now(); if (!stillNow() && !running) start(); },
     isPaused: () => paused,
@@ -647,7 +649,7 @@ export function createRedline(canvas, opts = {}) {
       if (stillNow() && !running) still(); else if (!running || paused) draw(0);
     },
     /** the same settings again, with another song, lens or sound in them, while he rides home: only that is taken over, the ride goes on */
-    riding(next) { if (!through) { api.configure(next); return; } came = { ...came, ...next }; through = 1; api.configure({ ...next, ...ARRIVES, light: cfg.light, start: cfg.start }); },
+    riding(next) { if (!through) { api.configure(next); return; } came = { ...came, ...next }; through = 1; api.configure({ ...next, ...arrivesOn(cfg.light), start: cfg.start }); },
     park() { sim.park(); },
     /** the grid, looked over before the lights. False when there is nobody to show, or nothing may move */
     openGrid() { const S = sim.S; if (cfg.effects === 'reduced' || S.roam || !S.rivals.length || !(S.count > 0)) return false; opening = fx.sweep = { t: 0, i: -1, light: !!S.light, foes: [...S.rivals].sort((a, b) => b.d - a.d) }; return true; },
@@ -660,7 +662,7 @@ export function createRedline(canvas, opts = {}) {
     work(on) { if (on != null) { work.on = on; work.worst = work.swap = 0; work.all.length = 0; } return { ...work, building: !!coming, leaving: world.leaving() }; },
     advance(sec, dtDraw = 1 / 30, picture = true) { world.sharpen(Infinity); /* whoever steps the clock by hand is taking a picture: the near form */
       if (stocked !== 'all') everything(); held = 0; feed(); let left = sec;
-      while (left > 1e-6) { const d = Math.min(dtDraw, left); advanceSim(d); entrances(); pass(d); stepOutro(d); wayOut?.step(sim.S, d, isPhone(), cfg.effects === 'reduced'); move(d); left -= d; } dash();
+      while (left > 1e-6) { const d = Math.min(dtDraw, left); advanceSim(d); entrances(); pass(d); stepOutro(d); wayOut?.step(sim.S, d, isPhone(), cfg.effects === 'reduced'); if (wayOut) fx.open = wayOut.open; move(d); left -= d; } dash();
       if (picture) draw(1e-4); emitTick();
     },
     /** the radio, and a way to work its buttons from a click (browsers only allow sound after one) */

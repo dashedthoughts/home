@@ -1,20 +1,22 @@
 // The other world of the lobby: what it lays over your settings and gives back, its letters, its clock, its songs. (What it looks like, nobody can test here.)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { COLOURS, PLACES, FIELD, places, LOOKS, offer, offered, FRESH, cleanLine, lined, merge, thrown, wins, win, due, IN, OUT, stageOf, runningOrder, togo, placed } from '../src/game/line.js';
+import { COLOURS, PLACES, FIELD, places, LOOKS, offer, offered, FRESH, cleanLine, lined, merge, thrown, wins, win, due, IN, OUT, stageOf, runningOrder, togo, placed , undercloth , RULES } from '../src/game/line.js';
 import { race as race2 } from './light-ride.mjs';
 import { DOOR, SHUT, shutting, soon, doorAt } from '../src/game/render/field/ends.js';
 import { REST, OUT as WHITE, stopsBy } from '../src/game/light.js';
-import { begins, ARRIVES, RIDE_OUT, lateLens, floorOf, TOO_LATE } from '../src/game/way-out.js';
+import { begins, arrivesOn, ARRIVES, RIDE_OUT, lateLens, floorOf, TOO_LATE } from '../src/game/way-out.js';
 import { createHints } from '../src/game/hints.js';
 import { createTurn, TURN } from '../src/game/turn-audio.js';
 import { sew, cover } from '../src/game/render/field/cover.js';
 import { dulled } from '../src/game/render/dress.js';
 import { GLYPHS, line, frame } from '../src/game/letters.js';
-import { RIDERS, LIGHTS, lightOf } from '../src/game/light.js';
+import { RIDERS, LIGHTS, lightOf, HOME } from '../src/game/light.js';
 import { DEFAULT_CONFIG } from '../src/game/config.js';
 import { HIT, city, room, tipAt } from '../src/game/render/field/switch.js';
-import { cut, lensOf } from '../src/game/render/field/room.js';
+import { cut, lensOf, farOf, FALL } from '../src/game/render/field/room.js';
+import { reveal, lensAt, T as ON } from '../src/game/render/field/reveal.js';
+import { wayEnds } from '../src/game/render/field/switch.js';
 import { createSongs, songsOf, SONGS, LISTS, ARTISTS } from '../src/game/songs.js';
 import { createFront } from '../src/game/front.js';
 let n = 0; const ok = async (name, f) => { await f(); n++; console.log('ok', name); }, tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
@@ -86,14 +88,33 @@ await ok('the change is heard: every sound at its moment, silence before the hit
   const slow = createTurn(1), few = []; for (let t = 0; t <= 2600; t += 430) few.push(...slow.step(t, true)); assert.ok(few.some((e) => e.type === 'turn1'), 'three pictures a second: the hit is there all the same'); const asleep = createTurn(1); for (let t = 0; t <= 2600; t += 430) assert.equal(asleep.step(t, false).length, 0); assert.equal(asleep.step(3000, true).length, 0, 'nor is it made long after');
 });
 await ok('in the white no road looks out of the floor: level behind him and climbing ahead, or the other way round', () => { for (const road of [(q) => Math.max(0, q) ** 2 * 1.2e-4, (q) => -(Math.max(0, q) ** 2) * 1e-4, (q) => q * 0.05]) for (const far of [22, 31]) { const f = floorOf(road, far); for (let q = -far; q <= far; q++) assert.ok(f.lift + f.slope * q > road(q) - road(0), `${far} ${q}`); assert.ok(f.lift <= 0.14); } });
-await ok('the word at a right angle: at the first two of them, a second and a half each, and never again', () => {
-  const known = []; const h = createHints({ burn: 1 }, (id) => known.push(id)); let seen = {}; const ride = (n, on = true) => { for (let far = 400; far > 0; far -= 8) { const S = { B: { V: 80 }, light: { slab: on ? { n, far } : null, turn: null } }; if (h.step(S, {}, 0.1)) seen[n] = (seen[n] || 0) + 0.1; } h.step({ B: { V: 80 }, light: {} }, {}, 0.1); };
-  for (const n of [1, 2, 3, 4]) ride(n); assert.ok(Math.abs(seen[1] - 1.5) < 0.11 && Math.abs(seen[2] - 1.5) < 0.11, JSON.stringify(seen)); assert.ok(!seen[3] && !seen[4]); assert.deepEqual(known, ['snap']);
-  const q = createHints({ burn: 1 }, (id) => known.push(id)); q.step({ B: { V: 80 }, light: { slab: null, turn: { how: 'hit' } } }, {}, 0.1); assert.equal(known.length, 2); assert.equal(q.step({ B: { V: 80 }, light: { slab: { n: 9, far: 50 }, turn: null } }, {}, 0.1), null); // whoever has done it needs no word
+await ok('the word at a right angle: at the first two of them, a second and a half each, on three rides at most, and never again', () => {
+  const known = []; let h = createHints({ burn: 1 }, (id) => known.push(id)); let seen = {}; const ride = (n, on = true) => { for (let far = 400; far > 0; far -= 8) { const S = { B: { V: 80 }, light: { slab: on ? { n, far } : null, turn: null } }; if (h.step(S, {}, 0.1)) seen[n] = (seen[n] || 0) + 0.1; } h.step({ B: { V: 80 }, light: {} }, {}, 0.1); };
+  for (const n of [1, 2, 3, 4]) ride(n); assert.ok(Math.abs(seen[1] - 1.5) < 0.11 && Math.abs(seen[2] - 1.5) < 0.11, JSON.stringify(seen)); assert.ok(!seen[3] && !seen[4]); assert.deepEqual(known, ['snap.1']);
+  for (const [i, there] of [[2, true], [3, true], [4, false]]) { seen = {}; h = createHints(Object.fromEntries([['burn', 1], ...known.map((k) => [k, 1])]), (id) => known.push(id)); for (const n of [1, 2, 3]) ride(n); assert.equal(!!seen[1], there, `ride ${i}`); } assert.deepEqual(known, ['snap.1', 'snap.2', 'snap.3', 'snap']);
+  const q = createHints({ burn: 1 }, (id) => known.push(id)); q.step({ B: { V: 80 }, light: { slab: null, turn: { how: 'hit' } } }, {}, 0.1); assert.equal(known.length, 5); assert.equal(q.step({ B: { V: 80 }, light: { slab: { n: 9, far: 50 }, turn: null } }, {}, 0.1), null); // whoever has done it needs no word
 });
+await ok('the first machine comes out: dark first, no word before it stands, silence before the hit, and at its end the lens is where the one of the lobby is', () => {
+  const dark = reveal(1000), M = (t) => reveal(t).moment; assert.equal(dark.haze + dark.seam + dark.ring + dark.moment.head, 0); assert.ok(dark.moment.thin > 0.9); assert.equal(M(ON.run[1]).head, 1); assert.equal(M(ON.fall[0]).fall, 0); assert.equal(M(ON.fall[1]).fall, 1); assert.ok(Math.abs(ON.fall[1] - ON.fall[0] - FALL * 1000) < 1);
+  assert.ok(ON.name > ON.full && ON.start > ON.name && ON.end === 10000 && wayEnds(2) === ON.end && wayEnds(1) === 2000 && wayEnds(-1) === 1200);
+  const heard = [], c = createTurn(2); for (let t = 0; t <= ON.end; t += 16) for (const e of c.step(t, true)) heard.push(t); assert.equal(heard.length, TURN.out.length); assert.ok(!TURN.out.some(([ms]) => ms > ON.draw[0] && ms < ON.full) && !TURN.out.some(([ms]) => ms >= ON.fall[0] && ms <= ON.fall[1]));
+  for (const a of [0.46, 16 / 9, 2.16]) { const rest = { p: [0, 0.6, 6], fov: lensOf(a).fov }, far = farOf(a), at = (t) => lensAt(t, far, rest, 1); const z = at(ON.end); assert.ok(Math.hypot(...z.p.map((v, i) => v - rest.p[i])) < 1e-6 && Math.abs(z.fov - rest.fov) < 1e-6 && z.shift === 1 && Math.abs(z.look[0]) < 1e-9); let was = at(ON.gone), v0 = 0; for (let t = ON.gone + 16; t <= ON.end; t += 16) { const q = at(t), v = Math.hypot(...q.p.map((x, i) => x - was.p[i])) / 0.016; assert.ok(Math.abs(v - v0) < 3 && Math.hypot(q.p[0], q.p[2]) > 2.6, `${a} ${t} ${v}`); v0 = v; was = q; } } // one way without a jerk, never into the machine
+});
+await ok('the seventh: only with it in hand is it driven, and it takes no colour away', () => { assert.equal(arrivesOn('white').car, 'white'); assert.equal(arrivesOn('red').car, 'vektor'); assert.equal(arrivesOn('white').map, ARRIVES.map); const l = { ...FRESH, on: true, colour: 3, white: true }; assert.equal(lined({ line: l }).light, 'white'); assert.equal(lined({ line: { ...l, white: false } }).light, COLOURS[3].id); assert.equal(COLOURS.length, 6); assert.deepEqual(undercloth({ 'light-tokyo': 1, 'light-field': 1 }, l), [true, true, false, false]); assert.deepEqual(undercloth({ 'light-tokyo': 1, 'light-field': 1, seen: 1 }, l), [true, true, true, true]); });
 await ok('the word at the tank: four seconds, twice in the ride, and never again, though nobody ever burns', () => {
   const known = [], at = []; const h = createHints({}, (id) => known.push(id)); for (let t = 0; t < 150; t += 0.1) if (h.step({ raceT: t, boost: 1, d: 100 + t * 60, from: 100, end: 9100, B: { V: 60 }, light: {} }, {}, 0.1)?.id === 'burn') at.push(t);
   assert.ok(Math.abs(at.length * 0.1 - 8) < 0.3, `${at.length * 0.1} s`); assert.ok(at[0] < 1.2 && at.at(-1) > 55 && at.at(-1) < 70); assert.deepEqual(known, ['burn']);
+});
+await ok('hard light: chosen in the lobby, kept, and it stays in there', () => {
+  assert.equal(cleanLine({}).hard, false); assert.equal(cleanLine({ hard: 'yes' }).hard, false); assert.equal(cleanLine({ hard: true }).hard, true); assert.deepEqual(RULES.map((r) => [r.name, r.about]), [['Open light', 'Walls are only for show'], ['HARD LIGHT', 'Walls cut. Three lives']]);
+  const kept = { map: 'kite', line: { ...FRESH, on: true, hard: true } }; assert.equal(lined(kept).hard, true); assert.equal(lined({ line: { ...FRESH, on: true } }).hard, false); assert.ok(!('hard' in lined({ map: 'kite', line: { ...FRESH, hard: true } }))); assert.ok(!('hard' in merge(kept, { hard: false, units: 'mph' }))); assert.equal(merge(kept, { line: { ...kept.line, hard: false } }).line.hard, false);
+});
+await ok('a win in hard light counts like any other and is remembered besides', () => { let k = win({}, 'light-field', true); assert.deepEqual(wins(k), wins(win({}, 'light-field'))); assert.deepEqual(k.hard, { 'light-field': 1 }); k = win(k, 'light-tokyo'); assert.deepEqual(k.hard, { 'light-field': 1 }); assert.ok(due(k)); k = win(k, 'light-tokyo', true); assert.deepEqual(k.hard, { 'light-field': 1, 'light-tokyo': 1 }); assert.ok(!('hard' in win({}, 'light-tokyo'))); });
+await ok('how it ends: the last life gone is told as that, and only a winner hears how many he cut', () => { const st = [{ name: 'ICE', you: true }, { name: 'RED', home: 60 }], e = { standings: st, time: 41, field: 6, cuts: 2 }; const o = placed({ ...e, pos: 6, reason: 'out' }, 'ice'); assert.ok(o.out); assert.equal(o.cuts, 0); assert.deepEqual(o.order, ['red', 'ice']); const w = placed({ ...e, pos: 1, reason: 'finish' }, 'ice'); assert.ok(!w.out); assert.equal(w.cuts, 2); assert.equal(HOME.out, 'No lives left.'); });
+await ok('the word at the gate: from 2.2 seconds before it, in two laps, without a key, and never again', () => {
+  const known = [], h = createHints({ burn: 1, snap: 1 }, (id) => known.push(id)), seen = {}; for (const lap of [1, 2, 3]) for (let ahead = 900; ahead > 0; ahead -= 8) { const q = h.step({ lap, B: { V: 80 }, light: { fire: { side: 1, ahead } } }, {}, 0.1); if (q) { assert.equal(q.id, 'gate'); assert.equal(q.word, 'Open half'); assert.ok(!q.keys && ahead < 176.1); seen[lap] = (seen[lap] || 0) + 0.1; } }
+  assert.ok(seen[1] > 1.9 && seen[2] > 1.9 && !seen[3], JSON.stringify(seen)); assert.deepEqual(known, ['gate']); assert.equal(createHints({}, () => {}).step({ lap: 1, B: { V: 80 }, light: { fire: null } }, {}, 0.1), null);
+  { const S = { lap: 1, raceT: 9, boost: 1, d: 100, end: 9000, B: { V: 80 }, light: { fire: { side: 1, ahead: 900 } } }, k = createHints({}, () => {}); assert.equal(k.step(S, {}, 0.1).id, 'burn'); S.light.fire.ahead = 100; assert.equal(k.step(S, {}, 0.1).id, 'gate'); S.light.fire.ahead = 6500; assert.equal(k.step(S, {}, 0.1).id, 'burn'); } // it goes before the word at the tank, and behind the gate it is gone
 });
 await ok('its words: no long dashes, nothing smaller than it may be', () => { const s = ['Line.jsx', 'LineRace.jsx', 'line.js', 'useLine.js'].map((f) => readFileSync(new URL(`../src/game/${f}`, import.meta.url), 'utf8')).join(''); assert.ok(!/[\u2013\u2014]/.test(s)); assert.ok(ARTISTS.length); });
 console.log(`${n} checks passed`);
