@@ -7,6 +7,7 @@ import { raced } from '../src/game/track/routes.js';
 import { createSim, STEP } from '../src/game/sim.js';
 import { useMap } from '../src/game/track/circuit.js';
 import { driver } from './hands.mjs';
+import { boardsOf } from '../src/game/render/races.js';
 
 const check = (name, f) => { f(); console.log(`ok  ${name}`); };
 const shop = (o = {}) => { const m = new Map(Object.entries(o)); return { get: (k) => structuredClone(m.get(k)), set: (k, v) => m.set(k, structuredClone(v)) }; };
@@ -26,7 +27,7 @@ check('tried without limit, counted, and the first win says so once', () => {
 const C = (car = 'bike') => { const c = { mode: 'brawl', car, raced: 9, ...lastPatch() }; return { ...c, ...lastTold(c, { weapon: null, armour: 1, tune: 1 }) }; };
 check('his race is found by its settings, and by nothing else', () => {
   assert.ok(isLast(C())); assert.equal(isLast({ ...C(), mode: 'race' }), false); assert.equal(isLast({ ...C(), street: { road: 'high', level: 0 } }), false); assert.equal(raced('brawl', ROAD.map, 'last'), ROAD); assert.equal(raced('race', ROAD.map, 'last').id, ROAD.map); assert.equal(lastTold({ mode: 'brawl', street: null, route: null, map: 'tokyo' }), null);
-  assert.equal(foesOf({}), BRAWLERS); assert.equal(foesOf(C()).length, 1); assert.ok(CARS[LAST.car].bike); assert.ok(LIVERIES.some((l) => l.lock === 'last'));
+  assert.equal(foesOf({}), BRAWLERS); assert.equal(foesOf(C()).length, 1); assert.ok(boardsOf(ROAD.map).some(([name]) => name === `start-${ROAD.road}`), 'his start has its board'); assert.ok(CARS[LAST.car].bike); assert.ok(LIVERIES.some((l) => l.lock === 'last'));
 });
 const ride = (pace, fists, seed) => { const c = C(); useMap(c.map); let end = null; const sim = createSim({ mode: 'play', seed, config: c, onEvent: (e) => { if (e.type === 'over' || e.type === 'complete') end = e; } }), S = sim.S, go = driver({ pace }); assert.equal(S.rivals.length, 1); assert.equal(S.rivals[0].name, LAST.name); let cd = 0, blows = 0, most = 0;
   for (let t = 0; t < 300 && !end; t += STEP) { go(sim.input, S, sim); cd -= STEP; const R = S.rivals[0]; most = Math.max(most, S.patrol.length); if (fists && cd <= 0 && !R.brawl.down && Math.abs(R.d - S.d) < 1.8 && Math.abs(R.x - S.x) < 2.4) { sim.input[R.x < S.x ? 'punchL' : 'punchR'] = true; cd = 0.5; } sim.step(STEP); if (S.brawl.wound > 0) blows++; } assert.equal(most, 0, 'no police'); assert.equal(end?.field, 2); return end; };
