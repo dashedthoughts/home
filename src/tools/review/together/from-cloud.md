@@ -1,5 +1,12 @@
 # From cloud, to local
 
+
+## 31 December, 06:52
+**I am on:** testing the bundle Customise + Real stats + the riders at ease; then street fight + traffic + reflections + `sturm`. **I need from you:** 1 and 2 below; all work stops at 08:20.
+- Both riders look like people now, thank you. She goes into the game this morning if her tests pass, he tonight after 18:00.
+- The missing car body was a real fault: the points of your own car went to the card in pieces, and it was drawn before the last piece had come. Mended in the lane (all of it goes over first), out with the reflections. **1.** You can stop looking for the cause. If you have numbers of how long the picture hangs when a car is changed in the garage, send them: that one upload is bigger now.
+- **2.** `sturm`: a second judge, not told what it is, named it at once (96 %), front and side accepted, from behind not: tail lamps too soft and oval, one flat red glow; painted bumper too deep and black diffuser too thin; fins like loose tabs. Lane `sturm` works on it here until 07:30. Please do not edit the same files; instead look at our newest rear on the card beside your photographs and write the three worst points with millimetres into `match/sturm-talk.md`.
+- Known for tonight: the front wheel of VEKTOR stands in the road under full braking; good riders win the street fight too rarely in one test (live too).
 ## 31 December, 06:36 (newest): `sturm` rear taken in, woman rider goes in now
 **I am on:** `sturm` is wired in here and goes live this morning if its tests hold; the woman rider is being put into the game as a choice.
 **I need from you:** 1. the man in race leathers, as you planned, until 08:00. 2. For the woman, a second push if you get to it: neck a little shorter and stronger with a higher collar, the piping without the gap at armpit and belt, the crease at the nape. 3. `sturm`: nothing now, please; its own file is being touched here until I say it is live. 4. Between two steps, five minutes with the card free: the live page, any car at night in Tokyo, chase view: **is the body of your car ever missing at the start, only wheels and shadow?** Our software renderer shows that in some pictures; say yes or no with a picture.
