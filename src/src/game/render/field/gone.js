@@ -142,12 +142,12 @@ export function createGone(ctx) {
       arcs.geometry.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); arcs.geometry.setAttribute('aA', new THREE.Float32BufferAttribute(S, 4)); arcs.geometry.setIndex(I); arcs.material.side = THREE.DoubleSide; }
   }
   const way = (x, y, z, he) => Math.hypot(x, y - (he ? 0.8 : 0.42), z - (he ? -0.1 : -1.27)) + Math.sin(x * 17 + y * 11 + z * 5) * 0.022 + Math.sin(y * 23 - z * 19 + 1.7) * 0.016 + Math.sin(x * 31 + z * 37 + 0.6) * 0.01;
-  const drop = () => { for (const c of cut || []) { c.m.dispose(); if (c.k === 3) c.g.dispose(); c.o.removeFromParent(); } cut = null; }, poseOf = (g) => { const c = new THREE.BufferGeometry(); c.setIndex(g.index); c.setAttribute('aS', g.attributes.aS); for (const n of ['position', 'normal']) c.setAttribute(n, g.attributes[n].clone()); return c; };
+  const drop = () => { for (const c of cut || []) { c.m.dispose(); if (c.k === 3) c.g.dispose(); c.o.removeFromParent(); } cut = null; }, poseOf = (g) => { const c = new THREE.BufferGeometry(); c.setIndex(g.index); c.setAttribute('aS', g.attributes.aS); if (g.attributes.aU) c.setAttribute('aU', g.attributes.aU); for (const n of ['position', 'normal']) c.setAttribute(n, g.attributes[n].clone()); return c; };
   /** get ready for this machine: its points, and its paint with the cut in it. Until all of it is there a hit only hides him */
   function prepare(v, ms) {
     if (from !== v) { from = v; ready = false; drop(); cut = null; work = take(v); }
     if (work) { const t = performance.now(); let r; do r = work.next(); while (!r.done && performance.now() - t < ms); if (r.done) work = null; }
-    if (!work && !cut) { cut = partsOf(v).map((p) => { const m = cutOf(v.mat, p.k, own), g = p.k === 3 ? poseOf(p.g) : p.g, o = new THREE.Mesh(g, m); o.frustumCulled = o.visible = o.matrixAutoUpdate = false; group.add(o); return { k: p.k, m, o, g, live: p.g }; }); ready = true; } // they hang there unseen, so that the shader is asked for early (warm.js)
+    if (!work && !cut) { cut = partsOf(v).map((p) => { const m = cutOf((p.k === 3 && v.suit) || v.mat, p.k, own), g = p.k === 3 ? poseOf(p.g) : p.g, o = new THREE.Mesh(g, m); o.frustumCulled = o.visible = o.matrixAutoUpdate = false; group.add(o); return { k: p.k, m, o, g, live: p.g }; }); ready = true; } // they hang there unseen, so that the shader is asked for early (warm.js)
   }
   /** the parts as they are drawn while he is in pieces: copies with the cut in their paint, so that he stays as he was in the moment of the blow, whatever the rules do with him meanwhile */
   const show = (on) => { for (const c of cut || []) c.o.visible = on; }, stand = (at) => { for (const c of cut) { c.o.matrix.copy(at[c.k]); c.o.matrixWorldNeedsUpdate = true; } };
