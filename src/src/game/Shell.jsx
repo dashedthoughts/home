@@ -476,6 +476,9 @@ export default function Shell({ front }) {
   const toggleMap = useCallback(() => { const { panel: p, phase: f, final: end } = live.current; if (p === 'map') { drop(); return; } if (p || end) return; if (f === 'race') togglePause(true); setPanel('map'); live.current.panel = 'map'; }, [drop, togglePause]);
   const goTo = useCallback((p) => { const st = startOf(p); eng()?.uiSound('ui'); if (live.current.phase === 'race') begin({ mode: 'roam', map: st.map, start: st }); else { update({ map: st.map, start: st }); setPanel(null); live.current.panel = null; } }, [begin, update]);
 
+  /** one pair of ears for the keys, never taken off: the press that starts the music draws the page anew in the middle of itself, and a listener that is changed meanwhile never hears that press */
+  const hands = useRef({ down() {}, up() {} });
+  useEffect(() => { const down = (e) => hands.current.down(e), up = (e) => hands.current.up(e); window.addEventListener('keydown', down); window.addEventListener('keyup', up); return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); }; }, []);
   /** any key, tap or button while the shutter is down: open it */
   const skip = () => { const g = eng(); if (live.current.paused || live.current.panel) return; /* a tap in a menu, or a finger on the photograph, is not for the road */ if (live.current.nab) { nabKey(false); return; } if (live.current.intro) { g?.skipGrid(); return; } if (g?.state()?.house) g.sim.den.skip(); };
   useEffect(() => {
@@ -516,8 +519,8 @@ export default function Shell({ front }) {
     const vis = () => { if (document.hidden) away(); };
     // a click on the song's picture is not leaving: the keys come straight back to the car
     const left = () => { keys.clear(); setTimeout(() => { const f = document.activeElement; if (f?.tagName === 'IFRAME' && f.closest('.rl-tube') && document.hasFocus()) { f.blur(); window.focus(); Object.keys(input() || {}).forEach((k) => { const i = input(); i[k] = typeof i[k] === 'boolean' ? false : 0; }); } else away(); }, 0); };
-    window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', left); document.addEventListener('visibilitychange', vis);
-    return () => { back.drop(); window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', left); document.removeEventListener('visibilitychange', vis); clearTimeout(toastT.current); clearTimeout(shownT.current); };
+    hands.current = { down, up }; window.addEventListener('blur', left); document.addEventListener('visibilitychange', vis);
+    return () => { back.drop(); window.removeEventListener('blur', left); document.removeEventListener('visibilitychange', vis); clearTimeout(toastT.current); clearTimeout(shownT.current); };
   }, [begin, artist, input, fixUp, nextCam, togglePause, update, drop, toggleMap, refuse, garage, photo]);
   const pickRace = useCallback((r, go) => { const patch = { map: r.map, route: r.id, ...(live.current.cfg.map === r.map ? {} : { start: null }) }; eng()?.uiSound('ui'); if (go) begin({ mode: live.current.cfg.mode === 'trial' ? 'trial' : 'race', ...patch }); else { update(patch); setPanel(null); live.current.panel = null; } }, [begin, update]);
   useEffect(() => { if (shown || paused) mainBtn.current?.focus({ preventScroll: true }); }, [shown, paused]);
