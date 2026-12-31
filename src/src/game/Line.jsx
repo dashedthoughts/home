@@ -11,7 +11,7 @@ export function Letters({ text, h, w, c = 'var(--sig)', core = '#f2fbff', glow =
   return <svg className={`rlv-ln ${className}`} role="img" aria-label={text} viewBox={`${-p} ${-p} ${wide + 2 * p} ${8 + 2 * p}`} style={{ height: h + 2 * p * u, margin: -p * u }} fill="none"><g stroke={c} strokeWidth={s * 2.4} opacity={glow} style={{ filter: `blur(${Math.min(7, Math.max(2, h / 9))}px)` }}>{all}</g><g stroke={c} strokeWidth={s}>{all}</g><g stroke={core} strokeWidth={s * 0.46}>{all}</g></svg>;
 }
 /** a frame with two cut corners round whatever it stands in. It follows the size of the box */
-function Frame({ on, cut = 12, weight = 2 }) {
+export function Frame({ on, cut = 12, weight = 2 }) {
   const box = useRef(null), [q, setQ] = useState([200, 60]); useEffect(() => { const e = box.current, f = () => setQ([e.clientWidth || 200, e.clientHeight || 60]); f(); const r = new ResizeObserver(f); r.observe(e); return () => r.disconnect(); }, []);
   const d = frame(q[0], q[1], cut, weight / 2); return <svg ref={box} className={`rlv-fr ${on ? 'on' : ''}`} aria-hidden="true" fill="none">{on && <path className="glow" d={d} pathLength="1" strokeWidth={weight * 2.2} />}<path className="edge" d={d} pathLength="1" strokeWidth={weight} />{on && <path className="core" d={d} pathLength="1" strokeWidth={weight * 0.5} />}</svg>;
 }

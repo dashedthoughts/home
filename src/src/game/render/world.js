@@ -6,7 +6,9 @@ import { paths, main, sample, wrap, roofAt, LAP_LENGTH, LOOKOUT, FILE_SPOTS, BLO
 import { ridesOf, coatsOf } from '../field.js';
 import { foesOf } from '../last.js';
 import { heavy } from '../ride.js';
+import { COLOURS } from '../line.js';
 import { createLightView, lightOf, othersOf, mineOf, coatOf as coatFor, sixOf, LIGHT_WEIGHT, SEEN } from './light-view.js'; // the race of light
+import { dulled } from './dress.js';
 import { CARS, TRAIL, paintFor, GLOWS, TIMES, WEATHER, RIVALS, BRAWLERS, MODES, isPhone } from '../config.js';
 import { helmetOf } from '../custom.js'; import { fetchHer, herHere } from './her.js';
 import { U, skyMaterial, roadUniforms, LAMP_H } from './lib.js';
@@ -80,7 +82,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const ink = bare ? null : createInk({ wait: cfg.inked !== true, /* most people never ask for them, so most never fetch them */ enter: (m) => add(m, { mirror: false }) }); // the drawn effects (ink.js). Away from a drive, from the seat, or switched off, they are not there and the old ones do it all
   const houses = createHouses(scene, { glows, pools }); // the safe houses: a door in the wall, and a room behind it
   hideInMirror.push(shades.mesh, pools.mesh, smoke.mesh, skids.mesh, rain.group, rain.spray, sparks.mesh);
-  const lit6 = bare ? null : createLightView({ scene, add, U, road: roadUniforms, camera, glows, pools, sparks, smoke, me: () => me, rivals: () => rivals, place: () => place, low: () => cfg.quality === 'low', ripple: (i) => { const b = bands.find((q) => q.six && q.v && q.v === rivals[i]), p = me.root.position; b?.r.ripple(p.x, p.y + 0.6, p.z); }, phone: isPhone() });
+  const lit6 = bare ? null : createLightView({ scene, add, U, road: roadUniforms, camera, glows, pools, sparks, smoke, me: () => me, rivals: () => rivals, place: () => place, low: () => cfg.quality === 'low', white: () => ({ ready: slices(shapes('white', 1)), make: () => createVehicle('white', CARS.white.works, { q: 1 }) }), ripple: (i) => { const b = bands.find((q) => q.six && q.v && q.v === rivals[i]), p = me.root.position; b?.r.ripple(p.x, p.y + 0.6, p.z); }, phone: isPhone() });
   const litOf = (c) => lightOf(c) || (c.light && c.car === 'vektor') /* its machine is there before the race is (the switch in the garage) */, paintOf = () => (litOf(cfg) ? coatFor(mineOf(cfg)) : paintFor(cfg));
   let me = null;
   /** the cabins may still be on their way (seats.js). Till they are here the seat is not ready, as it is while its shaders are being built */
@@ -156,13 +158,13 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     fragmentShader: 'uniform sampler2D t; uniform float h; varying vec2 vUv; void main(){ vec3 a = vec3(0.); float s = 0.; for (int i = -6; i < 7; i++) { float f = float(i), w = exp(-f * f * .07); vec3 q = textureLod(t, vUv + vec2(0., f * h), 0.).rgb; if (q.r + q.g + q.b >= 0.) a += min(q, vec3(6.)) * w; s += w; } gl_FragColor = vec4(a / s, 1.); }' })); const mCam = new THREE.PerspectiveCamera(); mCam.matrixAutoUpdate = true;
   const mp = new THREE.Vector3(), mn = new THREE.Vector3(0, 1, 0), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), plane = new THREE.Plane(), clip = new THREE.Vector4(), qv = new THREE.Vector4(), rot = new THREE.Matrix4();
   const bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
-  let mk = 0;
+  let mk = 0, lent = null; // lent: what the mirror was before the black glass of the other garage asked for a finer one
   function applyQuality(q) {
-    sun.stale(); reach = q.reach; mk = q.mirror; roadUniforms.uMirror.value = mk ? 1 : 0; cabin?.sizeRear(mk); rain.density(mk ? 1 : 0.5); U.uAir.value = q.reach > 1000 ? 3 : mk ? 2 : 1;
+    sun.stale(); reach = q.reach; mk = q.mirror; lent = null; roadUniforms.uMirror.value = mk ? 1 : 0; cabin?.sizeRear(mk); rain.density(mk ? 1 : 0.5); U.uAir.value = q.reach > 1000 ? 3 : mk ? 2 : 1;
     if (!mk && mirror) { mirror.dispose(); soft.dispose(); mirror = soft = null; }
   }
   function sizeMirror(w, h) { if (!mk) return; const W = Math.max(64, Math.round(w * mk)), H = Math.max(64, Math.round(h * mk)); if (!mirror) { mirror = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4, resolveDepthBuffer: false }); /* a thin slanted light without it is a row of dashes, and the road draws each dash long */ soft = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false }); } else { mirror.setSize(W, H); soft.setSize(W, H); } wipe.material.uniforms.t.value = mirror.texture; wipe.material.uniforms.h.value = 2.6 / H; roadUniforms.tMirror.value = soft.texture; }
-  let lent = false; const lend = (on) => { if (on && !mk) { mk = 0.35; lent = true; renderer.getDrawingBufferSize(size2); sizeMirror(size2.x, size2.y); roadUniforms.uMirror.value = 1; } else if (!on && lent) { lent = false; if (mk === 0.35) { mk = 0; mirror?.dispose(); soft?.dispose(); mirror = soft = null; roadUniforms.uMirror.value = 0; } } }, size2 = new THREE.Vector2(); // the black glass of the other garage is a mirror on every machine
+  const lend = (on) => { if (on === (lent !== null)) return; const w = on ? (mk >= 0.5 ? 0.7 : mk || 0.35) : lent; lent = on ? mk : null; if (w === mk) return; mk = w; renderer.getDrawingBufferSize(size2); if (mk) sizeMirror(size2.x, size2.y); else { mirror?.dispose(); soft?.dispose(); mirror = soft = null; } roadUniforms.uMirror.value = mk ? 1 : 0; }, size2 = new THREE.Vector2(); // the black glass of the other garage is a mirror on every machine
   const unseen = [];
   function renderMirror() {
     if (!mk || !mirror) return;
@@ -524,7 +526,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   let park = null; // the showroom or a closing shot: { at, kind, t }
   function district(S, dt) {
     const D = place.districts, d = S.tunnel ? (S.pi ? S.district : 'tunnel') : D[S.district].bare || S.district, k = dt > 0 ? ease(2.5, dt) : 1, E = D[d].env;
-    lampK.c.lerp(U.uDark.value.w > 0 ? tc.copy(place.LAMPC[d]).multiplyScalar(1 - 0.8 * U.uDark.value.w) : place.LAMPC[d], k); lampK.env.x += (E[0] - lampK.env.x) * k; lampK.env.y += (E[1] - lampK.env.y) * k; lampK.env.z = S.tunnel ? 1 : 0;
+    lampK.c.lerp(U.uDark.value.w > 0 ? dulled(tc.copy(place.LAMPC[d]), U.uDark.value.w) : place.LAMPC[d], k); lampK.env.x += (E[0] - lampK.env.x) * k; lampK.env.y += (E[1] - lampK.env.y) * k; lampK.env.z = S.tunnel ? 1 : 0;
   }
 
   function update(sim, dt, fx) {
@@ -822,7 +824,9 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     stock: () => [sharpen, bare ? all(inside) : (ms) => { const t = performance.now(); came ||= t; return inside(ms) || !!cabinM || ms === Infinity || t - came > 3000; }, makeLater, wreck, all(() => { if (lite || isPhone() || me.bike || me.dents.length) return; me.dent({ x: 0, y: 0.52, z: -me.L / 2 }, { x: 0, y: 0, z: 1 }, 0.1); me.heal(); }), /* one blow behind the cover: the copy it is folded on is there, and the first real one costs a third */ ...(bare ? [] : COP_SHAPES.map((a) => sliced(shapes(...a)))), all(() => { police?.warm(); police?.hide(); }), all(() => enter?.prepare(me))],
     /** when all that is done: the shapes of the cars you have not picked, so that picking one is only a change of paint. True when there are no more */
     sharpen,
-    spare: ((rest) => (ms) => sharpen(ms) && rest(ms))(sliced((function* () { for (const k of ['vektor', ...Object.keys(CARS).filter((q) => q !== 'vektor')] /* the switch in the garage may want it any moment */) if (k !== cfg.car) yield* shapes(k, 1); })())), wipe: wipe.material,
+    /** what the switch in the garage wants, made before anybody throws it: the machine in the colour that is picked there, its rider, and what stands under the cloth. True when it is there. Asked again after another colour or a race that is won */
+    other: (() => { let work = null, of = '', done = false; return (ms, both) => { if (bare) return true; const id = COLOURS[cfg.line?.colour || 0].id, key = `${id}${!!both}`; if (key !== of) { of = key; done = false; const lid = sixOf(mineOf({ light: id })); work = slices((function* () { yield* shapes('vektor', 1, false, lid); })()); } if (done) return true; if (!work(ms)) return false; return (done = lit6.lay(ms, both)); }; })(),
+    spare: ((rest) => (ms) => sharpen(ms) && rest(ms))(sliced((function* () { for (const k of Object.keys(CARS)) if (k !== cfg.car) yield* shapes(k, 1); })())), wipe: wipe.material,
     /** another map at once, from the menu. circuit.js already has it in use */
     move(laid) { enter?.stop(); const old = place; place = laid || createPlace(mapId, lite, cfg.quality).now(); scene.remove(old.root); old.free(Infinity, place); place.enter(scene); settle(place); if (cfg.weather) applyConfig(cfg); sun.stale(); cam.first = true; skids.clear(); smoke.clear(); police?.clear(); },
     /** the same beside the one you look at, from the menu */
