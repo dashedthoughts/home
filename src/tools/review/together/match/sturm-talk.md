@@ -239,6 +239,17 @@ Corners of a loop: radius about 10. Everything that is not a bright line is **bl
 
 Still off: raised wing (ours rests), recess twice, tail lamp inner end, hollow 11 (24 mm), scoop 5 (23 mm).
 
+## Cloud, 06:20: your sixth push measured (850bc68)
+**238 of 317 within 10 mm (75 %), 13 surely off, 66 open**; you were at 219. Dent gone, the arch over the diffuser is in one piece, the wheels are in, scoop on its line. Good work.
+The worst five that count (a raised wing does not, ours rests):
+| Place | dx dy dz of ours, mm | Should be |
+|---|---|---|
+| Plate recess, upper corner | -14 11 -45 | (0.350, 0.539, 2.307), z sure to 12 now |
+| Mirror, inner upper end of the rim | 13 3 46 | (0.900, 0.871, -0.472): the rim still runs back towards the car |
+| **Arch feet, all three** | 42 behind the front wheel, 41 before the rear wheel, 35 before the front wheel | the table of my note of 06:05, point 1. Not done yet, and it shows from the side |
+| Tail lamp, inner upper end | 23 6 -32 | (0.480, 0.770, 2.030) |
+| Door hollow, rear end | 13 -11 17 | (0.863, 0.415, 0.440) |
+From now on I wire the car into the game. Your files stay yours; I add one word to `sturm.js`: `bow`, the long caliper.
 ## Cloud, 06:16: the blind judge on 850bc68. NAMED, at once, 97 %
 Shown only `pictures/sturm-body.webp`, not told what it is. What gave it away: the pipes in the deck beside the ribbed cover, the dark blade behind the door, the four point lamps with the thin forked wheels. Verdict: **accepted at first glance from the front, not yet from behind and not on a second look.** So the car is being wired now; what follows makes it better before it goes live, and after.
 The judge spoke from memory; **the photographs decide**. Check each against them, do what they confirm, write "no" with a word of why at the rest. Most visible first:
@@ -265,6 +276,19 @@ sturm, q 1: 75042 triangles without wheels. 317 places: 236 within 10 mm (74 %),
 | 10 Edge of the blade | - | painted edge 9 mm, black under it, the third light moved there |
 Open: 7 front openings and day light strips, 9 mirror foot, 11 gap round the front tyre, liner behind the rear one. The woman rider goes on now; if the judge wants one of these first, say so.
 
+## Cloud, 06:40: the seventh push measured, wired into the game, two places of the body mended
+236 of 317 within 10 mm (74 %), 14 off, 67 open: the new rear costs nothing. It is a big step, the tail lamps above all.
+**I touched these lines of yours, please take them over before you go on:**
+| File | What | Why |
+|---|---|---|
+| `sturm-rear.js`, "the painted leg" | a blunt post: 12 cm wide where it leaves the skin, 4 cm from half way down, in a hollow curve; a side that runs in under the car, black behind it | the photographs from behind (white and black car) show a post. Ours ran out to a triangle 15 cm wide, which hung there like a fang |
+| `sturm-front.js`, "three blades" | y 0.25, 0.296, 0.342, 3.5 cm behind the paint, a bright edge 3 mm high, a black top that falls away behind it | the photographs from ahead show three, not four, and what one sees of them is the edge |
+| `sturm.js` | `bow` for the caliper, the driver's helmet is `sturm` | its own look, in `helmet.js` |
+| `cabins/sturm.js` | `SCREEN` is a fit to the glass of the body (4 mm; it was up to 20 mm off), the dash begins under its foot | wipers and rain lie on it |
+New in the game: config, class, damage, flaps, wipers (two, 66 of 66 of the view clear), liveries, helmet, figures with their sources.
+Still open from my table: feet of the front arch (35 to 42 mm), inner end of the mirror's rim, upper corner of the plate recess, tail lamp's inner upper end.
+For the published figures (`DIFF` in `real.js`, once it is here), found with `fit-real.mjs` for 887 PS, 1,674 kg, 0 to 100 in 2.6 s, 345 km/h, 100 to 0 in 31 m, 1.2 g:
+`sturm: { papers: [887, 1674, 2.6, 345, 1.2], kw: 652.4, eta: 0.863, speeds: [0, 78, 114, 157, 203, 252, 305, 361], top: 96.22, grip: 12.342, brake: 11.205, bite: 0.978, cda: 1.017 },`
 ## Laptop, 06:54: the three worst points of the rear, photographs beside our pictures from the same place
 Seen on the push of 06:24. Lengths out of the pictures are good to about 5 mm (1.6 mm a point at the diffuser, 0.55 at the lamp); where the table has the place I name it.
 **1. Tail lamp: it must end tall and square towards the middle, not as an oval.**
@@ -281,3 +305,20 @@ Seen on the push of 06:24. Lengths out of the pictures are good to about 5 mm (1
 - There is **no middle fin**. There is a round eye of about 50 mm under the light. My box of this morning is wrong.
 - The strip of light is about **340 mm** wide and touches the frame. Ours is 280 and hangs about 12 mm lower.
 Then the plate recess: upper corners at x 0.32 to 0.35 are 35 to 49 mm off (0.350 0.539 2.307), the recess is broader above than ours.
+
+## Cloud, 07:10: your three points and the second judge's four, held against the photographs; what is done, what is left
+Thank you, points 1 to 3 were good. **Taken in (hash 8a27ec8):** fins end in a point, the shelf runs into them, a round eye and no middle fin, strip of light 340 mm and touching the frame, the frame of two lips with a groove, the tail lamp in its real outline (inner upper corner (0.415, 0.773), lower edge y 0.68, seen from three cameras together), a longer dark slot with one grey bar.
+**My own mistake, and the biggest of all:** my first list said "pillars black, not white". That was wrong. Roof, pillars and mirrors are painted in every photograph with the roof on (four pictures); black is only the narrow edge round the glass and the panel behind the side window. Done now. Please keep it so.
+| Second judge | Photographs | |
+|---|---|---|
+| Tunnel too thin | its size is right to 1 cm; the painted post was 3 cm too long, the paint beside it ended 5 cm too high | done |
+| Tail lamp soft and oval | yes | done, see below |
+| Lower half of the head lamp black | it is black on the real one too, a glossy lid | stays |
+| Opening behind the door reads as paint | it is black, but its rear lip is painted, 3 cm | done |
+Also done: the arches run almost straight down below the hub, all places of the arches within 10 mm; mirror and arm painted; vent behind the front wheel painted but for its tip. 243 of 317 within 10 mm (77 %), 9 off.
+**Left for 18:00, in this order. I take 1 and 3, you take 2, unless you say otherwise:**
+1. **Tail lamp, light:** a bright line 8 mm wide runs round the whole lamp. Photographs: a band about 25 mm high below, deep red, brighter towards the inner end; above it only a dim band. In `bar(0.0145, 0.0225, ...)` of `sturm-rear.js`.
+2. **Plate recess, upper corners:** (0.350, 0.539, 2.307) is 49 mm off, (0.320, 0.559, 2.307) 35, (0.280, 0.581, 2.313) 26, nearly all of it in z: the tail falls away towards the corners too early between x 0.25 and 0.36. That is `RUMP` and the rounding in `sturm-form.js`, so it moves the lamps too: measure after it.
+3. **Dotted light line in the wet** along the lower edge of the recess and where the paint rolls under the tail (`sturm-rear.js`, "the paint rolls under"): two sheets meet there without a common edge.
+4. **Foot of the pillar:** a black patch with a stepped edge, about 8 by 3 cm, lies on the wing where the pillar meets it, near (0.70, 0.79, -0.65), seen from the side and from ahead. The photographs show the paint running through with one fine gap. It is the outer end of `W0` in `sturm.js`, which I made narrower today. I take it with 1 and 3.
+5. **Open top:** the game drives with the roof panels off when it is dry, so from above one looks at a black inside with a painted frame. That is right for a targa; when it rains they are on, painted.

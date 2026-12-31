@@ -62,7 +62,7 @@ export function* buildStreets(ctx) {
     HZ = (x, z, y, R, c0, k) => { const c = rich(c0, 2.4), m = Math.max(...c); if (m > 1e-4) air.add(x, y, z, R, c.map((v) => v / m), k * 0.3); };
   /** the light of a part whose front stands at x, z looking along `face` */
   function shine(gl, x, y, z, face, w, o3 = {}) {
-    const f = [sin(face), -cos(face)], g = [-f[1], f[0]], reach = o3.reach || 1; pools.push({ x: x + f[0] * 2.4 * reach, y: y + 0.05, z: z + f[1] * 2.4 * reach, h: face, w: w * 0.62 + 1.6, d: 4.4 * reach, c: tidy(rich(gl.low, 1.9), GAIN, 0.1) }, { x: x + f[0] * 7 * reach, y: y - 0.1, z: z + f[1] * 7 * reach, h: face, w: w * 0.8 + 3, d: 8.5 * reach, c: tidy(rich(gl.all, 2.4), GAIN * 0.7, 0.03) });
+    const f = [sin(face), -cos(face)], g = [-f[1], f[0]], reach = o3.reach || 1; pools.push({ x: x + f[0] * 2.4 * reach, y: y + 0.05, z: z + f[1] * 2.4 * reach, h: face, w: w * 0.62 + 1.6, d: 4.4 * reach, c: tidy(rich(gl.low, 1.9), GAIN, 0.1) }, { x: x + f[0] * 7 * reach, y: y - 0.165 /* a hand over the carriageway it lay on the tyres of whoever drove through it */, z: z + f[1] * 7 * reach, h: face, w: w * 0.8 + 3, d: 8.5 * reach, c: tidy(rich(gl.all, 2.4), GAIN * 0.7, 0.03) });
     for (const p of gl.best) { const m = Math.max(...p.color, 1e-3), e = Math.min(1.1, 0.16 + p.strength * 0.1); lamps.push({ x: x - g[0] * p.x + f[0] * p.z, y: y - 0.12, z: z - g[1] * p.x + f[1] * p.z, lo: Math.max(0.2, p.y - p.h / 2), hi: p.y + p.h / 2, w: Math.min(3.4, 0.5 + p.w * 0.8), c: p.color.map((v) => (v / m) * e) }); }
     const own = Math.max(...gl.all, 1e-4), air2 = o3.hue ? gl.all.map((v, i) => v * 0.45 + own * o3.hue[i] * 0.5) : gl.all; HZ(x + f[0] * 3, z + f[1] * 3, 7, 15 + w, air2, o3.haze ?? 0.42);
   }
