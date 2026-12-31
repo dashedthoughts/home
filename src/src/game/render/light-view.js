@@ -33,6 +33,7 @@ import { AROUND, aroundTower } from './field/around.js';
 import { besideLeap } from './field/passby.js';
 import { lifted, follows } from '../deeds.js';
 import { TURN } from '../snap.js';
+import { createLightAir } from './field/air.js';
 
 export { lightOf, othersOf, mineOf, coatOf, sixOf, LIGHT_WEIGHT };
 /** how far away the wall of another rider is still drawn, metres */
@@ -41,13 +42,13 @@ const LAMP = 14; // the lines of light on a machine (vehicles.js, SLOT.LINE)
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), D = Math.PI / 180;
 
 export function createLightView(ctx) {
-  let parts = null, chop = null, on = null, change = null, blow = null; const LENS = {}, P = new Vector3(), A = new Vector3(), T1 = new Vector3(), see = { full: true, mode: 'chase', clock: 0 }, each = (what, ...a) => { for (const p of parts) p[what]?.(...a); };
+  const air = createLightAir(ctx); let parts = null, chop = null, on = null, change = null, blow = null; const LENS = {}, P = new Vector3(), A = new Vector3(), T1 = new Vector3(), see = { full: true, mode: 'chase', clock: 0 }, each = (what, ...a) => { for (const p of parts) p[what]?.(...a); };
   /** he has just met a barrier: is it the first time in this lap, and which way did he stand */
   function aside(S, full, me, y0) {
     if (!S.down) { if (blow) blow.now = false; return; } if (blow?.now) return;
     const again = blow && blow.S === S && blow.lap === S.lap && S.raceT >= blow.t; blow = { S, lap: S.lap, t: S.raceT, now: true, seen: full && !again, side: S.x > 0 ? -1 : 1, yaw: -me.root.rotation.y, at: { x: me.root.position.x, y: y0, z: me.root.position.z } };
   }
-  const made = () => (parts ||= [createDress(ctx), createNight(ctx), createGone(ctx), (chop = createChop(ctx)), createGraze(ctx), createEnds(ctx), createSlabs(ctx), createDeck(ctx), createAnswers(ctx)]);
+  const made = () => (parts ||= [createDress(ctx), createNight(ctx), createGone(ctx), (chop = createChop(ctx)), createGraze(ctx), createEnds(ctx), createSlabs(ctx), createDeck(ctx), createAnswers(ctx), air]);
   return {
     /** the colour of the wall behind rider i (-1: yours), into c. How bright it is lies in the colour */
     /** how high over the road he flies: rival r, or you */
@@ -66,12 +67,12 @@ export function createLightView(ctx) {
     away: (v, r) => !!chop?.away(v, r), rival(i, v, r, S, dt) { chop?.rival(i, v, r, S, dt); },
     blade(S, i, wall, v, dt) { const hard = !!S.light?.hard, r = S.rivals[i], to = hard && r && !r.gone && S.light.hunter === i ? 1 : 0; v.bold = clamp((v.bold || 0) + (to ? dt / 0.12 : -dt / 0.3), 0, 1); wall.cuts(hard, v.bold, r?.gone ? burnt(r.gone) : 0); const m = v.mat?.uniforms.uMt.value[LAMP]; if (m) { v.lampWas ??= m.w; m.w = v.lampWas * (1 + 1.6 * v.bold); } },
     /** the race is gone, whatever the rules say: another map, or the garage */
-    stop() { if (on) each('leave'); on = null; },
+    stop() { if (on) each('leave'); on = null; air.leave(); },
     on(e, S) { if (!on) return; if (e.type === 'cross' && see.full) ctx.ripple(e.idx); each('on', e, S); },
     /** the change in the garage: t = milliseconds since the tap, null = nothing of it (any more). way = 1 into the race of light, -1 out of it */
     change(t, way, full) { if (t === null && !change) return; (change ||= createSwitch(ctx)).step(t, way, full); },
     /** the garage of this world (field/room.js): true when it is to be drawn in the place of the other one. lit = the settings are those of a race of light */
-    inside(lit) { return (change ||= createSwitch(ctx)).inside(lit); }, street(me) { change?.street(me); }, lay(ms, both) { return (change ||= createSwitch(ctx)).lay(ms, both); }, room(me, K, clock) { change.show(me, K, clock); }, get bright() { return change ? change.light : 1; }, get stage() { return change?.room || null; },
+    inside(lit) { return (change ||= createSwitch(ctx)).inside(lit); }, street(me) { change?.street(me); }, lay(ms, both) { return (change ||= createSwitch(ctx)).lay(ms, both); }, room(me, K, clock) { air.room(); change.show(me, K, clock); }, get bright() { return change ? change.light : 1; }, get stage() { return change?.room || null; },
     /** where the lens stands. cam = the lens as world.js remembers it: yaw, pitch and look are eased there, nothing here is thrown or swung. o = the road where you are, side = which way there is more room, 1 = left */
     lens(S, me, cam, o, mode, dt, full, fovFor) {
       const camera = ctx.camera, B = S.B, won = S.light.won ? Math.max(0, S.d - S.end) : 0, L = lowLens(Math.abs(B.V), won, !full, LENS), first = cam.first, go = (k, to, r) => { cam[k] = first || !Number.isFinite(cam[k]) ? to : cam[k] + (to - cam[k]) * (1 - Math.exp(-dt * r)); return cam[k]; }, W = LOW.wheel, low = mode === 'far';

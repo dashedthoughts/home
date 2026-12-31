@@ -71,7 +71,7 @@ export function solidStuff({ lit = '#bfe6ff', haze = 0.75, mist = [0.02, 16, 260
         #ifdef FIRE
         float gone = abs(vL.z), front = max(0., -sign(vL.z) * n.z) * .8 + .2 * max(0., -n.y) + .12; col += vec3(1., .34, .08) * (base * 9. + .012) * front * uPower * 7. / (4. + gone) * exp(-max(0., vL.y - 6.) / 60.) * exp(-max(0., -vL.y) / 26.);
         #endif
-        gl_FragColor = vec4(landmark(col * vM.y, vP, uHaze) + uLit * uMist.x * uPower * (1. - exp(-sq(D / uMist.z))) * exp(-sq(D / 620.)) * exp(-max(0., vK.y) / uMist.y), 1.); // the further off, the more a foot stands in shining mist, until the haze of the place where you are takes over
+        col = landmark(col * vM.y, vP, uHaze); gl_FragColor = vec4(mix(col, uFog, min(.7, uMist.x * 11. * uPower) * (1. - exp(-sq(D / uMist.z))) * exp(-max(0., vK.y) / uMist.y)), 1.); // the further off, the more a foot stands in the haze. In the haze and never in more light than it has: whatever stands there is darker than the air behind it
       }` });
 }
 

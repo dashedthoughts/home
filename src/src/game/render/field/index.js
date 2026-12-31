@@ -15,7 +15,7 @@ import { rise } from './rise.js';
 export const TOWER = { shaft: 0.7, wake: 2.6, plain: '#bfe6ff' };
 
 /** metres to the nearest edge of a place from where it is left out: its lines have faded into the haze by then */
-const REACH = 1900;
+const REACH = 3000;
 
 function* bare(S, P, skip) {
   let n = 0;

@@ -50,19 +50,19 @@ vec3 airSky(vec3 c, vec3 d){
 
 // how the mist lies in each place: over: its upper edge above the ground it lies on (metres). soft: metres. The mountain has it under the road, in the valley, the circuit on the grass, and it climbs with both;
 // the two towns are flat, so there it stays down on the streets and the water, and the high roads run over it
-export const LIES = { tokyo: { at: 0, over: 6, soft: 6 }, kite: { at: 0, over: 8, soft: 6 }, suzuka: { over: 2.5, soft: 4 }, pass: { over: -13, soft: 9 } };
+export const LIES = { field: { over: 2, soft: 10 }, tokyo: { at: 0, over: 6, soft: 6 }, kite: { at: 0, over: 8, soft: 6 }, suzuka: { over: 2.5, soft: 4 }, pass: { over: -13, soft: 9 } };
 // and at each hour. even: what is left of the haze there always was, higher up. more: how much thicker the mist is. light: its colour, and how strong
 export const HOURS = {
   tokyo: { even: 0.8, more: 5.5, light: '#606888', k: 0.19 }, midnight: { even: 0.8, more: 5.5, light: '#4a78b8', k: 0.28 }, dusk: { even: 0.8, more: 5, light: '#c07a78', k: 0.22 },
   dawn: { even: 0.78, more: 7, light: '#f0a878', k: 0.36 }, outrun: { even: 0.8, more: 5.5, light: '#e0507a', k: 0.22 },
 };
-Object.defineProperty(HOURS, 'lines', { value: { even: 0.8, more: 7, light: '#2c5a66', k: 0.1 } }); // the race of light
+Object.defineProperty(HOURS, 'lines', { value: { even: 1, more: 2, light: '#2c5a66', k: 0.05, lamp: 0.42 } }); // the race of light
 let open = 1, shot = -1;
 /** once a picture (world.js): where the mist lies now. y: the height of the road under the car, cut: counts up when the lens jumps, and then the mist is there at once. park: the garage looks over kilometres of low town and water, a third of the mist is plenty there */
 export function airLies({ map, time, y, tunnel = false, rain = false, park = false, dt = 0, cut = 0 }) {
   const L = LIES[map] || LIES.tokyo, H = HOURS[time] || HOURS.tokyo, K = AIR_U.uAirK.value;
   open += ((tunnel ? 0 : 1) - open) * (cut === shot ? Math.min(1, dt * 3) : 1); shot = cut;   // a tunnel keeps its own even haze
-  beamAir.k = park ? 0 : Math.max(1 - open, rain ? 1 : map === 'pass' ? 0.36 : map === 'suzuka' ? 0.22 : 0.16); /* how much hangs in the air for a headlight to find: rain and a tunnel most, a clear street almost nothing */ AIR_U.uAirY.value = y; AIR_U.uAirS.value = map === 'pass' ? 1 : 0; K.set((L.at ?? y) + L.over, L.soft, mix(1, H.even, open), H.more * open * (rain ? 0.5 : 1) * (park ? 0.35 : 1)); AIR_U.uAirC.value.set(H.light).multiplyScalar(H.k * open);
+  beamAir.k = park ? 0 : Math.max(1 - open, rain ? 1 : map === 'pass' ? 0.36 : map === 'suzuka' ? 0.22 : H.lamp ?? 0.16); /* how much hangs in the air for a headlight to find: rain and a tunnel most, a clear street almost nothing */ AIR_U.uAirY.value = y; AIR_U.uAirS.value = map === 'pass' ? 1 : 0; K.set((L.at ?? y) + L.over, L.soft, mix(1, H.even, open), H.more * open * (rain ? 0.5 : 1) * (park ? 0.35 : 1)); AIR_U.uAirC.value.set(H.light).multiplyScalar(H.k * open);
 }
 
 /** THE RAYS: the sun between houses, trees and gantries. Walked along every line of sight through the shadow map of the sun, at a quarter of the width and height; then the grain is

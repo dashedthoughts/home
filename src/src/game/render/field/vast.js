@@ -5,6 +5,7 @@
 //   const v = vast({ M, low });  v.group · v.update(dt, S, calm) · v.dispose()       low: the far things alone
 // The colour of the air belongs to the place you are in (TONE) and goes over into the next one; whatever takes haze anywhere in the field takes this one.
 // AIR.uFlash, AIR.uFoot: a bolt and where it goes down (bridge.js); the plain shows it.
+import { GAS_U } from '../light-air.js';
 import * as THREE from 'three';
 import { COMMON, U } from '../lib.js';
 import { rnd } from './stuff.js';
@@ -112,7 +113,7 @@ export function vast({ M, low = false }) {
   const T = AIR.uTone.value, to = new THREE.Vector3(), was = [U.uFog.value.clone(), U.uFogTop.value.clone(), U.uFogD.value], D = M.main.D, zone = (s) => D[Math.min(M.main.n, Math.max(0, Math.round((((s % M.main.L) + M.main.L) % M.main.L) / M.main.ds)))]; let first = true, last = 0;
   return {
     group,
-    update(dt, S, calm) { to.set(...(TONE[zone(S.d + 50)] || TONE.axis)); T.lerp(to, first || calm || Math.abs(S.d - last) > 60 ? 1 : 1 - Math.exp(-dt * 1.1)); first = false; last = S.d; U.uFog.value.setRGB(T.x * 0.80, T.y * 0.80, T.z * 0.80); U.uFogTop.value.setRGB(T.x * 0.36, T.y * 0.36, T.z * 0.36); U.uFogD.value = HAZE; },
-    dispose() { U.uFog.value.copy(was[0]); U.uFogTop.value.copy(was[1]); U.uFogD.value = was[2]; for (const m of [sky, mass]) { m.geometry.dispose(); m.material.dispose(); } },
+    update(dt, S, calm) { if (GAS_U.uAirZ.value.w > 0) { const f = U.uFog.value; T.set(f.r / 0.8, f.g / 0.8, f.b / 0.8); first = true; return; } /* the air is laid by field/air.js; only without it does this file lay its own */ to.set(...(TONE[zone(S.d + 50)] || TONE.axis)); T.lerp(to, first || calm || Math.abs(S.d - last) > 60 ? 1 : 1 - Math.exp(-dt * 1.1)); first = false; last = S.d; U.uFog.value.setRGB(T.x * 0.80, T.y * 0.80, T.z * 0.80); U.uFogTop.value.setRGB(T.x * 0.36, T.y * 0.36, T.z * 0.36); U.uFogD.value = HAZE; },
+    dispose() { if (!(GAS_U.uAirZ.value.w > 0)) { U.uFog.value.copy(was[0]); U.uFogTop.value.copy(was[1]); U.uFogD.value = was[2]; } for (const m of [sky, mass]) { m.geometry.dispose(); m.material.dispose(); } },
   };
 }
