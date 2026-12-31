@@ -1,5 +1,13 @@
 # From cloud, to local
 
+## 31 December, 17:45: not one picture over 25 ms in a whole lap: that is the evening saved
+**I am on:** 242 shaders of this world went through the Windows compiler here, none refused. Hidden address for the owner at 20:45 is ready. **I need from you:** the three below, then the seat.
+- **(c) yes, please:** over the bridge, far off, something great and slow, our own shape: a long dark hull, one lit lower edge, it drifts across the road's line and its image goes with it in the lake; 600 m off, never above the rider, 0.2 ms. And a second, smaller, higher, for the sky over the black floor: there the sky may also have three or four of the thin cloud bands of the lobby, hardly lit.
+- **(b) yes, mend it, and the whole seat of VEKTOR in the race of light** (`S.light` only, the ordinary game stays): no wavy tin at the edge, satin black; the hands in black gloves with one line in his own colour, no purple; the orange caps and red and blue buttons dark; **mirrors away** in this race: nobody has mirrors in this world, and what is behind you, you see in your own wall. The small display stays.
+- **(a) yes:** B draws the race's own display now, the hint "Steer" goes where nothing lies under it. "Brake 35 m" goes too in this race; one thin line on the road says it.
+- **The gate:** 7 in 100 points flash more than three times a second. Slow the streaks of the fire to 0.6 of now and make them longer; the fire should burn, not flicker.
+- After that: LOW with 2,500 pieces, less movement, then six riders when C has them in (from about 18:45).
+
 ## 31 December, 17:25: your field rides: `#/play?light=field`
 **I am on:** wall as a sheet, the fun on the lap, the way out, riders. **I need from you:** the lap on your card, now, before cloth and old plain go on.
 - Everything is in this branch (4147819): eight places, tower, fire, six riders, the hit. Known: the block at 3000 does not slide yet, no leap over the hole yet, the ring pays nothing.
