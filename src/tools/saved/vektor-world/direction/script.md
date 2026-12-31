@@ -12,15 +12,16 @@ Paths from `src/game/`. s = metres along the lap, T = seconds, x = metres right 
 
 The garage. Top right a tube of light with a knob, VEKTOR beside it, a glint every 8 s. *What is that?*
 
-- **T 0, click.** Lens 85 cm, fov 34. Knob over in 120 ms. The old panel leaves from the bottom. The city goes dark in four rows, farthest first, 125 ms apart, each thud deeper. *I did that.*
-- **0.5.** One black picture. Boom.
-- **0.5 to 0.7.** One white line crosses the floor, left to right, even speed.
-- **0.7 to 1.0.** The net runs out of it to 44 m, fast then slow, over black glass.
-- **0.7 to 1.9.** Light runs from the staff round the rider: lines, skin, rear ring. Letters draw themselves from 1.0, small rising ticks.
-- **2.0.** Front ring, floor ring, full lines, music, a 20 ms buzz, and small on the horizon **the tower**, all in one picture. **The goose bumps are here: nothing bright may come earlier.**
+**The owner chose the version of `screens/3-change-strip.png`, with sparks only on top. Times and rules: `points.md`.**
+
+- **T 0, click.** Knob over in 120 ms. The panel leaves from the bottom, the city goes dark in four rows, farthest first, each thud deeper. *I did that.*
+- **0.5.** Black. The boom. One white line crosses the floor, sparks off its tip.
+- **0.7 to 1.4.** Dust lifts off the line and gathers into the rider's lines, then into both wheels. Letters draw themselves from 1.0, small rising ticks.
+- **1.3 to 1.9.** He becomes solid: black on black, lying on his machine. Quiet.
+- **2.0.** Full lines, music, a 20 ms buzz, one ring of dust over the glass. **The goose bumps are here: nothing bright may come earlier.**
 - **2.7.** Rest.
 
-**The tower on the horizon wears the colour of whoever won last.** The first time that is RED. Win and it is yours, tomorrow too; lose and the winner has it. The switch beside it, the way out, wears the same colour: one foreign colour in the picture, and it always means the way out. When the tower is yours, the switch is white. This is what you call a friend over for: *take my tower.*
+The switch is orange, the way out, and the only foreign colour in the lobby. The tower is not in the lobby: you meet it at the start.
 
 Any press gives all of it at once. COLOUR: lines out in 90 ms, the new colour runs from rear wheel to front in 240 ms, one tone. PLACE: a light rides the drawn lap once, 420 ms. START: the frame runs round in 180 ms and fills. *It answers me.*
 
@@ -87,7 +88,7 @@ You cross the line. Within one second, on one deep hit of ours, a shaft of light
 
 - **The line, 3:00.** Your hands stay on the bars. No fade, no menu, no word.
 - **5 s** down the axis. White grows from 5 to 40 % of the picture, blocks go pale blue, haze eats them. The lens sinks to 45 cm by s 500 and falls back to 7 m. Our sounds leave one by one: walls, hum, wind.
-- **The last 60 m** run at 0.42 speed: a black rider against the light. White begins at s 590.
+- **The last 60 m** run at 0.42 speed: a black rider against the light. White begins at s 590. In its last 0.4 s points of light keep their places, lose their colour, grow into strokes and fall: Tokyo's rain.
 - **White, at least 1.2 s, and never empty:** the black rider and the last 12 m of his wall ride on in it, until Tokyo has drawn its first picture unseen. Only the song. If Tokyo is not there after 8 s (short memory on a phone), the first card comes up in the white: 1ST, time, START AGAIN, LOBBY.
 - **Rain, 1.2 s from the front.** Real Tokyo, Shibuya, s 30. The lens rides ahead of you, 45 cm high, 12 m away closing to 7, looking back: you come out of an upright white cut in the street at 180 km/h, edges glowing, a last piece of wall behind you. Rain within 25 m is lit from behind by the cut. The crowd has stepped aside: umbrellas on both sides of you, 3 m away. Everything the other world lacked comes at once: rain, tyre hiss, every colour, and **the lens shakes**. *I took it out with me.*
 - **1.2 s,** one hard cut: behind you, the normal street lens. The white cut closes in 0.9 s, the edges cool in 2 s. No display until 2.0 s. Then small "1st", the time, LOBBY.
@@ -153,4 +154,4 @@ Every one is a picture the game itself shows. 16:9. At least 65 % nearly black, 
 
 **Tests.** One lead change, one note, no flicker. Loser at 95, 110 and 120 m/s: at rest at s 300 ± 1 m, door shut 0.3 s before. White: 1.2 s at least, a moving picture in every frame of it.
 
-**If time runs short, keep in this order:** the tower's colour, the late door, the rain, RED's and AMBER's handwriting. Drop first: the shaft, the cut in the leap, the handwriting of BLUE, GREEN and ROSE.
+**If time runs short, keep in this order:** the switch, the tower's colour, the late door, the rain, RED's and AMBER's handwriting. Drop first: the shaft, the cut in the leap, the handwriting of BLUE, GREEN and ROSE.

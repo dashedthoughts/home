@@ -73,7 +73,7 @@ Tightest line radius: field 29.6 m, Tokyo 26.5 m.
 - `hurt` (:393) returns 0: no wreck.
 - **Barrier:** give `glance` (hits.js:116) `RIDE.rub`: 3.6% of speed at 15°, 6.2% at 30° (today 7.1 and 12.8). `shaken` (hits.js:188) returns after `B.touch`: no wobble. `thrown()` (:427) stays: steep and over 17 m/s into it.
 - **Riders:** the lean-past branches of `contact` (:487) and `between` (:518), no speed condition; if `|dx| < .5 m`, the one behind is held to the other's speed + 2 m/s. No `graze`, no `strike`.
-- **Break and rebuild:** `fall()` emits `shatter`; own branch in `fallen()`: burst to 0.15 s, V = 0; cubes fall to 0.6; frame lines to 1.2; body to 1.8. At **1.8 s** `still(14)` along the road, 1.5 m off the barrier, `S.safe = 1.2`, no `S.again`. Rivals never meet a wall, so they do not break.
+- **Break and rebuild** (picture: points of light that fly on and stream back, `../direction/points.md`; the times stay): `fall()` emits `shatter`; own branch in `fallen()`: burst to 0.15 s, V = 0; cubes fall to 0.6; frame lines to 1.2; body to 1.8. At **1.8 s** `still(14)` along the road, 1.5 m off the barrier, `S.safe = 1.2`, no `S.again`. Rivals never meet a wall, so they do not break.
 - `stepDriver` :314, :337: `RIDE.over`, `RIDE.surge` for `NITROUS.top`, `.shove`.
 - After the flag (:873): throttle 0, brake 38 m/s² from s = 300 - V²/76, at rest at s 300, x +3 (in Tokyo as before, about 180 m). **Only if you did not win (corrected):** the winner keeps the throttle on both maps, for that is the way out (lobby-music.md, 8). Rivals: `cap = √(56·max(0, S.end + 260 + 9·place - d))`. Straight there: 630 m, Tokyo 378 m.
 

@@ -84,7 +84,7 @@ Speed is the tempo: four or five a second at 400 km/h. All 24: sines 440, 659, 8
 
 **Breaking.**
 - 0: HP 2600, 1+90, -10; sine 165>41, 2+360, -6; triangle 440>110, 2+140, -14. `ride` to 0 in 30.
-- 100 to 600: 14 cubes, gaps shrinking, pan random ±.6: sine 1760, 2349, 2637 or 3136, 1+60, with BP 5200, 1+20; both -20 falling to -32.
+- 100 to 600: 14 bright clicks, gaps shrinking, pan random ±.6: sine 1760, 2349, 2637 or 3136, 1+60, with BP 5200, 1+20; both -20 falling to -32.
 - 600 to 1100: six lines, a TICK every 100: A4 D5 E5 G5 A5 D6.
 - 1200: saw 110>220 through LP 900, 560+60, -24; BP 400>4000, 560+60, -14.
 - 1800: sine 110>55, 4+360, -9; sines 440 and 659, 6+700, -19, -21. `ride` back in 200.

@@ -8,7 +8,7 @@ Design only. Pictures in `screens/`, letters as data in `screens/letters.json`, 
 
 1. **Dark.** 65 to 90 % of a picture is below 40 of 255. Only one thing on a screen is brightest: START in the lobby, the rider in the race.
 2. **One pale blue, one foreign colour.** All words, frames and gauges are pale blue or white, whatever you ride. Only the bike, its wall, its floor ring and its piece of the COLOUR line wear your colour.
-3. **The foreign colour belongs to whoever owns the tower.** In the lobby: who won last, RED at first. The small tower on the horizon and the switch wear it together, so there is one foreign colour in the picture and it always marks the way out. If the tower is yours, both are white `#eaf6ff`, whatever you ride. In the race it is the leader, on his wall, on the tower, and as a pulse in the rail lines.
+3. **One foreign colour in the picture, and it means the way out.** In the lobby that is the switch, always orange `#ff8839` (the owner's chosen picture). No tower in the lobby. In the race it is the leader's colour: on his wall, on the tower, and as a pulse in the rail lines.
 4. **Light may flare, position never.** Nothing bounces, shakes, slides past its place or scales.
 
 ## 2. Letters
@@ -47,7 +47,7 @@ New file `game/letters.js`: the table and `line(text, height)` returning SVG.
 
 - Place: the upper right **corner**, right of "Back to arcade" and "Portfolio" (`game/Shell.jsx:576`). Not left of them, as in `lobby-music.md`: in the corner it stays on the same pixel in both lobbies.
 - Plate 220 x 52, ground `rgba(7,14,18,.9)`. Tube 64 x 24, cut corners, 2 px. Knob 24 x 12, solid light. The two links move 236 px left. Beside it VEKTOR in line letters, 14 high, and below in plain words "World off".
-- Off: pale blue, knob left. On: the tower's colour, knob right, "World on".
+ - Off: pale blue, knob left. On: orange `#ff8839`, knob right, "World on".
 - Every 8 s a glint runs round the tube in 500 ms. After the first use it stops for good.
 - A real `button role="switch"`. Hover: light x 1.35, 125 ms. Focus: a second line 5 px outside.
 - In the VEKTOR lobby the two links become `visibility: hidden`, not removed, so nothing moves.
@@ -56,7 +56,7 @@ New file `game/letters.js`: the table and `line(text, height)` returning SVG.
 
 `2-lobby-vektor.png`, and with RED `2-lobby-vektor-red.png`
 
-**Room.** Black glass, 4 m plates with seams at 10 %, a rim 44 m away with a lamp every 4 m (none behind the column), all of it again in the floor. Low cloud of blue green. **The tower**, small: right of the front wheel, foot on the rim line, 250 px high of 960, its seams in the colour of who won last (`line.tower`, one saved value, both places count). An eight sided ring round the bike; one light walks it in 12 s. Bike 45 % of the picture wide, axis at 64 % of the width, so it never touches the column: `shift` in `game/render/world.js:648` already does this. The picture shows it from the side; the lens of `script.md` 9.1 is used in the game.
+**Room.** Black glass, 4 m plates with seams at 10 %, a rim 44 m away with a lamp every 4 m (none behind the column), all of it again in the floor. Low cloud of blue green. An eight sided ring round the bike; one light walks it in 12 s. Bike 45 % of the picture wide, axis at 64 % of the width, so it never touches the column: `shift` in `game/render/world.js:648` already does this. The lens stands exactly at the side, as in the picture the owner chose.
 
 **Column, top to bottom at 960 high:**
 
@@ -78,13 +78,12 @@ New file `game/letters.js`: the table and `line(text, height)` returning SVG.
 
 ## 6. The change
 
-`3-change-strip.png`: 0, 250, 600, 850, 1250, 2000 ms.
+**The owner chose this version (11:15), with particles only on top: `points.md`.** `3-change-strip.png` (0, 250, 600, 850, 1250, 2000 ms) shows the switch, the panel and the words at the right moments; the car, line and rider in it are the ones to build. `film/` draws every moment.
 
-- The knob crosses in 120 ms and wears the tower's colour from the first frame. **The switch never goes dark and never moves.**
+- The knob crosses in 120 ms and is orange `#ff8839` from the first frame. **The switch never goes dark and never moves.**
 - The old panel leaves from the bottom up, one row with each row of the city, 125 ms apart, each in 90 ms, no sliding.
-- 500 ms: one black picture with only the switch.
-- The line crosses the floor at the height where the wheels will stand, at even speed.
-- Words draw themselves at 60 % light: VEKTOR 1000, Colour 1125, Place 1250, START 1375. At 2000 all step to full in one frame, and the tower lights with them.
+- At 500 ms one black picture with only the switch, then one line crosses the floor at the height where the wheels will stand.
+- Words draw themselves at 60 % light: VEKTOR 1000, Colour 1125, Place 1250, START 1375. At 2000 all step to full in one frame.
 - Any press after 200 ms gives the finished picture at once. Back: 1200 ms, words out first.
 
 ## 7. The race display
@@ -123,7 +122,7 @@ The new card replaces `.rl-end` (`Shell.jsx:649`) in this world only. The order 
 
 - Row 1, y 14, 44 high: song slit over the full width.
 - Row 2, y 72: VEKTOR 24 high, the switch without its word at the right. In the normal lobby it sits on the same pixel, with the word.
-- Bike in the middle, 330 wide, wheels at y 338, the tower behind its front wheel.
+- Bike in the middle, 330 wide, wheels at y 338.
 - Colour y 494, cards y 586, START y 766, 64 high, over the full width.
 
 **Sideways race,** `6-phone-race.png`, 844 x 390:
@@ -173,4 +172,6 @@ If time runs short, drop in this order: glint, trace, flare of the tank, the wal
 - in grey one still sees what is chosen;
 - a grab at rest has at least 65 % below 40 and at most 4 % above 200.
 
-@@M@@
+**Measured on the pictures** (percent below 40, middle value, percent above 200): Lobby 88, 16, 2.2. race 70, 18, 3.6. lost 87, 19, 1.7. won 22, 61, 6.9. phone lobby 83, 17, 3.9. phone race 64, 27, 6.0.
+
+The pictures are drawings, not the game. The backgrounds of `4-race`, `5-won` and `6-phone-race` come from a quick 3D sketch (`screens/src/3d/race3d.py`): lens, dark masses, walls, tower, slab and rain are meant; shop signs and people in `5-won` are stand-ins, the game's own Tokyo and its umbrellas are better.

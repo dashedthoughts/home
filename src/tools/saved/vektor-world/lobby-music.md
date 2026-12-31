@@ -20,10 +20,12 @@ Last child of `.rl-top` (Shell:576), in the corner itself, so it stands on the s
 - `role="switch"`, `aria-label="VEKTOR world"`. A light tube 64 x 24 px with knob, on a plate 220 x 52; beside it **VEKTOR** over **World off** / **World on**. Laptop tooltip: "One machine, its own world. L".
 - Laptop, sideways phone: in that row, right of the links, 52 px high (44 on a phone).
 - Upright phone: `.rl-top` spans the width, no pointer events except its children; switch `position:absolute; top:58px; right:0`, opposite the name, about 150 px wide.
-- Off: line `#8ff2ff`, back `rgba(10,20,24,.88)`, a glint every 8 s. On: the colour of the tower (`line.tower`: who won last, RED `#ff1c22` at first, white `#eaf6ff` when it is yours): the room's one foreign colour, the way out.
+- Off: line `#8ff2ff`, back `rgba(10,20,24,.88)`, a glint every 8 s. On: orange `#ff8839`, the room's one foreign colour, the way out.
 - Turning on waits for `ready && !want && !laying` ("Loading"). It closes every open panel.
 
 ## 3. The change: T = 0 is the click
+
+**The owner chose this table (Thursday 11:15). `../direction/points.md` adds particles on top of it and changes nothing in it.**
 
 Our pulse: 120 a minute, a beat is 500 ms. Sounds are ours (audio.js:140).
 

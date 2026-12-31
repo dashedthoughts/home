@@ -1,0 +1,4 @@
+const { chromium } = require('/opt/node-tools/node_modules/playwright'); const [,, out, mode, a, b, st] = process.argv; const fs = require('fs'); fs.mkdirSync(out, { recursive: true });
+(async () => { const B = await chromium.launch({ args: ['--allow-file-access-from-files'] }), p = await B.newPage({ viewport: { width: 1707, height: 960 } }); p.on('pageerror', (e) => console.log(e.message)); await p.goto(`file://${__dirname}/page.html?film`); await p.waitForFunction('window.done');
+  const T = mode === 'at' ? a.split(',').map((t) => [t, +t]) : []; if (mode !== 'at') for (let i = +a; i < +b; i++) if (i % 3 === +st) T.push([String(i).padStart(4, '0'), i * 1000 / 60 - 500]);
+  const s = Date.now(); for (const [n, t] of T) { await p.evaluate((t) => film(t), t); await p.screenshot({ path: `${out}/${n}.jpg`, type: 'jpeg', quality: 95 }); } console.log(T.length, Date.now() - s); await B.close(); })();

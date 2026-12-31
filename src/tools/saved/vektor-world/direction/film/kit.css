@@ -1,0 +1,19 @@
+@font-face{font-family:RJ;font-weight:600;src:url(rajdhani-semibold-57b51222.woff2)}
+@font-face{font-family:CP;font-weight:400;src:url(chakrapetch-regular-84261bbe.woff2)}@font-face{font-family:CP;font-weight:500;src:url(chakrapetch-medium-148f0474.woff2)}@font-face{font-family:CP;font-weight:700;src:url(chakrapetch-bold-e4a0cd2b.woff2)}
+*{box-sizing:border-box;margin:0;padding:0}html,body{background:#04080b;overflow:hidden}
+#s{position:relative;overflow:hidden;--sig:#8ff2ff;--out:#ff1c22;--ink:#eaf6ff;--dim:#9dbccb;--hair:#2f4a55;--g:26px;font:500 16px/20px CP;color:var(--ink);background:#04080b}
+canvas,.bg{position:absolute;inset:0;width:100%;height:100%}
+.a{position:absolute}.ln{display:block;overflow:visible;flex:none}.dim{color:var(--dim)}
+.row{display:flex;justify-content:space-between;align-items:baseline}
+/* the switch */
+.sw{display:flex;align-items:center;gap:14px;height:48px;padding:0 16px 0 12px;background:rgba(7,14,18,.9);--k:var(--sig)}
+.sw.on{--k:var(--out)}
+.tube{position:relative;width:64px;height:24px;flex:none}.tube svg{position:absolute;inset:-14px;width:92px;height:52px;overflow:visible}
+.sw b{font:500 16px/20px CP;color:var(--ink)}.sw span{font:500 16px/20px CP;color:var(--dim)}
+.btn{position:relative;display:grid;place-items:center}.btn>svg.fr,.card>svg.fr{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.btn>*{position:relative}
+.card{position:relative;padding:0}
+.slit{display:flex;align-items:center;gap:14px;height:56px}
+.eq{display:flex;align-items:flex-end;gap:4px;height:24px}.eq i{width:2px;background:var(--dim)}
+.ic{width:20px;height:20px;stroke:var(--ink);stroke-width:2;fill:none;stroke-linejoin:miter}
+.num{font-variant-numeric:tabular-nums}

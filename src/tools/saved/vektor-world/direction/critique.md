@@ -77,3 +77,7 @@ Verdict: the bones are right (tower, snap, white door). But the lens hides the g
 3. Handwriting of BLUE, GREEN and ROSE (RED and AMBER stay).
 4. Drop melody; our pulse beyond kick and bass.
 5. Wandering ring, then the high bank's tank strip.
+
+## Settled
+
+All eighteen demands are decided in `DIRECTION.md` and built into `script.md`, `play.md`, `screens.md`, `sound.md` and `../spec/`. `points.md` came after the critique and is taken in. Taken as asked, but for five points named there: place of the strokes in Tokyo, times of the chain, choice of posters, clock of the losing end, colour of the switch.
