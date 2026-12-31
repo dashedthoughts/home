@@ -10,6 +10,7 @@ import { tower } from './tower.js';
 import { count } from './count.js';
 import { vast } from './vast.js';
 import { rise } from './rise.js';
+import { shine } from './shine.js'; // the light that passes over whoever rides
 
 /** wake: seconds before START in which the lights of the axis come on, pair by pair. The tower: seconds for the shaft that stands over it from the second lap on; plain = its colour when nobody races */
 export const TOWER = { shaft: 0.7, wake: 2.6, plain: '#bfe6ff' };
@@ -37,7 +38,7 @@ export function* buildField({ S, add, lite, phone, quality }) {
   /** whose tower it is: the one who is in front */
   const first = (S) => { const L = S.light; let who = L.me, d = S.d; if (S.end) { if (L.won) return who.line; let t = 1e9; S.rivals.forEach((r, i) => { if (r.home && r.home < t && L.others[i]) { t = r.home; who = L.others[i]; } }); if (t < 1e9) return who.line; } /* whoever was home first keeps it, wherever the others roll to */ S.rivals.forEach((r, i) => { if (r.d > d && L.others[i]) { d = r.d; who = L.others[i]; } }); return who.line; };
   return {
-    lights: [], places, tower: T,
+    lights: [], signs: shine({ length: map.LAP_LENGTH, at: (s) => map.main.D[Math.min(map.main.n, Math.round(s / map.main.ds))], sample: (s, o) => sample(map.main, s, o) }), places, tower: T,
     /** ask a dressed place for something it alone can do; nothing happens as long as it is bare */
     call(id, what, ...a) { return places[id]?.[what]?.(...a); },
     tick(dt, _clock, S, calm) {

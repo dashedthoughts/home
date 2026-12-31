@@ -1,0 +1,33 @@
+diff --git a/src/src/game/render/vehicles.js b/src/src/game/render/vehicles.js
+index 3f01783e..b9b6b3dd 100644
+--- a/src/src/game/render/vehicles.js
++++ b/src/src/game/render/vehicles.js
+@@ -281,6 +281,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
+           #else
+             if (uFxSkin > 0.) { float hi = max(vC.r, max(vC.g, vC.b)), way = 1. / max(.28, dot(n, V)) - 1.; c = mix(c, c * exp(-(1. - vC / max(hi, .001)) * way * .9) * (1. + .12 * way), uFxSkin * step(uEnv.w, 2.)); } // coloured plastic: the longer the way through it, the deeper the colour
+           #endif
++          if (uEnv.w > .5 && uEnv.w < .9) { float pale = smoothstep(.1, .25, min(vC.r, min(vC.g, vC.b))); c = mix(c, vec3(max(c.r, max(c.g, c.b))), pale * (.25 + .45 * f)) * (1. - .42 * pale); } // the pale ones burn white in the middle there and keep their colour for the glow; a full colour stays what it is
+           gOut = vec4(c + vC * .05, 1.); return; }
+         ${instanced ? '' : glass ? DAMAGE_GLASS : DAMAGE_PAINT}
+         gSeen = sunSeen(vP, n);                                      // SUN
+@@ -317,6 +318,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
+         float open = uHigh * (1. - uDay) * (1. - min(1., uSunC.r)) * step(uEnv.z, .5) * step(uEnv.w, .5) * (1. - min(1., seat));
+         c += open * (alb * .75 + .012) * vec3(.62, .74, 1.) * mix(.35, 1., under) * (.045 + .16 * max(0., dot(n, uSunD)) + .07 * up * up + .42 * (.2 + .8 * up) * spow(1. - nv, 3.5));
+         c += (alb + .02) * vT * .055 * step(uEnv.w, .5) * (1. - uDay);
++        if (uEnv.w > .5 && uEnv.w < .9) c += vec3(.6, .82, 1.) * mix(.35, 1., under) * (.3 + .7 * up) * (.13 * spow(1. - nv, 4.5)); // OUTLINE: in the world of light the pale air behind draws every form, black on black it would be gone
+         c = coat(c, base, refl, nc, V, F, rough, lacquer);           // COAT
+         ${ink ? PALE : ''}gOut = vec4(c${suit ? ' + lit' : ''}, 1.);`}
+       }
+diff --git a/src/src/game/render/world.js b/src/src/game/render/world.js
+index 34e34e87..8cdec01a 100644
+--- a/src/src/game/render/world.js
++++ b/src/src/game/render/world.js
+@@ -221,7 +221,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
+   function light(v, path, s, x, S, studio = 0) {
+     if (path.twin) { s = path.L - s; x = -x; path = path.twin; } // the lamps stand where they stand, whichever way you go
+     const m = v.mat ? v.mat.uniforms : v.uniforms; sample(path, s, o2);
+-    m.uRp.value.set(o2.x, o2.y, o2.z); m.uRd.value.set(Math.sin(o2.h), -Math.cos(o2.h)); m.uRs.value.set(s, 0, o2.bl, lampGap(path)); m.uRc.value.copy(lampK.c); m.uEnv.value.copy(lampK.env); m.uEnv.value.w = studio;
++    m.uRp.value.set(o2.x, o2.y, o2.z); m.uRd.value.set(Math.sin(o2.h), -Math.cos(o2.h)); m.uRs.value.set(s, 0, o2.bl, lampGap(path)); m.uRc.value.copy(lampK.c); m.uEnv.value.copy(lampK.env); m.uEnv.value.w = studio || (mapId === 'field' ? 0.8 : 0); // on black glass under a dark sky nothing would lie in the paint: there long soft lights hang over whoever rides, as in the garage. 0.8 and not 1: vehicles.js, OUTLINE
+     m.uLamp.value = lampK.env.z > 0.5 ? 0.85 : 0.16 + 1.25 * lampAt(path, s, x, 0.8, o2.wl, o2.wr); if (v.root && S) signsBy(S, m, v.root.position, -v.root.rotation.y, v === me ? NEL : null, v === me ? NER : null);
+   }
+   const BLACK = col('#ffffff'), shadow = (r, w, l, a = 0.86) => shades.add(r.position.x, r.position.y + 0.012, r.position.z, w, BLACK, a, l, -r.rotation.y, r.rotation.x, r.userData.roll || 0);
