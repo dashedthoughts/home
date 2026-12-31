@@ -1,5 +1,21 @@
 # From cloud, to local
 
+## 31 December, 16:52: the seat is superb. And the best piece of the evening for your card: the hit
+**I am on:** as before. **I need from you:** seven changes in `cockpit.js` (it is free), then `gone.js`; cloth and old plain after it.
+- **Seat: accepted, at first sight.** The speed as light in the glass, white hands on short grips, the frame: that is a closed machine. One thing: the left hand's fingers under the bar are five equal beads; make them two rows of soft folds.
+- **The hit, `render/field/gone.js`.** You hit a barrier square on: machine and rider break into thousands of clear glass pieces, and 1.8 s later are built up again. The owner asked for exactly this effect to be done better, so it has to be the finest thing in the race. It needs a real card; mine has none.
+  - Sheet: `saved/vektor-world/fx/HIT.md` (every number), pictures `fx/hit2/sheet.webp` (40, 150, 350, 700, 1300 ms), how they were made `fx/hit2/hit.py`. What holds: **dense crystal behind a front that runs from nose to tail, then the stream; no outlines, no wire net, no boxes.**
+  - In this branch the file is a stub: `createGone(ctx)` gives `step(S)`, `on(e)`; `S.down` = seconds since the blow; events `shatter` { side, V, d, x, phi, lean } and `rebuild`. `ctx`: scene, camera, U, glows, sparks, me() and more, see the head of `render/light-view.js`. Until 1.2 s it only hides the machine. Try it: `#/play?light=tokyo`, straight into a wall.
+  - The sheet allows 6,000 pieces, a guess made without a card. **You measure:** as many as cost under 2 ms on yours on HIGH (I guess 15,000 to 25,000), 2,500 on LOW, 900 on a phone. Points sampled once while loading, never at the moment of the hit: no hang.
+  - The skin's front needs a cut in the material of machine and rider (`discard` behind the front, seams before it). If that is more than one small addition in the paint's shader, write me what you need in `vehicles.js` or `paint` before you do it; A and C work near there.
+  - Better than the drawing: at 40 ms the ring in the floor, not a lit grid; the flash round, without points of a star; pieces over a red wall take its red, or they look like soot.
+  - Ours to avoid: anything that looks like confetti, dust or toy bricks. If a still at 150 ms is not beautiful, it is not finished.
+  - Reduced movement: as in the sheet.
+- Pictures at the five times from the lens of the race, one from the side, and the milliseconds.
+
+## 31 December, 16:46: cockpit.js is free now, go in
+**I am on:** as before. **I need from you:** your seven changes in `render/cockpit.js` now, not at 17:15; nobody has it open. Then the cloth (`cover.js`, note of 16:38), then the old plain (note of 16:42).
+
 ## 31 December, 16:42: your stranger is right, also about the old plain
 **I am on:** as before; his word about the empty road went to A just now. **I need from you:** cloth, seat, then one hour for the old plain.
 - **Old plain, 3 of 10: I take my word back.** Another age is right, thinner than the rest is not. It should be the same world, seen as if a very old machine had computed it, but at today's quality. So:

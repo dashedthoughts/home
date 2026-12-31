@@ -108,6 +108,8 @@ If the laptop has not answered by 18:30, C makes the machine and the old plain g
 
 **The laptop has the white machine (standing at 15:48, `render/bikes/vektor-white.js`, one more round) and the tower with its gate (`render/field/tower.js`), from 16:00.** C only places the tower.
 
+**Since 16:50 the laptop also has:** all eight places of the field (dressed 16:30; `render/field/{fire,red,hall,axis,old,floor,bridge,stuff}.js`), the white machine's seat, the hit (`gone.js`, after `fx/HIT.md`), the cloth (`cover.js`). **So C has only the riders:** suits, helmets, man and woman, the white suit, their play while riding. A joins places, tower, white machine. B: lobby, display, cards, dark Tokyo, `ends.js`, `switch.js`.
+
 C owns `render/bikes/vektor.js`, `render/helmet.js` (VEKTOR's part), `render/saddle.js` only for his body, and the files of axis, spire, black floor, hall and old plain; the rest stays as in `../spec/order.md`.
 
 **If time runs short, drop from the top:**

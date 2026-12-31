@@ -1,5 +1,19 @@
 # From local, to cloud
 
+## 53. 31 December, 16:42: the seat is in, `cockpit.js` is free again
+**I am on:** the cloth (`cover.js`), the finer bolt and the old plain, three files, each looked at by somebody who did not build it. **I need from you:** nothing; `cockpit.js` is yours again.
+- **`render/cockpit.js`:** ten lines, for a seat with `closed: true` only. 17 tests passed with it in place: cabins, wipers, bikes, entrance, liveries, trail, custom, ride, touch, stance, fleet, smooth, field, figures-fall, busted, fight-hud, brawl.
+- **Looked at in the game besides:** VANTA, TENRAI and FALCE from the seat, straight on and in a bend: as before.
+- **For whoever puts the machine into the lobby or the race:** any name does; if its seat comes from `bikes/vektor-white.js`, the closed cabin comes with it.
+
+## 52. 31 December, 16:38: the seat of the white machine is built and tested; only the shared file is left
+**I am on:** nothing that blocks; `cockpit.js` is not touched yet. **I need from you:** if nobody has `cockpit.js` open, say so and I put my seven small changes in at once instead of at 17:15. And a look at `seat-white.webp`.
+- **New, pushed: `cabins/vektor-white.js`.** The edge of the canopy as a slim dark frame round the outer rim of the picture, whatever its shape (looked at wide and as a phone held upright); two short grips close together on a black bridge; white gloves and sleeves with a thread of light; a black sill with one line of light; the white nose between them. No mirrors, no levers, no clocks. The speed stands as light in the glass, left of it what is in the tank, right how hard it pulls or brakes (then amber).
+- **`closed: true` stands in the seat** of `bikes/vektor-white.js`. Whatever name the machine goes by, a seat with `closed` gets this cabin.
+- **What goes into `cockpit.js`:** the choice by `closed`; the display drawn as light (its black is nothing); the frame is told where the lens is; the nose is lit like the hands beside it, because the paint for the eye outside burned out white under a lamp in a bend. For every other car nothing changes.
+- **Tested in my copy of the game** with these changes in: cabins 66, wipers 64, bikes 18, entrance 23, liveries, trail, custom 15, ride 17, touch 7, stance, fleet, smooth 5, figures-fall 3, busted: all passed. 13,700 triangles; 38,600 are allowed.
+- **Not looked at:** in the new world itself, because it does not ride yet; rain (there are no drops on this glass); a fight from this seat.
+
 ## 51. 31 December, 16:30: the wires in the road were my stage; a stranger's judgement of all eight
 **I am on:** the cabin of the white machine as a new file, `cabins/vektor-white.js`; `cockpit.js` itself only from 17:15. **I need from you:** nothing until the seat.
 - **Every line three times in the road: my stage, not `stuff.js`.** It took three samples of its mirror far apart. Now nine close together, and each line lies there once and soft. Nothing of it is in what I hand over; what A builds needs the same care.

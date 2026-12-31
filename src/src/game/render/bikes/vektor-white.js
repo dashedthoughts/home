@@ -124,6 +124,6 @@ export default {
   build, closed: true, /* he lies inside, behind black glass: not drawn while he rides or waits */
   opts: { rim: '#e6e8ec', satin: 0.42 /* ceramic, not lacquer */, metal: ['#b9bdc4', 0.4, 0.3, 0, 0], blue: ['#0c0c0f', 0.05, 0.42, 0, 0], red: ['#b4b9c2', 0.42, 0.26, 0, 0], caliper: '#5d6066', cloth: '#0b0b0d' },
   sits: { deep: true, tank: TANK, G: { hip: 0.005, chest: 0.069, drop: 0.012, knee: 0.4 }, lies: { mood, give: 0.12, rest: [0.132, 0.804, -0.503] }, man: suitOf },
-  seat: { eye: [0, 1.03, -0.2] /* as high over its dash as on VEKTOR: from lower down the dash would hide the road */, tip: 0.2, base: [0.726, -0.84], head: [0.8, -0.74], wb: 0.1, wt: 0.13, style: 'bike', cut: 0.02, dark: -1.4, roof: 0, bike: true, clear: true },
+  seat: { eye: [0, 1.03, -0.2] /* as high over its dash as on VEKTOR: from lower down the dash would hide the road */, tip: 0.2, base: [0.726, -0.84], head: [0.8, -0.74], wb: 0.1, wt: 0.13, style: 'bike', cut: 0.02, dark: -1.4, roof: 0, bike: true, clear: true, closed: true /* it closes over him: cabins/vektor-white.js */ },
   measure: { Z0: -1.25, Z1: 1.28, zf: -0.902, zr: 0.9, af: 0.32, ar: 0.32, ry: RF, rr: RR, sill: 0.13, hw: 0.26, ys: 0.62, yc: 0.8, edge: 0.12, low: 0.09, roof: 0.85, cz: [-0.42, 0.3], screen: [-0.8, -0.6], roofPanel: [0.35, 1.0], rail: 0.7 },
 };
