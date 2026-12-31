@@ -16,11 +16,11 @@ Paths from `/home/user/home/src/src/game/`; `Shell` = Shell.jsx, `world` = rende
 
 ## 2. The switch
 
-First child of `.rl-top` (Shell:576); that header stays mounted in both lobbies, its links hidden inside.
-- `role="switch"`, `aria-label="VEKTOR world"`. A light tube 46 x 24 px with knob; beside it **VEKTOR** over **World off** / **World on**. Laptop tooltip: "One machine, its own world. L".
-- Laptop, sideways phone: in that row, left of the links, 44 px high.
+Last child of `.rl-top` (Shell:576), in the corner itself, so it stands on the same pixel in both lobbies; that header stays mounted in both lobbies, its links hidden inside.
+- `role="switch"`, `aria-label="VEKTOR world"`. A light tube 64 x 24 px with knob, on a plate 220 x 52; beside it **VEKTOR** over **World off** / **World on**. Laptop tooltip: "One machine, its own world. L".
+- Laptop, sideways phone: in that row, right of the links, 52 px high (44 on a phone).
 - Upright phone: `.rl-top` spans the width, no pointer events except its children; switch `position:absolute; top:58px; right:0`, opposite the name, about 150 px wide.
-- Off: line `#8ff2ff`, back `rgba(10,20,24,.88)`, a glint every 8 s. On: `#ff8a3d`, the room's one foreign colour: the way out.
+- Off: line `#8ff2ff`, back `rgba(10,20,24,.88)`, a glint every 8 s. On: the colour of the tower (`line.tower`: who won last, RED `#ff1c22` at first, white `#eaf6ff` when it is yours): the room's one foreign colour, the way out.
 - Turning on waits for `ready && !want && !laying` ("Loading"). It closes every open panel.
 
 ## 3. The change: T = 0 is the click
@@ -51,7 +51,7 @@ Our pulse: 120 a minute, a beat is 500 ms. Sounds are ours (audio.js:140).
 Column as before. No links, cars, Records, More, Photo, Customise, `Wait`.
 
 - **VEKTOR**, outline letters.
-- **COLOUR**, six of 44 px, cut corners, name of the chosen one. Bike lines out 90 ms, new colour on 240 with one overshoot. Tones 1 to 6 of a scale. (corrected: one list for all, from riding-race.md 5; the old ICE and WHITE were 28 apart, the limit is 45, and GREEN was the hall's own colour) ICE `#8ff2ff` (chosen at first), RED `#ff1c22`, AMBER `#ffae00`, BLUE `#2250ff`, GREEN `#1aff1a`, ROSE `#ff3dc8`; rivals get the other five. `paintFor` (config.js:213) sets `line`, `stripe` and its key; `--signal` follows.
+- **COLOUR**, six of 44 px, cut corners, name of the chosen one. Bike lines out 90 ms, new colour on 240, no overshoot. Tones 1 to 6 of a scale. (corrected: one list for all, from riding-race.md 5; the old ICE and WHITE were 28 apart, the limit is 45, and GREEN was the hall's own colour) ICE `#8ff2ff` (chosen at first), RED `#ff1c22`, AMBER `#ffae00`, BLUE `#2250ff`, GREEN `#1aff1a`, ROSE `#ff3dc8`; rivals get the other five. `paintFor` (config.js:213) sets `line`, `stripe` and its key; `--signal` follows.
 - **PLACE**, two cards, each lap drawn as a line: TOKYO (chosen), VEKTOR FIELD (hidden until it can be ridden). A light runs the lap once, 420 ms, low double tone.
 - **START.** Line runs round 180 ms, press fills it; an octave down. Waiting: LOADING, the outline is the bar.
 - **Music slit:** title, artist, play, next, bars.
@@ -59,7 +59,7 @@ Column as before. No links, cars, Records, More, Photo, Customise, `Wait`.
 
 **Light** (`angles.md`): 65 to 85 % of the picture below 40 of 255, middle 15 to 35. Net .1, gone by 44 m; ring 1.35 (glow from 1.0, capped at 1.9, post.js:77-78).
 
-**Contrast, computed** on `#0a1418` / with a white line behind the 88 % panel: text `#eaf6ff` 17.0 / 12.2; second line `#9dbccb` 9.3 / 6.7; outline `#7f98a5` 6.2 / 4.4; switch 8.0 / 5.7. (corrected, on `#0a1418` only) ICE 14.5, GOLD 14.7, GREEN 13.6, ORANGE 7.1, ROSE 5.0, VIOLET 3.5: lines only, 2 px at least. Text never in the rider's colour, 16 px at least. Filled START: `#0a1418` (at least 5.0); on VIOLET `#eaf6ff` (4.8). Chosen = double line, not colour alone.
+**Contrast, computed** on `#0a1418` / with a white line behind the 88 % panel: text `#eaf6ff` 17.0 / 12.2; second line `#9dbccb` 9.3 / 6.7; outline `#7f98a5` 6.2 / 4.4; the switch's word is always `#eaf6ff`. On `#0a1418` only: ICE 14.5, RED 4.8, AMBER 10.0, BLUE 3.2, GREEN 13.6, ROSE 6.0: lines only, 2 px at least. Text never in the rider's colour, 16 px at least. START and its frame are pale blue whatever you ride; filled: `#0a1418` on it. Chosen = double line, not colour alone.
 
 **Hands**
 - Keys: L throws it (free in the game); arrows inside COLOUR and PLACE; Enter starts (Shell:479); N, M music; J off (477). Focus stays on the switch.
@@ -99,7 +99,7 @@ The race's own display belongs to the world too: `.rl--line` on the root; near b
 ## 7. Start scene, 5.6 s
 
 Replaces the grid sweep. Room lines out in 300 ms, cut.
-- 0-2.2 s: six riders run, staff in hand, front first, 90 ms apart, you last. Lens 45 cm up, ahead of the row, ending behind you. `createEntrance` holds one machine: six needed. Too dear: rivals draw themselves already seated.
+- 0-0.9 s RED builds alone, filling the right half of the picture; 0.9-1.4 the other four light up along the row, 100 ms apart; 1.4-2.2 you build. Lens 45 cm up, ahead of the row, ending behind you. Two runs of `createEntrance`, one after the other, never six.
 - 2.2-5.6 s: the usual lights (sim.js:99).
 - TOKYO: kerb lines run 120 m ahead in 1.5 s. VEKTOR FIELD: the axis lights pair by pair to the spire, which lights with your front ring.
 - Any press skips. Restart: lights only.
@@ -107,14 +107,14 @@ Replaces the grid sweep. Room lines out in 300 ms, cut.
 ## 8. End scene
 
 Replaces the cut to a lookout (engine:338, world:747). Result filed at the line.
-- **First, VEKTOR FIELD:** the spire stands open, white. Ride the 620 m axis into it, 5.2 s at 118 m/s, 6.5 at 95. (corrected) The road bends away at s 620, 230 m before the spire: white begins at s 590, and he never sees the bend. White in 150 ms, our sounds silent, song on, 700 ms or until Tokyo is ready. Then Tokyo, night, rain, no traffic for 150 m; ride as long as you like. Small "1st" and time; button LOBBY, 44 px.
-  - (corrected: were open) **Where:** Tokyo s 30, the Shibuya avenue: straight to s 370, 9.6 m to each side, people and signs. **How:** behind the white, free drive (`roam`, `start.s`, sim.js:120) with street VEKTOR in his colour, rain, police off; `lined` lets this one mode through; glowing edges and the last piece of wall for 2 s. **Warm:** `world.prepare('tokyo')` (render/world.js:824) in small steps from the second lap on, `.into()` in the white. Not on a phone whose memory is short: there the field goes first, and the white lasts longer. Measure it.
+- **First, VEKTOR FIELD:** the spire stands open, white. Ride the 620 m axis into it, 5.2 s at 118 m/s, 6.5 at 95. (corrected) The road bends away at s 620, 230 m before the spire: white begins at s 590, and he never sees the bend. The last 60 m at .42 speed. White in 150 ms, our sounds silent, song on, at least 1.2 s, never empty: the black rider and his last 12 m of wall ride on in it until Tokyo has drawn a picture unseen; at most 8 s, then the first card stands in the white. Then Tokyo, night, rain, no traffic for 150 m; ride as long as you like. For 2 s nothing is written; then small "1st", time, button LOBBY, 56 px.
+  - (corrected: were open) **Where:** Tokyo s 30, the Shibuya avenue: straight to s 370, 9.6 m to each side, people and signs. **How:** behind the white, free drive (`roam`, `start.s`, sim.js:120) with street VEKTOR in his colour, rain, police off; `lined` lets this one mode through; the white cut behind him closes in .9 s, its edges glow 2 s, a last piece of wall. First 1.2 s from the front, lens 45 cm, 12 m closing to 7; rain within 25 m lit from behind; crowd parted, umbrellas 3 m to each side (script.md 6). **Warm:** `world.prepare('tokyo')` (render/world.js:824) in small steps from the second lap on, `.into()` in the white. Not on a phone whose memory is short: there the field goes first, and the white lasts longer. Measure it.
 - **First, TOKYO:** at the line the city returns away from the bike, 18 to 900 m in seven rows, 125 ms apart (corrected: `uDark` with radius below 0, places.md 2). Ride on, same button. So the dark dress must hide people and signs, not leave them unbuilt.
-- **Not first:** the gate shuts before you in 900 ms (Tokyo stays dark). The winner stops and stands up; walls go out one by one, 250 ms apart. At 2.5 s: place, six times, START AGAIN (focused), LOBBY. No case files line (Shell:688).
+- **Not first:** script.md 7. You rest at s 300, 4.2 s after the line; the winner is seen riding into the door, its halves rest 20 m apart with wet Tokyo between them, then shut 0.3 s before you stand. At 4.5 s place, the six in order, two sentences; START AGAIN (focused), LOBBY at 5.0. In Tokyo the city comes back only round the winner. No case files line (Shell:688).
 
 ## 9. Readers corrected
 
-Under the links is not free on a laptop while loading (../styles/play.css:255). Tube.jsx needs no edit (line 9 spares `.rl-top > *`). Black glass in `stageMaterial` would differ by map.
+Under the links is not free on a laptop while loading (../styles/play.css:255). Tube.jsx:9 spares `.rl-top > *`; add `.rl-line button` and the whole race display, `.rl-line-hud`. Black glass in `stageMaterial` would differ by map.
 
 ## 10. Tests
 

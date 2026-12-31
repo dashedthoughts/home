@@ -1,0 +1,115 @@
+# Direction: VEKTOR's world
+
+For the owner and for builders A and B, from 15:00. This page wins over all others. Detail: `script.md` story, `play.md` hands, `screens.md` screens, `sound.md` sound, `../spec/` numbers. Paths from `src/game/`. Nobody has ridden any of this: every new value is a first guess.
+
+## The idea
+
+A switch in the lobby turns REDLINE's Tokyo off and that world on. Black glass, six riders, each drawing a wall of light behind him. On the horizon stands one tower, and it burns in the colour of whoever leads. Ride fast, snap through right angles, pass RED, and the tower turns yours. Win, its door opens, and you ride out through the light into the real Tokyo in the rain.
+
+## The one loop
+
+**Light fills you. Burn it to reach the next light.** Ride in another rider's light and your tank climbs. Hold Shift and you shoot forward to the next rider. Only two brave moments push at once: the snap and the leap.
+
+## The arc of the race
+
+Well ridden 78 to 81 s a lap, a newcomer about 99. Two laps, about three minutes. Foreign colour everywhere in the blue world: the leader's, RED at first.
+
+| Place | You see | You do | You feel | Sound | Foreign colour |
+|---|---|---|---|---|---|
+| Start | RED builds alone, then the row, then you | wait | he is ahead | clicks, three lights | RED |
+| Axis | black blocks, alike left and right; the tower dead centre | BURN | sucked in | hum rises | his tower |
+| Spire | the road tips 17 degrees round the tower | stay high, fill | hanging on a wall | scale climbs | his seams |
+| Bridge | two thin lines, a hole, one bolt | LEAP, burning | held breath | silence, landing | fire, far off |
+| Fire wall | a curtain in two halves, one bright | take the bright half | dared | high tone on that side | orange |
+| Red town | brushed steel, broken strokes, one sliding block | the gap; first SNAP | hunted | grinding | white strokes |
+| Black floor | six walls crossing, doubled in the glass | wall or ring | free | tones left, right | all six |
+| Hall | green ribs, 24 hanging threads | cut them | almost holy | glass ticks | white threads |
+| Old plain | deep blue solids, white slabs | brake, **snap, snap, snap** | I am this machine | three rising tones | RED beside you |
+| Last straight | lines sink, a white door over the crest | burn all of it | alone with him | hum, song | tower: his or yours |
+| Out | white, then rain, umbrellas | ride on | I took it with me | rain | every colour |
+
+**Lap two** is the same road, awake: a shaft of light from the tower, RED and AMBER beside you, bright half and gap on the other side.
+
+**If you lose,** you see the winner ride in. The door halves rest for 0.8 s, you see wet Tokyo between them, and they shut 0.3 s before you stand. "0.41 s behind Red. Lost on the bridge." START AGAIN.
+
+## Ten poster moments
+
+All ten are pictures the player really sees. Riding lens: 1.35 m high.
+
+1. **The ring.** Lobby, 2.0 s after the switch. 45 cm, fov 34.
+2. **RED is first.** Start. 45 cm, 3 m ahead of the row, looking back, fov 40.
+3. **Two walls, one street.** Tokyo. Third view, 45 cm at your rear wheel, fov 62.
+4. **His tower.** Axis. Riding lens. `screens/4-race.png`
+5. **The leap.** Lap two, a cut of 0.6 s. Beside the hole, 2.5 m below the deck, fov 48.
+6. **The bright half.** Fire wall. Riding lens.
+7. **Six on the glass.** Black floor, lap one. Riding lens.
+8. **The snap.** The lens swings round in 0.35 s, walls with true corners. `screens/6-phone-race.png` shows the moment before.
+9. **The door.** 45 cm, 7 m behind, fov 40; rider black, 40 % white.
+10. **Out.** Tokyo from the front, 45 cm, the white cut behind you. `screens/5-won.png`
+
+## New in the riding
+
+- **Grip and lean.** 42 m/s² sideways (street 16), lean there in 0.17 s, bends cost no speed: new `blade()` beside `bike()`, physics.js:174. The street VEKTOR stays exactly as it is.
+- **The snap.** A white slab 6 m high stands outside the corner. Brake until it turns white (220 km/h), tap Space: 90 degrees in 0.10 s, speed kept.
+- **The chain.** Hit the first and the next two are white at any speed: 220, 315, up to 410 km/h. Worth about 3 s a lap. On a phone the machine brakes for the slab by itself.
+- **Following light.** The slipstream of sim.js:806, longer and visible. Walls never touch or stop anybody.
+- **The leap.** By itself, 0.97 s in the air; burn over the edge for the push.
+- **Barriers forgive.** 15 degrees costs under 4 %. A hard hit breaks you into cubes; you ride again after 1.8 s.
+
+## Rules nobody may break
+
+1. Dark first: at least 65 % of a picture nearly black, except door and rain. With every line switched off, all eight places and the tower must still read as dark masses against haze.
+2. One foreign colour in a picture. RED and AMBER burn fully; GREEN, BLUE, ROSE at half, except on the black floor.
+3. Few lines, white in the core. Wet glass doubles everything, on a phone too.
+4. White means "here". What asks for a deed stands up. Nothing is painted on the road.
+5. One thing to do in a place, never two at once, never a punishment.
+6. The lens never shakes, bobs or overshoots, until the rain.
+7. Never an empty white, never a frozen picture.
+8. We never touch the song's volume, cover the player or touch adverts.
+9. The normal game stays the same: recorded before the first edit, compared after every step.
+10. Everything is our own: no emblem, name, character or copied shot. Stills are private study.
+11. No file has two owners (`../spec/order.md`). The wall's shader, `render/fx.js`, is now B's.
+
+## Tonight, 15:00 to 23:00
+
+The judge checks each step while the builders do the next. Nobody goes on over a red check.
+
+| Time | A: rules, engine | B: picture, pages | Check; owner |
+|---|---|---|---|
+| 15:00 | recording; look through branch `wt/v-map` | look through `wt/v-ride`; hooks agreed | recording saved |
+| 15:20 | `blade()`, `light.js` | lamps out, kerb lines | tests 0 to 5; normal picture identical |
+| 16:00 | six riders, guards, lens, third view | wall: hot low band, spill; dark signs | **16:45: first dark ride through Tokyo** |
+| 16:45 | field joined, hidden; snap, chain | glass road, rails, sky, eight dark masses | chain at 410 never hits a barrier; masses read |
+| 17:20 | leap, halves, block, bank | switch, letters, column, room | normal menus and settings unchanged |
+| 18:00 | the change: rows of light, entrance, hit | letters, tower on the horizon, songs | laptop joins: frame rates. iPhone memory with both maps, **before** any dressing. **18:45: the switch** |
+| 18:45 | rivals' pace and handwriting | axis, spire, tower's colour | all six at s 3830 within 1.2 s |
+| 19:20 | the ten first sounds | black floor, race display | **20:00: posters 4 and 7, short film with sound** |
+| 20:00 | finish, slow white, Tokyo warmed | door, cut, rain, umbrellas | white at least 1.2 s, always moving |
+| 20:40 | losing end, quick restart | red town, slabs | door at 95, 110, 120 m/s |
+| 21:15 | start scene, leap cut | bridge, fire wall | film for strobing |
+| 21:50 | ten races, tuning, phone | hall, old plain | two laps in 150 to 205 s |
+| 22:25 | all tests | no network, reduced effects | six pictures beside six stills. **23:00: a race won, from the switch to Tokyo** |
+
+**If time runs short, drop from the top:**
+
+1. start scene, then the cut in the leap
+2. wandering ring, then the high bank's tank
+3. the pulse's tune
+4. handwriting of BLUE, GREEN, ROSE
+5. sheet lightning
+
+**Never drop:** riding and lens; snap and chain; dark masses, wet glass, hot walls; the switch; the white door. If by 22:25 not all eight places are dressed, the field stays hidden and the owner gets it by private link; Tokyo and the switch go out.
+
+## Where we did not follow the critic
+
+- **Tokyo's strokes of light** go to s 7860 to 8620. His stretch, 7000 to 7800, is the tight spiral.
+- **Chain times** recalculated on the real road: 2.5 and 2.1 s between corners. Red town's last corner must be widened to half width 11, or the snap does not fit.
+- **Posters.** He wanted one cut added. We changed all ten to lenses the player has.
+- **The losing end** hangs on the moment you stand still, not on a clock, or it breaks at other speeds.
+- **The switch** is no longer orange. It wears the tower's colour: one foreign colour in the lobby, and both mean the way out.
+
+## For the owner
+
+- Tokyo is one lap, about 2:20. Two would be 4:45.
+- `screens/` holds drawings, not the game. The race pictures come from a quick 3D sketch.
+- Nobody has heard the sounds yet. They need your ear at 20:00.

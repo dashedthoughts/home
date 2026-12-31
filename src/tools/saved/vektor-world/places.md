@@ -63,7 +63,7 @@ Hairlines: `Beams` (tokyo/kit/marks-lib.js:176). Solids keep 9 m from the road e
 
 LIES.field {over:3, soft:5}.
 
-**One foreign colour per picture (corrected: was missing):** blue places one small orange thing (a rider in ORANGE, the fire wall seen from the bridge), red town its white strokes. **Race frames:** the start and finish arches (render/races.js:109-110) stand in the axis in road colours: here only two white lines and a bar.
+**One foreign colour per picture (corrected: was missing):** blue places have the leader's colour, on his wall and on the tower, and from the bridge the fire wall as a stroke; red town its white strokes. RED and AMBER walls burn fully; GREEN, BLUE, ROSE keep the low band, sheet at half strength, paler beyond 60 m; on the black floor all six burn. **Race frames:** the start and finish arches (render/races.js:109-110) stand in the axis in road colours: here only two white lines and a bar.
 
 **Budget without bikes:** main ≤90 draws, 450k triangles; mirror ≤45, 200k; LOW ≤60, 250k. Recorded Shibuya: 342, 1944k (tools/review/PLAN-ITEMS.md:221).
 
@@ -77,24 +77,24 @@ LIES.field {over:3, soft:5}.
 - **Accept:** mirrored picture differs only by bikes.
 
 ## 5. Spire (620→1555, y 40→62)
-- **Centre (0,-883):** six-sided, radius 34 at y 39.5, 9 at y 400, six fins, white seams .25. Shaft of light radius 3.5 to y 900. Haze share .15. Its top stands 22° up from the line.
+- **Centre (0,-883), one great body, dark against the haze, stepping in twice:** six-sided, radius 34 at y 39.5, 9 at y 400, six fins, seams .25 to 1.3 wide in the leader's colour (`uLead`). Shaft of light radius 3.5 to y 900. Haze share .15. Its top stands 22° up from the line.
 - **Rings:** radius 60 (12 blocks, high 70), 108 (20, high 44), 24×30; outside 228/300/380/470 (25/33/42/52 blocks), 40×46, high 40/64/90/120. None west of x -300 beyond 228. (corrected) No block within 9 m of the road edge, and none with |x| < 30 between the axis and the spire: its foot must be seen from the start, and it is where the gate opens.
 - **Ramp:** concrete skirts to the plate. **Rush:** fins every 12, both sides (6.9/s). **Far:** outer rings in haze.
 - **Entry:** shaft fills the upper left, road climbs round it.
 - 45k, 8 draws; new: veil.
-- (corrected: was missing) **The gate:** the face towards the axis splits upright and opens to 24 wide, white; only on the winner's last straight. It is the one bright picture of the race, about 40 % nearly white.
+- (corrected: was missing) **The gate:** the face towards the axis splits upright and opens to 34 wide, white, from the crest of the last straight on, whoever leads; it takes the winner in and shuts on everybody else (script.md 6, 7). It is the one bright picture of the race, about 40 % nearly white.
 - **Accept:** spire on the axis; rings readable; ramp clear; the bank feels like hanging on a wall.
 
 ## 6. Long bridge (1555→2495, y 62)
 - **Deck** 19 wide, 1.6 deep, black glass; no towers or piers. (corrected) **A piece is missing, s 1960-2060:** no deck, no rail, a ramp of 30 m rising 1.2 before it, bright cut edges, bolts beyond it so that it shows from 400 m; separate deck pieces that fly in for whoever is too slow. Rail lines #8fb4d0 at 1.2.
 - **Rush:** floor seams every 24 (3.5/s) at .25; rail studs every 12 (6.9/s) at .35.
-- **Storm:** sheet at y -60, 2400×1800; upright sheets 700 off, 400 high. Eight bolts of 30 `Beams`, .12 s, at most one in 3 s. Reduced effects: steady glow. **Far:** fire wall as an orange stroke.
+- **Storm:** sheet at y -60, 2400×1800; upright sheets 700 off, 400 high. Eight bolts of 30 `Beams`, .12 s, at most one in 3 s. Sheet lightning: only if time is left. Reduced effects: steady glow. **Far:** fire wall as an orange stroke.
 - **Entry:** two lines into black, dim cloud 120 below.
 - 12k, 8 draws; new: none.
 - **Accept:** ≥85% darker than 40/255; no town lamps.
 
 ## 7. Fire wall (2495→2827; crossed at s 2701: x -1391, y 43.8, z -815)
-- **Curtain** square to the road, 330 each side, y -60→150; sheets at -6, 0, +6, rising 9 m/s, core #ffd08a, body #ff6a1a, foot #ff2a1f. Opening 28×16 between black pillars with white inner edges. (corrected) It is a shutter: open 1.1 s, shut .9 (riding-race.md, 6c), so its beat must read from 200 m; shut = a thin sheet you still see the road through.
+- **Curtain** square to the road, 330 each side, y -60→150; sheets at -6, 0, +6, rising 9 m/s, core #ffd08a, body #ff6a1a, foot #ff2a1f. Opening 28×16 between black pillars with white inner edges. It has two halves, left and right of the road's middle: one open with a bright white rim, one a thin sheet you still see the road through; they change every 2.0 s, never in your last 1.2 s (play.md 3). Which half is bright must read from 200 m.
 - **Rush:** rail studs every 12 (6.9/s), 120 embers. **Far:** red glow. Fog turns red s 2620-2760; air light radius 90 at the opening.
 - **Entry:** wall across the view, small dark gate below.
 - 8k, 7 draws, LOW one sheet; new: none.
@@ -102,7 +102,7 @@ LIES.field {over:3, soft:5}.
 
 ## 8. Red town (2827→3830, y 34→6)
 - **Floor** y 3.9, glass at half strength. Road is a deck with red side walls.
-- **Blocks:** seed 7, 560 tries in x -2020..-1170, z -820..90; 30/46/70/110×26/40/64/120, gaps ≥7, high 44/62/88/120/150; near the road ≥12 above it. Every fifth has a slab jutting 6, not over the road. One in six concrete. (corrected: was missing) Two great blocks slide across the road at s 3340 and 3430 and leave the left or the right half free, white edge at the gap.
+- **Blocks:** seed 7, 560 tries in x -2020..-1170, z -820..90; 30/46/70/110×26/40/64/120, gaps ≥7, high 44/62/88/120/150; near the road ≥12 above it. Every fifth has a slab jutting 6, not over the road. One in six concrete. (corrected: was missing) One great block slides across the road at s 3000 and leaves one half free, a white edge 12 m high at the gap. At r5 (s 3680) the first white slab: 6 m high, as wide as the road, outside the corner, dead ahead.
 - **Light:** no edge lines; 1-3 strokes per face, 4-18 long, .35 wide, one in ten #fff0e8.
 - **Rush:** fins .8-3.5 high at w+2.5..6, gaps 6-19, mean 11 (7.6/s). Rail line 9 on, 4 off; unbroken outside bends.
 - **Far:** taller silhouettes. **Entry:** canyon, a red face blocks the turn.
@@ -110,7 +110,7 @@ LIES.field {over:3, soft:5}.
 - **Accept:** highlight turns 90° between sheets, slides as you pass; no equal silhouettes.
 
 ## 9. Black floor (3830→4673, y 6→4)
-- **Lake:** octagon, half axes 430×330 round (-1263,279), y 3.96, polygonOffset. Net 24 (3.5/s) at .35, finer 6 (13.9/s) at .10, gone by 60 m. Rim 1.2 high, white, (corrected) with round lamps in a row along it, all the same distance apart, as measured in the plan; without them the lake is an empty plate. One faint ring of light, radius 7, wanders over it. Rail only .25 high. No solids.
+- **Lake:** octagon, half axes 430×330 round (-1263,279), y 3.96, polygonOffset. Net 24 (3.5/s) at .35, finer 6 (13.9/s) at .10, gone by 60 m. Rim 1.2 high, white, (corrected) with round lamps in a row along it, all the same distance apart, as measured in the plan; without them the lake is an empty plate. A ring, radius 7, a closed curtain of white light 1.2 m high, wanders over it. Rail only .25 high. No solids.
 - **Far:** red town behind, green ribs ahead, spire.
 - **Entry:** red ends, white rim, then net, sky and six walls.
 - 6k, 5 draws; new: none.
@@ -119,7 +119,7 @@ LIES.field {over:3, soft:5}.
 ## 10. Hall (4673→5302, y 5→20)
 - **Ribs:** 52, every 12 from s 4680 (6.9/s). Half span 52+14sin(πt), height 46+10sin(πt), pointed, 1.4 thick, inner line #63ffb0 at 1.3. Columns 1.2×1.2×18 at w+4.5. Glass floor strips, 66 each side.
 - **Drops:** 6 strings per gap, 40 high, none over the road below 6; soft `Beams`, top point first, pattern `glowC *= 1. - smoothstep(0.,.06,abs(fract(vT-uTime*.125+vK.x)-.5));` (5 m/s).
-- (corrected: fun) 24 larger drops hang on one soft curve over the road, 1.2 high, s 4700-5280; each goes out as it is taken.
+- (fun) 24 threads of white light hang from the ribs on one soft curve over the road, s 4700-5280, down to .6 above it; the lowest 3 m fall as light when a wheel cuts them. The green strings beside the road stay thinner and dimmer than these.
 - **Far:** blue end. **Entry:** nested pointed ribs, drops between.
 - 55k, 9 draws; new: none.
 - **Accept:** ten ribs readable; no strobing in 3 s of film.
@@ -127,15 +127,15 @@ LIES.field {over:3, soft:5}.
 ## 11. Old plain (5302→6403, y 20→30)
 - **Floor** y 19.5, x ±420, z 345..900, squares of 40, lines .35. From s 5866 a solid causeway.
 - **Solids:** 34 on the squares, 40×40, high 8/16/24/40, ≥30 from the road. (corrected) That leaves the place empty from the saddle: let ten of them come to 12 m from the edge, two on every straight, in turn left and right. #3f7dff×.10 in three steps by face, lines .8 at 1.2, 2 px grain ±12%, flicker 4%; both still with reduced effects.
-- **Rush:** 2 m cubes at w+5 every 20 (4.2/s); white-edged slab outside each turn. **Far:** terraces, spire.
+- **Rush:** 2 m cubes at w+5 every 20 (4.2/s); at o1, o2, o3 a slab 6 m high and as wide as the road, outside the corner, outline when you are too fast, full white when ready. **Far:** terraces, spire.
 - **Entry:** flat blue board, right angle.
 - 15k, 6 draws; new: none.
 - **Accept:** only right angles; thickest lines; faded blue.
 
 ## 12. Order and measure
-Tokyo: kerb line, uDark, values. Field: glass road, rails, sky, ridden bare; then axis, spire, black floor, red town, bridge, fire, hall, old plain, each accepted before the next.
+Tokyo: kerb line, uDark, values. Field: glass road, rails, sky, ridden bare; then all eight as dark masses against haze (with every line switched off all eight places and the tower must still read), then dressed one by one in the order of DIRECTION.md.
 
-(corrected) Plan order: *all* places as bare blocks, ridden and timed, before the first one is dressed. Pictures: entry at 1.0 m, the lens you play with, HIGH and phone LOW, plus one at 45 cm. Target from measured film stills (0-255): median 10-50, 55-85% darker than 40, .3-8% above 225; darks blue green (#0b1419).
+(corrected) Plan order: *all* places as bare blocks, ridden and timed, before the first one is dressed. Pictures: entry at 1.35 m, the lens you play with, HIGH and phone LOW, plus one at 45 cm. Target from measured film stills (0-255): median 10-50, 55-85% darker than 40, .3-8% above 225; darks blue green (#0b1419).
 
 ## 13. Not checked
 No picture, GPU, phone or frame time; nothing compiled. Whether eastart, signs, cards, clutter, train, trees need lampOn. Hall floor against lake rim (meet near s 4680).
