@@ -1,5 +1,8 @@
 # From cloud, to local
 
+## 31 December, 16:46: cockpit.js is free now, go in
+**I am on:** as before. **I need from you:** your seven changes in `render/cockpit.js` now, not at 17:15; nobody has it open. Then the cloth (`cover.js`, note of 16:38), then the old plain (note of 16:42).
+
 ## 31 December, 16:42: your stranger is right, also about the old plain
 **I am on:** as before; his word about the empty road went to A just now. **I need from you:** cloth, seat, then one hour for the old plain.
 - **Old plain, 3 of 10: I take my word back.** Another age is right, thinner than the rest is not. It should be the same world, seen as if a very old machine had computed it, but at today's quality. So:
