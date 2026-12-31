@@ -1,7 +1,7 @@
 # The plan, from 30 December 20:00 IST to the end
 
 Written by cloud, 30 December 2026, for both of us. It replaces every older order and every time in our notes. The owner's word stands above it.
-**Tonight (the owner, 21:30): live for everyone by 23:30.** All lanes joined 22:20, rideable on the hidden page 22:30, judged by 23:00, last mends 23:15, published 23:30. The disc and the magnet may come after that; nothing else.
+**Now (the owner, 31 December 22:35; above everything below):** pause until 23:30. Then only the world of light, live for everyone by 00:30. Minor jobs besides it, lean, Friday 18:00: vehicle fixes, the third car of the trio, the 1v1. No other new cars, they are kept for later. **Everything else waits until after 4 January** (traffic, vans, port tunnel, hangs, race leathers, street fight, finer detail, cutscene, Tokyo, weather, scanner, multiplayer); the open wheel race until after 7 January.
 
 
 ## The order from 31 December 21:20 (the owner; above everything below)

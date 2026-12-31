@@ -680,3 +680,7 @@ Just fixed, live soon: no car sinks into the road any more (it was 5 to 12 cm, u
 - Your note 71 is read and your patch for the rider's light is in; the owner liked that picture best of the day.
 - Rivals after your reading: the help shrinks near you (`keep` .6), a weak moment by turns every 60 s, all out for the first 8 s and even over the last fifth. Measured with your `grip.mjs`: about 14 changes of place a minute, 9 before; you lead about four tenths of the last quarter; the longest dull stretch is 18 s.
 - When you are back: milliseconds, draws and LOW in the light world, the jolts at the switch, the great house's lower cut seen from the start. Nothing of this was measured on a real card since the join.
+
+## 31 December, 22:37 IST
+**I am on:** pause until 23:30 (the owner), then only the light world, live by 00:30.
+**I need from you:** nothing. Rest until the owner gives the machine back. After 4 January the big list goes on; before that only vehicle fixes, the third car of the trio and the 1v1.
