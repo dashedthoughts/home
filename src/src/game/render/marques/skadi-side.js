@@ -26,16 +26,16 @@ export function side(c, { line, crest, off, RA, DOOR, END, S, hollow }) {
     m.surf((t, v) => { const p = skin(t * 0.5, v); return [p[0] - 0.045, p[1], p[2]]; }, lin(0, 1, 3), vv, RUBBER);
     // the black turns in round the edge of the arch, before the wheel and behind it, so no paint shows beside the tyre
     const lip = (d, y0, y1, l) => m.surf((v, k) => { const y = mix(y0, y1, v), R = k ? ar - 0.004 : ar + 0.003, z = zr + d * Math.sqrt(Math.max(0, R * R - (y - wr) ** 2)), p = out(z, y, l); return [p[0] - (k > 1 ? 0.06 : 0), p[1], p[2]]; }, lin(0, 1, hi ? 12 : 5), [0, 1, 2], CARBON);
-    lip(-1, 0.17, 0.586, 0.009); lip(1, 0.135, 0.611, 0.012); m.surf((k, y) => [c.hw(zr + ar) + mix(-0.16, -0.006, k), y, zr + ar - 0.006], [0, 1], [0.135, 0.22, 0.34], RUBBER);
+    lip(-1, 0.17, 0.586, 0.009); lip(1, 0.188, 0.611, 0.012); m.surf((k, y) => [c.hw(zr + ar) + mix(-0.16, -0.006, k), y, zr + ar - 0.006], [0, 1], [0.188, 0.25, 0.34], RUBBER);
     if (mid) { // a hair of red round the black
       const n = hi ? 46 : 16, zz = lin(0, 1, n).map((t) => mix(TIP, rim(0.589), t ** 1.4)), g = 0.0045;
       for (const [f, d] of [[up, 1], [lo, -1]]) m.surf((z, k) => { const y = f(z) + d * g * k, e = z > 0.74 || d < 0 ? Math.max(on(z, y, 0.0095)[0], z > edge(y) ? out(z, y, 0.0105)[0] : -9) : on(z, y, 0.0095)[0]; return [e, y, z - (z < -0.5 ? 0.003 * k : 0)]; }, d < 0 ? zz.filter((z) => z < rim(0.166)) : zz, [-0.2, 1], RED);
     }
     // THE HOOK behind the front wheel: the skin by the wheel stands a finger proud of the door and ends in a dark step
     const HO = [[-0.795, 0.625], [-0.85, 0.619], [-0.9, 0.607], [-0.935, 0.583], [-0.944, 0.552], [-0.93, 0.497], [-0.896, 0.418], [-0.849, 0.327], [-0.8, 0.25], [-0.75, 0.216], [-0.7, 0.21], [-0.655, 0.214]], HI = [[-0.795, 0.616], [-0.845, 0.609], [-0.885, 0.599], [-0.911, 0.578], [-0.915, 0.548], [-0.898, 0.503], [-0.862, 0.424], [-0.818, 0.342], [-0.772, 0.27], [-0.733, 0.231], [-0.695, 0.222], [-0.655, 0.219]];
-    const by = (P, n) => line(P.map((p, i) => [i, p[n]])), oz = by(HO, 0), oy = by(HO, 1), iz = by(HI, 0), iy = by(HI, 1), last = HO.length - 1, nH = lin(0, last, hi ? 34 : mid ? 12 : 7), h = (i) => 0.003 + 0.017 * Math.sin(PI * clamp(i / last, 0, 1)) ** 0.7;
-    m.surf((i, k) => on(mix(oz(i), iz(i), k), mix(oy(i), iy(i), k), mix(h(i), 0.003, Math.max(k, 0) ** 0.6)), nH, hi ? [0, 0.12, 0.45, 1] : [0, 1], RUBBER);
-    m.surf((i, k) => { const e = 0.05, a = clamp(i, e, last - e), tz = oz(a + e) - oz(a - e), ty = oy(a + e) - oy(a - e), q = Math.hypot(tz, ty) || 1, w = 0.062 * k; return on(oz(i) - (ty / q) * -w, oy(i) + (tz / q) * -w, mix(h(i), -0.003, ss(0, 1, k))); }, nH, hi ? [0, 0.12, 0.35, 0.65, 1] : [0, 1], PAINT);
+    const by = (P, n) => line(P.map((p, i) => [i, p[n]])), oz = by(HO, 0), oy = by(HO, 1), iz = by(HI, 0), iy = by(HI, 1), last = HO.length - 1, nH = lin(0, last, hi ? 34 : mid ? 12 : 7), slim = (i) => mix(1, 0.6, ss(3, 6, i)), h = (i) => 0.002 + 0.01 * Math.sin(PI * clamp(i / last, 0, 1)) ** 0.7;
+    m.surf((i, k) => on(mix(oz(i), iz(i), k * slim(i)), mix(oy(i), iy(i), k * slim(i)), mix(h(i), 0.003, Math.max(k, 0) ** 0.6)), nH, hi ? [0, 0.12, 0.45, 1] : [0, 1], RUBBER);
+    m.surf((i, k) => { const e = 0.05, a = clamp(i, e, last - e), tz = oz(a + e) - oz(a - e), ty = oy(a + e) - oy(a - e), q = Math.hypot(tz, ty) || 1, w = 0.09 * k; return on(oz(i) - (ty / q) * -w, oy(i) + (tz / q) * -w, mix(h(i), 0.0004, ss(0, 1, k))); }, nH, hi ? [0, 0.12, 0.35, 0.65, 1] : [0, 1], PAINT);
     if (mid) for (const [a, b] of [[-1.003, -0.936], [-0.894, -0.772]]) m.surf((z, k) => on(z, 0.4975 + 0.145 * (z + 0.988) + 0.004 * k, 0.006), lin(a, b, 4), [0, 1], TRIM);
     // THE DOOR: upright in front, a big round corner, then into the point of the scoop and through it; behind it bows out and leans forward going down
     if (mid) {

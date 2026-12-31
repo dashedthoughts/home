@@ -25,7 +25,7 @@ export function rear(c) {
   /** the sheet: q metres round the tail from the middle, y the height, d = how far it stands off */
   const F = (q, y) => {
     const s = q < 0 ? -1 : 1; q = Math.min(Math.abs(q), QE); y = clamp(y, 0.05, top(q)); const fl = Sd(E, c.hAt(E, y))[0] , h = top(q) - y, bk = back(y) - ROLL * (h < ROLL ? 1 - Math.sqrt(1 - (1 - h / ROLL) ** 2) : 0), out = 0.032 * ss(0.12, 0.3, y) * (1 - ss(WAIST, WAIST + 0.002, y));
-    const wide = (z) => fl + taper(z) + out * ss(E, 1.9, z); let f, g, z = bk;
+    const tuck = 0.045 * (1 - ss(0.19, 0.42, y)), wide = (z) => fl + taper(z) + (out - tuck) * ss(E, 1.9, z); let f, g, z = bk;
     const round = (th) => { f = Math.cos(th) ** (2 / N); g = Math.sin(th) ** (2 / N); z = mix(E, bk, g); return f * wide(z); };
     const x = Math.min(q, Q0), th = () => Math.acos(clamp(f, 0, 1) ** (N / 2)); for (let i = 0; i < 5; i++) { f = Math.min(0.98, x / wide(z)); g = (1 - f ** N) ** (1 / N); z = mix(E, bk, g); }
     return [s * round(q > Q0 ? th() * (1 - (q - Q0) / (QE - Q0)) : th()), y, z];
@@ -77,20 +77,19 @@ export function rear(c) {
     const lipD = (q, t) => 0.014 * Math.exp(-((t / 0.16) ** 2)) * ss(0.12, 0.2, q) * (1 - ss(0.62, 0.7, q)); m.surf((q, t) => G(q, mix(under(q), WAIST, t), lipD(q, t)), bq, hi ? [0, 0.06, 0.14, 0.26, 0.45, 0.72, 1] : [0, 0.2, 0.6, 1], CARBON);
     m.surf((q, k) => { const a = F(q, WAIST), b = F(q, WAIST + 0.0025); return [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)]; }, hi ? lin(0, QE, 20) : bq, [0, 1], RUBBER);
     // the floor behind the wheels: level in the middle and at the sides, rising into the two arches
-    m.surf((q, t) => { const p = G(q, under(q), lipD(q, 0)), X = Math.min(p[0], hw(E) - 0.03); return [mix(X, p[0], t), mix(0.142, under(q), Math.sin(Math.max(t, 0) * PI / 2) ** 1.3), mix(1.7, p[2], t)]; }, bq, hi ? [0, 0.3, 0.65, 1] : [0, 0.5, 1], RUBBER);
+    m.surf((q, t) => { const p = G(q, under(q), lipD(q, 0)), X = Math.min(p[0], hw(E) - 0.03); return [mix(X, p[0], t), mix(0.17, under(q), Math.sin(Math.max(t, 0) * PI / 2) ** 1.3), mix(1.7, p[2], t)]; }, bq, hi ? [0, 0.3, 0.65, 1] : [0, 0.5, 1], RUBBER);
     if (mid) for (const x of [0.305, 0.46]) plate(c, m, x, [[1.82, 0.19], [2.01, 0.166], [2.035, 0.178], [2.04, 0.3], [2.02, 0.306], [1.9, 0.225]], 0.009, METAL); // two fins a side
     // the floor of the tail stands inside those arches: a black keel under the outlet, and from it a thin edge over the fins and down again
-    { const K = line([[0.118, 0.088], [0.235, 0.146], [0.288, 0.174], [0.305, 0.194], [0.36, 0.2]]), zk = (y) => back(y) - 0.045; m.surf((y, k) => [K(y) * Math.min(k, 1), y, zk(y) - (k > 1 ? 0.2 : 0)], hi ? [0.118, 0.235, 0.288, 0.305, 0.33] : [0.118, 0.33], [0, 1, 2], RUBBER);
-      const E1 = [[0.09, 0.12], [0.146, 0.235], [0.174, 0.288], [0.198, 0.309], [0.38, 0.311], [0.56, 0.311], [0.584, 0.299], [0.603, 0.264], [0.625, 0.2], [0.64, 0.165]], f = at(E1); if (mid) m.surf((i, k) => { const p = f(Math.min(i, E1.length - 1.001)), a = f(Math.max(0, i - 0.3)), b = f(Math.min(E1.length - 1.001, i + 0.3)), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = k > 1 ? 0.012 : 0.012 * k; return [p[0] + ((b[1] - a[1]) / l) * w, p[1] - ((b[0] - a[0]) / l) * w, 2.045 - (k > 1 ? 0.05 : 0)]; }, range(E1.length - 1), [0, 1, 2], TRIM);
-      if (mid) m.surf((i, k) => { const p = f(Math.min(i, E1.length - 1.001)), o = [mix(0.38, p[0], 1.36), 0.12 + (p[1] - 0.12) * 1.34]; return [mix(p[0], o[0], k), mix(p[1], o[1], k), 2.041 - 0.02 * k]; }, range(E1.length - 1), [0, 1], RUBBER); }
+    { const K = line([[0.168, 0.098], [0.235, 0.146], [0.288, 0.174], [0.305, 0.194], [0.36, 0.2]]), zk = (y) => back(y) - 0.045; m.surf((y, k) => [K(y) * Math.min(k, 1), y, zk(y) - (k > 1 ? 0.2 : 0)], hi ? [0.168, 0.235, 0.288, 0.305, 0.33] : [0.168, 0.33], [0, 1, 2], RUBBER);
+      const E1 = [[0.106, 0.174], [0.146, 0.235], [0.174, 0.288], [0.198, 0.309], [0.38, 0.311], [0.56, 0.311], [0.584, 0.299], [0.603, 0.264], [0.62, 0.222], [0.629, 0.196]], f = at(E1); if (mid) m.surf((i, k) => { const p = f(Math.min(i, E1.length - 1.001)), a = f(Math.max(0, i - 0.3)), b = f(Math.min(E1.length - 1.001, i + 0.3)), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = k > 1 ? 0.012 : 0.012 * k; return [p[0] + ((b[1] - a[1]) / l) * w, p[1] - ((b[0] - a[0]) / l) * w, 2.045 - (k > 1 ? 0.05 : 0)]; }, range(E1.length - 1), [0, 1, 2], TRIM);
+      if (mid) m.surf((i, k) => { const p = f(Math.min(i, E1.length - 1.001)), o = [mix(0.38, p[0], 1.36), 0.17 + (p[1] - 0.17) * 1.45]; return [mix(p[0], o[0], k), mix(p[1], o[1], k), 2.041 - 0.02 * k]; }, range(E1.length - 1), [0, 1], RUBBER); }
     // a lamp low at each corner: red in a black edge, blunt inside and drawn out to a tip outside, with a clear block at its inner end
     { const a = line([[0, 0.394], [0.03, 0.38], [0.09, 0.377], [0.6, 0.386], [0.88, 0.399], [1, 0.416]]), b = line([[0, 0.412], [0.03, 0.424], [0.09, 0.428], [0.9, 0.428], [0.97, 0.425], [1, 0.418]]), ss1 = hi ? [0, 0.012, 0.03, 0.06, 0.09, 0.3, 0.5, 0.7, 0.85, 0.94, 0.98, 1] : [0, 0.05, 0.5, 0.92, 1];
-      const lamp = (g, slot, l) => m.surf((s, k) => G(mix(0.628 - g, 0.884 + g, s), mix(a(s) - g, b(s) + g, k), l), ss1, hi ? [0, 0.5, 1] : [0, 1], slot); if (mid) lamp(0.004, RUBBER, L * 0.6); lamp(0, RED, L * 0.6 + (hi ? 0.0025 : 0.008)); if (hi) quad([[0.65, 0.392], [0.722, 0.392], [0.722, 0.415], [0.65, 0.415]], METAL, 0.0062, 3, 2); }
-    if (mid) { quad([[0.978, 0.411], [1.076, 0.408], [1.076, 0.438], [0.978, 0.442]], RUBBER, L * 0.6, 4, 2); quad([[0.984, 0.416], [1.07, 0.413], [1.07, 0.433], [0.984, 0.437]], METAL, L * 0.6 + 0.003, 4, 2); } // and a slim one in the flank
+      const lamp = (g, slot, l) => m.surf((s, k) => G(mix(0.628 - g, 0.874 + g, s), mix(a(s) - g, b(s) + g, k), l), ss1, hi ? [0, 0.5, 1] : [0, 1], slot); if (mid) lamp(0.004, RUBBER, L * 0.6); lamp(0, RED, L * 0.6 + (hi ? 0.0025 : 0.008)); if (hi) quad([[0.65, 0.392], [0.722, 0.392], [0.722, 0.415], [0.65, 0.415]], METAL, 0.0062, 3, 2); }
+    if (mid) { quad([[0.997, 0.411], [1.08, 0.408], [1.08, 0.438], [0.997, 0.442]], RUBBER, L * 0.6, 4, 2); quad([[1.002, 0.416], [1.076, 0.413], [1.076, 0.433], [1.002, 0.437]], METAL, L * 0.6 + 0.003, 4, 2); } // and a slim one in the flank
   });
   // the skin between the arch and E is dark below the same line
   m.mirrorX(() => m.surf((z, t) => { const y = mix(WAIST, 0.611, t), p = Sd(z, c.hAt(z, y)); return [p[0] + (z > E ? -0.003 : 0.0015 + 0.0015 * ss(0, 0.04, E - z)), y, p[2]]; }, [1.653, 1.67, 1.69, 1.705, 1.716, 1.7249, 1.728, 1.74, E, E + 0.007], lin(0, 1, hi ? 9 : 4), TRIM));
-  m.mirrorX(() => m.surf((z, t) => { const y = mix(Math.max(c.low(z), 0.125), 0.19, t), p = Sd(z, c.hAt(z, y)); return [p[0] + (hi ? 0.0035 : 0.012), y, p[2]]; }, [1.653, 1.67, 1.69, 1.705, 1.716, 1.7249, 1.728, 1.74, E, E + 0.007], lin(0, 1, hi ? 5 : 2), RUBBER)); // and black again low down, on to the wheel
   m.mirrorX(() => m.surf((z, t) => { const y = mix(0.187, WAIST + 0.002, t), p = Sd(z, c.hAt(z, y)); return [p[0] + (hi ? 0.0025 : 0.012), y, p[2]]; }, [1.68, 1.69, 1.705, 1.716, 1.7249, 1.728, 1.74, E, E + 0.007], lin(0, 1, hi ? 5 : 2), CARBON)); // the bumper's own weave between the two
   // the plate between the slots, blank, in a shallow recess
   { const P = [[-0.165, 0.505], [0.165, 0.505], [0.165, 0.69], [-0.165, 0.69]]; wall(P, 0, -0.03, RUBBER); quad(P, RUBBER, -0.03, 3, 2); quad([[-0.15, 0.522], [0.15, 0.522], [0.15, 0.672], [-0.15, 0.672]], RIM, -0.012, 3, 2); }
@@ -113,6 +112,6 @@ export function rear(c) {
 /** the vent on top of each hip: three sides, the straight one inboard, the outer one a bow, slats lying across it. over = the skin seen from above */
 export function hips(c, over) {
   const { m, hi, lin } = c, { TRIM, RUBBER } = c, o = line([[1.16, 0.7], [1.24, 0.785], [1.36, 0.85], [1.5, 0.868], [1.6, 0.848], [1.68, 0.818], [1.708, 0.79], [1.72, 0.66]]), i = (z) => mix(0.683, 0.645, (z - 1.16) / 0.56), P = (z, k, d) => { const p = over(c, z, mix(i(z), o(z), k)); return [p[0], p[1] + d, p[2]]; };
-  m.mirrorX(() => { m.surf((s, k) => P(mix(1.16, 1.72, s), k, hi ? 0.004 : 0.014), hi ? [0, 0.05, 0.12, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.88, 0.94, 1] : [0, 0.15, 0.4, 0.7, 0.88, 1], lin(0, 1, hi ? 6 : 3), RUBBER);
-    if (hi) for (let n = 0; n < 8; n++) m.surf((k, e) => { const z = 1.225 + n * 0.056 + 0.05 * (0.5 - k) + 0.026 * e; return P(clamp(z, 1.17, 1.71), k, 0.005 + 0.008 * e); }, lin(0.04, 0.96, 5), [0, 1], TRIM); });
+  m.mirrorX(() => { m.surf((s, k) => P(mix(1.16, 1.72, s), k, hi ? 0.0035 : 0.014), hi ? [0, 0.05, 0.12, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.88, 0.94, 1] : [0, 0.15, 0.4, 0.7, 0.88, 1], lin(0, 1, hi ? 6 : 3), RUBBER);
+    if (hi) for (let n = 0; n < 8; n++) m.surf((k, e) => { const z = 1.225 + n * 0.056 + 0.05 * (0.5 - k) + 0.026 * e; return P(clamp(z, 1.17, 1.71), k, 0.0045 + 0.0045 * e); }, lin(0.04, 0.96, 5), [0, 1], TRIM); });
 }
