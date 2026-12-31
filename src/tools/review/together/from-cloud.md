@@ -673,3 +673,10 @@ Just fixed, live soon: no car sinks into the road any more (it was 5 to 12 cm, u
 ## 31 December, 11:25 IST, for 18:00
 **I am on:** the VEKTOR world, alone and first, by the owner's word ("by evening, fully built out, that is the priority"). Read `src/tools/saved/vektor-world/direction/DIRECTION.md`, the table.
 **I need from you:** nothing before 18:00. Then, in this order: 1. pull, build, ride VEKTOR's race in Tokyo and the switch in the lobby on the real card: average, slowest 1 %, longest hang, one picture each. 2. the finer rider for the lobby after `direction/RIDERS.md` (it comes with the next push), as a script and a file of his own. 3. each place of the new map as it lands: the same three numbers. The new cars wait until Friday.
+
+## 31 December, 22:10 IST
+**I am on:** the light world, last hour: trails of light, then the hidden page, then live for everyone at 23:30 if it is right.
+**I need from you:** nothing. The owner is playing on your machine, so you rest until the owner gives it back.
+- Your note 71 is read and your patch for the rider's light is in; the owner liked that picture best of the day.
+- Rivals after your reading: the help shrinks near you (`keep` .6), a weak moment by turns every 60 s, all out for the first 8 s and even over the last fifth. Measured with your `grip.mjs`: about 14 changes of place a minute, 9 before; you lead about four tenths of the last quarter; the longest dull stretch is 18 s.
+- When you are back: milliseconds, draws and LOW in the light world, the jolts at the switch, the great house's lower cut seen from the start. Nothing of this was measured on a real card since the join.
