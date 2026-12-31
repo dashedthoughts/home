@@ -1,5 +1,6 @@
 // The road and everything bolted to it, on either map: asphalt, kerbs, walls, tunnel, lamps, corner boards, water, city floor.
 // Everything here reads the map in use when it is called. What a district looks like is in its row of DISTRICTS (lamp, wall, open, bare).
+import { edge } from './tokyo/edges.js';
 import * as THREE from 'three';
 import { paths, main, branches, corners, sample, wrap, districtAt, LAP_LENGTH, WALL, TUNNELS, DISTRICTS, GROUND, GANTRIES, SCENE, ISLANDS, waterPoly, mapId, HOUSES } from '../track/circuit.js';
 import { kerbs } from '../track/kerbs.js';
@@ -290,7 +291,7 @@ function* buildFurniture(S, G, atlas, add) {
       const px = o.x + Math.cos(o.h) * x, pz = o.z + Math.sin(o.h) * x;
       if (aside(px, o.y, pz, 0.8)) continue; // nor hanging into a side road that runs along the bend
       if (town) { // a street event's barrier: a white and orange block of water with a lit arrow on it
-        const b = RS.at(px, pz), g = yy - 1.6, w = [0.5, 0.5, 0.48], q = [0.62, 0.16, 0.02]; for (const [dy, hh, t, c1] of [[0.14, 0.28, 0.62, w], [0.46, 0.36, 0.46, q], [0.8, 0.32, 0.34, w]]) box(b, mat(px, g + dy, pz, 2.2, hh, t, face), c1);
+        const b = RS.at(px, pz), g = yy - 1.6, w = [0.5, 0.5, 0.48], q = [0.62, 0.16, 0.02]; for (const [dy, hh, t, c1] of [[0.14, 0.28, 0.62, w], [0.46, 0.36, 0.46, q], [0.8, 0.32, 0.34, w]]) box(b, mat(px, g + dy, pz, 2.2, hh, t, face), c1); { const cx = Math.cos(face) * 1.1, cz = Math.sin(face) * 1.1; edge([px - cx, g + 0.99, pz - cz], [px + cx, g + 0.99, pz + cz]); }
         for (const k of [-0.8, 0.8]) beam(b, px + Math.cos(face) * k, g + 0.9, pz + Math.sin(face) * k, px + Math.cos(face) * k, g + 1.2, pz + Math.sin(face) * k, 0.06, DARK);
         box(b, mat(px, g + 1.5, pz, 1.42, 0.86, 0.1, face), DARK); panel(RG.at(px, pz), c.dir > 0 ? atlas.uv.chevR : atlas.uv.chevL, px - Math.sin(face) * 0.07, g + 1.5, pz + Math.cos(face) * 0.07, 1.3, 0.76, face, 1.2); continue;
       }

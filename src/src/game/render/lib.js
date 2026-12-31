@@ -241,7 +241,7 @@ export function roadMaterial() {
         float kr = smoothstep(aa, -aa, -x + wr - .9) * smoothstep(-aa, aa, -x + wr + .05) * max(vL.w, 0.) * uRace;
         float kb = clamp(kl + kr, 0., 1.);
         float st = smoothstep(-as, as, abs(mod(s, 4.) - 2.) - 1.);
-        alb = mix(alb, mix(mix(vec3(.1), vec3(.42, .025, .03), lampOn(vWp)), vec3(.6, .58, .54), st) * (.25 + .75 * lampOn(vWp)), kb * .95);
+        alb = mix(alb, mix(mix(vec3(.1), vec3(.42, .025, .03), lampOn(vWp)), vec3(.6, .58, .54), st) * (.06 + .94 * lampOn(vWp)), kb * .95);
 
         // lamplight: the four nearest heads
         float e = 0., spec = 0., low = max(uRain, smoothstep(.3, .55, uWet) * .6 * (1. - flood)) * (1. - uMirror); vec3 shops = vec3(0.); // low: rain where there is no mirror to spare. The lamps and the shopfronts are laid on the road by hand
@@ -376,7 +376,7 @@ export function structMaterial({ side = THREE.FrontSide, haze = 1, moving = fals
           // RELIEF: the row of tubes over the road, standing in the glaze as one long light that every tile bends a little its own way. It hangs about five metres out from the wall and 4.6 over your lamps
           vec3 r = reflect(-V, n); float o = dot(r, gl_FrontFacing ? n0 : -n0), up = vWp.y + r.y / max(o, .05) * 5. - uHeadP.y - 4.65;
           glaze = uFxRelief * step(.02, o) * (exp(-sq(up / .34)) + .34 * exp(-sq(up / 1.3))) * (.05 + .95 * spow(1. - max(0., o), 5.)) * smoothstep(170., 60., length(vWp - uHeadP)) * (1. - .8 * grout * a); }
-        float on = lampOn(vWp); vec3 pt = mix(vec3(dot(vC.rgb, vec3(.33))) * mix(1., .4, smoothstep(.0, .2, max(vC.r, max(vC.g, vC.b)) - min(vC.r, min(vC.g, vC.b)))), vC.rgb, on);
+        float on = lampOn(vWp); vec3 pt = mix(vec3(min(dot(vC.rgb, vec3(.33)), vC.a < -.5 ? .4 : .06)), vC.rgb, on);
         vec3 col = vC.a > .02 ? vC.rgb * (1. + vC.a * 5.) * on : pt * g * mix(.25, 1., on) * (1. + uDay * vec3(1.3, .8, .6)) + pt * (vec3(1., .95, .85) * headlight(vWp, n) * 4. + airOn(vWp, n) * 1.7 + sunOn(gl_FrontFacing ? n : -n, normalize(cameraPosition - vWp)) * 2.2 * seen) + (pt + .012) * beacons(vWp, n) * 5.5;
         if (vC.a <= .02) col += pt * g * sunFall(vWp, gl_FrontFacing ? n : -n, seen) * .8; // SUN
         if (vC.a <= .02) col *= cav;                                 // RELIEF
