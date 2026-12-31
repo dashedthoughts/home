@@ -565,7 +565,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     // tyres: marks, smoke, spray
     // what each axle leaves on the road is what its tyres are rubbing off (physics.js, wheels): locked, spinning, or dragged sideways
     ink?.stage(play && cfg.inked === true && !S.light && !seated && fx.cam !== 'bonnet' && !fx.sweep && !comes && !fx.peek && !S.house && !S.down, !fx.full, isPhone() || mk === 0);
-    const grid = S.count > 0, rev = grid && (sim.input.up || sim.input.throttle > 0.6) ? 0.45 : 0, RW = me.wheels.length;
+    const grid = S.count > 0, rev = grid && !S.light && (sim.input.up || sim.input.throttle > 0.6) ? 0.45 : 0, RW = me.wheels.length;
     const drawn = !!ink?.drive(me, S, o, o.h + B.phi, dt * slowed, { spin: rev, light: lampAt(path, s, S.x, 0.8, 7, 7), look: paintOf(), gl: cfg.glow });
     for (let k = 0; k < 4; k++) { const front = k > 1, slide = grid ? (front ? 0 : rev) : front ? B.rubF : B.rubR, hub = me.wheels[me.bike ? (front ? 0 : RW - 1) : front ? k - 2 : k + 2].hub.position; if (me.bike && k % 2) continue;
       W3.set(hub.x, 0.02, hub.z).applyMatrix4(R.matrixWorld); const h = o.h + B.phi; skids.lay(k, W3.x, W3.y, W3.z, Math.cos(h) * 0.12, Math.sin(h) * 0.12, dt > 0 && Math.abs(B.V) > 3 ? slide * 0.6 : 0); if ((front && !(slide > 0.45)) || (drawn && (front || grid || ink.small))) continue; // under the drawn smoke there is only a breath of the soft one, and on a small machine none
@@ -619,7 +619,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
 
     // the start lights
     const D = S.roam ? S.duel : null, T0 = D ? D.from : S.route && !S.route.loop ? S.from : 0, cnt = D ? (D.phase === 'line' ? D.count || -9 : D.phase === 'race' ? -D.t : -9) : S.roam ? -9 : S.count; // over whichever line this race starts from
-    if (play && cnt > -1 && !(S.light && mapId === 'field') /* rings of light: field/count.js */ && wrap(S.d - T0 + 60) < 90) { sample(main, wrap(T0), o); const n = cnt > 0 ? Math.min(3, 4 - Math.ceil(cnt)) : 3, c = cnt > 0 ? RED : GREEN; for (let k = 0; k < n; k++) for (const w of [0]) glows.add(o.x + Math.cos(o.h) * (k - 1) * 1.7 - Math.sin(o.h) * 1.3, o.y + 6.35 + w, o.z + Math.sin(o.h) * (k - 1) * 1.7 + Math.cos(o.h) * 1.3, 3.2, c, 1.6); }
+    if (play && cnt > -1 && !(S.light && (mapId === 'field' || S.raceT > 5)) /* rings of light: field/count.js */ && wrap(S.d - T0 + 60) < 90) { sample(main, wrap(T0), o); const n = cnt > 0 ? Math.min(3, 4 - Math.ceil(cnt)) : 3, c = cnt > 0 ? RED : GREEN; for (let k = 0; k < n; k++) for (const w of [0]) glows.add(o.x + Math.cos(o.h) * (k - 1) * 1.7 - Math.sin(o.h) * 1.3, o.y + 6.35 + w, o.z + Math.sin(o.h) * (k - 1) * 1.7 + Math.cos(o.h) * 1.3, 3.2, c, 1.6); }
 
     // the gate of a head to head, lit well before you can read it
     if (S.duel && play && S.duel.phase !== 'done') { const g = S.duel.to - S.d; if (g > 25 && g < 620) { sample(main, wrap(S.duel.to), o); const c = Math.cos(o.h), n = Math.sin(o.h); for (const x of [-o.wl - 1.15, o.wr + 1.15]) for (const y of [7, 16]) glows.add(o.x + c * x, o.y + y, o.z + n * x, 2.4 + g * 0.026, YEL, 1.3); } }

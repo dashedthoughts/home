@@ -22,6 +22,7 @@ import { createSlabs } from './field/slab.js';
 import { createDeck } from './field/leap.js';
 import { thin } from './field/thin.js';
 import { createAnswers } from './field/answers.js';
+import { AROUND, aroundTower } from './field/around.js';
 import { besideLeap } from './field/passby.js';
 import { lifted, follows } from '../deeds.js';
 import { TURN } from '../snap.js';
@@ -64,11 +65,11 @@ export function createLightView(ctx) {
     lens(S, me, cam, o, mode, dt, full, fovFor) {
       const camera = ctx.camera, B = S.B, won = S.light.won ? Math.max(0, S.d - S.end) : 0, L = lowLens(Math.abs(B.V), won, !full, LENS), first = cam.first, go = (k, to, r) => { cam[k] = first || !Number.isFinite(cam[k]) ? to : cam[k] + (to - cam[k]) * (1 - Math.exp(-dt * r)); return cam[k]; }, W = LOW.wheel, low = mode === 'far';
       const T = S.light.turn; if (T && T !== cam.square) { cam.square = T; cam.from = cam.yaw; cam.to = T.c.hb; } if (T && !first) { const u = clamp(T.t / TURN.lens, 0, 1), by = Math.atan2(Math.sin(cam.to - cam.from), Math.cos(cam.to - cam.from)); cam.yaw = full ? cam.from + by * u * u * u * (u * (u * 6 - 15) + 10) : cam.to; cam.look = 0; } // a right angle: round after him in one arc, without a jerk
-      const p = me.root.position, y0 = p.y - (me.laid?.[2] || 0) - lifted(S) + follows(S, cam), yaw = cam.yaw, n = Math.sin(yaw), c = -Math.cos(yaw), slope = Math.tan(cam.pitch);
+      const p = me.root.position, y0 = p.y - (me.laid?.[2] || 0) - lifted(S) + follows(S, cam), turned = low || !full ? 0 : aroundTower(S.d, camera.aspect), yaw = cam.yaw + turned * AROUND.stand, n = Math.sin(yaw), c = -Math.cos(yaw), slope = Math.tan(cam.pitch);
       const h = go('lh', low ? W.h : L.h, 5), back = go('lb', low ? W.back : L.back, 5), up = go('lu', low ? W.up : L.up, 5), to = go('ls', low ? (S.x > 0 ? 1 : -1) : 0, 3), out = -to * W.side; // to the right of the way you go: -n for the side
       cam.fov = first ? (low ? W.fov : L.fov) : cam.fov + ((low ? W.fov : L.fov) - cam.fov) * (1 - Math.exp(-dt * 4)); cam.roll += (clamp(-B.lat / LIGHT.grip, -1, 1) * 0.05 - cam.roll) * (1 - Math.exp(-dt * 4)); if (!full) cam.roll = 0;
       let y = y0 + h - slope * back; if (S.tunnel) y = Math.min(y, y0 + 4.4); camera.position.set(p.x - n * back - c * out, y, p.z - c * back + n * out);
-      const a = yaw + (low ? 0 : cam.look * 0.28), t = Math.tan(Math.atan(slope) + up * D) * 20; camera.up.set(0, 1, 0); camera.lookAt(camera.position.x + Math.sin(a) * 20, y + t, camera.position.z - Math.cos(a) * 20); camera.rotateZ(cam.roll); aside(S, full, me, y0); if (!low && besideLeap(S, me, camera, full, fovFor)) return; /* the eased lens goes on behind him all the while, so that it is where it belongs when the picture cuts back */ const k = blow?.seen ? struck(S.down) : 0; if (!k) { camera.fov = fovFor(cam.fov); return; }
+      const a = cam.yaw + turned + (low ? 0 : cam.look * 0.28), t = Math.tan(Math.atan(slope) + up * D) * 20; camera.up.set(0, 1, 0); camera.lookAt(camera.position.x + Math.sin(a) * 20, y + t, camera.position.z - Math.cos(a) * 20); camera.rotateZ(cam.roll); aside(S, full, me, y0); if (!low && besideLeap(S, me, camera, full, fovFor)) return; /* the eased lens goes on behind him all the while, so that it is where it belongs when the picture cuts back */ const k = blow?.seen ? struck(S.down) : 0; if (!k) { camera.fov = fovFor(cam.fov + AROUND.fov * Math.abs(turned / AROUND.turn)); return; }
       P.copy(camera.position); A.set(0, 0, -back - 1).applyQuaternion(camera.quaternion).add(P); const q = blow.at, fx = Math.sin(blow.yaw), fz = -Math.cos(blow.yaw), w = blow.side * STRUCK.out; // where he broke, in the measure of the machine as it stood then
       camera.position.set(q.x + fx * STRUCK.on - fz * w, q.y + STRUCK.h, q.z + fz * STRUCK.on + fx * w).lerp(P, 1 - k); T1.set(q.x + fx * STRUCK.at[0], q.y + STRUCK.at[1], q.z + fz * STRUCK.at[0]).lerp(A, 1 - k); camera.up.set(0, 1, 0); camera.lookAt(T1); // what it looks at goes over, not how it is turned: he never leaves the picture
       camera.fov = fovFor(cam.fov + (STRUCK.fov - cam.fov) * k);
