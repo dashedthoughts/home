@@ -55,11 +55,13 @@ export function apart(dx, a, b) {
   for (let i = 0; i < 4; i++) { const short = room - (Math.abs(dx) + (top(y) - top(x)) * s); if (short <= 1e-4) break; x -= (s * short * 0.5) / (1.2 * Math.cos(x) + 0.3); y += (s * short * 0.5) / (1.2 * Math.cos(y) + 0.3); } return [x - a, y - b];
 }
 /** The other way about: how much further towards each other the two lean while a blow is on its way, when their shoulders are further apart than it reaches. dd = metres along the road. The one who strikes does most of it */
-const FAR = { punch: 1.12, backhand: 1.12, kick: 1.2, bat: 1.6, chain: 1.65, baton: 1.45 };
+const FAR = { punch: 0.98, backhand: 1.02, kick: 1.04, bat: 1.6, chain: 1.65, baton: 1.45 };
+const MOST = 1, held = (x, was) => clamp(x, Math.min(-MOST, was), Math.max(MOST, was)); // radians: nobody tips over further than a machine leans, to strike or to be struck. Who leans more already stays as he is
 export function meet(dx, dd, a, b, kind) {
   const s = dx < 0 ? -1 : 1, top = (l) => 1.2 * Math.sin(l) + 0.27 * clamp(l / 0.85, -1, 1), far = Math.sqrt(Math.max(0.36, (FAR[kind] || 1.12) ** 2 - Math.min(1, dd * dd))); let x = a, y = b;
-  for (let i = 0; i < 4; i++) { const long = Math.abs(dx) + (top(y) - top(x)) * s - far; if (long <= 1e-4) break; x += (s * long * 0.65) / (1.2 * Math.cos(x) + 0.3); y -= (s * long * 0.35) / (1.2 * Math.cos(y) + 0.3); } return [clamp(x - a, -0.7, 0.7), clamp(y - b, -0.4, 0.4)];
+  for (let i = 0; i < 4; i++) { const long = Math.abs(dx) + (top(y) - top(x)) * s - far; if (long <= 1e-4) break; x += (s * long * 0.65) / (1.2 * Math.cos(x) + 0.3); y -= (s * long * 0.35) / (1.2 * Math.cos(y) + 0.3); x = held(x, a); y = held(y, b); } return [clamp(x - a, -0.7, 0.7), clamp(y - b, -0.4, 0.4)];
 }
+const BENDS = 0.9; // radians: as far as he bends over from the hips to reach somebody
 /** where the joints of a rider are just now */
 export const jointsOf = (F, Q) => { const { limbs, rest } = F, joints = {}; for (const k in limbs) { const L = limbs[k]; joints[k] = L.P.map((p, j) => { const o = [0, 0, 0], n = L.near[j].length || 1; for (const i of L.near[j]) for (let e = 0; e < 3; e++) o[e] += (Q[i * 3 + e] - rest[i * 3 + e]) / n; return add(p, o); }); } return joints; };
 /** a place on him somebody else aims at, on his side s: { p, r = from there to his skin }. Taken off his points as they are, so it goes with him wherever he leans */
@@ -88,15 +90,20 @@ export function fight(F, Q, f, N = null) {
   const lc = Math.cos(f.level || 0), ls = Math.sin(f.level || 0), level = (v) => [v[0] * lc - v[1] * ls, v[0] * ls + v[1] * lc, v[2]], A = on ? f.aim || null : null, hitAt = A ? A.r + (FRONT[f.kind] || 0) : 0; /* hitAt: how far from the middle of what he aims at his wrist, his grip or his ankle ends up */
   // the upper body: up out of the crouch, over to that side, the shoulder drawn back and then thrown out. For a kick he goes the other way, off the seat and against his own leg. A club takes all of him round
   const big = armed ? 1.2 : 1; let rise = (armed ? 0.13 : 0.09) * busy + 0.07 * Math.abs(sway) + 0.05 * show, side = s * (kick ? -0.3 * out - 0.1 * back : back_ ? 0.13 * out - 0.04 * back : armed ? 0.2 * out * (1 - 0.5 * w4) + 0.03 * back : 0.17 * out + 0.03 * back) + sway * 0.27, yaw = (kick ? s * 0.2 * out : back_ ? s * (-0.5 * back + 0.35 * out) : s * (0.42 * big * back - (0.5 * big + 0.35 * w4) * out)) + sway * 0.2;
+  if (f.look) { const k = Math.abs(f.look) / 1.3; rise += 0.13 * k; yaw += f.look * 0.4; side += Math.sign(f.look) * 0.05 * k; } // a look over the shoulder: he comes up out of the crouch for it, and the shoulder goes back
   const cz = mix(H[1], D[1], 0.8), far_ = kick && A ? clamp(len(sub(A.p, add(joints['leg' + s][0], [-s * 0.1, 0, 0]))) - hitAt - 0.97 * (limbs['leg' + s].la + limbs['leg' + s].lb), 0, 0.42) : 0, hipX = kick ? -s * (0.13 * out + 0.03 * back) + s * far_ * out : 0, hipY = kick ? 0.03 * out : 0; // the seat of his trousers slides off to the other side, or after his foot when the other one is far away
   let ex = [0, 0, 0]; // and as far over to him as it takes
   const upper = (p, h) => { const a = yaw * h, c = Math.cos(a), n = Math.sin(a), x = p[0], z = p[2] - cz; return [x * c - z * n * 0.6 + (side + ex[0]) * h + hipX * (1 - h), p[1] + (rise + ex[1]) * h - 0.05 * Math.abs(side) * h - (kick ? (0.12 * out * h + s * x * -0.35 * out * h) : 0) + hipY * (1 - h), cz + z * c + x * n + ex[2] * h]; };
-  if (A && !kick && out > 0) { const L = limbs['arm' + s], S = upper(joints['arm' + s][0], 1), d = sub(A.p, S), D = len(d) || 1, need = clamp(D - hitAt - (L.la + L.lb) * 0.985, 0, 0.5) * out; ex = d.map((v) => (v / D) * need); }
+  if (A && !kick && out > 0) { // he bends over to him from the hips: the shoulders go round them, his back is as long as it is. Pushed straight at the other one it was half as long at a great lean
+    const L = limbs['arm' + s], S = upper(joints['arm' + s][0], 1), mid = (k) => to(joints[k + -1][0], joints[k + 1][0], 0.5), T = sub(upper(mid('arm'), 1), mid('leg')), l0 = len(T); let e = [0, 0, 0];
+    for (let i = 0; i < 5; i++) { const d = sub(A.p, add(S, e)), D = len(d) || 1, need = clamp(D - hitAt - (L.la + L.lb) * 0.985, 0, 0.5), m = add(T, add(e, d.map((v) => (v / D) * need))), l = len(m) || 1, k = clamp(l, l0 * 0.94, l0 * 1.05) / l; e = sub(m.map((v) => v * k), T); }
+    const m = add(T, e), lm = len(m) || 1, turn_ = Math.acos(clamp(dot(T, m) / (l0 * lm), -1, 1)), w = out * Math.min(1, BENDS / (turn_ || 1)), g = to(T, m, w), l = (l0 + (lm - l0) * w) / (len(g) || 1); ex = sub(g.map((v) => v * l), T); // along the arc, not across it
+  }
   // no further than the arm that holds on reaches: on a machine with a wide bar he turns less
   { const Y = yaw, X = side, Z = rise, R = ex, set = (g) => { yaw = Y * g; side = X * g; rise = Z * g; ex = R.map((v) => v * g); }, holds = () => [-1, 1].every((o) => (on && !kick && o === s) || (show > 0 && o === hs) || len(sub(joints['arm' + o][2], upper(joints['arm' + o][0], 1))) < (limbs['arm' + o].la + limbs['arm' + o].lb) * 0.998); if (!holds()) { let a = 0, b = 1; for (let i = 0; i < 7; i++) { const m = (a + b) / 2; set(m); if (holds()) a = m; else b = m; } set(a); } }
   const high = (p) => ss(0, 1, ((p[1] - H[0]) * dy + (p[2] - H[1]) * dz) / tall);
   // the head looks at the one he hits, and is knocked over by the one who hits him
-  const hy = -s * (kick ? 0.95 : 0.85) * Math.max(back * 0.8, out * (1 - 0.6 * w4)) - sway * 0.35, hr = -sway * 0.5 + s * (kick ? 0.32 * out : 0), cy = Math.cos(hy), sy = Math.sin(hy), cr = Math.cos(hr), sr = Math.sin(hr);
+  const hy = -s * (kick ? 0.95 : 0.85) * Math.max(back * 0.8, out * (1 - 0.6 * w4)) - sway * 0.35 + (f.look || 0), hr = -sway * 0.5 + s * (kick ? 0.32 * out : 0), cy = Math.cos(hy), sy = Math.sin(hy), cr = Math.cos(hr), sr = Math.sin(hr);
   for (const [n, a, b] of parts) if (n === 'back' || n === 'head') for (let i = a * 3; i < b * 3; i += 3) {
     let p = [Q[i], Q[i + 1], Q[i + 2]];
     if (n === 'head') { const Y = p[1] - J.head.y + 0.08, Z = p[2] - hz - 0.05, X = p[0] * cy - Z * sy, z = p[0] * sy + Z * cy; p = [X * cr + Y * sr, -X * sr + Y * cr + J.head.y - 0.08, z + hz + 0.05]; const m = upper([0, J.head.y, hz], 1); p = [p[0] + m[0], p[1] + m[1] - J.head.y, p[2] + m[2] - hz]; if (N) { const x = N[i] * cy - N[i + 2] * sy, z2 = N[i] * sy + N[i + 2] * cy, y = N[i + 1]; N[i] = x * cr + y * sr; N[i + 1] = -x * sr + y * cr; N[i + 2] = z2; } } else { const h = high(p); p = upper(p, h); if (N) { const a = yaw * h, c = Math.cos(a), g = Math.sin(a), x = N[i], z = N[i + 2]; N[i] = x * c - z * g; N[i + 2] = z * c + x * g; } }

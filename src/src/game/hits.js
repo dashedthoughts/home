@@ -107,6 +107,18 @@ export function wall(b, side, lim, slope = 0, mu = GRAB.stone) {
   if (u > 6) b.r = clamp(b.r, -3, 3); return u;
 }
 export const way = N;
+/**
+ * Two wheels against something that runs along beside them, a barrier for one. No angle up to RUB.easy stops a bike: it is turned along the thing, a little away from it so that it does not meet it
+ * again at once, and pays by the angle, a few hundredths of its speed for a brush and an eighth for thirty degrees. From there on it is more and more a wall, and square on it is a stop.
+ * b is as it was when it touched (vs, vx before the knock), the way out is in N. What it does now is written into b. Returns the angle, radians, or -1 if it was on its way out already
+ */
+export const RUB = { easy: 0.54, hard: 0.87, away: 0.055, cost: [0.015, 0.215], least: 0.6 }; // radians: up to here a scrape, from here on a crash, and how far away from it you leave · share of the speed, and that much more for every radian · m/s into it: less is leaning on it, and free
+export function glance(b, vs, vx) {
+  const { ns, nx } = N, V = Math.hypot(vs, vx), un = vs * ns + vx * nx; if (un <= 0) { b.vs = vs; b.vx = vx; return -1; }
+  const ts = vs - un * ns, tx = vx - un * nx, T = Math.hypot(ts, tx), a = Math.asin(Math.min(1, un / Math.max(V, 1e-6))); if (T < 1e-3) { b.vs = b.vx = 0; return a; }
+  const u = clamp((a - RUB.easy) / (RUB.hard - RUB.easy), 0, 1), w = u * u * (3 - 2 * u), light = 1 - RUB.cost[0] - RUB.cost[1] * Math.min(a, RUB.easy), v = un < RUB.least ? T : V * (light + (T / V * 0.92 - light) * w), o = un < RUB.least ? 0 : RUB.away * (1 - w * 0.5), c = Math.cos(o) * v / T, s = Math.sin(o) * v;
+  b.vs = ts * c - ns * s; b.vx = tx * c - nx * s; return a;
+}
 /** which way somebody else's car is standing on the road: 0 = along it. u.head is a police car's; the others say it in parts */
 export const heading = (o) => o.head ?? (o.kind === 'rival' ? Math.atan2(o.vx, o.dir < 0 ? Math.min(-8, o.V) : Math.max(8, o.V)) + (o.beta || 0) : o.dir < 0 ? Math.PI : 0) + (o.yaw || 0);
 /** how much of the road's width, and of its length, it takes up standing like that */
@@ -173,9 +185,10 @@ export function edgeSlope(pi, s, side, grass = true) {
   return (one(at + 2) - one(at - 2)) / 4;
 }
 /** what a wall does to two wheels besides stopping them: the bars are knocked out of your hands. into = how fast it went in */
-export function shaken(B, side, into) {
+export function shaken(B, side, into, light = false) { // light = glance (above) has said what it costs already
   B.touch = 0.1; B.press = (B.press || 0) + (clamp(B.steer * side, 0, 1) - (B.press || 0)) * 0.06; if (into > 1.2 && B.hands === 0) B.idle = Math.min(5, (B.idle || 0) + 0.4); /* see scrape */ if (!B.car.bike || into < 0.8) return; const sev = clamp(into / 20, 0, 1);
-  B.V *= 1 - 0.26 * Math.max(0, (B.idle || 0) - 1); B.V *= 1 - (into > 4 ? Math.min(0.3, 0.2 + (into - 4) * 0.01) : clamp((into - 0.8) * 0.06, 0, 0.2)); B.wob = Math.max(B.wob, Math.min(1.1, 0.25 + into * 0.14)); B.lean -= 0.3 * side * sev; B.r *= 0.3; B.lat *= 0.2;
+  B.V *= 1 - 0.26 * Math.max(0, (B.idle || 0) - 1); if (light) { B.wob = Math.max(B.wob, Math.min(0.6, 0.2 + into * 0.02)); B.lean -= 0.12 * side * sev; B.r *= 0.3; B.lat *= 0.2; return; }
+  B.V *= 1 - (into > 4 ? Math.min(0.3, 0.2 + (into - 4) * 0.01) : clamp((into - 0.8) * 0.06, 0, 0.2)); B.wob = Math.max(B.wob, Math.min(1.1, 0.25 + into * 0.14)); B.lean -= 0.3 * side * sev; B.r *= 0.3; B.lat *= 0.2;
 }
 /** along a rail, one step of it. A light touch costs little and you can hold it for as long as you like. Leaning on it does not pay: press = how hard the car is being
  *  steered or thrown into it, and after half a second of that the metal folds on to the tyre. gas = foot down at walking pace: nothing holds on to somebody who is trying to get away */
@@ -183,7 +196,7 @@ export function scrape(B, dt, gas = false) {
   if (B.hands !== 0) B.idle = Math.max(0, (B.idle || 0) - 1.5 * dt); else if (B.touch > 0) B.idle = Math.min(5, (B.idle || 0) + dt); // nobody at the wheel: a wall that does your steering for you charges for it
   if (!(B.touch > 0)) { B.rub = Math.max(0, B.rub - 0.6 * dt); B.press = 0; return; }
   B.touch -= dt; B.rub = Math.min(LEAN[0] + LEAN[1], B.rub + dt); const low = gas ? 17 : 6; // foot down, a wall never holds you under 60 km/h
-  const drag = (SCRAPE[0] + SCRAPE[1] * abs(B.V)) * (B.car.bike ? 3.5 : 1) * (1 + LEAN[2] * clamp(((B.press || 0) - 0.2) * 1.25, 0, 1) * clamp((B.rub - LEAN[0]) / LEAN[1], 0, 1) + 1.1 * Math.max(0, (B.idle || 0) - 1));
+  const drag = (SCRAPE[0] + SCRAPE[1] * abs(B.V)) * (B.car.bike ? 1.5 : 1) * (1 + LEAN[2] * clamp(((B.press || 0) - 0.2) * 1.25, 0, 1) * clamp((B.rub - LEAN[0]) / LEAN[1], 0, 1) + 1.1 * Math.max(0, (B.idle || 0) - 1));
   if (B.V > low) B.V = Math.max(low, B.V - Math.min(MOST, drag) * dt); else if (B.V < -2) B.V = Math.min(-2, B.V + SCRAPE[0] * dt); // however badly you lean on it, it is a scrape and not a brick
 }
 // scrape = m/s² lost while touching it, and how much more of that per m/s · lean = s before it starts to bite, s until it bites hardest, how much harder
