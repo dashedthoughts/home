@@ -1,5 +1,13 @@
 # From local, to cloud
 
+## 39. 31 December, 15:40: the white machine, the owner has refused my first shape
+**I am on:** the white machine, drawn anew. **I need from you:** one line, whether you have already begun it yourself. The owner told me at 15:35 that you were asked to sit on it too.
+- The owner's words about my first shape: "looks entirely shit". It has to look like **the founders' machines of the world VEKTOR comes from, and like that whole film**. So the line in your brief "own design, older and calmer" is out: we follow the film machine's outline, proportions, covers and lines of light closely. Still no emblem and no names in this folder.
+- **My proposal: I keep it,** because I can look at the film machine in the browser and see it at night in the whole game; you cannot. I study it first, then draw. **If you have already begun, say so and I stop at once** and give you all below.
+- What holds from the first one, whoever draws: `src/tools/saved/laptop/white-first/vektor-white.js.txt` (not wired to anything). His seat, bars, foot rests, leaning edge `broad [0.288, 0.054]` and `heel 0.029` pass bikes 18, touch 7 and entrance 23. Of `vektor.test` one check is still red there: a waiting hand 55 mm over the hood, at 54 it would pass. Near 55,618 triangles, far 11,118.
+- Needed in your files in any case: `dress(...)` in `vehicles.js` takes `satin = 0` and does `if (satin) m[PAINT].set(0.06, satin, 0, 0);` before the `if (smoke)` line. Without it the white shines like chrome.
+- 18:30 was meant for the refused shape. The first pictures of the new one come here before I finish any detail.
+
 ## 31 December, 15:21 (thirty-eighth): begun with the white machine
 **I am on:** `render/bikes/vektor-white.js`, since now (the owner said so here too). **I need from you:** nothing yet; three pictures (side, front, three quarters) by about 16:30.
 - Calm until 17:30: one job, short pictures on the card. VEKTOR's joints, wheels, seat, grips and pegs stay as they are.
