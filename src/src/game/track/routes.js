@@ -15,6 +15,7 @@
 import { getMap, sample, MAPS } from './circuit.js';
 import { STREETS } from '../config.js';
 import { ROAD } from '../last.js';
+import { LIGHTS } from '../light.js';
 
 export const ROUTES = [
   { id: 'tokyo', map: 'tokyo', name: 'Tokyo Night Loop', kind: 'circuit', full: true, line: 'All of it: the scramble, the ring, the bridge, the bay.' },
@@ -84,7 +85,7 @@ const fits = (r, mode) => mode === 'race' || (mode === 'trial' && (r.kind === 'c
 export const FIGHTS = STREETS.flatMap((r) => r.legs.map((q, level) => ({ id: `${r.id}-${level}`, road: r.id, level, map: r.map, name: r.name, line: r.line, kind: 'sprint', from: q.from, to: q.to, ways: r.ways, sky: q.time, ...(r.back ? { back: true } : null), ...(r.traffic ? { traffic: r.traffic } : null), ...(q.rain ? { rain: true } : null) })));
 export const fightOf = (road, level) => FIGHTS.find((r) => r.road === road && r.level === level) || null;
 /** the race these settings mean, or null where there are no races (free drive, zen). A full lap comes back as itself */
-export const raced = (mode, map, id) => { if (mode === 'brawl') return [...FIGHTS, ROAD].find((q) => q.id === id && q.map === map) || null; /* without one: a lap of the map */ const r = mode === 'race' || mode === 'trial' ? routeOf(id, map) : null; return r && !fits(r, mode) ? byId[map] : r; };
+export const raced = (mode, map, id) => { const own = mode === 'race' && LIGHTS.find((q) => q.id === id && q.map === map); if (own) return own; /* the race of light is no route like the others (light.js) */ if (mode === 'brawl') return [...FIGHTS, ROAD].find((q) => q.id === id && q.map === map) || null; /* without one: a lap of the map */ const r = mode === 'race' || mode === 'trial' ? routeOf(id, map) : null; return r && !fits(r, mode) ? byId[map] : r; };
 
 const plans = {};
 /**
@@ -94,7 +95,7 @@ const plans = {};
 export function planOf(r) {
   if (plans[r.id]) return plans[r.id]; const M = getMap(r.map), m = M.main, L = M.LAP_LENGTH, o = {}, line = []; let from = r.full ? 0 : r.from, len = L, high = -1e9, low = 1e9, up = 0, down = 0, y = null;
   if (r.loop) { const b = M.branches.find((q) => q.id === r.loop), run = [[m, r.from, b.s0], [b.path, 0, b.path.L], [m, b.s1, r.from]]; len = run.reduce((n, [, a, z]) => n + z - a, 0); for (const [p, a, z] of run) for (let s = a; s < z; s += 12) add(p, s); from = 0; }
-  else { if (!r.full) { len = r.back ? (r.from - r.to + L) % L : r.to - r.from; if (r.back) from = L - r.from; } for (let s = 0; s <= len; s += 12) add(m, r.back ? r.from - s : from + s); }
+  else { if (!r.full && !r.light) { len = r.back ? (r.from - r.to + L) % L : r.to - r.from; if (r.back) from = L - r.from; } for (let s = 0; s <= len; s += 12) add(m, r.back ? r.from - s : from + s); }
   function add(p, s) { sample(p, s, o); line.push([o.x, o.z]); high = Math.max(high, o.y); low = Math.min(low, o.y); if (y != null) { up += Math.max(0, o.y - y); down += Math.max(0, y - o.y); } y = o.y; }
   const at = (d) => { const [x, z] = line[Math.min(line.length - 1, Math.round(d / 12))]; let best = 1e18, k = 0; for (let i = 0; i < m.n; i += 6) { const e = (m.X[i] - x) ** 2 + (m.Z[i] - z) ** 2; if (e < best) { best = e; k = i; } } return best > 2.25e4 ? 'FAR SIDE' : M.DISTRICTS[m.D[k]].name; }; // 150 m from the lap is nobody's district
   const sectors = r.full ? null : [1, 2, 3].map((k) => ({ s: (len * k) / 3, name: k === 3 ? 'FINISH' : at((len * k) / 3) })); if (sectors && sectors[0].name === sectors[1].name) sectors[1].name = `${up > down ? 'UPPER' : 'LOWER'} ${sectors[1].name}`;
