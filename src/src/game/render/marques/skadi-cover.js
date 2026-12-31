@@ -17,7 +17,7 @@ export function cover(c, off, DOOR, BACK) {
   // the outer half of a hump follows the door glass; its inner half goes over the crest, down the wall and across the floor
   const out = hi ? [0, 0.03, 0.08, 0.15, 0.24, 0.35, 0.48, 0.62, 0.8, 1] : mid ? [0, 0.08, 0.25, 0.55, 1] : [0, 0.2, 1], inn = hi ? [0, 0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 1] : mid ? [0, 0.35, 0.7, 1] : [0, 1];
   const ts = hi ? [0, 0.02, 0.05, 0.09, ...lin(0.13, 0.4, 7), 0.47, 0.54, 0.62, 0.702, 0.714, 0.7265, 0.78, 0.86, 0.93, 1] : mid ? [0, 0.05, 0.15, 0.3, 0.5, 0.7, 0.728, 0.85, 1] : [0, 0.2, 0.5, 1], half = [...out, ...inn.slice(1).map((v) => 1 + v), 3];
-  m.mirrorX(() => m.surf((t, h) => { if (h <= 1) { const v = h; const z0 = mix(0.366, BACK, t), A = top(z0) * v, z = mix(DOOR(A), BACK, t), p = off(z, top(z) * v, 0.009); return [p[0], p[1] - dip(z, p[0]), p[2]]; } const z = mix(DOOR(9), BACK, t), x = h < 2 ? mix(crest(z), foot(z), h - 1) : foot(z) * (3 - h); return on(z, x, 0.009); }, ts, half, PAINT));
+  m.mirrorX(() => m.surf((t, h) => { if (h <= 1) { const v = h; const z0 = mix(0.366, BACK, t), A = top(z0) * v, z = mix(DOOR(A), BACK, t), p = off(z, top(z) * v, 0.009); return [p[0], p[1] - dip(z, p[0]), p[2]]; } const z = mix(DOOR(9), BACK, t), x = h < 2 ? mix(crest(z), foot(z), h - 1) : foot(z) * (3 - h); return on(z, x, 0.009); }, ts, half, PAINT + 0.0012)); // outside, though it lies as near the middle as the seats (vehicles.js: cab)
   if (!mid) { m.surf((t, u) => { const z = mix(0.8, 1.45, t); return on(z, u * (foot(z) - 0.012), 0.02); }, [0, 0.5, 1], [-1, 1], RUBBER); m.surf((t, u) => { const z = mix(0.42, 0.7, t); return on(z, u * foot(z), 0.02); }, [0, 1], [-1, 1], RUBBER); return; }
   const g = hi ? 0.0115 : 0.015, W = (z) => foot(z) - 0.012;
   m.mirrorX(() => {

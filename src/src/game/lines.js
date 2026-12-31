@@ -1,6 +1,7 @@
 // REDLINE, STREET FIGHT: what they say to you over the noise. One short line at a time, and never the same one twice in a race (brawl.js, createLines below).
 //
 //   threat   he comes for you   ·   again   he comes for you, and he has not forgotten the last time   ·   hurt   you put him on the road   ·   win   he put you there   ·   thanks   you took somebody off his back
+//   siren    the police are coming, and he is not staying for it
 //
 // Six people who can be told apart with the names covered:
 //   KUROGANE  cold and correct: speaks as if to staff            MIRA   has been watching you for a while, and tells you what she saw
@@ -13,6 +14,7 @@ export const LINES = {
     again: ['I have corrected my mistake. Now yours.', 'You again. Good. I kept the evening free.'],
     hurt: ['The road was uneven. I shall write to them.', 'You will remember that. So will I.', 'I meant to inspect the asphalt.'],
     win: ['Stay down. It suits the picture.', 'That was the short version.', 'Precisely where I put you.'],
+    siren: ['The authorities. I have an appointment elsewhere.', 'Do not look round. Ride.'],
     thanks: ['I had him. But noted.', 'Useful. Do not make a habit of it.'],
   },
   mira: {
@@ -20,6 +22,7 @@ export const LINES = {
     again: ['I saw how you did that. My turn.', 'I took notes last time.'],
     hurt: ['That one I did not see. Interesting.', 'So you can learn.', 'Fine. You have my attention.'],
     win: ['You blinked.', 'I did say late.', 'Look up. That is the sky.'],
+    siren: ['Two lights, one siren. I counted.', 'I heard them before you did.'],
     thanks: ['I saw that. Thank you.', 'He was next on my list. I owe you a page.'],
   },
   otto: {
@@ -27,6 +30,7 @@ export const LINES = {
     again: ['I hate to bring up the last time.', 'I am a patient man. I was, this morning.'],
     hurt: ['No, no, entirely my fault for being there.', 'Oh dear. That was my good jacket.', 'Well struck. Terribly rude, but well struck.'],
     win: ['Do mind the kerb.', 'I am told ice helps.', 'Shall I send somebody?'],
+    siren: ['Oh dear. Constables.', 'I believe that is for all of us.'],
     thanks: ['Most kind. Dinner is on me.', 'My thanks. He had no manners at all.'],
   },
   tetsu: {
@@ -34,6 +38,7 @@ export const LINES = {
     again: ['I got up.', 'Second round. Mine.'],
     hurt: ['Hm. Good arm.', 'The road lost more than I did.', 'I have had worse breakfasts.'],
     win: ['Timber.', 'Sit.', 'Next.'],
+    siren: ['Police. Good. More people.', 'Louder than last time.'],
     thanks: ['We are even.', 'Good. You ride. I look away.'],
   },
   sable: {
@@ -41,6 +46,7 @@ export const LINES = {
     again: ['One all. I count these things.', 'That was a loan. I want it back.'],
     hurt: ['Four out of ten. The landing was mine.', 'Great. Gravel.', 'I will be adding that to the bill.'],
     win: ['Nine seconds. I overestimated you.', 'That is one. I can stop whenever I like.', 'You are holding up traffic.'],
+    siren: ['There goes my quiet evening.', 'Mine are the unpaid ones.'],
     thanks: ['Huh. That makes one friend.', 'Did not ask. Did not mind.'],
   },
   juno: {
@@ -48,6 +54,7 @@ export const LINES = {
     again: ['Remember me? I am the one you dropped!', 'I walked it off! Mostly!'],
     hurt: ['Again! No, wait. Not again!', 'I can see my house from down here!', 'My phone! My phone is fine!'],
     win: ['It worked! It actually worked!', 'Sorry! Not very, but sorry!', 'Best night ever!'],
+    siren: ['They came! They actually came!', 'Is that for me? That is for me!'],
     thanks: ['You are my favourite! Do not tell the others!', 'I was about to lose that one!'],
   },
   unit: {
@@ -58,7 +65,7 @@ export const LINES = {
     thanks: ['Noted. You are still speeding.'],
   },
 };
-export const MOODS = { threat: 'threat', again: 'threat', hurt: 'hurt', win: 'win', thanks: 'thanks' }, REST = 7; // what the screen is told · seconds between any two lines
+export const MOODS = { threat: 'threat', again: 'threat', hurt: 'hurt', win: 'win', thanks: 'thanks', siren: 'hurt' }, REST = 7; // what the screen is told · seconds between any two lines
 
 /** one voice at a time. say(who, about, time) gives a line nobody has heard yet in this race, or null when it is too soon or he has nothing left to say about it */
 export function createLines(rnd) {

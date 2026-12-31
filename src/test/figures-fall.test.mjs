@@ -30,7 +30,7 @@ function evening(map, seed, car, secs) {
   }
   Math.random = was; for (const b of blows) say(b.t, b.by, '>', b.on, b.kind, b.last ? 'the last one' : '', b.near.toFixed(2)); for (const f of falls) say(f.t, f.id, 'off: shoulders', f.shoulders.toFixed(2), 'hips', f.hips.toFixed(2), 'lean', f.lean.toFixed(2)); return { blows, falls };
 }
-const E = [evening('kite', 11, 'veleno', 60), evening('pass', 14, 'bike', 50)], blows = E.flatMap((e) => e.blows), falls = E.flatMap((e) => e.falls), tell = (a) => a.map((x) => JSON.stringify(x)).join('\n');
+const E = [evening('kite', 11, 'veleno', 80), evening('pass', 14, 'bike', 65)], blows = E.flatMap((e) => e.blows), falls = E.flatMap((e) => e.falls), tell = (a) => a.map((x) => JSON.stringify(x)).join('\n');
 check('who is knocked off begins to fall where he sat: between the last picture in the saddle and the first one off it his shoulders do not move by more than 15 centimetres, and he leans as he leaned', () => {
   assert.ok(falls.length >= 8, `only ${falls.length} falls`); const bad = falls.filter((f) => f.shoulders > 0.15 || f.lean > 0.2 || f.hips > 0.2); assert.equal(bad.length, 0, tell(bad));
 });
