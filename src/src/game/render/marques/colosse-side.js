@@ -35,6 +35,7 @@ export function sideCut(F) {
     // black upright bars deep in the gap, and the dark behind them
     const e = (y) => { const [x, z] = on(y, END); return [x - 0.004, z + 0.012]; }, o = (y) => [along(UP, y, 0, 1) - 0.05, along(UP, y, 2, 1) + 0.05]; S((y, k) => { const a = e(y), b = o(y); return [mix(a[0], b[0], k), y, mix(a[1], b[1], k) + 0.03]; }, lin(0.462, 0.8262, far(13, 5)), [0, 1, 1.18], RUBBER, [0.6, 0, -1]);
     { const inn = (y) => { const z = zB(y), p = sk.at(0, 1, y, z + 0.012, 0.1); return [p[0] - 0.003, z + 0.004]; }; S((y, k) => { const [x, z] = inn(y); return [x - 0.075 * k, y, z + 0.035 * k]; }, lin(0.36, 0.8262, far(17, 6)), [0, 1], TRIM, [0, 0, -1]); } if (hi) for (const k of lin(0.08, 0.92, 8)) S((y, h) => { const a = e(y), b = o(y); return [mix(a[0], b[0], k) + 0.0026 * h, y, mix(a[1], b[1], k)]; }, lin(0.47, 0.822, 8), [-1, 1], METAL, [0.6, 0, -1]); }
+  sk.cut([[-0.89, 0.81], [-0.8, 0.81], [-0.8, 0.858], [-0.83, 0.88], [-0.89, 0.88]], ZY, (x) => x > 0.785, PAINT);
   sk.cut([[0.655, 0.82], [0.82, 0.82], [0.82, 0.87], [0.5, 0.87]], ZY, out_, TRIM);
   // the plate over the belt behind the window: 2 cm lower than the arc, black, with a hollow under its fin
   if (some) { const { out, rim } = sk.cut([[0.33, 0.858], [0.745, 0.85], [0.748, 0.893], [0.73, 0.945], [0.69, 0.995], [0.62, 1.035], [0.51, 1.06], [0.42, 1.03]], ZY, out_), to = (p) => [p[0] - 0.076 * ss(0.33, 0.5, p[2]) - 0.02 * ss(0.55, 0.75, p[2]), p[1], p[2]]; half.push(...wall(rim, to, RUBBER), ...move(out, to, TRIM + 0.2)); }
@@ -45,7 +46,9 @@ export function sideIn(F, saw) {
   // THE WINDOW
   { const W = [[0.262, 0.862, 0.02], [0.4, 1.068, 0.05], [0.26, 1.09], [0.013, 1.093], [-0.2, 1.077], [-0.324, 1.05], [-0.448, 1.012], [-0.571, 0.964], [-0.694, 0.905], [-0.775, 0.866, 0.01], [-0.542, 0.874], [-0.076, 0.869]], { out, rim } = sk.cut(R(W), ZY, (x, y) => x > 0.5 && y > 0.84); half.push(...wall(rim, sink(0.012), RUBBER)); (some ? saw.glass : half).push(...move(out, sink(0.002), LENS)); }
   // THE ARC: a round bright band that stands 9 mm out of the skin
-  { const P = bow(ARC, hi ? 5 : some ? 2 : 1), n = P.length, prof = hi ? [[-0.1, -0.004], [0, 0.0055], [0.25, 0.0095], [0.75, 0.0095], [1, 0.0055], [1.08, -0.01]] : [[0, 0], [0.5, 0.009], [1, 0]], on = (i, u, d) => { const [z, y] = inner(P, i, wide(P[i][2], P[i][1]) * u * thin(P[i])), e = sk.at(0, 1, P[i][1] - 0.001, P[i][2], 0.1), p = sk.at(0, 1, y, z, 0.1) || e; const h = d < 0 ? d : d * thin(P[i]); return [p[0] + p[3] * h, p[1] + p[4] * h, p[2] + p[5] * h]; };
+  { const P = bow(ARC, hi ? 5 : some ? 2 : 1), n = P.length, prof = hi ? [[-0.1, -0.004], [0, 0.0055], [0.25, 0.0095], [0.75, 0.0095], [1, 0.0055], [1.08, -0.01]] : [[0, 0], [0.5, 0.009], [1, 0]], on = (i, u, d) => { const [z, y] = inner(P, i, wide(P[i][2], P[i][1]) * u * thin(P[i])), e = sk.at(0, 1, P[i][1] - 0.001, P[i][2], 0.1), p = sk.at(0, 1, y, z, 0.1) || e; const h = d < 0 ? d : d * thin(P[i]), o = [p[0] + p[3] * h, p[1] + p[4] * h, p[2] + p[5] * h];
+      // at the foot of the pillar the skin folds; there the strip keeps the line it came down on
+      const w = P[i][1] > 0.8 ? ss(-0.72, -0.79, P[i][2]) : 0; if (!w) return o; const f = [P[i][0] + 0.004 - 0.32 * (y - P[i][1]) + 0.93 * h, y + 0.34 * h, z - 0.1 * h]; return o.map((v, n) => mix(v, f[n], w)); };
     S((i, k) => on(i, ...prof[k]), P.map((_, i) => i), prof.map((_, k) => k), RIM + 0.2, OUT); }
   if (hi) {
     line(bow([[-0.867, 0.854], [-0.885, 0.808], [-0.897, 0.765], [-0.902, 0.704], [-0.903, 0.607], [-0.9, 0.51], [-0.891, 0.413], [-0.88, 0.328], [-0.868, 0.279]], 3), 0, 1); line(bow(SEAM, 3), 0, 1);
@@ -55,11 +58,14 @@ export function sideIn(F, saw) {
   void TRIM; void far; void abs;
 }
 
-/** the mirror: black above, a silver strip, paint below; it stands on a slim foot on the door */
-export function mirror(m, { lin, far, TRIM, LENS, METAL, PAINT }) {
-  const X = 0.985, Y = 0.908, rx = 0.1, ry = 0.057, Z = -0.565, o = (a) => { const c = cos(a), s = sin(a), p = (v, e) => Math.sign(v) * abs(v) ** e; return [X + rx * p(c, 0.75), Y + ry * p(s, 0.8) * (1 - 0.18 * c) - 0.012 * c]; };
-  const shell = (a, t) => { const [x, y] = o(a), c = max(0, cos(t)); return [mix(X - 0.02, x, c ** 0.8), mix(Y - 0.004, y, c ** 0.8), Z - 0.12 * sin(t) - 0.03 * ((x - X) / rx) * c]; }, T = lin(0, PI / 2 - 0.001, far(8, 3));
-  m.surf(shell, lin(0, PI, far(15, 6)), T, TRIM); m.surf(shell, lin(PI, 2 * PI, far(15, 6)), T, PAINT); m.surf((a, k) => { const [x, y] = o(a), s = k; return [mix(X, x, s), mix(Y, y, s), Z - 0.03 * ((x - X) / rx) * s + 0.001]; }, lin(0, 2 * PI, far(25, 9)), [0.01, 1], LENS);
-  m.surf((t, k) => { const c = max(0, cos(t)), x = X + rx * (k < 0 ? -1 : 1); return [mix(X - 0.02, x, c ** 0.8), Y - 0.012 * k * c + 0.004, Z - 0.1215 * sin(t)]; }, T.slice(0, -1), [-1, 1], METAL);
-  m.tube([[0.87, 0.838, -0.79, 0.004, 0.008], [0.905, 0.842, -0.735, 0.011, 0.03], [0.925, 0.868, -0.66, 0.011, 0.03], [0.955, 0.888, -0.6, 0.015, 0.03]], PAINT, far(8, 3), far(11, 5));
+/** the mirror: a wedge that runs out to a point, black above, a silver strip all round its middle, paint below; it stands on a slim arm on the door */
+export function mirror(m, { lin, far, TRIM, LENS, RIM, PAINT, RUBBER }) {
+  const Z = -0.572, XM = 0.965, h = 0.0055, ys = (x) => mix(0.899, 0.885, clamp((x - 0.885) / 0.198, 0, 1)), sweep = (x) => 0.05 * (x - 1.083);
+  const UPP = bow([[1.083, 0.8905], [1.07, 0.912], [1.035, 0.938], [0.98, 0.957], [0.925, 0.963], [0.897, 0.952], [0.886, 0.928], [0.884, 0.9045]], far(3, 1)), LOW = bow([[0.884, 0.8935], [0.888, 0.872], [0.905, 0.859], [0.95, 0.853], [1.01, 0.855], [1.055, 0.864], [1.077, 0.874], [1.083, 0.8795]], far(3, 1)), T = lin(0, PI / 2 - 0.001, far(9, 3)), I = (P) => P.map((_, i) => i), get = (P, i) => { const j = clamp(Math.floor(i), 0, P.length - 2), t = i - j; return P[0].length ? P[j].map((v, n) => mix(v, P[j + 1][n], t)) : mix(P[j], P[j + 1], t); };
+  const c = (t) => max(0, cos(t)), px = (x, t) => mix(XM, x, c(t) ** 0.62), pz = (x, t) => Z + sweep(x) * c(t) - 0.125 * sin(t) * (1 - 0.25 * ss(0.95, 1.083, x) * c(t)), shell = (P, s) => (i, t) => { const [x, y] = get(P, i), q = px(x, t), b = ys(q) + s * h; return [q, b + max(0, s * (y - ys(x)) - h) * s * c(t) ** 0.72, pz(x, t)]; };
+  m.surf(shell(UPP, 1), I(UPP), T, TRIM); m.surf(shell(LOW, -1), I(LOW), T, PAINT);
+  for (const [x, d] of [[1.083, 1], [0.884, -1]]) m.surf((t, k) => { const q = px(x, t); return [q + d * 0.0012 * c(t), ys(q) - d * k * h, pz(x, t) - 0.0012 * sin(t)]; }, T, [-1, 1], RIM + 0.2);
+  // the glass lies a little inside a black edge
+  const O = [...UPP, ...LOW, UPP[0]], at = (i, k, dz) => { const [x, y] = get(O, i), f = get([1, 0.9, 0.88, 0.01], k); return [mix(0.98, x, f), mix(0.906, y, f), Z + sweep(mix(0.98, x, f)) + dz]; }, J = I(O); m.surf((i, k) => at(i, k, k ? 0.001 : 0), J, [0, 1], RUBBER); m.surf((i, k) => at(i, k, k > 2 ? -0.007 : -0.008 * (k - 1) + 0.001), J, [1, 2, 3], LENS);
+  m.tube([[0.88, 0.822, -0.79, 0.004, 0.006], [0.91, 0.829, -0.745, 0.009, 0.03], [0.925, 0.845, -0.69, 0.0085, 0.027], [0.945, 0.866, -0.63, 0.01, 0.027]], PAINT, far(9, 3), far(11, 5));
 }

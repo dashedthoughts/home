@@ -14,7 +14,7 @@ const { PI, hypot, abs, max, min, sin, cos, exp } = Math, ZY = [2, 1], XZ = [0, 
 const Z0 = -2.301, Z1 = 2.243, ZF = -1.3555, ZR = 1.3555, RF = 0.3395, RR = 0.3555, SX = 0.36;
 const ARCH = [[ZF, 0.3395, 0.39, 0.3615], [ZR, 0.3555, 0.41, 0.4]]; // middle, height of the middle, half length, height over the middle
 /** the front edge of the black before the screen, and the lower edge of the glass, from above */
-const COWL = [[-0.6, -1.572], [-0.05, -1.572], [0.146, -1.57], [0.24, -1.56], [0.33, -1.533], [0.438, -1.466], [0.53, -1.383], [0.619, -1.278], [0.69, -1.175], [0.738, -1.06], [0.758, -0.96], [0.772, -0.866], [0.772, -0.75], [-0.05, -0.75], [-0.6, -0.75]], TONGUE = [[0.044, -1.557], [0.088, -1.564], [0.146, -1.575], [0.261, -1.6], [0.33, -1.556]];
+const COWL = [[-0.6, -1.451], [-0.05, -1.546], [0.146, -1.58], [0.258, -1.5995], [0.275, -1.592], [0.438, -1.476], [0.53, -1.375], [0.619, -1.267], [0.706, -1.161], [0.745, -1.05], [0.76, -0.96], [0.772, -0.866], [0.772, -0.75], [-0.05, -0.75], [-0.6, -0.75]];
 const GLASS = [[-0.6, -1.488], [-0.05, -1.488], [0.12, -1.488], [0.27, -1.478], [0.4, -1.4], [0.55, -1.252], [0.66, -1.118], [0.712, -1.03], [0.732, -0.97, 0.01], [0.71, -0.81], [0.683, -0.66], [0.651, -0.535], [0.62, -0.487, 0.02], [0.557, -0.474], [0.282, -0.497], [0, -0.51], [-0.05, -0.51], [-0.6, -0.51]];
 
 export const colosse = {
@@ -36,7 +36,7 @@ export const colosse = {
 
     // ---------------------------------------------------------------- TWO COLOURS: black behind the arc and under it, paint inside it
     const flank = (x) => x > 0.55; sk.cut([[-0.866, 0], [2.4, 0], [2.4, 1.4], [-0.866, 1.4]], ZY, () => true, TRIM); sk.cut([[-1.4, 0], [-0.866, 0], [-0.866, 0.2535], [-1.4, 0.2535]], ZY, flank, TRIM);
-    sk.cut(COWL, XZ, (x, y) => y > 0.76, TRIM); void TONGUE;
+    sk.cut(COWL, XZ, (x, y) => y > 0.76, TRIM);
     sk.cut([[-0.8661, 0.2535], ...ARC.filter((p) => p[2] > -0.86).map((p) => [p[2], p[1]]), [-0.8661, 0.858]], ZY, flank, PAINT); yield;
     // ---------------------------------------------------------------- THE OPENINGS
     for (const [z, y, A, B] of ARCH) { const { rim } = sk.cut(oval(z, y, A, B, 0, hi ? 60 : some ? 26 : 16), ZY, (x) => x > 0.45), lip = (p) => [p[0] - 0.014, p[1], p[2]]; half.push(...wall(rim, lip, z < 0 ? PAINT : TRIM, (p) => [0.7, ((y - p[1]) / B) * 0.7, ((z - p[2]) / A) * 0.7]), ...wall(push(rim, lip), (p) => [0.62, p[1], p[2]], RUBBER)); } yield;
@@ -55,7 +55,7 @@ export const colosse = {
     m.mirrorX(() => {
       for (const [z, y, A, B] of ARCH) m.surf((a, k) => { const t = clamp(a, 0, PI), low = a < 0 || a > PI; return [0.621, mix(y, low ? 0.125 : y + sin(t) * (B + 0.004), low ? 1 : k), z + cos(t) * (A + 0.01) * (low ? 1 : k)]; }, [-0.01, ...lin(0, PI, far(15, 8)), PI + 0.01], [0, 1], RUBBER);
       m.surf((z, k) => { const near_ = min(abs(z - ZF) / 0.39, abs(z - ZR) / 0.41); return [k * (near_ < 1.005 ? 0.622 : max(0.4, side(z, 0.2)[0] - 0.05)), 0.145, z]; }, [-2.12, -1.9, ZF - 0.402, ZF - 0.39, ZF + 0.39, ZF + 0.402, 0, ZR - 0.422, ZR - 0.41, ZR + 0.41, ZR + 0.422, 1.8], [0, 1], RUBBER);
-      mirror(m, { lin, far, TRIM, LENS, METAL, PAINT });
+      mirror(m, { lin, far, TRIM, LENS, RIM: c.RIM, PAINT, RUBBER });
     }); yield;
 
     // ---------------------------------------------------------------- THE CABIN, seen from outside
