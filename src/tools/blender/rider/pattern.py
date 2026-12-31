@@ -18,7 +18,7 @@ def place(P):
     return w, deg, t
 class Sheet:
     def __init__(s, name, step=0.0011):
-        s.name = name; s.step = step; s.t0, t1 = SPAN[name]; s.t = np.arange(s.t0, t1, step, dtype=np.float32); s.R = RAD[name](s.t).astype(np.float32); s.d0 = -8.0 if name == 'trunk' else -190.0; s.dd = np.degrees(step / s.R.mean()); s.deg = np.arange(s.d0, 190.0, s.dd, dtype=np.float32); s.D, s.T = np.meshgrid(s.deg, s.t); s.X = np.radians(s.D) * s.R[:, None]; s.big, s.fine, s.main, s.second, s.light, s.shine = (np.zeros_like(s.D) for _ in range(6))
+        s.name = name; s.step = step; s.t0, t1 = SPAN[name]; s.t = np.arange(s.t0, t1, step, dtype=np.float32); s.R = RAD[name](s.t).astype(np.float32); s.d0 = -8.0 if name == 'trunk' else -190.0; s.dd = np.degrees(step / s.R.mean()); s.deg = np.arange(s.d0, 190.0, s.dd, dtype=np.float32); s.D, s.T = np.meshgrid(s.deg, s.t); s.X = np.radians(s.D) * s.R[:, None]; s.big, s.fine, s.main, s.second, s.light, s.shine = (np.zeros_like(s.D) for _ in range(6)); s.dark = np.full_like(s.D, 0.05); s.pipes = []  # dark: metres to the edge of the dark parts, minus = inside; pipes: thin lines of piping, drawn as (degrees, along)
     def line(s, pts, bend=True, closed=False, n=14):
         """a drawn line -> how far every place is from it, and how many metres along it"""
         p = np.array(pts, np.float64)
@@ -39,7 +39,7 @@ class Sheet:
     def oval(s, c, r, turn=0.0): a = np.linspace(0, 2 * np.pi, 28, endpoint=False); k = np.degrees(1 / float(RAD[s.name](c[1]))); u, v, w = r[0] * np.cos(a), r[1] * np.sin(a), np.radians(turn); return s.area([(c[0] + (x * np.cos(w) - y * np.sin(w)) * k, c[1] + x * np.sin(w) + y * np.cos(w)) for x, y in zip(u, v)], False)
     # what a tailor does with an area; d = distance from its edge, minus = inside
     def cloth(s, d, kind=None, shine=None, edge=0.0008):
-        w = np.clip(0.5 - d / edge / 2, 0, 1)
+        w = np.clip(0.5 - d / edge / 2, 0, 1); s.dark = np.minimum(s.dark, np.maximum(d, -0.05)) if kind is None else np.maximum(s.dark, np.minimum(-d, 0.05)) if kind == 'main' else s.dark
         for n in ('main', 'second', 'light'): setattr(s, n, getattr(s, n) * (1 - w) + w * (kind == n))
         if shine is not None: s.shine = s.shine * (1 - w) + w * shine
         return w
@@ -73,3 +73,13 @@ def ask(sheets, names, P):
         u = np.clip((deg[m] - S.d0) / S.dd, 0, len(S.deg) - 1.001); v = np.clip((t[m] - S.t0) / S.step, 0, len(S.t) - 1.001); i, j = v.astype(int), u.astype(int); a, b = (v - i).astype(np.float32), (u - j).astype(np.float32)
         for l in names: L = getattr(S, l); out[l][m] = (L[i, j] * (1 - b) + L[i, j + 1] * b) * (1 - a) + (L[i + 1, j] * (1 - b) + L[i + 1, j + 1] * b) * a
     return out
+def soft_line(p, n=10):
+    """a drawn line, rounded like Sheet.line does it"""
+    p = np.array(p, np.float64); q = np.vstack([2 * p[:1] - p[1:2], p, 2 * p[-1:] - p[-2:-1]]); u = np.linspace(0, 1, n, endpoint=False)[:, None]; return np.vstack([((2 * b + (d - a) * u + (2 * a - 5 * b + 4 * d - e) * u * u + (3 * b - a - 3 * d + e) * u ** 3) / 2) for a, b, d, e in zip(q, q[1:], q[2:], q[3:])] + [p[-1:]])
+def on_body(name, D, T, solid):
+    """places on a sheet -> points in space on the solid: from the middle of the limb outwards until the skin is reached"""
+    a = np.radians(D); T = np.asarray(T, np.float32); O = np.zeros((len(T), 3)); W = np.zeros((len(T), 3))
+    if name == 'trunk': c = (T_B(T) - T_F(T)) / 2; O[:] = np.stack([0 * T, T, c], 1); W[:] = np.stack([T_W(T) * np.sin(a), 0 * T, -(T_F(T) + T_B(T)) / 2 * np.cos(a)], 1)
+    elif name == 'leg': O[:] = np.stack([row(LEGC, 1)(T), T, row(LEGC, 2)(T)], 1); W[:] = np.stack([np.cos(a), 0 * T, -np.sin(a)], 1)
+    else: xy = PIT + DOWN * T[:, None] + OUT * row(ARMC, 1)(T)[:, None]; O[:] = np.stack([xy[:, 0], xy[:, 1], row(ARMC, 2)(T)], 1); W[:] = np.stack([OUT[0] * np.cos(a), OUT[1] * np.cos(a), -np.sin(a)], 1)
+    W /= np.linalg.norm(W, axis=1, keepdims=True); s = np.linspace(0.02, 0.24, 111); F = solid((O[:, None] + W[:, None] * s[None, :, None]).reshape(-1, 3).astype(np.float32)).reshape(len(T), -1); i = np.argmax(F > 0, 1); i[(F > 0).sum(1) == 0] = 0; j = np.maximum(i - 1, 0); k = np.arange(len(T)); f = F[k, j] / np.where(np.abs(F[k, j] - F[k, i]) < 1e-6, -1, F[k, j] - F[k, i]); return O + W * (s[j] + (s[i] - s[j]) * np.clip(f, 0, 1))[:, None], i > 0

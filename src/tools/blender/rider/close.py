@@ -3,7 +3,7 @@ main = the satin black, second = the accent colour (thin piping), the rest is th
 from pattern import Sheet
 def sheets():
     def piece(s, pts, kind, shine=0.6, bend=True, **k): d, w = s.area(pts, bend); s.cloth(d, kind, shine); s.seam(d, w, **{**dict(deep=0.0010, wide=0.0013, stitch=0, puff=0.0006), **k}); return d
-    def pipe(s, pts, wide=0.0016, bend=True): d, w = s.line(pts, bend); s.cloth(d - wide, 'second', 0.5); s.fine += 0.0011 * (d < wide)
+    def pipe(s, pts, wide=0.0016, bend=True): s.pipes.append(pts); d, w = s.line(pts, bend); s.cloth(d - wide, 'second', 0.5); s.fine += 0.0011 * (d < wide)
     t = Sheet('trunk'); t.main[:] = 1; t.shine[:] = 0.6
     d = piece(t, [(58, 0.98), (122, 0.98), (116, 1.12), (108, 1.24), (96, 1.315), (80, 1.290), (68, 1.17)], None, 0.12); t.ribs(d, 0.0075, 0.0009)      # stretch at the side
     d = piece(t, [(196, 0.98), (146, 0.98), (142, 1.07), (156, 1.145), (196, 1.165)], None, 0.12); t.ribs(d, 0.0075, 0.0010)                             # small of the back
