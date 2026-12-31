@@ -47,7 +47,7 @@ export function frontIn(F) {
     // the rounded frame: a bright band close under the glass, a chrome funnel behind it, and the dark plate the four sit in
     const A = lin(0, 2 * PI, far(41, 15)), at = (a, k, d) => { const [x, y] = RINGS(a, k), s = noseZ(x, y); return [x - 0.12 * d, y - 0.3 * d, s + d]; }, SKY = [0.1, 0.5, -1];
     S((a, k) => at(a, 1.03 - 0.075 * k, 0.006 + 0.002 * k), A, [0, 1], RIM + 0.35, SKY); S((a, k) => at(a, 0.955 - 0.09 * k, 0.008 + 0.034 * k), A, [0, 0.5, 1], METAL, SKY); S((a, k) => at(a, 1.03 + 0.012 * k, 0.007 + 0.02 * k), A, [0, 1], TRIM, SKY);
-    S((a, k) => at(a, 0.865 * k + 0.01, 0.043), lin(0, 2 * PI, far(25, 11)), [0, 0.5, 1], METAL + 0.28, SKY);
+    S((a, k) => at(a, 0.865 * k + 0.01, 0.043), lin(0, 2 * PI, far(25, 11)), [0, 0.5, 1], TRIM + 0.12, SKY);
     // the four projectors look straight ahead, each in its own tube; two bars tie them together
     for (const [x, y] of EYES) { const f = frame([x - 0.004, y - 0.008, noseZ(x, y) + 0.026], [0.05, 0.04, -1]); m.mirrorX(() => { barrel(m, f, 0.0205, F.c, { tint: null, fine: hi, n: far(22, 10), eye: 0.74 }); if (hi) lathe(m, f, [[0.0242, -0.0085], [0.026, -0.03]], TRIM, { n: 18 }); }); }
     if (hi) for (const [a, b] of [[0, 1], [2, 3]]) { const [p, q] = [EYES[a], EYES[b]]; for (const h of [-0.011, 0.011]) S((t, k) => { const x = mix(p[0] - 0.025, q[0] + 0.025, t), y = p[1] + h; return [x, y + 0.0016 * k, noseZ(x, y) + 0.036]; }, lin(0, 1, 4), [-1, 1], METAL + 0.2, SKY); }
