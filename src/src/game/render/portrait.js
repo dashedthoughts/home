@@ -24,6 +24,7 @@ let kit = null; // { R, paint, glass, rt }: goes with the renderer it was made f
 /** from where: the whole of it, its tail, a front wheel, or only the plate. at(v) = [where the lens stands, where it looks, how wide the picture is in metres] */
 const VIEWS = {
   rear: (v) => (v.bike ? [[-3.2, 1.5, 4.2], [0, 0.62, 0.5], 1.7] : [[-4.4, 2.1, 7.2], [0, 0.62, 1.2], 2.6]),
+  lamps: (v) => (v.bike ? [[-1.4, 1.15, 5], [0, 0.72, 0.8], 0.8] : [[-2.3, 1.25, 6.4], [-0.35, 0.7, 1.9], 1.25]),
   wheel: (v) => { const w = v.wheels.find((q) => q.front && q.sg < 0) || v.wheels[0], q = w.hub.position; return [[-v.W - 3.6, 0.75, q.z - 1.5], [-v.W * 0.9, q.y, q.z], 1.3]; },
   head: () => [[-1.5, 0.35, -1.5], [0, 0, 0], 0.62],
   plate: (v) => [[-0.9, 0.95, 6.5], [0, 0.5, 2.1], 0.95],

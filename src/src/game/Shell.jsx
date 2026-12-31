@@ -246,7 +246,7 @@ export default function Shell({ front }) {
     const g = eng(); if (!g) return; const w = window.innerWidth, h = window.innerHeight, tall = w / h < 0.9, { phase: p } = live.current;
     g.fx.road = !coarse() || !window.matchMedia(PHONE).matches ? 0 : tall && h < 640 ? 0.08 : 0.04; // on a phone the road lies a little higher in the picture: the thumbs have the lower end
     if (live.current.nab) g.frame(tall ? { x: 0, y: 0.24, zoom: 1 } : { x: 0.17, y: 0.02, zoom: 1 });
-    else if (p === 'garage' || live.current.panel === 'garage') g.frame(side1 && live.current.coat ? { ...lensFor(w, h), ...(tall ? { y: 0.23, zoom: 1.42 } : null), ...LOOK_AT[side1] } : lensFor(w, h)); // the still behind the menu is made with the same lens (still.js)
+    else if (p === 'garage' || live.current.panel === 'garage') g.frame(side1 && live.current.coat ? { ...lensFor(w, h), ...(tall ? { y: 0.23, zoom: 1.42 } : h < 480 ? null : { y: 0.02, zoom: 1.12 }), ...LOOK_AT[side1] } : lensFor(w, h)); // the still behind the menu is made with the same lens (still.js)
     else g.frame(tall ? { x: 0, y: 0.27, zoom: 1.15 } : { x: -0.21, y: 0, zoom: 1.1 });
   }, [side1, coat]);
   useEffect(() => { compose(); window.addEventListener('resize', compose); return () => window.removeEventListener('resize', compose); }, [compose, phase, ready, panel, !!nab]);

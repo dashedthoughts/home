@@ -39,11 +39,11 @@ const kph = (v, metric) => `${Math.round(v * (metric ? 1 : 0.6214))} ${metric ? 
 const LINES = (metric) => [['Power', (p) => `${p[0].toLocaleString('en-GB')} PS`, 0, 1], ['Weight', (p) => `${p[1].toLocaleString('en-GB')} kg`, 1, 0], ['0 to 100', (p) => `${p[2].toFixed(1)} s`, 2, 0], ['Top speed', (p) => kph(p[3], metric), 3, 1], ['Grip', (p) => `${p[4].toFixed(2)} g`, 4, 1]];
 export const STATS = {
   balanced: { name: 'Balanced', line: 'Every car is within 20% of the best at everything. Any of them can win.' },
-  real: { name: 'Real', line: 'Every car has its true power, weight, grip and brakes. Some are far quicker than others, and all of them need longer to stop.' },
+  real: { name: 'Real', line: 'True power, weight, grip and brakes. Some are far quicker than others.' },
 };
 
 export default function Customise({ cfg, unlocks, metric, eng, update, onTab, onClose, driving, sound, circuit }) {
-  const bike = !!CARS[cfg.car].bike, fit = cfg.fit || FIT, can = (k) => fits(k, cfg.car, bike), paint = paintFor(cfg), coat = coatOf(cfg);
+  const bike = !!CARS[cfg.car].bike, fit = cfg.fit || FIT, can = (k) => fits(k, cfg.car, bike), paint = paintFor(cfg);
   const tabs = useMemo(() => [['paint', 'Paint'], ['livery', 'Livery'], can('rim') && ['wheels', 'Wheels'], ['rear', 'Rear'], can('plate') && ['plate', 'Plate'], can('helmet') && ['helmet', 'Helmet'], can('seat') && ['seat', 'Seats'], ['glow', 'Glow'], ['place', 'Background'], ['stats', 'Stats']].filter(Boolean), [cfg.car]); // eslint-disable-line react-hooks/exhaustive-deps -- can() asks for the car only
   const [tab0, setTab] = useState('paint'), tab = tabs.some(([k]) => k === tab0) ? tab0 : 'paint', [told, setTold] = useState(null), past = useRef([]), [n, setN] = useState(0), root = useRef(null), nav = useRef(null), now = useRef({}), stats = isReal(cfg) ? 'real' : 'balanced';
   const change = (patch) => { past.current.push(Object.fromEntries(Object.keys(patch).map((k) => [k, cfg[k]]))); if (past.current.length > 60) past.current.shift(); setN(past.current.length); setTold(null); update(patch); sound(); };
@@ -60,7 +60,7 @@ export default function Customise({ cfg, unlocks, metric, eng, update, onTab, on
     paint: () => [{ label: 'Paint', value: paintNo(cfg), list: LIVERIES.map((_, i) => { const l = coatOf(cfg, i), own = CARS[cfg.car].paint === i, patch = own ? { livery: 0, painted: false } : { livery: i, painted: true }; return { ...l, id: i, name: nice(l.name), own, patch, shot: shot(patch) }; }), pick: (o) => change(o.patch) }],
     livery: () => [{ label: 'Livery', value: cfg.wrap || '', list: [{ id: '', name: 'No livery', shot: shot({ wrap: '' }) }, ...WRAPS.map((w) => ({ ...w, name: nice(w.name), shot: shot({ wrap: w.id }) }))], pick: (o) => change({ wrap: o.id }) }],
     wheels: () => [{ label: 'Wheels', value: fit.rim, list: ofFit(RIMS, 'rim', 'wheel'), pick: put('rim') }, { label: 'Brakes', value: fit.brake, list: ofFit(BRAKES, 'brake', 'wheel'), pick: put('brake') }],
-    rear: () => [can('rear') && { label: 'On the tail', value: fit.rear, list: ofFit(REARS, 'rear', 'rear'), pick: put('rear') }, { label: 'Rear lamps', value: fit.lamps, list: ofFit(LAMPS, 'lamps', 'rear'), pick: put('lamps') }].filter(Boolean),
+    rear: () => [can('rear') && { label: 'On the tail', value: fit.rear, list: ofFit(REARS, 'rear', 'rear'), pick: put('rear') }, { label: 'Rear lamps', value: fit.lamps, list: ofFit(LAMPS, 'lamps', 'lamps'), pick: put('lamps') }].filter(Boolean),
     plate: () => [{ label: 'Colour of the plate', value: fit.plateBy, list: PLATES.map((o) => ({ ...o, pic: <Plate o={o} text={text || 'PLATE'} /> })), pick: put('plateBy') }],
     helmet: () => [{ label: 'Helmet', value: fit.helmet, list: HELMETS.map((o) => ({ ...o, shot: { ...shot({}, `helmet:${o.id}`), k: `${cfg.car}|helmet:${o.id}|${paint.key}` } })), pick: put('helmet') }],
     seat: () => [{ label: 'Seats', value: fit.seat, list: SEATS.map((o) => ({ ...o, pic: <Seat c={o.color || '#3a3d45'} /> })), pick: put('seat') }],
@@ -109,8 +109,9 @@ export default function Customise({ cfg, unlocks, metric, eng, update, onTab, on
           <table className="rl-cu__table"><thead><tr><th>{CARS[cfg.car].name}</th><th className={stats === 'balanced' ? 'on' : ''}>Balanced</th><th className={stats === 'real' ? 'on' : ''}>Real</th></tr></thead><tbody>{LINES(metric).map(([t, f]) => <tr key={t}><th>{t}</th><td className={stats === 'balanced' ? 'on' : ''}>{f(a)}</td><td className={stats === 'real' ? 'on' : ''}>{f(b)}</td></tr>)}</tbody></table>
           <p className="rl-cu__note">Your rivals drive by the same rule. Lap times, ghosts and records are kept apart for the two.</p>
         </>}
+        <button type="button" className="rl-btn rl-cu__back" disabled={asBuilt} onClick={() => change(stock)}>Back to default</button>
       </div>
-      <footer><p role="status" aria-live="polite">{told ? <><b>{told.name}</b> is locked. {told.how} to open it.</> : tab === 'paint' ? nice(coat.name) : ''}</p><button type="button" className="rl-btn" disabled={asBuilt} onClick={() => change(stock)}>Back to default</button></footer>
+      <p role="status" aria-live="polite">{told && <><b>{told.name}</b> is locked. {told.how} to open it.</>}</p>
     </section>
   );
 }
