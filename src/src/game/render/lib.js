@@ -88,7 +88,7 @@ float agg(vec2 p, float px){ return .5 + (vn(p * 30.) - .5) * .9 * (1. - smooths
 /* the same noise on a band that closes: n cells round the sky, so no seam where south meets itself */
 float vw(vec2 p, float n){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); float a = mod(i.x, n), b = mod(i.x + 1., n); return mix(mix(h21(vec2(a, i.y)), h21(vec2(b, i.y)), f.x), mix(h21(vec2(a, i.y + 1.)), h21(vec2(b, i.y + 1.)), f.x), f.y); }
 // how much of its light a lamp at p still gives (uDark, dress.js), 0..1
-float lampOn(vec3 p){ if (uDark.w <= 0.) return 1.; float R = abs(uDark.z), k = smoothstep(R - 30., R, length(p.xz - uDark.xy)); return 1. - uDark.w * (uDark.z < 0. ? k : 1. - k); }
+float lampOn(vec3 p){ return 1. - uDark.w * abs(smoothstep(-30., 0., length(p.xz - uDark.xy) - abs(uDark.z)) - step(0., uDark.z)); }
 // the coloured light that signs and lamps leave in the air at a place
 vec3 airAt(vec3 p){
   vec2 m = (p.xz - uAirBox.xy) / uAirBox.zw; if (uAir < .5 || m.x < 0. || m.y < 0. || m.x > 1. || m.y > 1.) return vec3(0.);

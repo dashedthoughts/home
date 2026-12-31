@@ -521,7 +521,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   function aside(dt, want) {
     const dx = me.root.position.x - camera.position.x, dz = me.root.position.z - camera.position.z, L = Math.hypot(dx, dz) || 1, fx = dx / L, fz = dz / L;
     const one = (v) => { const u = v.mat.uniforms.uSee; if (!v.root.visible) { u.value = 1; return; } let to = 1;
-      if (want) { const x = v.root.position.x - camera.position.x, z = v.root.position.z - camera.position.z, along = x * fx + z * fz, side = Math.abs(x * fz - z * fx); if (along > -v.L / 2 && along < L - 1.5 && Math.abs(v.root.position.y - me.root.position.y) < 2.5) { const q = clamp((side - v.W - me.W * Math.max(0, along) / L + 0.1) / 0.65, 0, 1); to = q * q * (3 - 2 * q); } }
+      if (want) { const x = v.root.position.x - camera.position.x, z = v.root.position.z - camera.position.z, along = x * fx + z * fz, side = Math.abs(x * fz - z * fx); if (along > -v.L / 2 && along < L - 1.5 && Math.abs(v.root.position.y - me.root.position.y) < 2.5) { const q = clamp((side - v.W - me.W * Math.max(0, along) / L + 0.1) / 0.65, 0, 1); to = now?.light ? +(q > 0.5) /* half a machine of light is a screen of dots: it is there or it is not */ : q * q * (3 - 2 * q); } }
       u.value = want && dt > 0 && !cam.first ? u.value + clamp(to - u.value, -dt * 7, dt * 4) : to; if (v.signs) for (const s of v.signs) s.visible = u.value > 0.5; };
     for (const v of rivals) if (v) one(v); for (const v of units) one(v); if (police) for (const v of police.all()) one(v);
     queue(dt, want);
