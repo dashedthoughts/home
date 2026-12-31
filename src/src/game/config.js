@@ -173,6 +173,7 @@ export const LIVERIES = [
   { name: 'COPPER', body: '#8a4524', line: '#ffcf9a', stripe: '#f0d9b8', trim: '#170f0c', flake: 1, lock: 'rivals', how: 'Beat all three rivals in free drive' },
   { name: 'TARMAC', body: '#24262c', line: '#f0c800', stripe: '#f0c800', trim: '#0d0d0f', flake: 0.05, lock: 'roads', how: 'Drive every road and every tunnel' },
   { name: 'BLOSSOM', body: '#d98aa2', line: '#ffffff', stripe: '#fff4f0', trim: '#1a1216', flake: 0.4, lock: 'tenfiles', how: 'Find all ten case files' },
+  { name: 'LACQUER', body: '#070709', line: '#e6dfcf', stripe: '#1a1b20', trim: '#08080a', flake: 0.9, lock: 'last', how: 'Beat the last rider' },
 ];
 // the white car of the home page and of Night Shift: asked for by name (livery: 'white'), not a paint of the garage
 const WHITE = { name: 'WHITE', body: '#f6f5f1', line: '#ff2448', stripe: '#ff003c', trim: '#15121d', flake: 0.12 }, SUNSET = { ...WHITE, name: 'WHITE, SUNSET', body: '#e6fbdf' }; // the second under the pink sky, which would turn a plain white pink

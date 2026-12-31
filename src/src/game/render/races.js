@@ -5,6 +5,7 @@
 //   arrows round the bends, on a road or in a direction that has none of its own
 // In free drive: one lit frame for every race that starts on this map, with its name on it. And for a head to head: its start, its finish, and a barrier across
 // every way off in between. All of that is built while the rival is still waiting for your answer; the barriers are shown when the turnings really shut.
+import { ROAD } from '../last.js';
 import * as THREE from 'three';
 import { getMap, main, mapId, sample, wrap, WALL, SCENE, DISTRICTS, corners, districtAt, gap, flipped, LAP_LENGTH, shutStretch, shutNow, HOUSES } from '../track/circuit.js';
 import { GATES, DUELS, planOf, KINDS } from '../track/routes.js';
@@ -22,7 +23,7 @@ export function sheet(list, W = 1024) {
   let H = 512; while (H < y + row) H *= 2; return { H, at };
 }
 /** every start of this map that has a board: the races of the menu, and the head to heads of free drive */
-const starts = (id) => [...GATES[id].map((p) => ({ id: p.route, name: p.name })), ...DUELS.filter((r) => r.map === id && !GATES[id].some((p) => p.route === r.id)), ...STREETS.filter((r) => r.map === id)]; // (the last ones have half a board: it stands twice as high)
+const starts = (id) => [...GATES[id].map((p) => ({ id: p.route, name: p.name })), ...DUELS.filter((r) => r.map === id && !GATES[id].some((p) => p.route === r.id)), ...[...STREETS, ROAD].filter((r) => r.map === id)]; // (the last ones have half a board: it stands twice as high)
 /** every board one map needs */
 export const boardsOf = (id) => [['right', 198, 104], ['left', 198, 104], ['closed', 400, 104], ['finish', 1000, 190], ...starts(id).map((p) => [`start-${p.id}`, p.map ? 500 : 1000, 96]), ...GATES[id].map((p) => [`gate-${p.route}`, 500, 120])];
 /** the boards: arrows either way, start, finish, closed, and the names of this map's races */
