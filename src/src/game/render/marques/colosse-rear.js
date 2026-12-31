@@ -18,7 +18,7 @@ export function rearCut(F) {
   for (const P of [MID, SIDE]) { const { out, rim: all } = sk.cut(P === MID ? P : R(P), XY, back), rim = all.filter(([p, q]) => abs(p[0] - 0.307) > 1e-4 || abs(q[0] - 0.307) > 1e-4); half.push(...wall(rim, (p) => [p[0], p[1], p[2] - 0.008], TRIM), ...wall(push(rim, (p) => [p[0], p[1], p[2] - 0.008]), hollow, RUBBER)); half.push(...move(out, hollow).map((t) => [t[0], t[1], t[2], (t[0][0] + t[1][0] + t[2][0]) / 3 > 0.482 ? RUBBER : TRIM + 0.3])); }
   { const { out, rim } = sk.cut(R(TUNNEL), XY, (x, y, z) => z > 1.8), lip = (p) => [p[0], p[1], p[2] - 0.012], deep = (p) => [p[0], mix(p[1], 0.3, 0.1), max(1.76, p[2] - 0.4)]; half.push(...wall(rim, lip, TRIM), ...night([...wall(push(rim, lip), deep, RUBBER), ...move(out, deep, RUBBER)])); }
   // the bumper steps up over the exhaust, so its frame shows all round
-  { const { out, rim } = sk.cut([[-0.6, 0.355], [0.28, 0.355], [0.244, 0.399], [-0.6, 0.399]], XY, (x, y, z) => z > 1.9), deep = (p) => [p[0], p[1], p[2] - 0.2]; half.push(...wall(rim, deep, TRIM), ...night(move(out, deep, RUBBER))); }
+  { const { out, rim } = sk.cut([[-0.6, 0.34], [0.293, 0.34], [0.244, 0.399], [-0.6, 0.399]], XY, (x, y, z) => z > 1.9), deep = (p) => [p[0], p[1], p[2] - 0.2]; half.push(...wall(rim, deep, TRIM), ...night(move(out, deep, RUBBER))); }
   { const { out, rim } = sk.cut(R(OPEN), XZ, deck), deep = (p) => [p[0], min(p[1] - 0.03, mix(0.82, 0.74, ss(1, 1.8, p[2]))), p[2]]; half.push(...wall(rim, (p) => [p[0], p[1] - 0.014, p[2]], TRIM), ...night(wall(push(rim, (p) => [p[0], p[1] - 0.014, p[2]]), deep, RUBBER)), ...night(move(out, deep, RUBBER))); }
   { const { out, rim } = sk.cut([[0.6, 1.868], [0.735, 1.872], [0.752, 1.89], [0.6, 1.9]], XZ, (x, y, z) => z > 1.8 && y > 0.8), deep = (p) => [p[0], p[1] - 0.05, p[2]]; half.push(...wall(rim, deep, RUBBER), ...night(move(out, deep, RUBBER))); } void LENS; void METAL;
 }
@@ -34,6 +34,8 @@ export function* rearIn(F) {
     const row = (i, u, d) => { const [x, y] = at(i), cx = clamp(x, 0.51, 0.88), nx = x - cx, ny = y - 0.695, l = hypot(nx, ny) || 1; return [x - (nx / l) * u, y - (ny / l) * u, z(x) + d]; }; for (const [r, s] of [[[[0, -0.03], [0, 0.004]], RED], [[[0, 0.004], [0.011, 0.004]], RED + 0.3], [[[0.011, 0.004], [0.012, -0.012]], RED + 0.1]]) S((i, k) => row(i, ...r[k]), I, [0, 1], s, BACK); }
   lamps.tail.push([0.69, 0.695, barZ(0.69) + 0.01]);
   // the mesh left and right of the middle panel
+  // the edge of the middle panel, which covers the ends of the mesh
+  if (some) S((y, k) => { const x = [0.476, 0.48, 0.494, 0.5][k]; return [x, y, tailZ(x, y) - depth(x, y) + [0.002, 0.036, 0.036, 0.002][k]]; }, lin(0.405, 0.8, far(14, 5)), [0, 1, 2, 3], TRIM, [0, 0, 1]);
   if (fine) { const P = shrink(R(FACE), 0.006), inside = (x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const p = P[i], q = P[j]; if (p[1] > y !== q[1] > y && x < ((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]) + p[0]) c = !c; } return c; }, zf = (x, y) => tailZ(x, y) - depth(x, y) + 0.03; for (const s of [-1, 1]) for (let k = -16; k < 38; k++) { const run = lin(0.38, 0.83, 16).map((y) => [0.5 + k * 0.0225 + s * (y - 0.6) * 0.6, y]).filter(([x, y]) => x > 0.484 && inside(x, y)); if (run.length > 1) S((i, h) => { const [x, y] = run[i]; return [x + 0.0024 * h, y, zf(x + 0.0024 * h, y) + 0.0025 * s]; }, run.map((_, i) => i), [-1, 1], METAL, [0, 0, 1]); } }
   yield;
   // over the engine: two silver covers, and the spine between the openings

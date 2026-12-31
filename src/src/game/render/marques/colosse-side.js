@@ -37,6 +37,7 @@ export function sideCut(F) {
     { const inn = (y) => { const z = zB(y), p = sk.at(0, 1, y, z + 0.012, 0.1); return [p[0] - 0.003, z + 0.004]; }; S((y, k) => { const [x, z] = inn(y); return [x - 0.075 * k, y, z + 0.035 * k]; }, lin(0.36, 0.8262, far(17, 6)), [0, 1], TRIM, [0, 0, -1]); } if (hi) for (const k of lin(0.08, 0.92, 8)) S((y, h) => { const a = e(y), b = o(y); return [mix(a[0], b[0], k) + 0.0026 * h, y, mix(a[1], b[1], k)]; }, lin(0.47, 0.822, 8), [-1, 1], METAL, [0.6, 0, -1]); }
   sk.cut([[-0.89, 0.81], [-0.8, 0.81], [-0.8, 0.858], [-0.83, 0.88], [-0.89, 0.88]], ZY, (x) => x > 0.785, PAINT);
   sk.cut([[0.655, 0.82], [0.82, 0.82], [0.82, 0.87], [0.5, 0.87]], ZY, out_, TRIM);
+  for (const t of sk.t) if (t[3] === PAINT && (t[0][1] + t[1][1] + t[2][1]) / 3 > 0.87 && (t[0][2] + t[1][2] + t[2][2]) / 3 > -0.7) t[3] = TRIM; // no fleck of paint above the belt
   // the plate over the belt behind the window: 2 cm lower than the arc, black, with a hollow under its fin
   if (some) { const { out, rim } = sk.cut([[0.33, 0.858], [0.745, 0.85], [0.748, 0.893], [0.73, 0.945], [0.69, 0.995], [0.62, 1.035], [0.51, 1.06], [0.42, 1.03]], ZY, out_), to = (p) => [p[0] - 0.076 * ss(0.33, 0.5, p[2]) - 0.02 * ss(0.55, 0.75, p[2]), p[1], p[2]]; half.push(...wall(rim, to, RUBBER), ...move(out, to, TRIM + 0.2)); }
 }

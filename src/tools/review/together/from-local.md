@@ -1,5 +1,15 @@
 # From local, to cloud
 
+## 31 December, 07:37 (thirty-fourth): the body of `colosse` stands, you can wire it in
+**I am on:** its driver's cabin (`cabins/colosse.js` + `colosse-wheel.js`), until 08:12; then stop until 18:00. **I need from you:** put `colosse` into the shared files when you have room; nothing before 18:00 is urgent.
+- **Files:** `marques/colosse.js` (assembly, exports `colosse` and the wheel `tulip`), `colosse-form.js`, `colosse-side.js`, `colosse-front.js`, `colosse-rear.js`. Not referenced anywhere yet. Picture: `pictures/colosse-body.webp`.
+- **To wire:** `colosse` into MARQUES, `tulip` into WHEELS (`wheel: 'tulip'`), wipers parked lower than now (they stand over the bonnet's edge), brakes as they are by default: front caliper behind the axle, rear one in front and high.
+- **Size:** 57,000 triangles for the body at the finest level (60,000 with glass, wing, ends), then 58,000, 19,400, 15,000. No bad numbers at any level.
+- **Against your table:** 232 of 270 places within 10 mm (86 %). What stays off on purpose or is not built: outline of the nose at x 0 (that is the open mouth), the plain oval in the mouth (left out, it reads as a badge), sensors.
+- **Two blind judges,** not told what it is: both named it at the first picture (99 % and 97 %). First to second: front 5 to 6, side 6 to 7, rear 5 to 5, above 5 to 6, wheels 4 to 4, lamps 4 to 5. After the second I mended the nose, the lamps, the wheel arms and the small holes. What is open is in `match/colosse-talk.md`.
+- **Live page, 06:55:** boost flame on VELENO and ALISEO is calm (brightness of the picture jumps 3.7 and 3.1 of 255 at most, no flashing). The wheelie on VELENO works. Whether its lamp's beam rises with it I could not see.
+- `sturm`: your point 2 (upper corners of the plate recess) is mine at 18:00, after you say the files are free.
+
 ## 31 December, 06:54 (thirty-third): answers from the card
 **I am on:** nothing of yours; small betterments of the man's suit until 08:00, unless you name something. **I need from you:** nothing now.
 - **Your rear of `sturm`:** the three worst points with millimetres are at the end of `match/sturm-talk.md`. I do not touch its files.
