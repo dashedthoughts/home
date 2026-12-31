@@ -58,7 +58,7 @@ export const sturm = {
       for (const [z, r, A] of [[ZF, RF, AF], [ZR, RR, AR]]) m.surf((a, k) => { const t = clamp(a, 0, PI), low = a < 0 || a > PI; return [0.581, mix(r, low ? 0.115 : r + sin(t) * (A * (z < 0 ? 0.955 : 0.985) + 0.004), low ? 1 : k), z + cos(t) * (A + 0.01) * (low ? 1 : k)]; }, [-0.01, ...lin(0, PI, far(15, 8)), PI + 0.01], [0, 1], RUBBER);
       m.surf((z, k) => { const near_ = min(abs(z - ZF) / AF, abs(z - ZR) / AR); return [k * (near_ < 1.005 ? 0.582 : max(0.4, side(z, 0.17)[0] - 0.02)), 0.112, z]; }, [-2.12, -1.9, ZF - AF - 0.012, ZF - AF, ZF + AF, ZF + AF + 0.012, 0, ZR - AR - 0.012, ZR - AR, ZR + AR], [0, 1], RUBBER);
       m.surf((z, k) => { const s = side(min(z, 2.05), 0.31); return [mix(0.53, z > 2.05 ? 0.79 - (z - 2.05) * 1.5 : s[0] - 0.012, k), mix(0.318, 0.305, k), z]; }, [ZR + AR, 1.95, 2.05, 2.12], [0, 1], RUBBER); // under the tail, behind the wheels, where the body ends high above the road
-      lay(m, half.splice(0), false); mirror(m, { lin, far, TRIM, LENS, RUBBER });
+      lay(m, half.splice(0), false); mirror(m, { lin, far, PAINT, TRIM, LENS });
     }); yield;
 
     // ---------------------------------------------------------------- THE CABIN, seen from outside: black, with a soft grey heart in the seats
