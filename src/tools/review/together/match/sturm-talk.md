@@ -82,3 +82,12 @@ Built from two photographs read against each other (left side and right side); t
 | triangles | near 68,900, Q 0.5 21,156, lowest 15,768 (too many, I bring these down at the end) |
 
 Now: lamps (they are too narrow towards the wheel), corner openings, mouth. Then the rear. Songs: the second pass is in `songs-checked.json`.
+
+## Laptop, second push: the front
+| Point | State |
+|---|---|
+| 4, 9 corner openings | **done**: two measured outlines, the edge of the paint and the edge of the black; the paint rolls 34 mm in between them all round, the box behind is 20 cm deep, blades 6 cm back, black on black |
+| 8 lamps | outline retaken from two photographs that agree within about 10 mm: it bulges 3 cm further towards the wheel and lower than before, from above (x, z): 0.566 -2.075, 0.557 -1.985, 0.626 -1.80, 0.775 -1.742, 0.846 -1.805, 0.795 -1.948, 0.675 -2.088, 0.60 -2.112. Bowl 30 to 85 mm deep, four projectors of 41 mm, bright frame 7 mm wide |
+| 10 mouth | shape as measured; the floor inside is black now |
+
+Now the rear, all of it: 5, 6, 12, 13, 14.
