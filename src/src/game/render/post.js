@@ -18,10 +18,10 @@ import { GAS_U } from './light-air.js';
 const SOUND = 'float okf(float x){ uint u = floatBitsToUint(x) & 0x7fffffffu; return u > 0x7f800000u ? 0. : clamp(x, 0., 64.); } vec3 ok3(vec3 c){ return vec3(okf(c.r), okf(c.g), okf(c.b)); }\n';
 
 const Final = {
-  uniforms: { ...EYE_U, ...GRADE_U(), uLaid: { value: 1 }, uSeat: { value: 0 }, tDiffuse: { value: null }, tBloom: { value: null }, uSpeed: { value: 0 }, uStreak: { value: 0 }, uRun: { value: 1 }, uBoost: { value: 0 }, uFade: { value: 0 }, uExp: { value: 1 }, uAspect: { value: 1.7 }, uFlash: { value: 0 }, uLens: { value: 0 }, uT: { value: 0 } },
+  uniforms: { ...EYE_U, ...GRADE_U(), uAirZ: GAS_U.uAirZ, uLaid: { value: 1 }, uSeat: { value: 0 }, tDiffuse: { value: null }, tBloom: { value: null }, uSpeed: { value: 0 }, uStreak: { value: 0 }, uRun: { value: 1 }, uBoost: { value: 0 }, uFade: { value: 0 }, uExp: { value: 1 }, uAspect: { value: 1.7 }, uFlash: { value: 0 }, uLens: { value: 0 }, uT: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse, tBloom; uniform float uSpeed, uSeat, uStreak, uRun, uBoost, uFade, uExp, uAspect, uFlash, uLens, uT; varying vec2 vUv;
+    uniform sampler2D tDiffuse, tBloom; uniform vec4 uAirZ; uniform float uSpeed, uSeat, uStreak, uRun, uBoost, uFade, uExp, uAspect, uFlash, uLens, uT; varying vec2 vUv;
     #define WORLD tDiffuse
     ${SCREEN}
     #ifndef BARE
@@ -56,7 +56,7 @@ const Final = {
         float w = abs(fract(a) - .5) * 2.; col += (vec3(.35, .75, 1.) + col) * uBoost * step(.62, g) * smoothstep(.5, .05, w / (.35 + .9 * r)) * smoothstep(0., .22, l) * smoothstep(.42, .95, r) * .17; }
       #endif
       col += vec3(.1, .5, 1.) * uBoost * smoothstep(.6, 1.2, r) * .07 + vec3(1.) * uFlash * .25;
-      col *= uExp * (1. - .34 * smoothstep(.6, 1.35, r));
+      col *= uExp * (1. - mix(.34, .15, uAirZ.w) * smoothstep(.6, 1.35, r)); // in the world of light the sky is lightest at its rim
       col = aces(col); col = col * col / (col + .0032); // a toe: the last of the haze goes to black, everything a driver reads stays where it was
       col = mix(pow(col * 12.92 / 12.92, vec3(1. / 2.2)), vec3(.027, .02, .04), uFade);
       #ifndef BARE
@@ -80,7 +80,7 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
   bp.materialHighPassFilter.fragmentShader = bp.materialHighPassFilter.fragmentShader.replace('void main() {', 'vec4 one(vec2 at) {').replace('texture2D( tDiffuse, vUv )', 'texture2D( tDiffuse, at )').replace('gl_FragColor = mix( outputColor, texel, alpha );', 'return mix( outputColor, texel, alpha );') + 'void main() { vec2 e = 1. / vec2(textureSize(tDiffuse, 0)); gl_FragColor = (one(vUv + e) + one(vUv - e) + one(vUv + vec2(e.x, -e.y)) + one(vUv + vec2(-e.x, e.y))) * .25; }';
   if (!/vec4 one\(vec2 at\) \{[^]*texture2D\( tDiffuse, at \)[^]*return mix\(/.test(bp.materialHighPassFilter.fragmentShader)) throw new Error('post.js: three.js has changed its glow shader');
   bp.materialHighPassFilter.needsUpdate = true; // red and blue tubes glow as soon as white ones do
-  bp.compositeMaterial.uniforms.bloomFactors.value = [1, 0.75, 0.42, 0.16, 0.05]; // light clings to what burns: the wide veil turned walls and sky to milk
+  const CLING = [1, 0.75, 0.42, 0.16, 0.05], WIDE = [1, 0.8, 0.55, 0.3, 0.12]; /* the second: in the world of light (light-air.js), where there is air for it to hang in */ bp.compositeMaterial.uniforms.bloomFactors.value = CLING; // light clings to what burns: the wide veil turned walls and sky to milk
   // three.js stops each blur where its bell is still at 0.6 of its height, which draws a square round every lamp. A narrower bell is gone by the edge
   for (const m of bp.separableBlurMaterials) { m.fragmentShader = m.fragmentShader.replace(/texture2D\( colorTexture, ([^)]+) \)/g, 'textureLod(colorTexture, $1, 0.)'); /* a picture without small versions: the same, and Windows need not work out in a loop which of them it would be */ const u = m.uniforms.gaussianCoefficients, n = u.value.length, s = n / 2.4; u.value = u.value.map((_, i) => Math.exp((-0.5 * i * i) / (s * s))); }
   const lens = {}; for (const k in Final.uniforms) lens[k] = k in EYE_U && k !== 'uLaid' ? EYE_U[k] : { value: Final.uniforms[k].value };
@@ -118,7 +118,7 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
       renderer.setRenderTarget(world); renderer.clear(); renderer.render(scene, camera); let from = world;
       sight(world, camera, wanted > 0 ? on : () => 0, { dt, cut: cold, smear: on('blur') * smear, open, feign });
       if (cp.enabled) { cp.render(renderer, inside, world); from = inside; } lens.uLaid.value = wanted > 0 && !cp.enabled ? 1 : 0; lens.uSeat.value = cp.enabled ? 1 : 0;
-      bp.render(renderer, null, from, dt, false); lens.tDiffuse.value = from.texture; draw(fin, null); turn(); renderer.autoClear = was;
+      { const on = GAS_U.uAirZ.value.w > 0.5; bp.compositeMaterial.uniforms.bloomFactors.value = on ? WIDE : CLING; bp.strength = on ? 0.3 : 0.32; } bp.render(renderer, null, from, dt, false); lens.tDiffuse.value = from.texture; draw(fin, null); turn(); renderer.autoClear = was;
     },
     /** every pass of the small pictures once, where nobody sees it: many cards finish a shader with the first thing it draws, and a rung that comes back in a drive must not stop it */
     prime() { primed = true; if (cabin()) renderer.initRenderTarget(inside); /* and the second picture, for the first time somebody sits down */ if (!rungs) return; const t = renderer.getRenderTarget(); ao.render(1); rays.render(1, true); beam.render(1, true); renderer.setRenderTarget(t); },
