@@ -835,10 +835,10 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
       for (const w of wheels) w.a = (w.a - (w.front ? front : rear) / w.r) % (Math.PI * 2); v.steer = steer;
       if (bike) {
         // the fork: under the brakes the front sinks and the back stays where it is; under power the back sinks
-        const zp = wheels[pitch < 0 ? 1 : 0].hub.position.z, on = wheels[tip < 0 ? 0 : 1], zt = on.hub.position.z, up = on.y; v.tip = tip; onTyres();
+        const solid = !!BIKES[kind].sits?.lies; if (solid) pitch *= 0.3; /* wheels in a closed shell, no fork: it hardly dips */ const zp = wheels[pitch < 0 ? 1 : 0].hub.position.z, on = wheels[tip < 0 ? 0 : 1], zt = on.hub.position.z, up = on.y; v.tip = tip; onTyres();
         body.rotation.set(pitch, 0, 0); body.position.set(0, heave + zp * Math.sin(pitch), zp * (1 - Math.cos(pitch)));
         // about the axle of the tyre that stays down: it is round, so its lowest point stays on the road however far the bike goes up
-        for (const w of wheels) { w.spin.rotation.x = w.a; w.hub.rotation.y = w.front ? -steer * (G.turn ?? 0.4) : 0; w.hub.position.y = w.y; } return; }
+        for (const w of wheels) { w.spin.rotation.x = w.a; w.hub.rotation.y = w.front ? -steer * (G.turn ?? 0.4) : 0; w.hub.position.y = w.y + (solid ? Math.abs(w.hub.position.z - zp) * Math.abs(Math.sin(pitch)) : 0); /* and what it dips its wheel stays on the road */ } return; }
       pitch = soft(pitch, SWAY[0]); roll = soft(roll, SWAY[1]); // it leans on its springs as far as they go, and then they are at the stop
       const cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll); let low = 9; for (let i = 0; i < belly.length; i += 3) low = Math.min(low, (belly[i + 1] * cr - belly[i] * sr) * cp - belly[i + 2] * sp);
       v.gap = low + heave; if (v.gap < CLEAR) { heave = CLEAR - low; v.gap = CLEAR; } // the lowest part of it stays clear of the road, whatever the springs do
