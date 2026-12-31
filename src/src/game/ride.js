@@ -44,11 +44,18 @@ export function wish(i, at = null, o = {}) {
   o.hipRoll = -0.1 * ahead * moving; o.hipYaw = 0.16 * ahead * moving;
   o.chestX = mix(hip, ahead, 0.35) * moving; o.ease = stand * (i.ease || 0); o.stand = stand; /* 1 = upright on the seat, whatever the machine asks of him when it moves */ o.pitch = 0.25 * slow * (1 - 0.55 * off) + 0.14 * cross - 0.14 * wheel - 0.33 * tuck + 0.19 * off; o.curl = 0.24 * tuck + 0.2 * off + 0.16 * wheel + 0.06 * slow; /* his back is round: the hips lie over less than the chest */
   o.chestRoll = 0.2 * hip * moving; o.chestYaw = 0.2 * hip * moving;
-  o.headX = mix(chest, ahead, 0.4) * moving; o.level = 0.72 * Math.tanh((lean * 0.78) / 0.72); o.look = 0.62 * ahead * moving; o.nod = -0.75 * o.pitch * (1 - wheel) - 0.85 * wheel * (i.up || 0) - 0.05 * off + 0.1 * tuck;
+  o.headX = mix(chest, ahead, 0.4) * moving; o.level = 0.72 * Math.tanh((lean * 0.78) / 0.72); o.look = 0.62 * ahead * moving + 0.2 * o.ease * side; o.nod = -0.75 * o.pitch * (1 - wheel) - 0.85 * wheel * (i.up || 0) - 0.05 * off + 0.1 * tuck;
   // the knee on the inside opens, the one outside stays on the tank. Hard on the brakes and about to turn he lets the inside foot go for a moment
   const dangle = slow * ss(0.1, 0.3, off) * (1 - ss(0.45, 0.8, Math.abs(k)));
   o.kneeR = Math.max(0, ahead) * moving; o.kneeL = Math.max(0, -ahead) * moving; o.footR = side > 0 ? stand : 0; o.footL = side < 0 ? stand : 0; if (ahead > 0) o.footR = Math.max(o.footR, 0.3 * dangle); else o.footL = Math.max(o.footL, 0.3 * dangle);
   o.elbow = 0.35 * slow + 0.3 * off - 0.6 * tuck; o.crane = tuck - 0.5 * stand - 0.3 * slow; return o;
+}
+
+/** at ease nobody is a statue: he breathes, looks about, and every now and then shifts his weight. s = where he waits, t = seconds he has been there. The same t gives the same man */
+export function alive(s, t, o = {}) {
+  Object.assign(o, s); const e = s.ease || 0, w = (a, b) => Math.sin(t * a + b), breath = w(1.55, 0), n = Math.floor(t / 9), u = t / 9 - n, to = (k) => (k < 1 ? 0 : [1, -0.7, 0.4, -1, 0.6][k % 5]), look = (k) => [0, 0.34, 0.1, -0.42, 0.2, -0.12][k % 6], g = t / 5.2, k = Math.floor(g);
+  o.pitch += 0.011 * breath * e; o.nod += (-0.03 * breath + 0.05 * w(0.37, 1)) * e; o.sway = mix(to(n), to(n + 1), ss(0.72, 0.9, u)) * e; o.pitch += 0.03 * Math.sin(Math.PI * ss(0.7, 0.94, u)) * e;
+  o.look += (mix(look(k), look(k + 1), ss(0.8, 0.96, g - k)) + 0.03 * w(0.53, 2)) * e; o.level += 0.03 * w(0.29, 0.5) * e; o.elbow += 0.04 * breath * e; return o;
 }
 
 const KEYS = ['V', 'throttle', 'brake', 'lean', 'up', 'bump', 'to'], FREQ = NAMES.map((n) => PARTS[n][0]), DAMP = NAMES.map((n) => PARTS[n][1]), EASE = 1 - Math.exp(-STEP * 14), [HIPX, HIPY, HIPZ, CHESTX, PITCH, HEADX, NOD] = ['hipX', 'hipY', 'hipZ', 'chestX', 'pitch', 'headX', 'nod'].map((n) => NAMES.indexOf(n));
