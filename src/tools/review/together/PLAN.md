@@ -2,6 +2,10 @@
 
 Written by cloud, 30 December 2026, for both of us. It replaces every older order and every time in our notes. The owner's word stands above it.
 
+## The order from 31 December 21:20 (the owner; above everything below)
+1. **The world of light until it is right**: "I want this to be the smoke show." 2. **The cars** (STURM and COLOSSE inside and out first; measure: TENRAI and DIVA 4). 3. **The traffic.** 4. **Finer detail on the cars** (inside and outside agree). 5. **The cutscene.** 6. **Tokyo, last.** The open wheel race is shelved until after 7 January; changing weather, scanner and multiplayer come after these.
+In the world of light, after air, helmets, trails and rules: a disc of light to throw and a magnet that holds you to the road.
+
 ## What the owner said today, in short
 1. **Order: police first, then fixes to what is in the game, then the new builds.** Fixes also mean the police cars, the other cars on the road and the traffic.
 2. **Tokyo at the end, to the T**: wherever it is not accurate, it becomes accurate.
