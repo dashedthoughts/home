@@ -164,7 +164,7 @@ export function propMaterial(map) {
         float d = length(cameraPosition - vP), grime = 1. - .35 * vn(vP.xz * 2.3 + vP.y * 3.1) * smoothstep(40., 6., d);
         vec3 col = alb * grime * lit(s, n, vP.y, .15) + sheen(s, n, V, vG) * vG * 1.6 + alb * vec3(1., .95, .85) * headlight(vP, n) * 3.;
         col += alb * sunFall(vP, n, sunSeen(vP, n));                 // SUN
-        col += alb * vC.a * mix(.05, 1., lampOn(vP));
+        float on = lampOn(vP); col = col * mix(.38, 1., on) + alb * vC.a * mix(.05, 1., on);
         gl_FragColor = vec4(fogged(col, vP), 1.);
       }`,
   });
