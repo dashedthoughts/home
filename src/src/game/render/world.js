@@ -34,6 +34,7 @@ import { createEnv } from './env.js';
 import { createMovers } from './screen.js';
 import { createPoliceView, COP_SHAPES } from './police.js';
 import { createRaces } from './races.js';
+import { startShot, burning } from './field/row.js'; // the start of a race of light
 import { createHouses } from './safehouses.js';
 import { createBusted } from './busted.js';
 import { roomFor } from './shots.js';
@@ -234,7 +235,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   }
   const near22 = (p) => clamp(camera.position.distanceTo(p) / 22, 0.22, 1); // the glare of a lamp is in the eye, not on the car: from close by it stays round the lamp, and does not lie as milk over the whole wing
   function tails(v, k, near) { // tail lamps and head lamps as soft light
-    if (v.mat.uniforms.uSee.value < 0.5) return; plant(v); // it stands aside (below): no lamps in the air where it was, and no shadow
+    if (v.mat.uniforms.uSee.value < 0.5) return; plant(v); if (v.dark) return; // it stands aside (below): no lamps in the air where it was, and no shadow
     { let a = 0, y = 0, z = 0; const T = v.lamps.tail; for (const p of T) { a += Math.abs(p[0]) / T.length; y += p[1] / T.length; z = Math.max(z, p[2]); } for (const s of v.bike ? [0] : [-1, 1]) { W3.set(a * s, y, z + 0.04).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 0.42 + 0.34 * k, RED, 0.12 + 0.13 * k); } } // one small halo a side: the lamp itself burns, and the paint beside it keeps its colour
     if (near) { W3.set(0, 0.03, v.L / 2 + 0.55).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, v.W * 2.9, RED, 0.01 + 0.15 * k, 2.9, -v.root.rotation.y, v.root.rotation.x, v.root.userData.roll || 0); }
     if (v.lamps.halo !== 0) v1.set(0, 0, -1).transformDirection(v.body.matrixWorld); if (v.lamps.halo !== 0) for (const p of v.lamps.head) for (const s of v.bike ? [1] : [-1, 1]) { W3.set(p[0] * s, p[1], p[2]).applyMatrix4(v.body.matrixWorld); const see = clamp(0.12 + 1.6 * T3.copy(camera.position).sub(W3).normalize().dot(v1), 0, 1); W3.addScaledVector(T3, 0.1); /* in front of its glass as you see it, so it stays on the lens from every side */ if (see > 0) glows.add(W3.x, W3.y, W3.z, 1.5 * near22(W3), WARM, 0.3 * see * (v.lamps.halo ?? 1)); } // a lamp glares at whoever it shines at, not at whoever stands behind it
@@ -408,7 +409,10 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     for (let j = 0; j < 7; j++) smoke.emit(G3.x + rnd() * 0.8, G3.y - 0.1, G3.z + rnd() * 0.8, T3.x * V * 0.62 + rnd() * 1.6, 0.5 + Math.random(), T3.z * V * 0.62 + rnd() * 1.6, 0.4, 2.1, 0.32 * k, 0.7 + Math.random() * 0.5, 0.34 * L, 0.33 * L, 0.31 * L);
     if (fx_.full && (you || ev.by === 'YOU') && !tk.of?.cut) { cam.blowT = clock; cam.blow = side * (you ? 3.2 : 2.2); if (!you) { cam.offT = 0; cam.offS = side; } kick.vy -= you ? 1.5 : 0.7; kick.vp += you ? 0.35 : 0.15; const q = you ? 1.6 : 0.9; dirAt(0, side, N3); kick.vx += N3.x * q; kick.vz += N3.z * q; }
   }
-  function gridShot(S, W) { shot(W.t, W.foes, S, LENS); if (aspect < 1) { const L = LENS, k = L.wide ? 1 : 1.5; L.d = L.td + (L.d - L.td) * k; L.x = L.tx + (L.x - L.tx) * k; if (L.wide) L.tx = W.foes[0].x * 0.6; } /* an upright phone sees half as far to the sides: a step back */ onRoad(LENS.d, LENS.x, LENS.y, camera.position); onRoad(LENS.td, LENS.tx, LENS.ty, AT); camera.up.set(0, 1, 0); camera.lookAt(AT); camera.fov = fovFor(LENS.fov); cam.first = true; cam.shake = 0; me.mat.uniforms.uFuzz.value = 0; }
+  /** the start of a race of light: how strongly each of the row burns. All of it is given back when the lens is behind you */
+  const DIMS = [SLOT.HEAD, SLOT.TAIL, SLOT.DRL, SLOT.LINE]; function dim(v, k) { if (!v) return; const m = v.mat.uniforms.uMt.value; if (k >= 1) { if (v.dimmed) { DIMS.forEach((q, i) => { m[q].w = v.dimmed[i]; }); v.dimmed = null; } v.dark = false; return; } v.dimmed ||= DIMS.map((q) => m[q].w); DIMS.forEach((q, i) => { m[q].w = v.dimmed[i] * Math.max(0.002, k); }); v.dark = k < 0.5; }
+  let rowOn = false; function row(S, W) { if (!W?.light) { if (rowOn) { rowOn = false; dim(me, 1); rivals.forEach((v) => dim(v, 1)); } return; } rowOn = true; dim(me, burning(W.t, -1)); W.foes.forEach((r, i) => dim(rivals[S.rivals.indexOf(r)], burning(W.t, i))); }
+  function gridShot(S, W) { (W.light ? startShot : shot)(W.t, W.foes, S, LENS); if (aspect < 1) { const L = LENS, k = L.wide ? 1 : 1.5; L.d = L.td + (L.d - L.td) * k; L.x = L.tx + (L.x - L.tx) * k; if (L.wide) L.tx = W.foes[0].x * 0.6; } /* an upright phone sees half as far to the sides: a step back */ onRoad(LENS.d, LENS.x, LENS.y, camera.position); onRoad(LENS.td, LENS.tx, LENS.ty, AT); camera.up.set(0, 1, 0); camera.lookAt(AT); camera.fov = fovFor(LENS.fov); cam.first = true; cam.shake = 0; me.mat.uniforms.uFuzz.value = 0; }
 
   /** THE LENS WHEN YOU ARE ON FOOT: it goes over from the bike to the man, stays behind him and a little above, and looks past him at the bike he has to get back to. Never through a barrier, and no roll in it */
   const Fp = new THREE.Vector3(), Fq = new THREE.Vector3(), Fo = {}, Fe = new THREE.Quaternion();
@@ -550,7 +554,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     const most = Math.max(0.62, B.car?.lock || 0), steer = clamp(B.delta * (me.bike ? 1 : 1.1), -most, most); // the real angle of the front wheels, slides and all
     const rise = me.bike ? B.heave : heaveAt(B.heave, B.V); me.pose(me.bike ? B.pitch * 0.8 : pitchAt(B.pitch * 1.25, B.V), B.roll * 1.35, rise + (fx.full ? B.bump : 0), steer, B.wf * dt * slowed, B.wr * dt * slowed, B.wheelie); me.air(Math.abs(B.V), B.brake || 0, dt); sweep.step(dt * slowed, S.wetNow && !S.tunnel ? 1 : 0, B.V); if (!seated) me.wipe(sweep.swing); // the glass is wiped by the clock of the sim
     const slow = me.bike ? slowing(me, B.V, dt) : 0; me.speed_ = B.V; if (!me.bike || !S.foot) me.ride(me.leanNow, B.up || S.looped ? B.wheelie : 0, me.bike ? pose(me, S.brawl, dt, B.V) : null, slow, me.bike ? me.sit({ V: S.light && S.down ? Math.max(B.V, 40) : B.V, /* he keeps his seat while he breaks */ throttle: B.throttle, brake: Math.max(slow, B.V > 2 ? B.brake * 0.6 : 0), lean: me.leanNow, to: me.heavy_?.to, up: B.up || S.looped ? B.wheelie : 0, bump: B.bump, calm: !fx.full }, dt) : null); if (me.bike) { if (S.foot) onFoot(me, S.foot, path, dt * slowed, S, !fx.full, s - S.d); else offFoot(me); }
-    lend(false); lit6?.step(S, dt, fx, S.down ? 'chase' : fx.cam, clock); // the race of light: the city goes dark, somebody is in pieces, the door shuts
+    row(S, fx.sweep); lend(false); lit6?.step(S, dt, fx, S.down ? 'chase' : fx.cam, clock); // the race of light: the city goes dark, somebody is in pieces, the door shuts
     light(me, path, s, S.x, S); if (S.house) houses.light(me.mat.uniforms, S); me.brake(S.brakeLight ? 1 : 0); const lit = S.house ? houses.lamps(S) : 1; if (lit < 1 || out) douse(lit); if (comes && enter.step(dt, me, !fine, -me.root.rotation.y)); /* it is on its way in, and shows its own lamps */ else if (!me.root.visible) me.root.updateMatrixWorld(); else if (lit > 0.5) tails(me, S.brakeLight ? 1 : 0.12, true); else plant(me);
     // its headlights
     const R = me.root; beamAir.wide = headOf(me, U.uHeadP.value, U.uHeadD.value); U.uHeadI.value = (1 - U.uDay.value * 0.7) * lit * (comes ? enter.lamp : 1);
