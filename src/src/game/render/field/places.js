@@ -4,6 +4,8 @@
 //   and by name what else can be asked of it (call() in index.js): gate: side(-1 | 1), open(0..1) · red: slide(0..1) · hall: cut(i)
 // Joining one:  import { hall } from './hall.js';  and  hall,  in DRESSED
 import { fire } from './fire.js';
+import { hall } from './hall.js';
+import { red } from './red.js';
 
 /** the wall of fire: made with its gate at the origin, the road along z, so it is set on the road here. side(1) = the right half for whoever rides through, as in the race's own rule (light.js, FIRE). Its road and the lamps along that are the plan's */
 function gate({ part, M, low, plan }) {
@@ -12,5 +14,5 @@ function gate({ part, M, low, plan }) {
 }
 
 export const DRESSED = {
-  gate,
+  gate, hall, red,
 };

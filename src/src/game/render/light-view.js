@@ -4,6 +4,7 @@
 //   field/switch.js the change in the garage, 2000 ms from the tap to the hit
 //   field/gone.js   somebody breaks into points of light and is built again
 //   field/ends.js   won and lost: the light running back into the city, the door
+//   (and one line that tells the places of the field what has been cut: field/index.js, call)
 //   field/slab.js   the slab outside each right angle: dark, or white when you may tap
 // Each of them is made once, with ctx, the first time it is wanted, and gives back an object. It may leave out whatever it does not need:
 //   enter(S, see)      the race is on (also after every restart) · step(S, dt, see) every picture while it is · leave() it is over: everything as it was before · on(e, S) something has happened (the events of light-race.js, and 'go', 'complete', 'overtake')
@@ -26,7 +27,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), D = Math.PI / 180;
 
 export function createLightView(ctx) {
   let parts = null, on = null, change = null; const LENS = {}, see = { full: true, mode: 'chase', clock: 0 }, each = (what, ...a) => { for (const p of parts) p[what]?.(...a); };
-  const made = () => (parts ||= [createDress(ctx), createGone(ctx), createEnds(ctx), createSlabs(ctx)]);
+  const made = () => (parts ||= [createDress(ctx), createGone(ctx), createEnds(ctx), createSlabs(ctx), { on(e) { const far = ctx.place().city; if (e.type === 'thread') far.call?.('hall', 'cut', e.i); if (e.type === 'lap' || e.type === 'go') far.call?.('hall', 'cut', -1); } }]);
   return {
     /** the colour of the wall behind rider i (-1: yours), into c. How bright it is lies in the colour */
     colour(S, i, c) { const L = S.light, r = i < 0 ? L.me : L.others[i]; return c.set(r.line).multiplyScalar(shineOf(r, i < 0)); },

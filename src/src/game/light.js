@@ -58,6 +58,10 @@ export const lightOf = (c) => (c?.mode === 'race' && LIGHTS.find((q) => q.id ===
 export const settingsFor = (id = 'light-tokyo', rider = null) => { const r = LIGHTS.find((q) => q.id === id) || LIGHTS[0]; return { mode: 'race', map: r.map, route: r.id, car: 'vektor', bike: 'vektor', time: 'lines', weather: 'slick', foe: 0, ...(rider ? { light: rider } : null) }; };
 /** the wall of fire in the field: its gate has two halves, one bright and lifted, the other only hot. They change over every so many seconds, never when you are less than hold seconds from it. pays = tank for the bright one */
 export const FIRE = { every: 2, hold: 1.2, pays: 0.2 };
+/** the high bank round the tower: whoever rides at least from metres outside the middle fills his tank, pays a second */
+export const BANK = { from: 3, pays: 0.055 };
+/** the threads in the hall: your wheel cuts one when it goes by within reach metres. pays = tank for each, all = for the whole row */
+export const THREADS = { reach: 1.6, pays: 0.03, all: 0.1 };
 /** the light you leave behind stands for so long, seconds (short: on a small machine, only the picture of it), and is so high, metres */
 export const WALLS = { life: 5, short: 3.2, high: 1.15 };
 /** riding in somebody's light: near, far = metres behind him, wide = metres beside the line he drew, from = m/s, tank = what it fills a second right behind him, half of it at the far end
