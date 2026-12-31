@@ -33,7 +33,7 @@ export function createLight({ S, emit, fill, cfg, still, settleAt }) {
   /** threads of light over the road, hanging on one curve */
   function threads(racing) {
     const from = was, list = SCENE?.threads; was = S.d; if (!list || !racing || S.down || S.d <= from || S.d - from > 20) return; const a = wrap(from), b = a + S.d - from;
-    list.forEach((q, i) => { if (q.s <= a || q.s > b) return; if (!i) S.light.threads = 0; if (Math.abs(S.x - q.x) > THREADS.reach) return; const n = ++S.light.threads, all = i === list.length - 1 && n === list.length; fill(THREADS.pays + (all ? THREADS.all : 0)); emit({ type: 'thread', i, n, all, side: Math.sign(q.x) * 0.5 }); });
+    list.forEach((q, i) => { if (q.s <= a || q.s > b) return; if (!i) S.light.threads = 0; if (Math.abs(S.x - q.x * (S.d > LAP_LENGTH ? THREADS.wide : 1)) > THREADS.reach) return; const n = ++S.light.threads, all = i === list.length - 1 && n === list.length; fill(THREADS.pays + (all ? THREADS.all : 0)); emit({ type: 'thread', i, n, all, side: Math.sign(q.x) * 0.5 }); });
   }
   /** once a step, after everybody has moved. Returns the wake you are in, 0..1: less drag, and a tank that fills */
   function follow(dt, racing) {

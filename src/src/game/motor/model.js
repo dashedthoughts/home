@@ -38,7 +38,7 @@ export function createMotor(rate, opts = {}) {
   let seed = (opts.seed || 1) | 0; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return (seed >>> 0) / 4294967296; }, bellish = () => (rnd() + rnd() + rnd() - 1.5) * 1.41; // the second one: mean 0, spread about 0.7
   let m = null, id = '', next = null, own = [], ev = [], at = 0, pos = 0, G = 1, D = 1, awake = false;
   // what was asked for, and what is heard
-  const want = { rpm: 0, load: 0, V: 0, spool: -1, gear: 1, limit: 0, deep: 0, on: 0, boost: 0, brake: 0, every: 1 / 60 }; // every = s between two messages
+  const want = { rpm: 0, load: 0, V: 0, spool: -1, gear: 1, limit: 0, deep: 0, on: 0, boost: 0, brake: 0, second: 0, every: 1 / 60 }; // every = s between two messages
   let r1 = 0, r2 = 0, load = 0, V = 0, on = 0, spool = 0, wind = 0, heard = 0, strength = 1, tone = 0, wild = 0, wander = 0, swing = 0, sh = null, limT = 0, limOff = false, dip = 0, fuel = 0, was = 0, off = 0, gearHz = 1, time = 0, quietK = 0;
   let owed = [], sinceBang = 1, puff = null, swell = 0, airUp = 0, flow = 0.3, down = 0, foot = 0, jolt = 0, lax = 0;
   const slow = new Float64Array(3), clockNow = () => time; let hum = null, left = 0, stood = 0; const ask = {}; let shown = 0;
@@ -153,7 +153,7 @@ export function createMotor(rate, opts = {}) {
     for (let i = 0; i < N; i++) {
       if (left <= 0) { // its pitch is the speed of the wheel; only at a standstill does the foot move it a little
         const x = clamp(Math.max((0.45 * Math.exp(-V / 3) * (r2 - m.idle)) / (m.red - m.idle), V / m.top), 0, 1.08); shown = m.idle + (m.red - m.idle) * x;
-        ask.x = x; ask.load = load; ask.V = V; ask.brake = want.brake ? 1 : 0; ask.boost = want.boost ? 1 : 0; ask.deep = want.deep; hum.block(m.hum, ask, LONG); left = LONG;
+        ask.x = x; ask.load = load; ask.V = V; ask.brake = want.brake ? 1 : 0; ask.boost = want.boost ? 1 : 0; ask.deep = want.deep; ask.second = want.second; hum.block(m.hum, ask, LONG); left = LONG;
       }
       const j = LONG - left--; gate += step; const a = A[j] * g0 * gate, b = B[j] * g1 * gate; back[at0 + i] = a > 0.8 ? 0.8 + 0.2 * Math.tanh((a - 0.8) * 5) : a < -0.8 ? -0.8 + 0.2 * Math.tanh((a + 0.8) * 5) : a; seat[at0 + i] = b > 0.8 ? 0.8 + 0.2 * Math.tanh((b - 0.8) * 5) : b < -0.8 ? -0.8 + 0.2 * Math.tanh((b + 0.8) * 5) : b;
     }

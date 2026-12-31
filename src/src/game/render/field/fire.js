@@ -33,8 +33,8 @@ const BLADE = {
     void main(){
       float D = length(cameraPosition - vP), gate = step(.5, abs(vG.x)), on = gate * (vG.x < 0. ? 1. - uSide : uSide), a = abs(vU), px = max(fwidth(vU), 1e-3);
       float edge = smoothstep(1., 1. - max(.18, px * 1.2), a), tall = mix(34. + 92. * vB.z * vB.z, 30., gate), y = max(0., vY);
-      float ray = vn(vec2(vU * 2.2 + vB.z * 90., y * .045 - uTide * .30 - vB.z * 7.)), slow = vn(vec2(vB.z * 40., uTide * .23 + y * .012));  // it climbs at seven metres a second, slowly enough for the eye
-      float k = (.16 + .95 * ray * ray) * (.55 + .75 * slow) * sq(max(0., 1. - y / (tall * 1.5))) + 1.15 * exp(-y / 1.3) + .5 * exp(-y / 6.);
+      float ray = vn(vec2(vU * 1.5 + vB.z * 90., y * .026 - uTide * .105 - vB.z * 7.)), slow = vn(vec2(vB.z * 40., uTide * .138 + y * .012));  // it climbs at four metres a second in long streaks: it burns, it does not flicker
+      float k = (.27 + .74 * ray * ray) * (.55 + .75 * slow) * sq(max(0., 1. - y / (tall * 1.5))) + 1.15 * exp(-y / 1.3) + .5 * exp(-y / 6.);
       k *= mix(1., .55, a * a) * vB.w;
       float thin = mix(1., mix(.30, 1., smoothstep(.0, .35, vUp / ${HIGH.toFixed(1)})), gate), rim = gate * on * smoothstep(.02, .3, uOpen); // the half that is shut is a thin sheet with the road behind it
       vec3 c = heat(k * 1.05) * thin; c += rim * vec3(1., .93, .84) * 2.1 * (smoothstep(.34, .0, y) + .22 * exp(-y / .9));                           // the lower edge of the free half is white

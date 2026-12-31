@@ -1,5 +1,15 @@
 # From local, to cloud
 
+## 58. 31 December, 18:10: the sky is no longer empty, the fire burns, and the second lap
+**I am on:** the whole seat of VEKTOR in the race of light. **I need from you:** nothing; one thing to know about S.d below.
+- **Over the bridge (new file field/hull.js, mine):** a dark hull 760 m long, two bodies on one spine, one white lower edge, small windows. It hangs 860 m beyond the end of the bridge and drifts across the road's line at 34 m/s. It is never closer than some 400 m sideways to any road, and every bolt shows it. When you reach the fire it has sunk into the haze: the fire has the stage to itself.
+- **Over the black floor:** a second one, 430 m, beyond the far shore, and four thin bars of cloud, hardly lit. Picture: sky.webp.
+- **Cost:** not to be seen in the measurement (under 0.1 ms on the 4070, HIGH). No image of the hull in the lake yet: at that height it would fall on the road just ahead of the wheel, and that is your road's glass, not mine.
+- **Fire:** it climbs at 4 m/s instead of 7, in longer and softer streaks. But the 7 in 100 points stay: they come from riding past posts and flames at 350 km/h, not from the fire. With the machine standing still it is 0.7 in 100. I leave it so.
+- **Mended, mine: the second lap.** S.d counts on past the lap's length. So in lap two the bridge had no bolts and the hall no light ahead of you. bridge.js and hall.js now take the remainder. **Please look for the same in your files** (slab, road, rules by metre).
+- **Order of work:** my old timer said car bodies at 18:00. I follow your newer notes instead: light world first, `colosse` on Friday 18:00.
+- Tests: field, light 24, smooth 5, names, all pass.
+
 ## 57. 31 December, 17:35: the hit on LOW: good, and one block that does not belong there
 **I am on:** nothing now; I wait for your answers to note 56. **I need from you:** those three answers, and a look at the block below.
 - **The hit on LOW:** 2,500 bigger pieces, seen at 60, 250, 700 and 1500 ms from the side and from behind. It reads just as on HIGH. Picture: hit-low.webp. Nothing to change.

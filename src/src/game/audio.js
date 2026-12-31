@@ -101,7 +101,7 @@ export function createAudio() {
   function tell(node, sent, x, every) { let m = null; for (const k in x) if (!near(x[k], sent[k])) { sent[k] = x[k]; (m ||= {})[k] = x[k]; } if (m) { m.every = every; node.port.postMessage(m); } return !!m; }
   function run(d, id, set) {
     const s = live.sent; if (live.id !== id) { live.id = id; live.n.port.postMessage({ id, spec: MOTORS[id] ? undefined : motorFor(id, VOICES[id]) }); } if (!live.on) { live.on = true; s.on = 0; }
-    tell(live.n, s, { on: 1, rpm: d.rpm, load: Math.min(1, d.foot ?? d.load), V: d.V, spool: d.spool ?? -1, gear: d.gear || 1, limit: d.limit ? 1 : 0, deep: d.deep || 0, boost: d.boost ? 1 : 0, brake: d.brake > 0.2 ? 1 : 0 }, beat(live, ac.currentTime));
+    tell(live.n, s, { on: 1, rpm: d.rpm, load: Math.min(1, d.foot ?? d.load), V: d.V, spool: d.spool ?? -1, gear: d.gear || 1, limit: d.limit ? 1 : 0, deep: d.deep || 0, boost: d.boost ? 1 : 0, brake: d.brake > 0.2 ? 1 : 0, second: d.second || 0 }, beat(live, ac.currentTime));
     const hum = d.hum ?? 1, roof = d.seat ? (d.open ? 0.3 : 0) : hum; set(live.back.gain, roof, 0.03); set(live.seat.gain, d.seat ? (d.open ? 0.85 : 1) * hum : 0, 0.03);
   }
 
