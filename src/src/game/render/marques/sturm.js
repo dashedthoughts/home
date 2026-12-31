@@ -37,7 +37,6 @@ export const sturm = {
     const F = { ...c, c, sk, half, pane, R, some, fine, far, top, side, noseZ, tailZ, move, sink, S, wallIn, line, bend, wing: sturm.wing.at, plate: (M, x, pts, th, slot) => plate(c, M, x, pts, th, slot) };
 
     // ---------------------------------------------------------------- PAINT AND SEAMS on the whole skin
-    sk.cut([[-0.93, 0.05], [-0.9, 0.108], [1.05, 0.11], [1.06, 0.05]], ZY, (x) => x > 0.4, TRIM); yield; // the black foot between the wheels
     if (hi) { line(bend([[0, -2.148], [0.2, -2.135], [0.32, -2.1], [0.414, -2.048], [0.5, -2.018], [0.566, -2.0]], 6), 1, 1, 0.0014); }
     // ---------------------------------------------------------------- THE OPENINGS
     for (const [z, r, A] of [[ZF, RF, AF], [ZR, RR, AR]]) { const { rim } = sk.cut(oval(z, r, A, A, 0, hi ? 60 : some ? 26 : 16), ZY, (x) => x > 0.45), lip = (p) => [p[0] - 0.014, p[1], p[2]]; half.push(...wall(rim, lip, PAINT, (p) => [0.7, ((r - p[1]) / A) * 0.7, ((z - p[2]) / A) * 0.7]), ...wall(push(rim, lip), (p) => [0.58, p[1], p[2]], RUBBER)); } yield;
@@ -47,7 +46,7 @@ export const sturm = {
       sk.cut(R(W0), XZ, up, TRIM); const { out, rim } = sk.cut(R(W1), XZ, up); half.push(...wall(rim, sink(0.02), RUBBER)); (some ? pane : half).push(...move(out, sink(0.002), LENS)); if (hi) half.push(...move(out.filter((t) => (t[0][2] + t[1][2] + t[2][2]) / 3 < -0.93), sink(0.03), RUBBER)); }
     // THE SIDE: a black panel over the belt, as far as the hoop, and the window in it
     const saw = { body: [], glass: [] };
-    { const up = (x, y) => x > 0.5 && y > 0.79; sk.cut(R([[-0.655, 0.803], [-0.42, 0.965, 0.03], [-0.272, 1.058, 0.03], [0.4, 1.05], [0.578, 0.823], [0.3, 0.812], [-0.2, 0.803]]), ZY, up, TRIM); const { out, rim } = sk.cut(R([[-0.53, 0.812], [-0.41, 0.952, 0.02], [-0.27, 1.046, 0.03], [-0.1, 1.053], [0.2, 1.05], [0.395, 1.035, 0.012], [0.41, 0.826, 0.012], [0.1, 0.815]]), ZY, up); half.push(...wall(rim, sink(0.014), RUBBER)); (some ? saw.glass : half).push(...move(out, sink(0.003), LENS)); }
+    { const up = (x, y) => x > 0.5 && y > 0.79; sk.cut([[-0.76, 0.798], [0.3, 0.811], [0.452, 0.83], [0.466, 0.9], [0.442, 0.97], [0.404, 1.04], [0.4, 1.25], [-1, 1.25]], ZY, (x, y, z) => y > 0.79 && z > -0.9, TRIM); sk.cut(R([[-0.655, 0.803], [-0.42, 0.965, 0.03], [-0.272, 1.058, 0.03], [0.4, 1.05], [0.578, 0.823], [0.3, 0.812], [-0.2, 0.803]]), ZY, up, TRIM); const { out, rim } = sk.cut(R([[-0.53, 0.812], [-0.41, 0.952, 0.02], [-0.27, 1.046, 0.03], [-0.1, 1.05], [0.2, 1.046], [0.383, 1.033, 0.012], [0.366, 0.822, 0.012], [0.1, 0.815]]), ZY, up); half.push(...wall(rim, sink(0.014), RUBBER)); (some ? saw.glass : half).push(...move(out, sink(0.003), LENS)); }
     // THE PANELS over the seats
     { const { out, rim } = sk.cut(R([[-0.2, -0.318], [0.49, -0.318, 0.03], [0.527, -0.22], [0.527, 0.25], [0.512, 0.398, 0.04], [-0.2, 0.398]]), XZ, (x, y, z) => y > 0.98 && z < 0.45); half.push(...wall(rim, (p) => [p[0], p[1] - 0.012, p[2]], RUBBER), ...wall(push(rim, (p) => [p[0], p[1] - 0.012, p[2]]), (p) => [p[0] + 0.012, p[1] - 0.04, p[2]], TRIM)); saw.body.push(...move(out, (p) => [p[0], p[1], p[2]], TRIM + (hi ? 0.36 : 0.3)), ...move(out, sink(0.026), CLOTH).map(([a, b, d, s]) => [a, d, b, s]), ...move(out.filter((t) => t.slice(0, 3).some((p) => p[0] < 1e-6)), sink(-0.0004), TRIM + 0.36)); }
     yield; frontIn(F); yield; sideIn(F); yield; yield* rearIn(F); yield;
@@ -58,7 +57,7 @@ export const sturm = {
       for (const [z, r, A] of [[ZF, RF, AF], [ZR, RR, AR]]) m.surf((a, k) => { const t = clamp(a, 0, PI), low = a < 0 || a > PI; return [0.581, mix(r, low ? 0.115 : r + sin(t) * (A + 0.01), low ? 1 : k), z + cos(t) * (A + 0.01) * (low ? 1 : k)]; }, [-0.01, ...lin(0, PI, far(15, 8)), PI + 0.01], [0, 1], RUBBER);
       m.surf((z, k) => { const near_ = min(abs(z - ZF) / AF, abs(z - ZR) / AR); return [k * (near_ < 1.005 ? 0.582 : max(0.4, side(z, 0.17)[0] - 0.02)), z > 1.9 ? 0.16 : 0.112, z]; }, [-2.12, -1.9, ZF - AF - 0.012, ZF - AF, ZF + AF, ZF + AF + 0.012, 0, ZR - AR - 0.012, ZR - AR, ZR + AR, ZR + AR + 0.012, 1.99], [0, 1], RUBBER);
       const way = [...lin(0, 0.62, far(13, 5)).map((x) => [x, noseZ(x, 0.17)]), ...lin(-2.09, -1.7, far(8, 3)).map((z) => [side(z, 0.15)[0], z])], nw = way.length, sp = way.map(([x, z], i) => { const a = way[max(0, i - 1)], b = way[min(nw - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, o = 0.014 * (1 - 0.6 * ss(nw - 4, nw - 1, i)), y = 0.122 - 0.012 * ss(0, nw * 0.6, i); return [[-0.02, y + 0.04], [o, y + 0.02], [o + 0.003, y + 0.01], [o - 0.003, y], [-0.16, y - 0.004]].map(([d, h]) => [x + nx * d, h, z + nz * d]); });
-      half.push(...sheet(sp, TRIM, [0, 1, -1])); lay(m, half.splice(0), false); mirror(m, { lin, far, PAINT, TRIM, LENS });
+      half.push(...sheet(sp, TRIM, [0, 1, -1])); lay(m, half.splice(0), false); mirror(m, { lin, far, TRIM, LENS, RUBBER });
     }); yield;
 
     // ---------------------------------------------------------------- THE CABIN, seen from outside: black, with a soft grey heart in the seats
@@ -83,16 +82,16 @@ export const sturm = {
 // ---------------------------------------------------------------- its wheel: black, with ten pairs of thin bright lines. Each pair leaves the hub side by side, runs straight out,
 // opens with a kink at two thirds of the way, and closes over its corners just inside the rim. One big black nut holds it
 export function loop({ m, rr, h, q, lathe, round, RIM, TRIM, METAL, RUBBER }) {
-  const TAU = PI * 2, near = q > 0.5, k0 = rr / 0.262; lathe([[h - 0.0005, rr], [h - 0.002, rr - 0.0032]], RIM + 0.35, round); lathe([[h - 0.002, rr - 0.0032], [h - 0.009, rr - 0.009], [h - 0.03, rr - 0.013]], TRIM, round);
+  const TAU = PI * 2, near = q > 0.5, k0 = rr / 0.262; lathe([[h + 0.0068, rr - 0.0035], [h + 0.0062, rr - 0.0068]], RIM + 0.35, round); lathe([[h + 0.0062, rr - 0.0068], [h + 0.003, rr - 0.0095], [h - 0.0095, rr - 0.0195], [h - 0.03, rr - 0.028]], TRIM, round);
   const W = [[0.05, 0.0062], [0.1, 0.0088], [0.155, 0.0125], [0.186, 0.0155], [0.207, 0.0335], [0.2385, 0.0385], [0.2475, 0.031]].map(([r, w]) => [r * k0, w * k0]), x = (r) => h - 0.034 + 0.026 * max(0, r / rr) ** 2;
-  for (let k = 0; k < 10; k++) { const a0 = ((k + 0.5) / 10) * TAU, c = cos(a0), d = sin(a0), P = (r, u, z) => [z, c * r - d * u, d * r + c * u], e = near ? 0.0056 : 0.0075, bright = RIM + (near ? 0.36 : 0.34);
+  for (let k = 0; k < 10; k++) { const a0 = ((k + 0.5) / 10) * TAU, c = cos(a0), d = sin(a0), P = (r, u, z) => [z, c * r - d * u, d * r + c * u], e = near ? 0.0052 : 0.007, bright = RIM + (near ? 0.36 : 0.34);
     // the line itself: out along one side, over the top, back along the other
-    const way = [...W.map(([r, w]) => [r, -w]), ...W.map(([r, w]) => [r, w]).reverse()], N = way.length, nx = way.map((p, i) => { const a = way[max(0, i - 1)], b = way[min(N - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }), I = way.map((_, i) => i);
-    m.surf((i, v) => { const [r, u] = way[Math.round(i)] ?? way[N - 1], [p, t] = nx[Math.round(i)] ?? nx[N - 1]; return P(r + p * e * v, u + t * e * v, x(r)); }, I, [0, 1], bright);
+    const way = [...W.map(([r, w]) => [r, -w]), ...W.map(([r, w]) => [r, w]).reverse()], N = way.length, nx = way.map((p, i) => { const a = way[max(0, i - 1)], b = way[min(N - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }), I = way.map((_, i) => i), part = (L, i) => { const k = clamp(Math.floor(i), 0, L.length - 2), t = i - k; return [0, 1].map((d) => mix(L[k][d], L[k + 1][d], t)); }; // between two points too, or the light on it is wrong
+    m.surf((i, v) => { const [r, u] = part(way, i), [p, t] = part(nx, i); return P(r + p * e * v, u + t * e * v, x(r)); }, I, [0, 1], bright);
     if (!near) continue;
-    m.surf((i, v) => { const [r, u] = way[Math.round(i)] ?? way[N - 1]; return P(r, u, x(r) - 0.028 * v); }, I, [0, 1], TRIM); m.surf((i, v) => { const [r, u] = way[Math.round(i)] ?? way[N - 1], [p, t] = nx[Math.round(i)] ?? nx[N - 1]; return P(r + p * e, u + t * e, x(r) - 0.028 * v); }, I, [0, 1], TRIM);
-    m.surf((i, v) => { const [r, w] = W[Math.round(i)] ?? W[3]; return P(r, v * w * 0.98, x(r) - 0.009 - 0.004 * i); }, [0, 1, 2, 3], [-1, 1], TRIM); // the black web between the two lines
+    m.surf((i, v) => { const [r, u] = part(way, i); return P(r, u, x(r) - 0.026 * (1 - v)); }, I, [0, 1], RUBBER); m.surf((i, v) => { const [r, u] = part(way, i), [p, t] = part(nx, i); return P(r + p * e, u + t * e, x(r) - 0.026 * v); }, I, [0, 1], RUBBER);
+    m.surf((i, v) => { const [r, w] = part(W, i); return P(r, -v * w * 0.98, x(r) - 0.005 - 0.003 * i); }, [0, 1, 2, 3, 4], [-1, 1], TRIM); // the black web between the two lines
     m.surf((r, v) => P(r * k0, v * 0.022, h - 0.012 - 0.02 * (1 - (r - 0.245) / 0.014)), [0.245, 0.259], [-1, 1], TRIM); }
-  m.cyl(h - 0.052, 0, 0, 0.062, 0.056, 0.036, TRIM, 'x', near ? 30 : 12); m.cyl(h - 0.026, 0, 0, 0.036, 0.041, 0.026, RUBBER, 'x', near ? 24 : 8); if (near) { lathe([[h - 0.0125, 0.036], [h - 0.0115, 0.031]], METAL, 24); m.cyl(h - 0.014, 0, 0, 0.0225, 0.0235, 0.008, METAL + 0.1, 'x', 18); }
+  m.cyl(h - 0.052, 0, 0, 0.062, 0.056, 0.036, TRIM, 'x', near ? 30 : 12); m.cyl(h - 0.026, 0, 0, 0.041, 0.047, 0.026, RUBBER, 'x', near ? 24 : 8); if (near) { lathe([[h - 0.0125, 0.041], [h - 0.0115, 0.0355]], METAL, 24); m.cyl(h - 0.014, 0, 0, 0.026, 0.027, 0.008, METAL + 0.1, 'x', 18); }
 }
 loop.bed = 2; loop.round = 60; // the bed of the rim is black

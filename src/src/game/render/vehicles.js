@@ -9,7 +9,7 @@ import { COAT } from './coat.js';
 import { ENV, THIN } from './env.js';
 import { MARQUES, WHEELS, tag } from './marques.js';
 import { COPS } from './cops/cops.js';
-import { ATLAS, drawWrap } from './liveries.js';
+import { ATLAS, drawWrap } from './liveries.js'; import { bannerOf, headOf } from './banner.js';
 import { helmet, forge } from './helmet.js';
 import { order } from './shop.js';
 import { BIKES, isBike } from './bikes/index.js';
@@ -298,7 +298,7 @@ export function dress(mat, paint, { head = '#eaf2ff', tail = '#ff1420', caliper 
   set(PAINT, paint.body, 0.08, 0.04, paint.flake ?? 0.4, 0); set(STRIPE, paint.stripe, ...(paint.stripe === paint.body ? [0.08, 0.04, paint.flake ?? 0.4, 0] : [0.05, 0.08, 0, 0])); // a stripe in the body's own colour is body, not a dull patch on it
   set(TRIM, '#08080a', 0.045, 0.12, 0, 0); set(RUBBER, '#111113', 0.035, 0.8, 0, 0); set(METAL, ...(metal || ['#6c7078', 0.55, 0.3, 0, 0]));
   set(HEAD, head, 0.04, 0.1, 0, 2.6); set(TAIL, tail, 0.04, 0.1, 0, 0.9); set(CLOTH, cloth, 0.03, 0.8, 0, 0); set(DRL, drl, 0.04, 0.1, 0, 1.6);
-  set(LENS, '#020203', 0.09, 0.02, 0, 0); set(CALIPER, caliper, 0.05, 0.3, 0, 0); set(RED, ...(paint.red || red || ['#ff1020', 0.04, 0.1, 0, 0.12])); set(BLUE, ...(blue || ['#1040ff', 0.04, 0.1, 0, 0.12])); /* only the police have a use for it: anybody else may keep one more finish in it */ set(RIM, rim, 0.5, 0.2, 0, 0); set(LINE, paint.line || '#8ff2ff', 0.04, 0.1, 0, 1.9);
+  set(LENS, '#020203', 0.09, 0.02, 0, 0); set(CALIPER, paint.caliper || caliper, 0.05, 0.3, 0, 0); set(RED, ...(paint.red || red || ['#ff1020', 0.04, 0.1, 0, 0.12])); set(BLUE, ...(blue || ['#1040ff', 0.04, 0.1, 0, 0.12])); /* only the police have a use for it: anybody else may keep one more finish in it */ set(RIM, rim, 0.5, 0.2, 0, 0); set(LINE, paint.line || '#8ff2ff', 0.04, 0.1, 0, 1.9);
   if (smoke) { const d = Math.max(c[PAINT].r, c[PAINT].g, c[PAINT].b, 0.02); c[PAINT].multiplyScalar(((1 - smoke) * (0.35 + 0.65 * d)) / d); m[PAINT].set(0.09, 0.03, 0, 0); } // glass and not lacquer: the paint is only the tint in it, and equally deep whichever paint it is
   return mat;
 }
@@ -338,13 +338,14 @@ export function measure(kind, G) {
 // the picture itself: one at a time, for the car you drive. Changing the car draws it again, to that car's measure
 let worn = null; // { key, tex, look, by }, by = the materials that wear it: for a moment that is two, the far form of your car and the near one that takes its place
 const bare = (u) => { u.tWrap.value = BLANK; u.uWrap.value.x = 0; }, shed = () => { worn?.tex.dispose(); worn = null; }, undress = (mat) => { if (worn?.by.delete(mat) && !worn.by.size) shed(); }; // a picture nobody wears goes back at once: it is 30 MB of the graphics card
+const sheetOf = (p, kind, G, k) => { const c = document.createElement('canvas'); c.width = Math.round(ATLAS.W * k); c.height = Math.round(ATLAS.H * k); const look = drawWrap(c.getContext('2d'), p.wrap, { ...measure(kind, G), pale: !!p.pale, body: p.body, head: isBike(kind) ? null : (G.head ??= headOf(G.glass)) }, k); return look && { canvas: c, look }; };
 function wear(mat, p, kind, G) {
-  const u = mat.uniforms, id = p.wrap, small = !!p.small, pale = !!p.pale, key = `${id}|${kind}|${small}|${pale}`, W = typeof document !== 'undefined' && id; // pale: some liveries put a dark film on a light paint
+  const u = mat.uniforms, id = p.wrap, small = !!p.small, k = small ? 0.5 : p.fine ? 1.5 : 1, key = `${id}|${kind}|${k}|${p.body}`, W = typeof document !== 'undefined' && id; // pale: some liveries put a dark film on a light paint
   if (!u.uWrap) return;
   if (!W) { undress(mat); bare(u); return; }
   if (worn?.key !== key) {
-    shed(); const k = small ? 0.5 : 1, c = document.createElement('canvas'); c.width = ATLAS.W * k; c.height = ATLAS.H * k; const look = drawWrap(c.getContext('2d'), id, { ...measure(kind, G), pale }, k); if (!look) { bare(u); return; }
-    const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = small ? 4 : 8; worn = { key, tex, look, by: new Set() }; // the shader opens the colours itself, after the mixing, so no dark rim grows round a cut edge
+    shed(); const S = sheetOf(p, kind, G, k); if (!S) { bare(u); return; } const { canvas: c, look } = S;
+    const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = small ? 4 : 8; worn = { key, tex, look, by: new Set() }; tex.onUpdate = () => { if (tex.source.dataReady) c.width = c.height = 1; }; /* it is on the card now (dock.js sends it in strips, and says so at the end): the canvas gives its 20 to 50 MB back */ // the shader opens the colours itself, after the mixing, so no dark rim grows round a cut edge
   }
   worn.by.add(mat); u.tWrap.value = worn.tex; if (worn.look.over && SPECS[kind]) u.uNose.value = shellOf(G, measure(kind, G)); u.uWrap.value.set(1, worn.look.shine ?? 0.06, worn.look.over ? 1 : 0, SPECS[kind] ? SPECS[kind].zf - SPECS[kind].arch - 0.01 : BIKES[kind]?.measure?.faired ? -10 : -9); // -10: a bike whose sides are all panel, the livery runs over the whole of them
 }
@@ -696,7 +697,7 @@ function sitBack(geo, G, up, brake = 0) {
 
 /** any bike, made once for each fineness */
 const tools = (q) => kitOf({ THREE, Mesh, SLOT, lin, ss, curve, helmet, plain, patrolWord, SKIN }, q), bikeKey = (kind, q, police) => `${kind}${q}${police && BIKES[kind].force ? 'patrol' : ''}`; // force: it has a form for the patrol
-const bikeOf = (kind, q, police = false) => once(bikeKey(kind, q, police), () => BIKES[kind].build(q, tools(q), police));
+const bikeOf = (kind, q, police = false) => once(bikeKey(kind, q, police), () => { const G = BIKES[kind].build(q, tools(q), police); for (const g of G.wheelGeos) { const S = g.attributes.aS; for (let i = 0; i < S.count; i++) if (S.getX(i) < 0.0002) S.setX(i, 0.0005); } return G; }); // a hair over PAINT: a livery stays off a disc that turns with the wheel, it goes dark
 /** a rider standing on his own feet, the same for every machine: he wears the colours of whoever it is (afoot.js). Made once for each fineness */
 export const manOf = (q, police = false) => once(`man${q > 0.6 ? 1 : 0.5}${police}`, () => buildMan(tools(q > 0.6 ? 1 : 0.5), police, patrolWord));
 const wareOf = (name) => once(`ware-${name}`, () => { const m = new Mesh(), long = ware(m, name, SLOT, lin); return { geo: m.build(), long }; });
@@ -756,15 +757,18 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const rider = bike ? new THREE.Group() : null;
   const rideGeo = bike ? G.rider.clone() : null; let hung = 0, rose = 0, sat = 0, fought = false;
   if (bike) { body.add(rider); add(rideGeo, mat, rider); }
-  const gl = add(G.glass, glass); gl.renderOrder = 6;
+  const gl = add(G.glass, glass); gl.renderOrder = 6; let band = null; const banner = (p) => { const on = !!p.wrap && !bike && q > 0.7 && !police && !ghost; if (on && !band) { const g = (G.band ??= bannerOf(G.glass, PAINT) || false); if (g) { band = add(g, mat); band.name = 'band'; } } if (band) band.visible = on; }; banner(paint); // a livery with a name has it on the windscreen too
   const wipers = q > 0.7 && !police && OUTSIDE[kind] ? createWipers(kind, (G.screen ||= screenOf(G.glass, G.body)), OUTSIDE) : null; if (wipers) add(wipers.geometry, mat).name = 'wipers'; // they lie at rest until somebody moves them (wipe)
   const wheels = G.wheels.map(([x, y, z, sg, tw = G.tw, camber = 0], i) => {
     const hub = new THREE.Group(); hub.position.set(x, y, z); hub.rotation.z = sg * camber; frame.add(hub);
     const spin = new THREE.Group(); hub.add(spin);
     const geo = bike ? G.wheelGeos[i] : wheelOf(kind, q, y, tw); const o = add(geo, mat, spin); if (sg < 0) o.rotation.y = Math.PI;
     if (!bike && q > 0.7) { const c = add(caliperOf(kind, y, tw), mat, hub); if (sg < 0) { c.rotation.y = Math.PI; } }
-    return { hub, spin, front: z < 0, y, sg, r: y, tw, a: 0 };
+    return { hub, spin, disc: o, front: z < 0, y, sg, r: y, tw, a: 0 };
   });
+  /** the wheels a livery brings: the car's own finish everywhere else, one colour changed. The plate and the cooler share the slot of the rims, so the wheels get a palette of their own, and share all the rest */
+  let hoop = null; const rimmed = (m, p) => { if (p.rim && !bike) m.uniforms.uCol.value[kind === 'yoru' /* a polished lip, and the spokes in the colour of the brakes */ ? CALIPER : RIM].set(p.rim); return m; };
+  const shoe = (p) => { if (bike || police || ghost || !(q > 0.7) || (!p.rim && !hoop)) return; if (p.rim) { hoop ||= Object.assign(vehicleMaterial(), { uniforms: { ...mat.uniforms, uCol: { value: mat.uniforms.uCol.value.map((c) => c.clone()) } } }); mat.uniforms.uCol.value.forEach((c, i) => hoop.uniforms.uCol.value[i].copy(c)); rimmed(hoop, p); } for (const w of wheels) w.disc.material = p.rim ? hoop : mat; }; shoe(paint);
   const wing = G.aero ? new THREE.Group() : null, carry = (g, o) => { const [x, y, z] = spec.wing.at; o.position.set(x, y, z); body.add(o); if (!g.userData.home) { g.translate(x, y, z); g.userData.home = true; } add(g, mat, o).position.set(-x, -y, -z); }; if (wing) carry(G.aero, wing); const legs = wing && G.stay ? new THREE.Group() : null; if (legs) { legs.name = 'legs'; carry(G.stay, legs); } // the one that moves. Its points are the car's own metres, so a livery runs on over it
   if (!bike && !ghost) hurt = createDamage({ G, S: spec, kind, u: mat.uniforms, root, body, skin, mat, own: q > 0.7 && !police, slot: SLOT }); const lidded = () => hurt?.lidded();
   /** a wing on one drive (spec.wing.way: k 0..1 -> where it stands). Down up to 14 m/s, a good half up at speed, down again flat out, all the way up under hard braking. It starts and stops softly, however long a frame is */
@@ -779,7 +783,9 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const swap = { k: 1, hand: 0, from: [0, 0, 0], at: [0, 0, 0], for: 0.12 }, UPY = new THREE.Vector3(0, 1, 0), DV = new THREE.Vector3(), place = (grip, st) => { const o = arms.all[arms.name]; if (arms.name === 'chain') { linked(o.geometry, wareOf('chain').geo, (arms.rope ||= createRope()).step(grip.at, grip.dir, st.dt || 0, st.pull || 0, st.V || 0, 0.02, st.man || null)); } else { o.position.set(...grip.at); o.quaternion.setFromUnitVectors(UPY, DV.set(...grip.dir)); } };
   v = {
     root, body, mat, joints: J, glass, wheels, rider, kind, spec, bike, view: bike ? { ...VIEW, ...G.view } : null, trail: G.trail, lamps: hurt ? hurt.lamps : G.lamps, broad: G.broad, man: bike ? { geo: rideGeo, rest: G.rider, parts: G.parts, J: G.joints } : null /* its rider, for whoever wants to move him (entrance.js) */, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0,
-    paint(p) { wear(mat, p, kind, G); amber(dress(mat, own(p), { ...O, ...v.opts })); dress(glass, own(p), { ...O, ...v.opts }); },
+    paint(p) { banner(p); wear(mat, p, kind, G); amber(dress(mat, own(p), { ...O, ...v.opts })); dress(glass, own(p), { ...O, ...v.opts }); shoe(p); },
+    /** for the pictures on the livery buttons (portrait.js): the sheet of p for this car at the size k, and the colours of p in the material m */
+    sheet(p, k) { const on = !!band?.visible; banner(p); if (band) band.visible = on; const S = sheetOf(p, kind, G, k); return S && { ...S, panel: BIKES[kind]?.measure?.faired ? SKIN : 0 }; }, tone: (m, p, wheel) => { amber(dress(m, own(p), { ...O, ...v.opts })); return wheel ? rimmed(m, p) : m; }, near: q > 0.7,
     /** an open car puts its hard roof on for the rain. The roof is the end of the body's own list, so it is one drawing either way */
     roof(on) { if (!G.shut) return; v.closed = !!on; for (const [geo, k] of [[G.body, 'body'], [G.glass, 'glass']]) geo.setDrawRange(0, on ? Infinity : G.shut[k]); hurt?.dress(); },
     opts: {},
@@ -864,7 +870,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
       if (!leg) { const at_ = L.la / (L.la + L.lb), ln = g.userData.line, eye = [E.x, E.y, E.z]; for (let c = 0; c + 4 < ln.length; c += 5) { const w = near[ln[c]], up = 1 - w < at_, u = up ? (1 - w) / at_ : (1 - w - at_) / (1 - at_), a = K[up ? 0 : 1], b = K[up ? 1 : 2]; let m = 0, h = 0, off = 0; const mid = [0, 0, 0], ax = [0, 0, 0], seg = b.map((x, e) => x - a[e]), way = Math.abs(1 - w - at_) < 0.12 ? K[2].map((x, e) => x - K[0][e]) : seg, len = Math.hypot(...way) || 1, to = [0, 0, 0], thin = 0.75 - 0.45 * w; for (let e = 0; e < 3; e++) { for (let k = 0; k < 4; k++) mid[e] += A[ln[c + k] * 3 + e] / 4; ax[e] = a[e] + seg[e] * u + d[e] * w; to[e] = eye[e] - ax[e]; m += (to[e] * way[e]) / len; off += (mid[e] - ax[e]) ** 2; }
         for (let e = 0; e < 3; e++) { to[e] -= (way[e] / len) * m; h += to[e] ** 2; } h = Math.sqrt(h) || 1; off = Math.min(0.09, Math.sqrt(off) + 0.004); for (let k = 0; k < 5; k++) for (let e = 0; e < 3; e++) A[ln[c + k] * 3 + e] = ax[e] + (to[e] / h) * off + (A[ln[c + k] * 3 + e] - mid[e]) * thin; } } /* the light line of the suit runs on the outside, where he does not see it himself: here it lies on the side towards him, or his arm is black on black */
       g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; const { limb, ware } = own1; limb.geometry = g; limb.visible = true; limb.matrix.copy(body.matrixWorld); limb.matrixWorldNeedsUpdate = true; const o = leg ? null : v.weapon; if ((ware.visible = !!o)) { ware.geometry = o.geometry; ware.material = arms.mat; o.updateMatrix(); ware.matrix.multiplyMatrices(body.matrixWorld, o.matrix); ware.matrixWorldNeedsUpdate = true; } return own1; },
-    dispose() { if (own1) { for (const o of [own1.limb, own1.ware]) o.removeFromParent(); for (const k in own1.geo) own1.geo[k].dispose(); } undress(mat); mat.dispose(); glass.dispose(); rideGeo?.dispose(); wipers?.geometry.dispose(); hurt?.dispose(); if (legs_) { legs_.root.removeFromParent(); legs_.mesh.geometry.dispose(); legs_.mat.dispose(); } arms?.all.chain?.geometry.dispose(); arms?.mat.dispose(); },
+    dispose() { if (own1) { for (const o of [own1.limb, own1.ware]) o.removeFromParent(); for (const k in own1.geo) own1.geo[k].dispose(); } undress(mat); mat.dispose(); hoop?.dispose(); glass.dispose(); rideGeo?.dispose(); wipers?.geometry.dispose(); hurt?.dispose(); if (legs_) { legs_.root.removeFromParent(); legs_.mesh.geometry.dispose(); legs_.mat.dispose(); } arms?.all.chain?.geometry.dispose(); arms?.mat.dispose(); },
   };
   wear(mat, paint, kind, G);
   v.roof(false);
