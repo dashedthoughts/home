@@ -629,7 +629,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     // the gate of a head to head, lit well before you can read it
     if (S.duel && play && S.duel.phase !== 'done') { const g = S.duel.to - S.d; if (g > 25 && g < 620) { sample(main, wrap(S.duel.to), o); const c = Math.cos(o.h), n = Math.sin(o.h); for (const x of [-o.wl - 1.15, o.wr + 1.15]) for (const y of [7, 16]) glows.add(o.x + c * x, o.y + y, o.z + n * x, 2.4 + g * 0.026, YEL, 1.3); } }
 
-    if (fx.photo) { me.mat.uniforms.uFuzz.value = 0; fx.photo(camera); } else if (S.house && !seated && houses.lens(camera, S, dt, clock, fovFor)) cam.first = true; else if (fx.sweep && S.rivals.length) gridShot(S, fx.sweep); else { chase(S, dt, fx); if (fx.scene) takeShot(S, fx.scene, dt); else tk.of = tk.v = null; } if (comes) enter.look();
+    if (fx.photo) { me.mat.uniforms.uFuzz.value = 0; fx.photo(camera); } else if (S.house && !seated && houses.lens(camera, S, dt, clock, fovFor)) cam.first = true; else if (fx.sweep && S.rivals.length) gridShot(S, fx.sweep); else { chase(S, dt, fx); if (fx.scene) takeShot(S, fx.scene, dt); else tk.of = tk.v = null; if (fx.after && (play ? fx.after(camera, dt) : true)) fx.after = null; /* another lens hands over to this one (way-out.js) */ } if (comes) enter.look();
     if (me.bike) ownArm(S, play && !comes && !fx.photo && !fx.sweep && (seated || fx.cam === 'bonnet'));
     aside(dt, play && !comes && !fx.photo && !fx.sweep && !fx.scene && !S.house && !seated && fx.cam !== 'bonnet');
     weather(S, dt, path, s); if (S.house && houses.roofed(camera.position, S)) rain.mesh.visible = rain.group.visible = false;
@@ -667,7 +667,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     rain.end(); if (path) { sample(path, s, o); mp.set(o.x, o.y, o.z); const c = Math.cos(o.h), n = Math.sin(o.h); mn.set(n * -o.g + c * Math.sin(o.cam), 1, c * o.g + n * Math.sin(o.cam)).normalize(); }
     if (rush) { const V = Math.abs(now?.B?.V || 0), G = GRIT[mapId] || GRIT.tokyo, seen = path && RUSH.on && !kept && !now.house ? drift(V) * (1 - 0.5 * U.uRain.value) * (now.wetNow ? 0.6 : 1) : 0;
       if (seen > 0.01) { v1.set(Math.sin(o.h), o.g, -Math.cos(o.h)); rush.update(seen, mp, mn, v1, WV, o.wl, o.wr, RUSH.blur ? 0.0075 * shutter(V) : 0.0022, lampK.c, now.tunnel ? 0.4 : SCENE?.pass ? 0.12 : 0.22 * (1 - U.uDay.value * 0.6), rain.h || 900, camera.fov, now.tunnel || now.wetNow ? 0 : G.share, G.leaf); } else rush.mesh.visible = false; }
-    cull(camera.position, park || !path ? 2600 : reach);
+    cull(camera.position, park || !path ? 2600 : SCENE?.field ? Math.max(reach, 3600) : reach); /* thin haze: what goes too soon is seen to go */
     airLies({ map: mapId, time: cfg.time, y: path ? mp.y : me.root.position.y, tunnel: !!path && !!now?.tunnel, rain: cfg.weather === 'rain', park: park || !path, dt, cut: cuts });
   }
   const ghostMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uA: { value: 1 } }, vertexShader: 'varying vec3 vN, vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'uniform float uA; varying vec3 vN, vP; void main(){ float f = pow(max(0., 1. - abs(dot(normalize(vN), normalize(cameraPosition - vP)))), 2.2); gl_FragColor = vec4(vec3(.25, .75, 1.) * (f * .9 + .05) * uA, 1.); }' });

@@ -47,7 +47,8 @@ export const VOICES = {
   kurenai: { red: 6400, idle: 420, fire: even(5, [1, 0.82, 0.94]), edge: 34, tail: 40, own: 0.03, rough: [0.06, 0.05], rasp: [0.34, 0.26], pipe: [[88, 0.9, 9], [610, 1.3, 4]], open: [300, 1500, 1500], gain: 0.86, whine: [41, 0.8, 'road'], turbo: [900, 3100, 0.5], dump: 0, crackle: 0, box: 'snap' },
 };
 hide(VOICES, VOICES.vektor);
-Object.defineProperty(VOICES, 'light', { value: VOICES.vektor }); // the race of light (motor/specs.js)
+// the race of light (motor/growl.js) where the page cannot work an engine out: a low rough growl, no whine and nothing singing over it
+Object.defineProperty(VOICES, 'light', { value: { red: 4600, idle: 2600, fire: even(2, [1, 0.86]), edge: 60, tail: 80, own: 0.1, rough: [0.3, 0.3], rasp: [0.5, 0.34], pipe: [[90, 0.8, 4], [240, 0.7, 3]], open: [170, 60, 160], gain: 0.8, dump: 0, crackle: 0, box: 'snap' } });
 
 /** cycles a second for a needle at rpm 0..1. It is a straight line, so a change of gear is a true interval, except near rest, where it settles to the idle */
 export function cycleHz(v, rpm) {

@@ -11,6 +11,7 @@ import { SCREEN, DEPTH, EYE_U, opened, createAo } from './screen.js';
 import { createRays } from './air.js';
 import { createBeam } from './beam.js';
 import { GRADE, GRADE_U } from './grade.js';
+import { GAS_U } from './light-air.js';
 
 // One bad pixel (not a number) must never reach the blur: it takes the whole frame with it and the screen goes white. The usual test, !(x >= 0.),
 // is one that Windows drivers are allowed to throw away, and they do. This one reads the bits of the number, which nothing can optimise out.
@@ -113,7 +114,7 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
     /** on: (rung) => 0..1. dt: seconds of the drive since the last picture. cuts: counts up whenever the lens jumps (world.js). smear: 0 = nothing may smear now (garage, reduced motion, a menu) */
     render({ on = () => 0, dt = 0, cut = 0, smear = 1, open = 1, feign = 0 } = {}) {
       const was = renderer.autoClear; renderer.autoClear = false; const cold = first || cut !== cuts; first = false; cuts = cut;
-      wanted = rungs ? on('ao') + on('rays') + on('beam') + on('blur') * smear : 0; world.resolveDepthBuffer = wanted > 0;
+      wanted = rungs ? GAS_U.uGas.value.x + on('ao') + on('rays') + on('beam') + on('blur') * smear : 0; world.resolveDepthBuffer = wanted > 0;
       renderer.setRenderTarget(world); renderer.clear(); renderer.render(scene, camera); let from = world;
       sight(world, camera, wanted > 0 ? on : () => 0, { dt, cut: cold, smear: on('blur') * smear, open, feign });
       if (cp.enabled) { cp.render(renderer, inside, world); from = inside; } lens.uLaid.value = wanted > 0 && !cp.enabled ? 1 : 0; lens.uSeat.value = cp.enabled ? 1 : 0;

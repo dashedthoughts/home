@@ -5,7 +5,7 @@
 // Reads: stuff.js.
 import * as THREE from 'three';
 import { COMMON, U } from '../lib.js';
-import { bodies, solidStuff, lineMesh, glow, measure, DOT, rnd, free, kindOf, KIND } from './stuff.js';
+import { bodies, solidStuff, lineMesh, measure, DOT, rnd, free, kindOf, KIND } from './stuff.js';
 import { sample } from '../../track/build.js';
 import { THREADS } from '../../light.js';
 
@@ -75,10 +75,6 @@ export function hall({ part, M, low = false }) {
   const at = beads.slice(0, N).map(([a], i) => { const r = Math.min(n - 1, Math.max(0, Math.round((4716 + (564 * i) / 23 - s0) / STEP))); return [a[0], a[1] - 0.5, a[2], Math.max(...inner(r, 0, 7).map((v) => v[1])) - 1]; });
   const threads = lineMesh(at.map(([x, y, z, top], i) => [[x, y + ROD.high - 0.1, z], [x, top, z], 0.03, '#c8ffe6', 0.4, i]), { haze: 0.3, far: [420, 640], uniforms: own, head: `uniform vec2 uGo[${N}]; uniform float uWide;`, warp: 'p.xz += uGo[int(aW.w + .5)] * uWide;' }); group.add(threads);
   const R = rods(at, low, own), o2 = {}; group.add(R.mesh, R.image);
-  // where it ends: a pale opening, brightest at the road. It is gone long before anybody is there
-  { const r = n - 1, X = []; for (const side of [0, 1]) for (let p = 0; p < 8; p++) { const q = inner(r, side, p), ys = q.map((v) => v[1]), lo = q[ys.indexOf(Math.min(...ys))], hi = q[ys.indexOf(Math.max(...ys))], m = mid(q), a = [m[0], lo[1], m[2]], b = [m[0], hi[1], m[2]], c = mid([...inner(r, 0, p), ...inner(r, 1, p)]); X.push(...lo, ...hi, c[0], b[1], c[2], ...lo, c[0], b[1], c[2], c[0], a[1], c[2]); }
-    sample(M.main, s0 + r * STEP, o); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(X, 3)); const pale = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uFoot: { value: o.y } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'varying vec3 vP; uniform float uFoot; void main(){ float D = length(cameraPosition - vP); gl_FragColor = vec4(vec3(.20, .36, .32) * (.25 + .75 * exp(-max(0., vP.y - uFoot) / 14.)) * smoothstep(90., 260., D) * smoothstep(900., 640., D), 1.); }' })); pale.name = 'pale'; group.add(pale); }
-  sample(M.main, s0 + 306, o); const G = glow({ x: o.x, z: o.z, r: [560, 560], y: -40, high: 330, colour: '#2fff9c', k: 0.045 }); G.name = 'glow'; group.add(G);
   return {
     group, cut(i) { if (i < 0) { own.uCut.value.fill(-1); own.uPulse.value.fill(-1); } else if (i < N && own.uPulse.value[i] < 0) own.uPulse.value[i] = 0; },
     hit(i, V = 60, side = 1) { if (!(i >= 0 && i < N) || own.uCut.value[i] >= 0) return; own.uCut.value[i] = 0; sample(M.main, M.SCENE?.threads?.[i]?.s ?? 4716 + (564 * i) / 23, o2); const c = Math.cos(o2.h), d = Math.sin(o2.h); own.uFly.value.set(d * V, 0, -c * V, Math.sign(side) || 1); own.uLast.value.set(at[i][0], at[i][1], at[i][2], i); },

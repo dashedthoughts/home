@@ -334,7 +334,8 @@ export function createSim(opts = {}) {
     wetHere.grip = wetAt(R.d) ? WEATHER.rain.grip : 1;
     // the same tyres you have: what the bend takes, moving across the road takes too, and braking only gets what is left. Ask for more and it runs wide
     const G = (R.G = gripAt(spec, R.V, wetHere) * (R.aim || R.chase ? 1.25 : (S.light && R.holds) || 1)), road = (R.V * R.V * Q.k) / Math.max(0.5, 1 - R.x * Q.k) - 9.8 * Q.cam;
-    const vm = Math.min(7.5, 0.7 + R.V * 0.13), own = lineAt(R.d), asks = R.own ? clamp(((lineAt(R.d + 5) - lineAt(R.d - 5)) / 10) * R.V + (own - R.x) * 1.6, -vm - 2, vm + 2) : R.aim && Math.abs(R.tx - R.aim.x) < 1 ? clamp(R.aim.v + (R.tx - R.x) * 2.4, -vm - 2, vm + 2) : clamp((R.tx - R.x) * 1.5, -vm, vm);
+    const vm = Math.min(7.5, 0.7 + R.V * 0.13), own = lineAt(R.d); let asks = R.own ? clamp(((lineAt(R.d + 5) - lineAt(R.d - 5)) / 10) * R.V + (own - R.x) * 1.6, -vm - 2, vm + 2) : R.aim && Math.abs(R.tx - R.aim.x) < 1 ? clamp(R.aim.v + (R.tx - R.x) * 2.4, -vm - 2, vm + 2) : clamp((R.tx - R.x) * 1.5, -vm, vm);
+    if (S.light?.hard) { const to = R.own ? own : R.tx, free = neon.way(R, to); if (free !== to) asks = clamp((free - R.x) * 3, -vm - 2, vm + 2); } // a wall that cuts is in between
     const wv = S.raceT < GETOFF && !S.roam ? clamp(asks, -R.V * 0.25, R.V * 0.25) : asks; // away from the grid it goes where its wheels roll: a car that hardly moves cannot cross the road
     const tyres = clamp(road + clamp((wv - R.vx) * 9, -20, 20), -G, G), left = Math.sqrt(Math.max(0.04, 1 - (tyres / G) ** 2)); if (Math.abs(road) > G) want = Math.min(want, R.V - 2);
     const a = want - R.V;
@@ -1132,7 +1133,7 @@ export function createSim(opts = {}) {
 
   reset(opts.seed);
   return {
-    S, input, step, reset, fix, ghostPose, profile, standings, police, den, cross, roam: wander, duel: head, minds,
+    S, input, step, reset, fix, ghostPose, profile, way: (x) => neon.way(null, x), standings, police, den, cross, roam: wander, duel: head, minds,
     /** what every car on the road can do on this lap, worked out before anybody asks */
     learn: (ms) => { const all = [S.car, carOf(cfg) /* the racers drive in its class */, CARS.wedge, ...S.rivals.map((r) => r.spec).filter(Boolean), ...Object.values(UNITS).map((u) => unitFor(u, cfg))], cars = (WEATHER[cfg.weather] || WEATHER.clear).rain ? [...all, ...all.slice(0, -Object.values(UNITS).length).map(damp)] : all;
       if (!learn(cars, ms)) return false; if (!rules().roam) return true;

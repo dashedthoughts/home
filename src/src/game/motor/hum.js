@@ -7,9 +7,9 @@ export const LONG = 64;
 export function createHum(sr, seed0 = 1) {
   // a tone is a point that turns on a circle: its sine and cosine, its angle for one sample, its level now and where that is going. They come in twos, and a two belongs to one of three choirs
   const S = new Float64Array(MAX), C = new Float64Array(MAX), by = new Float64Array(MAX), lv = new Float64Array(MAX), was = new Float64Array(MAX), of = new Uint8Array(MAX), sum = [0, 1, 2].map(() => new Float64Array(64)), outA = new Float64Array(64), outB = new Float64Array(64), hiss = new Float64Array(64), drift = new Float64Array(MAX), to = new Float64Array(MAX);
-  let seed = seed0 | 0 || 1, n = 0, u = 0, open = 0, tone = 0, spin = 0, lift = 0, fall = 0, foot = 0, turn = 0, rough = 0, tick = 0, next = 0, stood = 0, hit = 0, hitPh = 0, brake = 0, push = 0, also = 0; const z = new Float64Array(16);
+  let seed = seed0 | 0 || 1, n = 0, u = 0, open = 0, tone = 0, spin = 0, lift = 0, fall = 0, foot = 0, turn = 0, rough = 0, tick = 0, next = 0, stood = 0, hit = 0, hitPh = 0, brake = 0, push = 0; const z = new Float64Array(16);
   const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return (seed >>> 0) / 4294967296; };
-  function reset() { for (const a of [by, lv, was, drift, to, z]) a.fill(0); for (let i = 0; i < MAX; i++) { const p = PI2 * rnd(); S[i] = Math.sin(p); C[i] = Math.cos(p); } u = open = tone = spin = lift = fall = foot = turn = rough = tick = next = hit = hitPh = brake = push = stood = also = 0; }
+  function reset() { for (const a of [by, lv, was, drift, to, z]) a.fill(0); for (let i = 0; i < MAX; i++) { const p = PI2 * rnd(); S[i] = Math.sin(p); C[i] = Math.cos(p); } u = open = tone = spin = lift = fall = foot = turn = rough = tick = next = hit = hitPh = brake = push = stood = 0; }
   /** two tones: Hz and level of each, and whose they are. They come in the same order every time, and glide */
   const see = (hz) => clamp((hz - 18) / 14, 0, 1) * clamp((sr * 0.42 - hz) / 800, 0, 1);
   function sing(f1, l1, f2, l2, who) { if (n + 1 >= MAX) return; by[n] = (PI2 * f1) / sr; by[n + 1] = (PI2 * f2) / sr; lv[n] += (l1 * see(f1) - lv[n]) * 0.08; lv[n + 1] += (l2 * see(f2) - lv[n + 1]) * 0.08; of[n] = who; n += 2; }
@@ -37,7 +37,6 @@ export function createHum(sr, seed0 = 1) {
     turn += dt * f * h.growl[1]; if (turn > 1) turn -= Math.floor(turn); rough += (rnd() * 2 - 1 - rough) * glide(0.02); const gr = 1 + h.growl[0] * (0.35 + 0.65 * tone) * (0.8 * Math.sin(PI2 * turn) + 0.9 * rough);
     const loud = (0.5 + 0.5 * tone + 0.12 * push) * (0.68 + 0.32 * Math.min(1, u * 2.2));
     for (let k = 0; k < h.off.length; k++) { const l = (h.off[k] + (h.on[k] - h.off[k]) * tone) * loud * gr, hz = f * (k + 1); sing(hz, l, hz * h.other + beat * (1 + 0.37 * k), l * h.beat[2], HUM); }
-    if ((also += ((w.second || 0) - also) * glide(0.6)) > 1e-4) { const l = 0.6 * also * (h.off[0] + (h.on[0] - h.off[0]) * tone) * loud; sing(f * 2, l, f * 2 * h.other + beat, l * h.beat[2], HUM); } // a second voice, an octave up and 4 dB under the first: the second lap of the race of light
     // the voices
     for (let k = 0; k < h.choir.length; k++) { const l0 = h.choir[k][1], hz = f * h.choir[k][0], l = l0 * vowel(h, hz) * open * (0.45 + 0.55 * u), i = n; for (let q = i; q < i + 2; q++) { to[q] += (rnd() * 2 - 1 - to[q]) * glide(0.3); drift[q] += (to[q] - drift[q]) * glide(0.25); } sing(hz * (1 - h.wide + 0.045 * drift[i]), l * (1 + 3 * drift[i]), hz * (1 + h.wide + 0.045 * drift[i + 1]), l * (1 + 3 * drift[i + 1]), VOICE); }
     // the turbine: it has weight, so it comes late and leaves late
