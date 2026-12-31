@@ -39,7 +39,8 @@ import { ARTISTS, PLAYLISTS, nextList, nameOf } from './songs.js';
 import { parseYT, onYT, choiceOf } from './tunes.js';
 import { coarse } from './front.js';
 import { useTilt, Lean, TiltSwitch } from './Tilt.jsx';
-import { lined, merge, wins, win, WON, COLOURS, placed, due, moment } from './line.js';
+import { lined, merge, win, WON, COLOURS, placed, due, undercloth, WHITE } from './line.js';
+import { useReveal } from './useReveal.js';
 import { useLine } from './useLine.js';
 import { useNear } from './useNear.js';
 import { WorldSwitch, WorldLobby, WorldSongs } from './Line.jsx';
@@ -244,7 +245,7 @@ export default function Shell({ front }) {
   live.current = { world, cfg, phase, coat, paused, how, final, shown, unlocks, panel, yt, songs, duel, nab, intro: !!intro, pads, from: live.current.from || '', shut: !ready || laying || want, off };
   const eng = useCallback(() => game.current?.engine, []), raceNow = useCallback(() => game.current?.engine?.state(), []), phaseNow = () => live.current.phase, [looksAll] = useState(() => /[?&]looks=all/.test(window.location.hash));
   /** the pad in the other lobby: up and down through the column, and the bumpers along the colours */
-  const walk1 = (d) => { const l = [...document.querySelectorAll('.rlv-col button:not([tabindex="-1"]), .rlv-sw')], i = l.indexOf(document.activeElement); l[i < 0 ? (d > 0 ? 0 : l.length - 1) : (i + d + l.length) % l.length]?.focus(); }, change = (d) => { const e = document.activeElement?.closest?.('.rlv-places') ? '.rlv-places' : '.rlv-six', r = [...document.querySelectorAll(`${e} [role=radio]`)], i = r.findIndex((b) => b.getAttribute('aria-checked') === 'true'); r[(i + d + r.length) % r.length]?.click(); };
+  const walk1 = (d) => { const l = [...document.querySelectorAll('.rlv-col button:not([tabindex="-1"]), .rlv-sw')], i = l.indexOf(document.activeElement); l[i < 0 ? (d > 0 ? 0 : l.length - 1) : (i + d + l.length) % l.length]?.focus(); }, change = (d) => { const e = ['.rlv-places', '.rlv-rules'].find((q) => document.activeElement?.closest?.(q)) || '.rlv-six', r = [...document.querySelectorAll(`${e} [role=radio]`)], i = r.findIndex((b) => b.getAttribute('aria-checked') === 'true'); r[(i + d + r.length) % r.length]?.click(); };
   const input = useCallback(() => eng()?.input, []);
   const grip = useCallback(() => keys.grip(input()), [input, keys]);
   useEffect(() => crowd(rootRef.current), []);
@@ -255,7 +256,8 @@ export default function Shell({ front }) {
   const other = useLine({ kept, set: useCallback((next) => { setRaceConfig(next); setKept(next); }, []), eng, front, shut: !ready || laying || want || off || phase !== 'garage', calm: cfg.effects === 'reduced' || (typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches), close: shutLine });
   live.current.acting = other.acting; live.current.swapped = other.swapped; // after it is there: read above, it stopped the whole page
   useEffect(() => { if (!ready) return; const g = eng(); if (!g) return; if (home1 && phaseNow() !== 'garage') { if (gave.current?.[1] !== engineCfg) { gave.current = [g, engineCfg]; g.riding(engineCfg); } return; } /* he rides home: no race may be put back under him */ const away = phaseNow() === 'garage' && mapOf(engineCfg.map) !== mapOf(g.mapId()); if (away && switched.current !== world) g.configure({ ...engineCfg, map: g.mapId(), mode: 'roam', route: null, start: null }, true); /* the machine first, the other map when the change is over */ if (away && other.acting) return; switched.current = world; if (!away && gave.current?.[0] === g && gave.current[1] === engineCfg) return; /* the change is over, and nothing is new */ gave.current = [g, engineCfg]; g.configure(engineCfg, phaseNow() === 'garage'); }, [engineCfg, ready, other.acting]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const g = eng(); if (g) g.fx.wins = wins(getBestBy(WON)); if (!g || !world || phase !== 'garage' || other.acting || !due(getBestBy(WON))) return undefined; /* both are won: what stands under the cloth (line.js, moment). It may still be on its way */ const again = setInterval(() => { if (!moment.play?.({ eng: g })) return; clearInterval(again); setBestBy(WON, { ...getBestBy(WON), seen: 1 }); }, 500); return () => clearInterval(again); }, [ready, phase, world, other.acting]); // eslint-disable-line react-hooks/exhaustive-deps
+  const outs = useReveal({ due: ready && !!world && phase === 'garage' && !other.acting && !laying && !want && !off && !panel && due(getBestBy(WON)), eng, calm: cfg.effects === 'reduced' || (typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches), begun: () => { shutLine(); setBestBy(WON, { ...getBestBy(WON), seen: 1 }); }, done: () => update({ line: { ...kept.line, white: true } }) }); // both are won: what stands under the cloth comes out, once (useReveal.js)
+  useEffect(() => { const g = eng(); if (g) g.fx.wins = undercloth(getBestBy(WON), kept.line); }, [ready, phase, world, other.acting, outs, kept.line]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // where the car sits beside the panels
   const compose = useCallback(() => {
@@ -283,8 +285,8 @@ export default function Shell({ front }) {
   const ahead = useRef(null); // the season: the road that comes after the one you have just come through on; the garage puts you there
   const settle = useCallback((e) => {
     if (e.light) { // the race of light: no record, prize or count of the ordinary game moves. light.js, LIGHTS: e.light is the one it was
-      if (e.pos === 1) setBestBy(WON, win(getBestBy(WON), e.light.id)); // kept for good: the two lines beside the cover in its lobby
-      const E = ENDS[e.pos === 1 ? 'win' : e.pos === e.field ? 'last' : 'podium'], by = e.standings.find((s) => s.home && !s.you), gap = by ? Math.max(0.1, Math.abs(e.time - by.home)).toFixed(1) : ''; setFinal({ ...e, way: e.light, his: 0, rec: null, plan: null, k: e.pos === 1 ? 'win' : 'podium', best: 0, prev: null, isBest: false, splitsOf: null, news: [], slow: false, seen: 0, chainBest: 0, title: E.title.replace('{pos}', NTH[e.pos]), line: (e.pos === 1 ? (gap && gap < 60 ? HOME.win : HOME.alone) : HOME.lose).replace('{gap}', `${gap} s`).replace('{who}', by ? cap(by.name) : '') }); return;
+      const H = eng()?.state()?.light?.hard; if (e.pos === 1) setBestBy(WON, win(getBestBy(WON), e.light.id, !!H)); // kept for good: the two lines beside the cover in its lobby
+      const E = ENDS[e.pos === 1 ? 'win' : e.pos === e.field ? 'last' : 'podium'], by = e.standings.find((s) => s.home && !s.you), gap = by ? Math.max(0.1, Math.abs(e.time - by.home)).toFixed(1) : ''; setFinal({ ...e, cuts: H?.cuts || 0, way: e.light, his: 0, rec: null, plan: null, k: e.pos === 1 ? 'win' : 'podium', best: 0, prev: null, isBest: false, splitsOf: null, news: [], slow: false, seen: 0, chainBest: 0, title: E.title.replace('{pos}', NTH[e.pos]), line: (e.reason === 'out' ? HOME.out : e.pos === 1 ? (gap && gap < 60 ? HOME.win : HOME.alone) : HOME.lose).replace('{gap}', `${gap} s`).replace('{who}', by ? cap(by.name) : '') }); return;
     }
     const bill = e.mode === 'brawl' && e.route ? bookIn(e) : null; if (bill) { setBook((n) => n + 1); ahead.current = bill.passed ? bill.next : null; if (arrest.current && e.reason === 'busted') arrest.current.note = `Fine ${yen(bill.fine)}${bill.repair ? `, repairs ${yen(bill.repair)}` : ''}. You have ${yen(bill.total)}.`; }
     const { cfg: c, unlocks: u } = live.current, news = [], key = keyFor('lap', c), ghostKey = keyFor('ghost2', c), R = raceOf(c), plan = R && !R.full ? planOf(R) : null, way = plan ? R : null, prev = getBestBy(key) || null;
@@ -397,11 +399,17 @@ export default function Shell({ front }) {
     if (g?.isPaused()) g.resume(); if (c.music && c.radio === 'synth' && (last === 'beat' || front.tracks)) g?.tune('play'); /* our own tracks go on: they had stopped for the deck, or take over from its beat */ if (front.keyed) requestAnimationFrame(() => sideBtn.current?.focus({ preventScroll: true })); /* opened with a hand, no button holds the keys: Enter goes on meaning Drive */
   }, [front]);
   useEffect(() => { if (side && ready && stocked && !laying) eng()?.pause(); }, [side, ready, stocked, laying]); // not before the streets are in: they go on coming behind the deck
-  useEffect(() => front.join({ update, records, picked: () => setNoYT(0), gone: () => { setNoYT(performance.now()); if (live.current.phase === 'race') say('YouTube is not answering', 'Our own tracks play instead', '', 3200); } }), [front, say, update, records]);
+  useEffect(() => front.join({ update, records, picked: () => setNoYT(0), gone: () => { setNoYT(performance.now()); if (live.current.phase === 'race') say('YouTube is not answering', live.current.world ? 'M asks it again' : 'Our own tracks play instead', '', 3200); } }), [front, say, update, records]);
   useEffect(() => { front.set({ cfg: kept }); }, [front, kept]); useEffect(() => { front.set({ ready, off }); }, [front, ready, off]);
   useEffect(() => { if (!songs) return undefined; const hear = () => setSong((was) => { const name = songs.song().name, state = songs.state(); return was && was.name === name && was.state === state ? was : { name, state }; }); hear(); return songs.on(hear); }, [songs]);
   useEffect(() => { front.use(cfg); }, [front, songs, cfg.radio, cfg.radioLink, cfg.artist]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { songs?.volume(cfg.volume); }, [songs, cfg.volume]);
+  // In the other world its songs play, always, unless they were paused in there. The page may open in it, or the browser may want a hand on the page first: it is asked at once, and again with every touch until it is heard
+  useEffect(() => {
+    if (!songs || !world || !cfg.music || side) return undefined; let last = -1e9; const ask = () => { if (songs.wanted() || performance.now() - last < 1500) return; last = performance.now(); setNoYT(0); songs.play(); };
+    const hand = (e) => { if (e.isTrusted === false || ['KeyM', 'KeyN'].includes(e.code) || e.target?.closest?.('.rlv-slit, .rl-tube, .rlv-sw')) return; ask(); };
+    const t = setTimeout(ask, 400); for (const e of ['pointerup', 'keydown']) window.addEventListener(e, hand); return () => { clearTimeout(t); for (const e of ['pointerup', 'keydown']) window.removeEventListener(e, hand); };
+  }, [songs, world, cfg.music, side]);
   useEffect(() => { if (!songs) return; if (!yt || !cfg.music) { if (songs.wanted()) songs.pause(); } else if (live.current.phase === 'race' && !songs.wanted()) songs.play(); }, [songs, yt, cfg.music]);
   const dressed1 = (w) => window.dispatchEvent(new CustomEvent('rl-custom', { detail: w })); // the pad, while Customise is open
   const fixUp = useCallback(() => { const bike = !!CARS[live.current.cfg.car]?.bike; if (eng()?.fix()) say(bike ? 'Bike as new' : 'Car as new', '', 'good', 900); }, [say]);
@@ -570,7 +578,7 @@ export default function Shell({ front }) {
   );
 
   return (
-    <main className={`rl rl--${phase} ${roam ? 'rl--roam' : ''} ${panel ? 'rl--panel' : ''} ${panel === 'photo' ? 'rl--photo' : ''} ${intro ? 'rl--intro' : ''} ${street ? 'rl--season' : ''} ${paused ? 'rl--paused' : ''} ${final ? 'rl--over' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 && !duel ? 'rl--grid' : ''} ${duel ? `rl--duel rl--duel-${duel.phase}` : phase === 'race' && way?.kind === 'duel' ? 'rl--duel rl--duel-race' : ''} ${cfg.effects === 'reduced' ? 'rl--calm' : ''} ${cfg.mode === 'brawl' ? 'rl--brawl' : ''} ${lit ? 'rl--line' : ''} ${home1 && !home1.word ? 'rl--out' : ''} ${other.name} ${nab ? 'rl--nabbed' : ''} ${take && !take.off && !take.small ? 'rl--take' : ''}`} style={world ? { '--sig': COLOURS[kept.line.colour].hex } : undefined} ref={rootRef} onPointerDown={skip}>
+    <main className={`rl rl--${phase} ${roam ? 'rl--roam' : ''} ${panel ? 'rl--panel' : ''} ${panel === 'photo' ? 'rl--photo' : ''} ${intro ? 'rl--intro' : ''} ${street ? 'rl--season' : ''} ${paused ? 'rl--paused' : ''} ${final ? 'rl--over' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 && !duel ? 'rl--grid' : ''} ${duel ? `rl--duel rl--duel-${duel.phase}` : phase === 'race' && way?.kind === 'duel' ? 'rl--duel rl--duel-race' : ''} ${cfg.effects === 'reduced' ? 'rl--calm' : ''} ${cfg.mode === 'brawl' ? 'rl--brawl' : ''} ${lit ? 'rl--line' : ''} ${outs >= 0 ? 'rl--comes' : ''} ${home1 && !home1.word ? 'rl--out' : ''} ${other.name} ${nab ? 'rl--nabbed' : ''} ${take && !take.off && !take.small ? 'rl--take' : ''}`} style={world ? { '--sig': (kept.line.white || outs >= 0 ? WHITE : COLOURS[kept.line.colour]).hex } : undefined} ref={rootRef} onPointerDown={skip}>
       <GameCanvas ref={game} mode="attract" view="showroom" frame={() => lensFor(window.innerWidth, window.innerHeight)} config={engineCfg} autoPause={false} label="REDLINE, a night racing game" onReady={() => setReady(true)} onState={(s) => { const o = s === 'lost' || s === 'failed'; setOff(o); if (o) { setWant(false); broke.current = false; } }} onStep={(v) => { bar.current?.style.setProperty('--p', v); lamps.current?.step(v); front.step(v); }} onTick={onTick} onEvent={onEvent} />
 
       {phase === 'race' && lit && home1?.word && home1.e && !paused && <WorldOut e={placed(home1.e, home1.e.way?.me || cfg.light)} clock={clock} onLobby={garage} />}
@@ -602,7 +610,7 @@ export default function Shell({ front }) {
       {phase === 'garage' && (
         <div className="rl-garage in">
           <header className="rl-top"><Link to="/arcade" aria-label="Back to arcade"><span className="rl-long">‹ Back to arcade</span><span className="rl-short">‹ Arcade</span></Link><Link to="/">Portfolio</Link><WorldSwitch on={other.on} fresh={!kept.line?.used} busy={!ready || laying || want} onThrow={other.throwIt} onTouch={() => eng()?.wakeSound()} /></header>
-          {world ? <WorldLobby l={kept.line} stage={other.stage} busy={want} all={looksAll} onSet={(p) => { update({ line: { ...kept.line, ...p } }); eng()?.uiSound('pick', p); }} onStart={() => { eng()?.uiSound('start'); if (want && ready) eng()?.stocking(true, true); else begin(); }} /> : <><section className="rl-panel">
+          {world ? <WorldLobby l={kept.line} stage={other.stage} comes={outs} first={!!getBestBy(WON)?.seen} busy={want} all={looksAll} onSet={(p) => { update({ line: { ...kept.line, ...p } }); eng()?.uiSound('pick', p); }} onStart={() => { eng()?.uiSound('start'); if (want && ready) eng()?.stocking(true, true); else begin(); }} /> : <><section className="rl-panel">
             <h1>REDLINE</h1>
             <p className={`rl-story${stale ? ' rl-stale' : ''}`}>{stale ? STORY.stale : roam ? ROAM.title : STORY.title}</p>
             {carsRow}

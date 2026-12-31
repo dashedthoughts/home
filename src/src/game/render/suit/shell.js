@@ -1,11 +1,11 @@
-// The third helmet of the riders of light, "the shell": a long skull that runs down into a wedge, in layers. Glass and crown are one flowing black piece from the chin to the tail. Over its sides lies matt armour with hard corners, turning on
+// The second helmet of the riders of light, "the shell" (VISOR in the lobby): a long skull that runs down into a wedge, in layers. Glass and crown are one flowing black piece from the chin to the tail. Over its sides lies matt armour with hard corners, turning on
 // a six-sided joint at the temple. Bright metal is let in along the edges of the armour, the crown has louvres, the tail a spoiler. Over the back lies a thick smoked outer layer with edges that glow, and in the depth under it a few slots of light.
 // Every plate has a thickness, a round edge that catches the light, and a real gap to its neighbour. What each surface shows is in shell-light.js.
 // Millimetres in here, metres outside. The middle of the head is 0, 0, 0. A place is [aside, up, forward]; the mesh has forward = -z, like everything else.
 const { sin, cos, abs, min, max, hypot, PI, exp, atan2, floor } = Math, mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => min(b, max(a, v)), ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (v) => { const l = hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, lerp = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)], flip = (p) => [-p[0], p[1], p[2]];
 const lin = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
-/** what a piece is made of (shell-light.js). The numbers below are those of the other helmets; 24 is the last there is room for (read.js) */
+/** what a piece is made of (shell-light.js). The numbers below belong to the other helmet (EDGE of helmet-edge.js); 24 is the last there is room for (read.js) */
 export const MADE = { GLOSS: 17, MATT: 18, SMOKE: 19, EDGE: 20, METAL: 21, LAMP: 22, DARK: 23, BROKEN: 24 };
 
 // ---------------------------------------------------------------- the form under all plates: an outline from the side, [forward, up], a bow across it, and a few planes melted into it that make the wedge
@@ -32,7 +32,7 @@ function sheet() {
   /** three corners, turned so that they look where their normals look */
   const tri = (a, b, c) => { const q = (i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], A = q(a), x = cross(add(q(b), A, -1), add(q(c), A, -1)); if (hypot(...x) < 1e-10) return; const m = [0, 1, 2].map((e) => N[a * 3 + e] + N[b * 3 + e] + N[c * 3 + e]); I.push(a, ...(dot(x, m) < 0 ? [c, b] : [b, c])); };
   const grid = (R, C, k, f) => { const id = []; for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) id.push(put(...f(i, j), k)); for (let i = 0; i < R - 1; i++) for (let j = 0; j < C - 1; j++) { const a = id[i * C + j], b = id[i * C + j + 1], c = id[(i + 1) * C + j], d = id[(i + 1) * C + j + 1]; tri(a, c, b); tri(b, c, d); } };
-  return { grid, count: () => I.length / 3, done: () => ({ n: K.length, P: new Float32Array(P), N: new Float32Array(N), slot: new Uint8Array(K), bones: null, share: null, uv: null, I: Uint32Array.from(I) }) };
+  return { grid, count: () => I.length / 3, done: () => ({ n: K.length, P: new Float32Array(P), N: new Float32Array(N), slot: new Uint8Array(K), U: Float32Array.from(P) /* where on it: shell-light.js draws by that */, bones: null, share: null, uv: null, I: Uint32Array.from(I) }) };
 }
 /** a plate between two lines low and top (the same number of places in both). off(s, t, place) = how far it stands off the form, push(s, t) = and which way it is drawn out besides. per = steps between two places, nt = steps across.
  *  r = its round edge, deep = how thick it is, turn = steps in the round, both = its twin on the other side too, lip = light in the wall along top.
@@ -79,7 +79,7 @@ export function shell(near) {
   // three louvres on each side of the crown: blades that lie in the flow of it and lift behind, dark under the edge
   if (near) for (let i = 0; i < 3; i++) plate(m, { host: crown, on: { from: 0.735, to: 0.86, t: 0.27 + i * 0.105, w: 6.5, n: 1, cut: 0.02 }, off: (s, t) => 0.5 + 3.6 * t, r: 0.8, deep: 4, part: M.MATT, wall: M.DARK, per: 3, nt: 2, turn: 1, both: true }); was('louvres');
   // the outer layer over the back: thick, smoked, off the skull by a finger's width, its lower edge cut in hard steps
-  plate(m, { hard: true, low: mirror([B(0, -34), B(34, -40), B(56, -74), S(-86, -78), S(-52, -56), S(-44, -8)]), top: mirror([B(0, 74), B(34, 74), B(66, 72), S(-98, 70), S(-76, 66), S(-58, 56)]), off: (s, t, p) => 8 + 4 * exp(-(((abs(p[0]) - 46 - 0.12 * p[1]) / 13) ** 2)), part: M.SMOKE, edge: M.EDGE, wall: M.EDGE, r: 2.4, deep: 4, per: k(4, 2), nt: k(9, 4), turn }); was('smoke');
+  plate(m, { hard: true, low: mirror([B(0, -38), B(36, -40), B(66, -42), S(-86, -46), S(-54, -40), S(-44, -8)]), top: mirror([B(0, 74), B(34, 74), B(66, 72), S(-98, 70), S(-76, 66), S(-58, 56)]), off: (s, t, p) => 8 + 4 * exp(-(((abs(p[0]) - 46 - 0.12 * p[1]) / 13) ** 2)), part: M.SMOKE, edge: M.EDGE, wall: M.EDGE, r: 2.4, deep: 4, per: k(4, 2), nt: k(9, 4), turn }); was('smoke');
   // the spoiler: a lip across the tail, drawn out behind. In the face of it lies a band of light: that is what one sees of him from behind
   plate(m, { lip: true, hard: true, low: mirror([T(0, -100), T(40, -98), T(66, -84), S(-62, 72)]), top: mirror([B(0, 82), B(40, 80), B(70, 74), S(-86, 62)]), off: (s, t) => 4 + 6 * t, push: (s, t) => { const c = 1 - abs(2 * s - 1); return [0, 10 * t * t * ss(0, 0.5, c), -26 * t * t * ss(0, 0.4, c)]; }, deep: 9, per: k(4, 2), nt: k(6, 2), turn }); was('spoiler');
   // metal, let in along the edges: it goes round every corner the armour goes round. from and to count from the left end of the jaw, and from the front of the temple

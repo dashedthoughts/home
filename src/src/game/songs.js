@@ -119,6 +119,7 @@ const TABLE = [
 ];
 /** the rest of the songs of the other world (line.js). In no other list, so nobody meets them outside it. All from the artist's own channels */
 const LINE = [
+  { v: '5NV6Rdv1a3I', in: ['line'], name: 'Get Lucky', by: 'Daft Punk' }, // the first one, always
   { v: 'AISkUx8iaBo', in: ['line'], name: 'The Game Has Changed', by: 'Daft Punk' },
   { v: 'NOMa56y_Was', in: ['line'], name: 'End of Line', by: 'Daft Punk' },
   { v: 'q-wvw-oqR9M', in: ['line'], name: 'Fall', by: 'Daft Punk' },
@@ -144,7 +145,7 @@ const spread = (...heaps) => heaps.flatMap((l, h) => l.map((s, k) => ({ s, at: k
 const mine = (id) => TABLE.filter((s) => s.a === id), guests = (id) => TABLE.filter((s) => s.a && s.in?.includes(id)), only = (id) => TABLE.filter((s) => !s.a && s.in?.includes(id));
 /** all songs, each of them once */
 export const SONGS = spread(...ARTISTS.map((a) => mine(a.id)), ...PLAYLISTS.map((p) => only(p.id)));
-const of = { ...Object.fromEntries(ARTISTS.map(({ id }) => [id, mine(id)])), ...Object.fromEntries(PLAYLISTS.map(({ id }) => [id, spread(only(id), guests(id))])), all: SONGS, line: [TABLE.find((s) => s.v === 'm4cgLL8JaVI'), ...LINE] /* the other world of the lobby (line.js): one artist, round and round, and no sleeve in the crate */ };
+const of = { ...Object.fromEntries(ARTISTS.map(({ id }) => [id, mine(id)])), ...Object.fromEntries(PLAYLISTS.map(({ id }) => [id, spread(only(id), guests(id))])), all: SONGS, line: [LINE[0], TABLE.find((s) => s.v === 'm4cgLL8JaVI'), ...LINE.slice(1)] /* the other world of the lobby (line.js): one artist, round and round, and no sleeve in the crate */ };
 /** whose turn it is after (or before) this one, round and round */
 const after = (l, id, d) => { const n = l.length, i = l.findIndex((a) => a.id === id); return l[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n].id; };
 export const nextArtist = (id, d = 1) => after(ARTISTS, id, d), nextList = (id, d = 1) => after(LISTS, id, d);
@@ -205,7 +206,7 @@ export function createSongs({ onGone = () => {}, onRefused = () => {}, onRoll = 
   const deal = (first) => { list = !mix || base.length < 2 ? base : first ? [first, ...toss(base.filter((s) => s !== first))] : toss(base); i = first ? Math.max(0, list.indexOf(first)) : 0; };
   const load_ = (id_, first) => { id = Object.hasOwn(of, id_ || '') ? id_ : 'all'; base = songsOf(id); deal(first); };
   const custom = () => !!list[0].own, now = () => list[i] || list[0];
-  const watch = (ms = wait) => { clearTimeout(guard); guard = setTimeout(() => { if (wanted && state === 'loading') skip(); }, ms); }; // a song that never starts is passed over
+  const watch = (ms = wait) => { clearTimeout(guard); guard = setTimeout(() => { if (wanted && state === 'loading') skip(true); }, ms); }; // a song that never starts is passed over
   const note = (t) => { said = t; clearTimeout(saidT); saidT = setTimeout(() => { said = ''; tell(); }, 5000); tell(); };
   function gone() {
     if (custom()) { load_(id); bad = 0; note('That one may not play here'); onRefused(); if (wanted && player) put(); return; } // a link that is not allowed on other pages: back to our list
@@ -221,7 +222,7 @@ export function createSongs({ onGone = () => {}, onRefused = () => {}, onRoll = 
     const last = now(); if (mix && d > 0) { deal(); if (list[0] === last) list.push(list.shift()); } i = d > 0 ? 0 : list.length - 1;
   }
   const step = (d) => { for (let k = 0; k < SONGS.length; k++) { move(d); if (!no.has(now().v)) return; } };
-  function skip() { if (dead || !wanted) return; bad++; if (bad >= Math.min(4, list.length)) { gone(); return; } step(1); put(); }
+  function skip(slow = false) { if (dead || !wanted) return; bad += slow ? 1 : id === 'line' ? 0.2 : 1; /* that world has these songs and no others: a refusal comes at once, so nearly all of them are asked */ if (bad >= Math.min(4, list.length)) { gone(); return; } step(1); put(); }
   function put() { const s = now(); own = ''; if (!player) return; loaded = s; aim = null; fresh = true; state = 'loading'; held = ''; ear.reset(performance.now()); tell(); watch(); if (s.list) player.loadPlaylist({ listType: 'playlist', list: s.list }); else player.loadVideoById(s.v); }
   function begin() {
     if (up) return up; if (!box) return null; const s = now();
