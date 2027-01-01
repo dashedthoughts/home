@@ -2,7 +2,7 @@
 // All of it is drawn from measured points (millimetres; tools/review/FIGURES.md): 1.80 m between the axles, 2.59 m long, 0.59 m wide, tyres 0.76 m high.
 // In the tables below z counts forwards, as you read a side view; the game's forward is minus, and mm() turns it round.
 import { REST } from '../afoot.js';
-import { suitOf } from './vektor-suit.js'; import { suitHere, suitDue, buildSuit, nameOf, look } from '../suit/read.js';
+import { suitOf } from './vektor-suit.js'; import { suitHere, suitDue, buildSuit, nameOf, look, filed } from '../suit/read.js';
 
 const AF = [902, 378], AR = [-900, 358], RF = 0.378, RR = 0.358, RING = [264, 315];
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t;
@@ -222,7 +222,7 @@ function bars(b, { hi, tube, pair, plate, TRIM, RUBBER, METAL, LENS, LINE, RIM }
 }
 
 /** who wears what on these machines (../suit/read.js). name(lid, near) = one name for the same clothes, '' as long as they are not here: then it is the suit drawn in vektor-suit.js. due = they are on their way */
-const six = (lid) => !!lid?.startsWith('six-'); // in the ordinary game he wears the suit and the helmet of vektor-suit.js: the owner likes him best like that in Tokyo
+const six = (lid) => filed('vektor', lid); // in the ordinary game he wears the suit and the helmet of vektor-suit.js: the owner likes him best like that in Tokyo
 export const WORN = { name: (lid, near) => (six(lid) && suitHere(lid, near) ? nameOf(look(lid)) : ''), due: (lid, near) => six(lid) && suitDue(lid, near), man: (K, name) => (name ? buildSuit(name, K.hi, K.SLOT) : suitOf(K)) };
 
 export default {

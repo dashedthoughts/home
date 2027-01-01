@@ -33,6 +33,8 @@ export const suitHere = (name, near = false) => has(look(name), near);
 /** fetch them. Resolves to true when they can be worn */
 export const fetchSuit = (name, near = false) => { const L = look(name); return Promise.all(wants(L, near).map(fetchFile)).then(() => has(L, near)); };
 /** they are on their way, and he is not to be seen in anything else meanwhile */
+/** does he wear something that comes as a file? The rider of VEKTOR only in the world of light (six-...): in the ordinary game his first suit is drawn by bikes/vektor-suit.js. Whoever asks for a file that he then does not wear asks for ever */
+export const filed = (car, lid) => car === 'white' || (car === 'vektor' && !!lid?.startsWith('six-'));
 export const suitDue = (name, near = false) => { const w = wants(look(name), near); return !suitHere(name, near) && w.some((f) => asked[f]) && !w.some((f) => failed.has(f)); };
 
 // ---------------------------------------------------------------- the shapes
