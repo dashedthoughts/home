@@ -120,8 +120,8 @@ function build(q, K) {
     if (hi && R === RF) for (const s of [-1, 1]) for (const [x, d] of [[0.03, 0.007], [0.066, 0.007]]) { const at = (u) => R + 0.0012 - 0.055 * (1 - Math.sqrt(Math.sqrt(Math.max(0, 1 - (u / h) ** (2 / 0.62))))); g.surf((u, t) => [s * u, Math.cos(t) * at(u), Math.sin(t) * at(u)], s > 0 ? [x, x + d] : [x + d, x], lin(0, TAU, n + 1), TRIM); } // the tread: grooves that run round
     return g; };
   const man = { joints: POSE }; // the man himself: vektor-suit.js, put into the saddle by saddle.js
-  let bare = 0; const all = whole({ m, bars: (b) => { bars(b, K); bare = b.i.length; mirrors(b, K); }, glass, man, L: 2.59, W: 0.59, turn: 0.1, broad: [0.289, 0.046], heel: 0.045, wheels: [{ geo: wheel(RF, 0.226), z: -0.902, R: RF, w: 0.226 }, { geo: wheel(RR, 0.245), z: 0.9, R: RR, w: 0.245 }],
-    lamps: { halo: 0.35, head: [[0, 0.735, -0.985]], tail: [[0, 0.745, 1.075]], pipe: [[0, 0.44, 1.3]], band: [0.154, 0.13, 0.62, 1.28] }, view: { back: 0.35, up: -0.05, hood: [0.66, 1.06], show: 4.9, aim: 0.56, box: [1.2, 0.46] }, trail: 'ribbon' }); all.body.userData.bare = bare; return all;
+  return whole({ m, bars: (b) => bars(b, K), glass, man, L: 2.59, W: 0.59, turn: 0.1, broad: [0.289, 0.046], heel: 0.045, wheels: [{ geo: wheel(RF, 0.226), z: -0.902, R: RF, w: 0.226 }, { geo: wheel(RR, 0.245), z: 0.9, R: RR, w: 0.245 }],
+    lamps: { halo: 0.35, head: [[0, 0.735, -0.985]], tail: [[0, 0.745, 1.075]], pipe: [[0, 0.44, 1.3]], band: [0.154, 0.13, 0.62, 1.28] }, view: { back: 0.35, up: -0.05, hood: [0.66, 1.06], show: 4.9, aim: 0.56, box: [1.2, 0.46] }, trail: 'ribbon' });
 }
 
 const polar = (T, [oz, oy]) => { const L = T.map(([z, y]) => [Math.atan2(y - oy, z - oz), Math.hypot(z - oz, y - oy)]); return L; };
@@ -171,7 +171,7 @@ function detail({ m, glass }, { hi, lin, TAU, mix, clamp, tube, pair, plate, PAI
     { const bar = (x0, x1, y0, y1, d, slot) => m.surf((t, u) => mm([mix(x0, x1, t), mix(y0, y1, u) - 5 * t * t, 962 + d - 14 * t * t]), hi ? [0, 0.35, 0.7, 1] : [0, 1], [0, 1], slot); bar(0, 86, 777, 742, 0, TRIM); bar(7, 76, 768, 749, 1.5, METAL); bar(9, 74, 766, 751, 2.5, DRL); bar(14, 69, 762, 755, 3.5, HEAD); }
     // ---- behind: one line of light down each side of the cowl, a thin one beside it, and the seam between
     const rl = (a0, a1, x0, x1, slot, lift = 3, n = 22) => strip((t, u) => { const a = mix(a0, a1, t); return back(a, mix(x0, x1, u) - 46 * clamp((a - 0.86) / 0.28, 0, 1), lift); }, n, slot);
-    rl(-0.62, 1.16, 143, 149, LINE, 1.4, 27); rl(-0.62, 1.16, 149, 158, LINE + 0.335, 1.6, 27); rl(-0.62, 1.16, 158, 164, LINE, 1.4, 27); rl(-0.62, 0.86, 128, 132, RUBBER); rl(-0.66, 1.2, 137, 143, TRIM, 3, 27); rl(-0.66, 1.2, 164, 171, TRIM, 4.5, 27); for (const [x, d] of [[164, 0], [171, 1]]) strip((t, u) => { const a = mix(-0.66, 1.2, t); return back(a, x - 46 * clamp((a - 0.86) / 0.28, 0, 1), 4.5 * (d ? 1 - u : u)); }, 27, TRIM); // the lip outside is higher than the light: from the side one sees neither a line nor dots
+    rl(-0.62, 1.16, 143, 149, LINE, 5.4, 27); rl(-0.62, 1.16, 149, 158, LINE + 0.335, 5.8, 27); rl(-0.62, 1.16, 158, 164, LINE, 5.4, 27); rl(-0.62, 0.86, 128, 132, RUBBER); rl(-0.66, 1.2, 137, 143, TRIM, 6.6, 27); rl(-0.66, 1.2, 164, 171, TRIM, 8, 27); for (const [x, d] of [[164, 0], [171, 1]]) strip((t, u) => { const a = mix(-0.66, 1.2, t); return back(a, x - 46 * clamp((a - 0.86) / 0.28, 0, 1), 8 * (d ? 1 - u : u)); }, 27, TRIM); // the lip outside is higher than the light: from the side one sees neither a line nor dots
     if (hi) for (let k = 0; k < 7; k++) rl(-0.42 + k * 0.045, -0.4 + k * 0.045, 24, 104, RUBBER, 2, 2); rl(-0.62, 1.0, 0, 3, RUBBER, 2);
     strip((t, u) => back(mix(0.24, 0.3, u), mix(0, 100, t), 4), 5, TAIL); strip((t, u) => back(mix(0.22, 0.24, u), mix(0, 104, t), 5), 5, TRIM);
     // ---- the rear lamp: a slim bar let into the crown of the cowl, where the tail has run out
@@ -216,14 +216,6 @@ function bars(b, { hi, tube, pair, plate, TRIM, RUBBER, METAL, LENS, LINE, RIM }
       { const p = at(-0.07); tube(b, [[0.312, p[1], p[2] - 0.004, 0.016, 0.0085], [0.34, p[1], p[2], 0.017, 0.0085], [p[0] + 0.012, p[1], p[2], 0.019, 0.0085], [p[0] + 0.026, p[1], p[2], 0.012, 0.007]].map(([X, Y, Z, w, h]) => [X, Y, Z, h, w]), TRIM, hi ? 8 : 4, hi ? 10 : 6, 0.7); } }
   });
   { const h = (z) => { const i = z > 500 ? 1 : 0, [a, c] = [HOOD[i], HOOD[i + 1]]; return mix(a[3], c[3], (z - a[0]) / (c[0] - a[0])); }; b.surf((x, t) => mm([x * 74, h(436 + 56 * t) + 3.5, 436 + 56 * t]), [-1, 0, 1], [0, 0.5, 1], LENS); b.surf((x, t) => mm([x * 60, h(452 + 7 * t) + 5, 452 + 7 * t]), [-1, 1], [0, 1], LINE); } // his instruments lie flat on the end of the hood, below its ridges
-}
-
-/** last of all, and by themselves: in the world of light nothing looks back, and the machine is drawn up to here (vehicles.js, plainOf) */
-function mirrors(b, { hi, tube, pair, TRIM, LENS }) {
-  pair(b, () => {
-    // an eye that looks back, on the head of the yoke
-    tube(b, [[0.32, 0.79, -0.705, 0.006, 0.008], [0.36, 0.806, -0.712, 0.006, 0.008], [0.392, 0.812, -0.715, 0.006, 0.008]], TRIM, 4, 6); b.ball(0.418, 0.814, -0.722, 0.036, 0.018, 0.032, TRIM, hi ? 16 : 8, hi ? 10 : 6); b.ball(0.418, 0.814, -0.704, 0.029, 0.0125, 0.018, LENS, hi ? 14 : 7, 6);
-  });
 }
 
 /** who wears what on these machines (../suit/read.js). name(lid, near) = one name for the same clothes, '' as long as they are not here: then it is the suit drawn in vektor-suit.js. due = they are on their way */
