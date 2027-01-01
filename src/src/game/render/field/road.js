@@ -5,9 +5,10 @@
 import * as THREE from 'three';
 import { COMMON, U, roadUniforms } from '../lib.js';
 import { map } from '../../track/circuit.js';
+import { GROW, GROWN } from './grid.js'; // on the bridge a net of light is drawn into the glass
 
 export const GLASS = { plate: 12, wide: 6, near: [3, 9] };
-const own = { uMeP: { value: new THREE.Vector4(0, 0, 0, -1) }, uMeC: { value: new THREE.Color(0, 0, 0) }, uHole: { value: new THREE.Vector2(-1, -1) } };
+const own = { uMeP: { value: new THREE.Vector4(0, 0, 0, -1) }, uMeC: { value: new THREE.Color(0, 0, 0) }, uHole: { value: new THREE.Vector2(-1, -1) }, uGrow: GROW };
 export function roadLight(p, colour, k) { own.uMeP.value.set(p.x, p.z, Math.sin(p.h), -Math.cos(p.h)); own.uMeC.value.set(colour).multiplyScalar(k); }
 
 export function fieldRoad() {
@@ -18,7 +19,7 @@ export function fieldRoad() {
     fragmentShader: /* glsl */ `
       ${COMMON}
       uniform sampler2D tMirror; uniform float uMirror; uniform mat4 uMirrorM; uniform vec4 uMeP; uniform vec3 uMeC; uniform vec2 uHole;
-      varying vec2 vP, vE; varying vec3 vWp, vNn;
+      varying vec2 vP, vE; varying vec3 vWp, vNn; ${GROWN}
       void main(){
         if (vP.y > uHole.x && vP.y < uHole.y) discard;
         float x = vP.x, s = vP.y, as = max(fwidth(s), .004), aa = max(fwidth(x), .004), dist = length(cameraPosition - vWp); vec3 V = (cameraPosition - vWp) / dist, N = normalize(vNn);
@@ -37,6 +38,7 @@ export function fieldRoad() {
         col += (a * .10 + uFog * .05) * slit;                       // the edge of a plate catches a little of it
         // your own light: under the machine, and along the wall behind it
         { vec2 q = vWp.xz - uMeP.xy; float l = dot(q, uMeP.zw), c = abs(q.x * uMeP.w - q.y * uMeP.z), b = l > 0. ? length(vec2(l * .8, c)) : c; col += uMeC * (.007 / (1. + b * b * 1.4) + .0022 * exp(-b * .3)) * smoothstep(-55., -8., l) * (.6 + .8 * polish); }
+        if (uGrow.x > .5) col += deckNet(x, s, aa, as, dist) * .42 * polish;
         gThin = .18; gl_FragColor = vec4(fogged(col, vWp), 1.);
       }`,
   });
