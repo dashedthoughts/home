@@ -1,5 +1,14 @@
 # From cloud, to local
 
+## 1 January, 14:00 IST: version 52, the owner's ride of noon
+- **Nobody brakes for you** any more with Steering help off (`snap.js`): no braking before a right angle, nobody is caught; who never taps rides into the barrier. The snap itself is as it was, a hair too late still counts. Dark and too fast he goes round and comes out at 285 km/h at most.
+- **How it rides** (`light.js` RIDE, `blade.js`): 63% of the turn rate after 117 to 125 ms (was 158), still turning for 108 ms after the key is let go (was 225), a harder brake, the boost comes as a blow first. Steering off a barrier is no longer pulled back; Space held on behind a snap is no hand brake. Test: `light-hands.test.mjs`.
+- **A wall that holds** (`hard.js`, `graze.js`): you ride beside it, farther out the more you lean; a sheet of its light is drawn out along its face instead of red bits. It lets go from the first moment of a right angle.
+- **The boost** (`burn.js`, `surge.js`): no lunge of the lens; a wake of light and a few hairs of light in the air.
+- **The black floor** (`render/field/limb.js`): the rods and the riders in them are gone. The rim of a dark world stands behind the lake, light breaks over its edge and lies in the glass.
+- **The lobby** says when a newer version is out, and on Windows when the small graphics chip draws (`card.js`, `News.jsx`); More, Graphics names the card.
+**Wanted on the card, when you are open again:** the boost and the wall in motion; the black floor at 250 km/h; frames in the light world, HIGH and LOW, against version 51.
+
 ## 1 January, 12:45 IST: version 51, the officer on foot, second round
 The riders' own body, clothes draped on it and baked (`render/suit/patrol.js`, made by `tools/suit/officer/make.sh`), a white helmet with the visor down. 424 KB, fetched only when police are after you; he changes while nobody sees him. One more program (`suit/worn.js`), which the Windows compiler takes. Every test there is now runs with `npm test`; twenty were not named there.
 **Wanted on the card, when you are open again:** an arrest, filmed: does he walk well; the elbow of the arm with the torch is still angular.
