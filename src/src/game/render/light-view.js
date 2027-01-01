@@ -37,6 +37,8 @@ import { besideLeap } from './field/passby.js';
 import { lifted, follows } from '../deeds.js';
 import { TURN } from '../snap.js';
 import { createLightAir } from './field/air.js';
+/** the lens hangs back while he pulls and comes up to him when he lifts or brakes: metres at so many m/s², eased twice, so that it never starts with a jerk */
+const HANGS = { by: 0.7, at: 30, soft: 9 };
 
 export { lightOf, othersOf, mineOf, coatOf, sixOf, LIGHT_WEIGHT };
 /** how far away the wall of another rider is still drawn, metres */
@@ -85,7 +87,7 @@ export function createLightView(ctx) {
       const p = me.root.position, y0 = p.y - (me.laid?.[2] || 0) - lifted(S) + follows(S, cam), turned = low || !full ? 0 : aroundTower(S.d, camera.aspect), yaw = cam.yaw + turned * AROUND.stand, n = Math.sin(yaw), c = -Math.cos(yaw), slope = Math.tan(cam.pitch);
       const h = go('lh', low ? W.h : L.h, 5), back = go('lb', low ? W.back : L.back, 5), up = go('lu', low ? W.up : L.up, 5), to = go('ls', low ? (S.x > 0 ? 1 : -1) : 0, 3), out = -to * W.side; // to the right of the way you go: -n for the side
       const wide = full && T?.how === 'hit' && B.kt > 0 ? 4 : 0; /* the shove opens it a little */ cam.fov = first ? (low ? W.fov : L.fov) : cam.fov + ((low ? W.fov : L.fov) + wide - cam.fov) * (1 - Math.exp(-dt * 4)); cam.roll += (clamp(T || Q ? -B.lean : -B.lat / LIGHT.grip, -1, 1) * 0.05 - cam.roll) * (1 - Math.exp(-dt * 4)); if (!full) cam.roll = 0;
-      const near = (low ? 0.4 : 1) * cell.push, pull = full && !low ? cell.wide : 0, B_ = back * (1 - BURN.near * near - 0.03 * cell.draw) + BURN.away * pull, O_ = out; // the boost: a breath in, and then the machine pulls away from the lens
+      const near = (low ? 0.4 : 1) * cell.push, pull = full && !low ? cell.wide : 0; { const a = first || !dt || !Number.isFinite(cam.vWas) || Q ? 0 : clamp((B.V - cam.vWas) / dt / HANGS.at, -0.7, 1); cam.vWas = B.V; cam.haul = first ? 0 : (cam.haul || 0) + (a - (cam.haul || 0)) * (1 - Math.exp(-dt * HANGS.soft)); cam.hang = first ? 0 : (cam.hang || 0) + (cam.haul - (cam.hang || 0)) * (1 - Math.exp(-dt * HANGS.soft)); } const B_ = back * (1 - BURN.near * near - 0.03 * cell.draw) + BURN.away * pull + (full && !low ? HANGS.by * cam.hang : 0), O_ = out; // the boost: a breath in, and then the machine pulls away from the lens
       let y = y0 + h - BURN.low * near - slope * B_; if (S.tunnel) y = Math.min(y, y0 + 4.4); camera.position.set(p.x - n * B_ - c * O_, y, p.z - c * B_ + n * O_);
       const a = cam.yaw + turned + (low ? 0 : cam.look * 0.28), t = Math.tan(Math.atan(slope) + up * D) * 20; camera.up.set(0, 1, 0); camera.lookAt(camera.position.x + Math.sin(a) * 20, y + t, camera.position.z - Math.cos(a) * 20); camera.rotateZ(cam.roll); aside(S, full, me, y0); if (!low && besideLeap(S, me, camera, full, fovFor)) return; /* the eased lens goes on behind him all the while, so that it is where it belongs when the picture cuts back */ const k = blow?.seen ? struck(S.down) : 0; if (!k) { camera.fov = fovFor(cam.fov + AROUND.fov * Math.abs(turned / AROUND.turn) + (full ? BURN.wide * pull - BURN.tight * cell.draw : 0)); return; }
       P.copy(camera.position); A.set(0, 0, -back - 1).applyQuaternion(camera.quaternion).add(P); const q = blow.at, fx = Math.sin(blow.yaw), fz = -Math.cos(blow.yaw), w = blow.side * STRUCK.out; // where he broke, in the measure of the machine as it stood then

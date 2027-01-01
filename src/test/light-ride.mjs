@@ -14,7 +14,7 @@ export function race({ pace = 0.92, keys = true, stand = false, max = 400, after
   while (S.time < max && !(S.done && S.doneT > after)) {
     n++; const V = Math.max(6, S.B.V), k = T.curvature(T.main, S.d + V * 0.2), want = (k * V * V) / (S.car.grip + 0.0004 * V * V) + ((aside(T.lineAt(S.d + V * 0.35)) - S.x) * (o.hard ? 0.1 : 0.05) - S.B.phi) * V * (o.hard ? 0.16 : 0.1), aim = at(S.d + V * 0.12) * (square && S.light.slab?.far < 130 ? 1 : pace);
     if (keys) { const on = Math.abs(want) > 0.08 + (0.8 * (n % 11)) / 11; i.left = on && want < 0; i.right = on && want > 0; } else i.axis = Math.max(-1, Math.min(1, want));
-    i.down = !stand && V > aim + 1; i.up = !stand && !i.down && V < aim; i.boost = !stand && S.boost > 0.3 && Math.abs(k) < 0.002 && V < aim - 5; if (square) { const K = S.light.slab, c = K && corners()[K.n], left = K ? (c.u + K.far - c.w - 0.5 * TURN.time * V) / V : 9; i.hand = !!K?.white && left < snap; if (left < 0.3 || S.light.turn) { i.left = i.right = false; i.axis = 0; } }
+    i.down = !stand && V > aim + 1; i.up = !stand && !i.down && V < aim; i.boost = o.boostBy ? !stand && o.boostBy(S, k, V) && V < aim : !stand && S.boost > 0.3 && Math.abs(k) < 0.002 && V < aim - 5; if (square) { const K = S.light.slab, c = K && corners()[K.n], left = K ? (c.u + K.far - c.w - 0.5 * TURN.time * V) / V : 9; i.hand = !!K?.white && left < snap; if (left < 0.3 || S.light.turn) { i.left = i.right = false; i.axis = 0; } }
     sim.step(STEP); if (each?.(S, sim, n) === false) break;
   }
   return { sim, S, events };

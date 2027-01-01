@@ -309,7 +309,7 @@ export function createSim(opts = {}) {
       R.tx = best; R.own = best === base && !(R.defend > 0) && !R.aim && !(S.light && (R.lit != null || hunts !== null || ((S.light.hard || S.light.glitch) && Math.abs(lineAt(R.d)) > W))); // own = on the racing line, not in a lane of its choosing
       R.blocked = cost > 30;
       // the quick line is the quick line because it is the widest one. In any other lane the bends are tighter, and have to be taken slower
-      R.lane = 999; const at = R.own ? R.x : best; if (!R.own || Math.abs(R.x - line) > 1.5) { const g0 = R.G || spec.grip, b = stopAt(spec) * 0.75; for (let g = 0, far = (R.V * R.V) / (2 * b) + 16; g < far; g += 9) { const k = Math.abs(roadK(R.d + g, at)) - 0.004 * Math.max(0, 1 - Math.abs(at - line) / 1.5); if (k > 0.002) R.lane = Math.min(R.lane, behind(Math.sqrt((g0 * (R.aim ? 1 : 0.9)) / k), g - 6, b)); } }
+      R.lane = 999; const at = R.own ? R.x : best; if (!R.own || Math.abs(R.x - line) > 1.5) { const g0 = R.G || spec.grip, b = stopAt(spec) * 0.75; for (let g = 0, far = (R.V * R.V) / (2 * b) + 16; g < far; g += 9) { const k = Math.abs(roadK(R.d + g, at)) - 0.004 * Math.max(0, 1 - Math.abs(at - line) / 1.5); if (k > 0.002) R.lane = Math.min(R.lane, behind(Math.sqrt((g0 * (R.aim ? 1 : 0.9 + 0.12 * (R.far || 0))) / k), g - 6, b)); } }
     }
     // speed: the line's own limit, slower when off it, slower behind something it cannot get round
     const cut = lineSpeed(prof, R.d + 25) < lineSpeed(prof, R.d) - 0.6; let want = lineSpeed(prof, R.d + R.V * (cut ? 0.06 - (R.late || 0) : 0.06)) * (pace - (cut ? 0 : (R.late || 0) * 0.06)); // the late braker pays for it on the way out, the early one is on the power sooner
@@ -340,7 +340,7 @@ export function createSim(opts = {}) {
     const a = want - R.V;
     if (globalThis.DBG && R === S.rivals[0]) globalThis.DBG(R, { want, road, G, tyres, left, x: R.x, line, base, tx: R.tx, vx: R.vx, wv, prof: lineSpeed(prof, R.d) });
     R.brake = a < -1.2;
-    R.V = Math.max(0, R.V + clamp(a, -stopAt(spec) * 1.1 * Math.max(0.3, left) * dt, Math.max(0.4, pullAt(spec, R.V) * (R.V < 30 && R !== S.auto ? getaway(spec) : 1) + (R.boost > 0 ? (spec.ride?.surge ?? NITROUS.shove) * 0.9 : 0) + 2 * R.tow + (R.aim || R.chase ? 5 : R.shove || 0)) * dt));
+    R.V = Math.max(0, R.V + clamp(a, -stopAt(spec) * 1.1 * Math.max(0.3, left) * dt, Math.max(0.4, pullAt(spec, R.V) * (R.V < 30 && R !== S.auto ? getaway(spec) : 1) + (R.boost > 0 ? (spec.ride?.surge ?? NITROUS.shove) * 0.9 : 0) + (2 + (R.far || 0)) * R.tow + (R.aim || R.chase ? 5 : R.shove || (R.far || 0))) * dt));
     const latA = Q.k * R.V * R.V; R.vx += (tyres - road) * Math.min(1, R.V / 6) * dt + (R.V < 6 ? clamp(wv - R.vx, -8 * dt, 8 * dt) : 0);
     R.x += R.vx * dt;
     const edge = Q.bl + 0.3 - across(R) / 2; if (Math.abs(R.x) > edge) { R.x = Math.sign(R.x) * Math.max(edge, Math.abs(R.x) - 5 * dt); /* thrown wide of the lanes: he steers back in, he is not put back */ if (R.vx * R.x > 0) { R.V -= Math.min(R.V, 9 * dt); R.vx *= Math.exp(-dt * 22); } } // two wheels over the kerb: it costs him, it does not stop him in one step
@@ -923,6 +923,7 @@ export function createSim(opts = {}) {
     if (S.backT > 0) { S.backT -= dt; if (racing && !S.off && inp.throttle > 0.5 && inp.brake < 0.1 && B.V > 1 && Math.abs(B.beta) < 0.5) B.V += clamp(S.backV - B.V, 0, 7 * dt); } // back from the grass (verge)
     S.brakeLight = inp.brake > 0.2; S.hand = inp.hand;
     if (B.boosting && !S.light?.turn /* a right angle holds the speed you have: nothing is burned for nothing */) S.boost = Math.max(0, S.boost - (dt * NITROUS.burn) / S.car.tank);
+    else if (S.light && racing && !S.down && !B.boosting) fill(dt * (S.car.ride.cell + S.car.ride.regen * B.brake * Math.min(1, B.V / 40))); // the cell fills by itself, and quicker while you brake
     if (B.drift) { if (clean()) fill(dt * 0.28 * Math.min(1.3, B.slip / 0.45) * (B.V / 42) * S.car.charge); S.driftBest = Math.max(S.driftBest, B.driftT); S.driftTotal += dt; }
     else if (S.car.bike && !S.light && Math.abs(B.lean) > 0.72 && B.V > 20 && clean()) fill(dt * 0.1);   // a bike does not drift: a knee on the road is what fills its tank
     if (ev.shift) {

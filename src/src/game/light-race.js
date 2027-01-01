@@ -61,7 +61,7 @@ export function createLight({ S, emit, fill, cfg, still, settleAt, speed, end })
   // ---------------------------------------------------------------- two machines are two solid things. Nobody rides through anybody, in either light
   // Met from behind, the one behind is stopped at his tail, gives him most of what he was faster by, and looks for a way round. Met from the side, both are moved apart at once and the blow goes on sideways: you can press
   // somebody to the barrier, and be pressed there. Only a corner clipped is let slide past. It costs nobody a life and nobody breaks: what it costs is speed and the line you were on.
-  const met = Array.from({ length: 36 }, () => ({ g: null, x: 0, how: '', t: -9 })), SIDE = 0.08, AWAY = { clip: 0.3, round: 2.6, apart: 18, back: 0.62, blow: 2.2, again: 0.35, shove: 1.5, thrown: 7, soft: 5, his: 0.3, file: 0.9 }, Q = {};
+  const met = Array.from({ length: 36 }, () => ({ g: null, x: 0, how: '', t: -9 })), SIDE = 0.08, AWAY = { clip: 0.3, round: 2.6, apart: 23, back: 0.62, blow: 2.2, again: 0.35, shove: 1.5, thrown: 7, soft: 5, his: 0.3, file: 0.9 }, Q = {};
   const edge = (d) => { sample(main, wrap(d), Q); return [-(Q.bl - 0.62), Q.br - 0.62]; }, fast = (o) => (o === S ? S.B.V * Math.cos(S.B.phi) : o.V), across = (o) => (o === S ? S.B.V * Math.sin(S.B.phi) : o.vx || 0);
   const go = (o, v, x) => { if (o === S) { const V = S.B.V; if (V > 1) setTravel(S.B, Math.max(0.5, v), x); } else { o.V = Math.max(0, v); if (!o.turn) o.vx = x; /* in a right angle his nose belongs to the corner: he is moved aside, not turned */ } };
   /** a rival in a right angle goes by the lines of that corner (snap.js, rival): what moves him has to be told there, or the next step puts him back. f, a = metres along the road and across it */
@@ -80,16 +80,16 @@ export function createLight({ S, emit, fill, cfg, still, settleAt, speed, end })
       const w = Math.min(og, Math.max(0.12, (AWAY.apart + Math.max(0, u)) * dt)); back.d -= w * 0.7; lead.d += w * 0.3; told(back, -w * 0.7, 0); told(lead, w * 0.3, 0);
       if (back !== S && racing) { const s = back.x < lead.x ? -1 : 1, [l, r] = edge(back.d), free = s < 0 ? back.x - l : r - back.x; shift(back, (free > W - Math.abs(dx) ? s : -s) * AWAY.round * dt); } // he does not sit there: round him on the side he is on, if there is room
     } else {
-      const c = (across(a) - across(b)) * n, w = Math.min(ox, (!mine && !S.light.glitch && (a.turn || b.turn) ? AWAY.soft : AWAY.apart + Math.max(0, c)) * dt); /* two of the others in a right angle ease apart, so that it stays one clean line */ const his = mine && (a.turn || b.turn) ? AWAY.his : 0.5, k = a === S ? 1 - his : b === S ? his : 0.5; /* one of them in a right angle gives less of it than you: there he keeps to his line */ let left = shift(a, -n * w * k); left = shift(b, n * w * (1 - k) - left); if (left) shift(a, left);
+      const c = (across(a) - across(b)) * n, w = Math.min(ox, (!mine && !S.light.glitch && (a.turn || b.turn) ? AWAY.soft + 20 * Math.max(0, ox - 0.05) : AWAY.apart + Math.max(0, c)) * dt); /* two of the others in a right angle ease apart, so that it stays one clean line */ const his = mine && (a.turn || b.turn) ? AWAY.his : 0.5, k = a === S ? 1 - his : b === S ? his : 0.5; /* one of them in a right angle gives less of it than you: there he keeps to his line */ let left = shift(a, -n * w * k); left = shift(b, n * w * (1 - k) - left); if (left) shift(a, left);
       if (c > 0) { blow = c; const j = c * AWAY.back, give = (o) => Math.min(j, o === S ? AWAY.shove : AWAY.thrown); go(a, fast(a), across(a) - n * give(a)); go(b, fast(b), across(b) + n * give(b)); }
     }
     M.g = b.d - a.d; M.x = b.x - a.x; if (!mine) return; const o = a === S ? b : a, side = Math.sign(o.x - S.x) || 1, gap = o.d - S.d, rear = M.how === 'rear';
     S.rubs = { t: S.time, ds: rear ? Math.sign(gap) * S.car.l / 2 : clamp(gap / 2, -1, 1), x: rear ? (o.x - S.x) / 2 : side * S.car.w / 2, v: Math.min(28, 6 + 1.5 * blow + 0.4 * Math.abs(S.B.V - o.V)), mat: 'car' };
     if (blow > AWAY.blow && S.time - M.t > AWAY.again) { M.t = S.time; emit({ type: 'clash', idx: S.rivals.indexOf(o), side, rear, ahead: gap > 0, k: clamp(blow / 14, 0.15, 1), u: blow }); }
   }
-  /** once a step, before the lines are drawn: nobody is left standing in anybody. Twice, for whoever is pushed from one into the next */
+  /** once a step, before the lines are drawn: nobody is left standing in anybody. Three times, for whoever is pushed from one into the next */
   function apart(dt, racing) {
-    if (!dt || S.count > 0) return; const R = S.rivals, all = R.length; for (let k = 0; k < 2; k++) for (let i = 0; i <= all; i++) { const b = i === all ? S : R[i], off = i === all ? !!S.down : !!b.gone; for (let j = 0; j < i; j++) { const M = met[i * 6 + j]; if (off || R[j].gone) { M.g = null; M.how = ''; continue; } two(R[j], b, M, k ? 0.5 * dt : dt, racing); } }
+    if (!dt || S.count > 0) return; const R = S.rivals, all = R.length; for (let k = 0; k < 3; k++) for (let i = 0; i <= all; i++) { const b = i === all ? S : R[i], off = i === all ? !!S.down : !!b.gone; for (let j = 0; j < i; j++) { const M = met[i * 6 + j]; if (off || R[j].gone) { M.g = null; M.how = ''; continue; } two(R[j], b, M, k ? 0.5 * dt : dt, racing); } }
   }
 
   // ---------------------------------------------------------------- met a barrier square on: he breaks into points of light, and is built again where he was. S.down = seconds since. To 0.15 s they burst, to 0.6 they fall, to 1.2 the lines come back, to RIDE.build the body

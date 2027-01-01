@@ -43,7 +43,7 @@ check('they never brake, pull or go faster than the car they are in, and the bot
   assert.ok(shots > 60, 'nobody touched the nitrous'); void gripAt;
 });
 check('no hand you can see: what they give and take changes by about a percent a second at the most, and not at all at the end', () => {
-  const was = new Map(); race('suzuka', 'far-half', 'sloppy', { each(S) { if (S.count > 0) return; for (const R of S.rivals) { const v = was.get(R); was.set(R, R.level + R.trim); if (v == null || S.raceT < 1) continue; const d = Math.abs(R.level + R.trim - v) / STEP; assert.ok(d < 0.0095, `${R.name}: ${(d * 100).toFixed(2)} percent a second`); if (S.end - R.d < 250) assert.equal(d, 0); } } });
+  const was = new Map(); race('suzuka', 'far-half', 'sloppy', { each(S) { if (S.count > 0) return; for (const R of S.rivals) { const v = was.get(R); was.set(R, R.level + R.trim); if (v == null || S.raceT < 1) continue; const d = Math.abs(R.level + R.trim - v) / STEP; assert.ok(d < 0.015 /* was 0.0095: the owner asked for closer races (1 January) */, `${R.name}: ${(d * 100).toFixed(2)} percent a second`); if (S.end - R.d < 250) assert.equal(d, 0); } } });
 });
 check('a clean drive wins narrowly, an average one is in the fight to the end, a sloppy one loses by seconds, in a slow, a middle and the fastest car', () => {
   for (const [map, route, car] of [['pass', 'hill-climb', 'wedge'], ['kite', 'lantern-dive', 'vespera'], ['pass', 'hill-climb', 'skadi']]) {

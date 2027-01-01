@@ -2,7 +2,7 @@
 // Glued to the road: no wet, no cold tyre, no crest takes anything from it. It falls into a bend at once and comes up at once, a bend costs no speed and braking takes nothing from the bend.
 // The hand brake throws it broadside, low and slow. Let go, it bites and shoots off the way it points. New on the body, and only here: h = how far the hands have it over, -1..1, sw, swT = which way it is swung round and for how long,
 // low = how low it lies in that, lose = how much of its speed the bite
-// still has to take (a logarithm), kt = seconds of shove left, bp = how much of the blow is in the bottle, 0..1
+// still has to take (a logarithm), kt = seconds of shove left, bp = how much of the blow is in the bottle, 0..1, gp = the same for the throttle
 import { stopAt } from './physics.js';
 import { leanFor } from './light.js';
 
@@ -12,7 +12,7 @@ const LOW = 0.62; // radians: how low it lies in the swing
 /** env.snap: somebody else says where it points for this step (snap.js), and only brakes and power are left to do here */
 export function blade(B, inp, env, dt, want, drive, air, coast, shove) {
   const car = B.car, R = car.ride, V = Math.abs(B.V), rev = B.V < 0 ? -1 : 1, g = car.grip + car.aero * V * V, snap = env.snap;
-  if (B.h === undefined) { B.h = B.sw = B.swT = B.low = B.lose = B.kt = 0; B.bp = 1; }
+  if (B.h === undefined) { B.h = B.sw = B.swT = B.low = B.lose = B.kt = 0; B.bp = B.gp = 1; }
 
   // ---- the hands. A key winds it over at once and evenly, so that what you get is as long as you press, and quicker across the middle. A stick says how far, and it follows
   const h = B.h, rate = inp.analog ? R.stick : want * h < 0 ? R.flip : Math.abs(want) >= Math.abs(h) ? R.on * (R.soft + R.more * Math.min(1, 2.5 * Math.abs(h))) : R.off;
@@ -35,9 +35,11 @@ export function blade(B, inp, env, dt, want, drive, air, coast, shove) {
   B.dive += ((V > 0.5 ? B.brake : 0) - B.dive) * (1 - Math.exp(-dt / R.sink));
   let stop = stopAt(car, V) * B.brake * Math.max(R.share, Math.sqrt(1 - u * u)) * (1 - R.late * (1 - Math.min(1, B.dive / Math.max(0.05, B.brake))));
   if (B.boosting) { shove *= 1 + R.punch * B.bp; B.bp *= Math.exp(-dt / R.fade); } else B.bp = Math.min(1, B.bp + dt / R.refill); // the bottle: a blow in the back first, then the long push. Dabbing at it gives no second blow
+  const jolt = B.throttle > 0.3 ? R.jolt * B.gp * B.throttle * clamp((car.top - V) / 12, 0, 1) : 0; B.gp = B.throttle > 0.3 ? B.gp * Math.exp(-dt / R.joltT) : Math.min(1, B.gp + dt / R.joltBack); // and so does the throttle: it is an electric machine, all of it is there at once
   if (swung) { stop = Math.max(stop, R.back); drive = shove = 0; }
-  const go = drive * over + shove + (B.kt > 0 && B.throttle > 0.3 ? R.kick : 0); B.kt = Math.max(0, B.kt - dt);
-  const ax = go - air - coast - stop - G * (env.slope || 0) * 0.6;
+  const go = (drive + jolt) * over + shove + (B.kt > 0 && B.throttle > 0.3 ? R.kick : 0); B.kt = Math.max(0, B.kt - dt);
+  const shed = !B.boosting && V > car.top ? (V - car.top) * R.sheds : 0; // what the cell gave on top of the machine's own speed is gone again in two seconds: there is room for the next one
+  const ax = go - air - coast - stop - shed - G * (env.slope || 0) * 0.6;
   B.stood = inp.brake > 0.5 && B.V < 0.6 && !(inp.throttle > 0.1) ? B.stood + dt : 0; const reversing = B.stood > 0 && (B.V < -0.1 || B.stood > 0.4); // it stops first, and only then goes back
   if (reversing) B.V = Math.max(-6, B.V - 6 * dt);
   else if (B.V < 0) B.V = Math.min(0.05, B.V + (go + stop + 3) * dt);

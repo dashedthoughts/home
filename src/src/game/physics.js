@@ -112,6 +112,14 @@ function gearbox(B, inp, env, dt, ev, V) {
   B.rpm += (show - B.rpm) * (1 - Math.exp(-dt * (B.shift > 0 ? 40 : 26)));
 }
 
+/** the cell of the race of light (light.js, RIDE). It burns or it does not: once it is empty it stays out until there is a real burst in it again (relit: after you have let go, and with the key still held), never on what trickles in.
+ *  A tap burns for a third of a second, so every press is felt */
+function lights(B, inp, env, dt, V) {
+  const R = B.car.ride, held = !!inp.boost, n = env.boost; B.tapT = held && !B.held ? R.tap : Math.max(0, (B.tapT || 0) - dt); B.held = held; if (!env.canBoost || V <= 5) return false;
+  if (n <= 0) B.dry = held ? 2 : 1; else if (B.dry) { if (!held) B.dry = 1; if (n >= R.relit[B.dry - 1]) { B.dry = 0; if (held) B.tapT = R.tap; } }
+  return !B.dry && (held || B.tapT > 0);
+}
+
 /**
  * B body, inp { steer -1..1, throttle 0..1, brake 0..1, hand, boost, gup, gdn (change gear, one tick each), analog }, env { grip, brake, k road curvature, x, cam road
  * bank (right side down +), slope, draft 0..1, boost 0..1 (in the tank), canBoost, assist 0..1, help -1..1 (what the assist would steer), manual, kerb,
@@ -138,7 +146,7 @@ export function stepBody(B, inp, env, dt, ev) {
 
   // ---- feet
   const th0 = B.throttle;
-  B.throttle += clamp(inp.throttle - B.throttle, -10 * dt, 7 * dt);
+  B.throttle += clamp(inp.throttle - B.throttle, -10 * dt, (car.ride ? car.ride.gas : 7) * dt);
   B.brake += clamp(inp.brake - B.brake, -14 * dt, (car.hang ? 9 : 13) * dt);
   // clutch kick: a quick lift and straight back on, while turning
   if (inp.brake > 0.1) B.liftT = 9;
@@ -151,7 +159,7 @@ export function stepBody(B, inp, env, dt, ev) {
   gearbox(B, inp, env, dt, ev, V);
 
   // ---- nitrous: a short purge, then the shove
-  const press = env.canBoost && inp.boost && env.boost > 0 && V > 5;
+  const press = car.ride ? lights(B, inp, env, dt, V) : env.canBoost && inp.boost && env.boost > 0 && V > 5;
   if (press) { if (B.boostOff > 0.5 && !car.ride) { B.purge = NITROUS.purge; ev.purge = true; } B.boostOff = 0; } else B.boostOff += dt;
   if (B.purge > 0) B.purge -= dt;
   B.boosting = press && B.purge <= 0;
