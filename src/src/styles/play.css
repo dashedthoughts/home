@@ -132,6 +132,7 @@
 .rl-fm.off .rl-fm__bars { opacity: .5; }
 .rl-fm.hush { visibility: hidden; }
 .rl--garage .rl-fm { left: calc(var(--g) + min(430px, 100vw - 2 * var(--g)) + 34px); }
+@media (max-width: 760px) and (min-aspect-ratio: 9/10) { .rl-fm--wide .rl-fm__art { display: none; } .rl-fm--wide { padding-left: 16px; } .rl-fm--wide .rl-fm__txt b { font-size: 1.02rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rl-fm--wide .rl-fm__txt span { overflow: hidden; text-overflow: ellipsis; } } /* a small phone on its side: the title needs the room of the sleeve */
 .rl--end .rl-fm { left: var(--g); }
 .rl--paused .rl-fm { left: max(560px, 44vw); }
 .rl--race:not(.rl--touch) .rl-how { bottom: calc(var(--g) + 92px); }
