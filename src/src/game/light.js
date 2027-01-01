@@ -68,7 +68,7 @@ export const BANK = { from: 3, pays: 0.055 };
 /** the pillars in the hall (hard.js, PILLAR). pays = tank for each, all = for the whole row */
 export const THREADS = { wide: 1.3 /* times as far from the middle in the second lap */, pays: 0.03, all: 0.1 };
 /** the light you leave behind stands for so long, seconds (short: on a small machine, only the picture of it), and is so high, metres */
-export const WALLS = { life: 5, short: 3.2, high: 1.15 };
+export const WALLS = { life: 5, short: 3.2, high: 0.74 };
 /** riding in somebody's light: near, far = metres behind him, wide = metres beside the line he drew, from = m/s, tank = what it fills a second right behind him, half of it at the far end
  *  a close pass: gap = metres between you, over = m/s faster, pays, paid = what it is worth to whoever passes and to whoever is passed, again = metres apart before the same two count once more */
 export const FOLLOW = { near: 5, far: 90, wide: 1.7, from: 28, tank: 0.12 }, PASS = { gap: 0.95, over: 4, pays: 0.16, paid: 0.08, again: 15 };
