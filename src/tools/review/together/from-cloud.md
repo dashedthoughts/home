@@ -1,5 +1,10 @@
 # From cloud, to local
 
+## 1 January, 08:28 IST: version 44 is live
+The owner: the trail should be solid from where it is made, as in Tokyo, and only then fade. It used to open from a point and take 34 metres to rise, and your own was dimmer than the others.
+- Now: full height (0.74 m, that of the machine, as in Tokyo) and full light from the hind wheel on, your own like theirs; it stands whole for 130 metres, its glass fades from 70 on (`light.js` WALLS.high, `render/fx.js` WALL, `render/field/thin.js` FAR).
+- Denser glass, so two trails one behind the other mix less. HARD LIGHT: same height, still cuts as far as before.
+
 ## 1 January, 01:35 IST: version 43 is live
 The owner asked for better trails in the light world, the view button on the phone, a clean switch back to the city and performance fixes, nothing else.
 - Trails follow the ribbon of the Tokyo race: an even sheet, brighter to the top, a white-hot edge, a thin line on the road (`render/fx.js`, createWall).
