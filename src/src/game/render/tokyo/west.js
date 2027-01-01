@@ -3,7 +3,7 @@
 //   walls.js    lays them along a road: shops below, a wall of their own above, side streets where the real ones open
 // Everything hangs on SCENE names, map.at pieces and the road's own frames, so the map can be turned or redrawn under it.
 import { main, map, SCENE, branches } from '../../track/circuit.js';
-import { Kit, KIND, WALL, lin } from './kit/signbase.js';
+import { Kit, KIND, WALL, lin, rng } from './kit/signbase.js';
 import { findSign, addSign, addBlade } from './kit/signs.js';
 import { box, boards } from './signs.js';
 import { street, turned } from './lots.js';
@@ -30,6 +30,8 @@ const LOOK = {
   },
   /** the same houses where they stand round the crossing: every wall let to somebody, and a board on every roof */
   square(e, deep, s, r = Math.random) { const l = LOOK.shibuya(e, deep, s, r); return { ...l, wash: 5, ...lamplit(r, 0.42, ['#3a4cff', '#e8f2ff', '#8a4cff', '#ff3c5a', '#30d0ff']), signs: { ...l.signs, stack: e.w < 14 && r() < 0.8, blades: 1 + (r() < 0.6), band: r() < 0.6, flat: r() < 0.6, top: 1, grid: 3, tubes: r() < 0.7, lines: r() < 0.5, board: e.w > 5.5 && r() < 0.8 ? 9 + r() * 4 : 0 }, pool: e.w > 12 ? l.pool : null }; },
+  /** the long straight where he comes home out of the white (OUT.to, light.js): the houses of Shibuya, and nearly every one of them hung with signs on its whole front. The dice for that are its own, so nothing after it moves. few: a weak machine hangs the large ones only */
+  neon: (few) => (e, deep, s, r = Math.random) => { const l = LOOK.shibuya(e, deep, s, r); if (deep) return l; const q = rng(Math.round(s * 64) + Math.round(e.h * 8) * 7919), blank = e.w > 11 && q() < 0.5; for (let i = 0; i < 3; i++) q(); const most = few ? 0.5 : 1; return { ...l, sign: null, wash: 5, ...(blank ? { style: 'blank' } : null), ...lamplit(q, 0.45, ['#3a4cff', '#e8f2ff', '#8a4cff', '#ff3c5a', '#30d0ff', '#ff3ca0']), signs: { ...l.signs, stack: e.w < 14 && q() < 0.48 * most, blades: 1 + (q() < 0.55 * most), band: q() < 0.3 * most, flat: q() < 0.7, top: 1, grid: blank ? 4 : few ? 2 : 3, tubes: q() < 0.7, lines: q() < 0.25 * most, board: e.w > 5.5 && q() < 0.75 ? 9 + q() * 4 : 0 }, more: { flat: 1, blades: 1, grid: 2, tubes: 1 } }; },
   gai(e, deep, s, r = Math.random) { return { style: one(r, ['zakkyo', 'tile', 'zakkyo', 'retail', 'blank', 'office']), street: AMBER, wash: 4, ...lamplit(r, 0.2, ['#ff3c5a', '#4c50ff', '#ffb050']), signs: { stack: r() < 0.5, blades: 1 + (r() < 0.6), band: r() < 0.6, flat: r() < 0.4, top: r() < 0.3, grid: 1, tubes: 1, board: r() < 0.2 ? 7 : 0 } }; },
   omote(e, deep, s, r = Math.random) {
     const style = e.w > 40 ? 'plaster' : e.h > 26 ? one(r, ['glass', 'tile']) : one(r, ['glass', 'retail', 'plaster', 'tile', 'glass', 'steel']);
@@ -97,7 +99,7 @@ export function* buildWest(W) {
     const s = at.scramble.s0 - 132, p = spot(lap, s, -1, 15); lap.at(s, o); if (clearOfRoads(p.x, p.z, 19, 19, p.face, 2) && fits(p.x, p.z, 17, 17, p.face)) { claim(p.x, p.z, 17.4, 17.4, p.face); lit(drum(HI), p.x, p.y, p.z, p.face, 17, { reach: 2, haze: 0.6 }); }
   }
   const dogen = S('shibuya', 'dogenzaka'), town = { off: 4.9, margin: 3, shops: SHOPS.shibuya, look: LOOK.shibuya, haze: 0.3, round: 'konbini', high: 18 };
-  { const to = at.scramble.s0 - 3; yield* both(lap, to - dogen.len, to, dogen, { ...town, look: (e, d, s, q2) => (s > to - 120 ? LOOK.square : LOOK.shibuya)(e, d, s, q2) }); yield; const more = cat(turned(S('shibuya', 'koen')), turned(S('shibuya', 'bunkamura')), turned(S('shibuya', 'inokashira'))); yield* both(lap, 0, to - dogen.len - 4, more, town); yield* both(lap, at.exit.s0 + 66, L - 2, cat(turned(S('shibuya', 'jingu')), turned(S('shibuya', 'meiji'))), town); }
+  { const to = at.scramble.s0 - 3, neon = LOOK.neon(lean || q === 'low'); yield* both(lap, to - dogen.len, to, dogen, { ...town, look: (e, d, s, q2) => (s > to - 120 ? LOOK.square : neon)(e, d, s, q2) }); yield; const more = cat(turned(S('shibuya', 'koen')), turned(S('shibuya', 'bunkamura')), turned(S('shibuya', 'inokashira'))); yield* both(lap, 0, to - dogen.len - 4, more, { ...town, look: neon }); yield* both(lap, at.exit.s0 + 66, L - 2, cat(turned(S('shibuya', 'jingu')), turned(S('shibuya', 'meiji'))), { ...town, look: neon }); }
   yield;
   { // the wedge and its eight boards, on the near right corner
     const k = K[3], shops = [['drug', 7], ['konbini', 9], ['bar', 3.4]], [x, z] = front(k, 0, 1), face = k.h; for (const p of wedge(HI, shops)) lit(p, x, base, z, face, 21, { reach: 1.8, haze: 0.5 }); walls.front(shops.map(([n, w]) => [n, (w * 18.6) / 19.4]), x, base, z, face, -10.5);

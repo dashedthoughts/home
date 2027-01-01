@@ -53,7 +53,7 @@ export const stopsBy = (d, place) => Math.sqrt(56 * Math.max(0, 296 - 9 * place 
 /** and so do you if you have not won: at rest this far past the line, this far to the right of the middle. A winner rides on */
 /** home first in the field: the axis runs on, straight at the open gate. slow, pace: from there on time runs at this pace · white: metres after the flag from where the picture is white (the road bends away at 620, he never sees that), in: seconds it takes · hold: seconds of white before anything is written, most: seconds of white after which it is written, whatever happened
  *  to: where he comes out. All of it as it happens stands in S.light.out (deeds.js) */
-export const OUT = { slow: 530, pace: 0.42, white: 590, in: 0.2, hold: 1.2, most: 5, to: { map: 'tokyo', s: 250 /* the street before the great crossing */, V: 50 } };
+export const OUT = { slow: 530, pace: 0.42, white: 590, in: 0.2, hold: 1.2, most: 5, to: { map: 'tokyo', s: 9810 /* the mouth of the avenue, as its first houses begin: 527 dead straight metres of lit signs with the Tower at the end, ten and a half seconds at V, before the great crossing bends */, V: 50 } };
 export const REST = { at: 300, x: 3, stop: 38, left: -2.4 };
 /** what the card says when it is over: first by a gap, first by a long way, anything else */
 export const HOME = { win: 'First home, by {gap}.', alone: 'First home by a long way.', lose: '{who} was {gap} ahead.', out: 'No lives left.' };
