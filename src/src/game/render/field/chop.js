@@ -77,9 +77,9 @@ export function createChop(ctx) {
   }
   return {
     group, count: () => geo.instanceCount, ready: () => ready,
-    enter(S) { hard = !!S.light?.hard; for (const s of sets) { s.t = 9; s.pieces.visible = s.ring.visible = false; } for (const v of ctx.rivals()) { v.apart = v.built = 0; bare(v); } },
+    enter(S) { hard = !!(S.light?.hard || S.light?.glitch); for (const s of sets) { s.t = 9; s.pieces.visible = s.ring.visible = false; } for (const v of ctx.rivals()) { v.apart = v.built = 0; bare(v); } },
     step(S, dt, see) {
-      hard = !!S.light.hard; full = see.full; lens = S.down ? 0 : S.B.V; if (!hard) return;
+      hard = !!(S.light.hard || S.light.glitch); full = see.full; lens = S.down ? 0 : S.B.V; if (!hard) return;
       if (!ready) { const v = ctx.rivals().find((q) => q.man && q.whole); if (v && of !== v && !work) { of = v; work = take(v); } if (work) { const t = performance.now(); let r; do r = work.next(); while (!r.done && performance.now() - t < (S.count > 0 ? 5 : 2)); if (r.done) { work = null; ready = true; } } }
       else if (S.count > 0 || S.raceT < 5) { const v = ctx.rivals().find((q) => q.man && q.whole && !(skins.get(q)?.mat === q.mat && skins.get(q)?.suit === q.suit)); if (v) skinOf(v); } // one of them a picture: they hang there unseen, so their shader is asked for early (warm.js)
       for (const s of sets) { if (s.t < WAY.last) s.t += dt; const on = s.t < WAY.last; s.pieces.visible = on; s.ring.visible = on && full && s.t < 0.5; s.u.uT.value = s.t; s.u.uLens.value = lens; s.u.uCalm.value = full ? 0 : 1; if (on && full && s.t < 0.14) { const f = Math.exp(-s.t / 0.03); ctx.glows.add(s.at[0], s.at[1], s.at[2], 1.2 + 6 * s.t, white, 4 * f); } }

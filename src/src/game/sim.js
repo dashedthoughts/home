@@ -25,7 +25,6 @@ import { foesOf, steel } from './last.js';
 import { lookOf, sizeOf } from './road.js';
 import { LIGHT, RIDE, REST } from './light.js';
 import { createLight } from './light-race.js';
-import { HARD } from './hard.js';
 import { HOLD as PACK } from './pack.js';
 
 export const STEP = DT;
@@ -281,7 +280,7 @@ export function createSim(opts = {}) {
   /** one computer driver: follows the racing line at `pace`, passes, defends, makes the odd mistake */
   function stepDriver(R, dt, pace, cap = 999) {
     sample(main, R.d, Q); R.nose = (R.nose || 0) * Math.exp(-dt * 7); if (R.loose > 0 && spun(R, dt)) return;
-    const spec = R.spec || CARS.wedge, W = (Q.bl - (R === S.auto ? 1.9 : 1.35)) * (S.light?.hard ? HARD.room : 1), hunts = S.light ? neon.hunted(R) : null, prof = S.light ? neon.snap.limits(R, limits(spec, R.d), cfg.difficulty === 'chill') : limits(spec, R.d);
+    const spec = R.spec || CARS.wedge, W = (Q.bl - (R === S.auto ? 1.9 : 1.35)) * (S.light ? neon.room(R) : 1), hunts = S.light ? neon.hunted(R) : null, prof = S.light ? neon.snap.limits(R, limits(spec, R.d), cfg.difficulty === 'chill') : limits(spec, R.d);
     const line = clamp(lineAt(R.d + R.V * 0.3), -W, W);
     let base = line;
     if (R.aim) base = clamp(R.aim.x, -W, W); else if (R.defend > 0) { R.defend -= dt; base = R.side * W * 0.72; } else if (R.plan) base = R.plan.side * W * (R.plan.how === 'dive' ? 0.8 : 0.62); else if (R.lit != null && Math.abs(Q.k) < 0.0095) base = R.lit * W; if (hunts !== null) base = clamp(hunts, -W, W); // covering a bend, or on his way past somebody
@@ -307,7 +306,7 @@ export function createSim(opts = {}) {
         }
         if (v < cost) { cost = v; best = c; }
       }
-      R.tx = best; R.own = best === base && !(R.defend > 0) && !R.aim && !(S.light && (R.lit != null || hunts !== null || (S.light.hard && Math.abs(lineAt(R.d)) > W))); // own = on the racing line, not in a lane of its choosing
+      R.tx = best; R.own = best === base && !(R.defend > 0) && !R.aim && !(S.light && (R.lit != null || hunts !== null || ((S.light.hard || S.light.glitch) && Math.abs(lineAt(R.d)) > W))); // own = on the racing line, not in a lane of its choosing
       R.blocked = cost > 30;
       // the quick line is the quick line because it is the widest one. In any other lane the bends are tighter, and have to be taken slower
       R.lane = 999; const at = R.own ? R.x : best; if (!R.own || Math.abs(R.x - line) > 1.5) { const g0 = R.G || spec.grip, b = stopAt(spec) * 0.75; for (let g = 0, far = (R.V * R.V) / (2 * b) + 16; g < far; g += 9) { const k = Math.abs(roadK(R.d + g, at)) - 0.004 * Math.max(0, 1 - Math.abs(at - line) / 1.5); if (k > 0.002) R.lane = Math.min(R.lane, behind(Math.sqrt((g0 * (R.aim ? 1 : 0.9)) / k), g - 6, b)); } }
@@ -335,7 +334,7 @@ export function createSim(opts = {}) {
     // the same tyres you have: what the bend takes, moving across the road takes too, and braking only gets what is left. Ask for more and it runs wide
     const G = (R.G = gripAt(spec, R.V, wetHere) * (R.aim || R.chase ? 1.25 : (S.light && R.holds) || 1)), road = (R.V * R.V * Q.k) / Math.max(0.5, 1 - R.x * Q.k) - 9.8 * Q.cam;
     const vm = Math.min(7.5, 0.7 + R.V * 0.13), own = lineAt(R.d); let asks = R.own ? clamp(((lineAt(R.d + 5) - lineAt(R.d - 5)) / 10) * R.V + (own - R.x) * 1.6, -vm - 2, vm + 2) : R.aim && Math.abs(R.tx - R.aim.x) < 1 ? clamp(R.aim.v + (R.tx - R.x) * 2.4, -vm - 2, vm + 2) : clamp((R.tx - R.x) * 1.5, -vm, vm);
-    if (S.light?.hard) { const to = R.own ? own : R.tx, free = neon.way(R, to); if (free !== to) asks = clamp((free - R.x) * 3, -vm - 2, vm + 2); } // a wall that cuts is in between
+    if (S.light?.hard || S.light?.glitch) { const to = R.own ? own : R.tx, free = neon.way(R, to); if (free !== to) asks = clamp((free - R.x) * 3, -vm - 2, vm + 2); } // a wall that cuts is in between
     const wv = S.raceT < GETOFF && !S.roam ? clamp(asks, -R.V * 0.25, R.V * 0.25) : asks; // away from the grid it goes where its wheels roll: a car that hardly moves cannot cross the road
     const tyres = clamp(road + clamp((wv - R.vx) * 9, -20, 20), -G, G), left = Math.sqrt(Math.max(0.04, 1 - (tyres / G) ** 2)); if (Math.abs(road) > G) want = Math.min(want, R.V - 2);
     const a = want - R.V;

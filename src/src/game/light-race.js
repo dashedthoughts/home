@@ -1,6 +1,6 @@
 // THE RULES OF THE RACE OF LIGHT inside the simulation: whose light you ride in, what a close pass is worth, how riders meet (nobody rides through anybody), breaking up and being built again, and what happens after the flag.
 // sim.js asks for them only while S.light is set, and nobody else reads this file. The machine is light.js, how it rides is blade.js. No drawing in here.
-// A wall of light never touches, stops or turns anybody, except in the race of solid light (hard.js), where it cuts. What is kept here is the line each rider has drawn, your own is the last.
+// In open light a wall never touches, stops or turns anybody. In Glitch it holds, in the race of solid light it cuts (both: hard.js). What is kept here is the line each rider has drawn, your own is the last.
 //
 // S.light = { id, me, others, follow, flow, burn, won } while such a race is on, null at any other time
 //   me, others = the riders (light.js, RIDERS): others[i] is S.rivals[i] · follow = whose light you are in, an index into S.rivals, or -1 · flow, burn = 0..1, eased, how much of it, and how much you burn · won = you came home first
@@ -19,11 +19,11 @@ import { setTravel } from './physics.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), GRAIN = 2, KEPT = 512; // a line is kept as one place every GRAIN metres, the last KEPT of them
 export function createLight({ S, emit, fill, cfg, still, settleAt, speed, end }) {
   let lines = [], was = 0; const snap = createSnap({ S, emit }), deeds = createDeeds({ S, emit, fill }), easy = () => cfg().difficulty === 'chill', mine = { manner: 'red' }, pack = createPack({ S, level: () => cfg().difficulty, best: (R, d) => speed(R?.spec || S.car, d, (prof) => snap.limits(R || mine, prof, easy())) });
-  const hard = createHard({ S, emit, lineOf: (i, d) => lineOf(i, d), wipe: (i) => lines[i]?.t.fill(-99), shatter: (side) => shatter(side) });
+  const hard = createHard({ S, emit, lineOf: (i, d) => lineOf(i, d), wipe: (i) => lines[i]?.t.fill(-99), shatter: (side) => shatter(side), edge: (d) => edge(d), grain: GRAIN });
   /** the six for this start: where the five others stand, in the shape sim.js makes its drivers from */
   const field = () => othersOf(cfg()).map((r, i) => ({ ...r, kind: 'rival', ...gridOf(i), tx: gridOf(i).x, spec: LIGHT, w: LIGHT.w, l: LIGHT.l, mass: LIGHT.mass }));
-  function start(race) { for (const M of met) { M.g = null; M.how = ''; M.t = -9; } lines = [...othersOf(cfg()), null].map(() => ({ x: new Float32Array(KEPT), t: new Float32Array(KEPT).fill(-99), last: null, side: 0 })); const L = { id: race.id, me: mineOf(cfg()), others: othersOf(cfg()), follow: -1, flow: 0, burn: 0, won: false, v0: 0, fire: SCENE?.fire ? { side: 1, t: 0, ahead: null } : null, threads: 0 }; was = S.d; pack.start(); snap.start(L); deeds.start(L); L.hard = cfg().hard ? {} : null; return L; }
-  const ready = () => { S.light.hard = hard.start(!!cfg().hard); }; // the five are there now
+  function start(race) { for (const M of met) { M.g = null; M.how = ''; M.t = -9; } lines = [...othersOf(cfg()), null].map(() => ({ x: new Float32Array(KEPT), t: new Float32Array(KEPT).fill(-99), last: null, side: 0 })); const L = { id: race.id, me: mineOf(cfg()), others: othersOf(cfg()), follow: -1, flow: 0, burn: 0, won: false, v0: 0, fire: SCENE?.fire ? { side: 1, t: 0, ahead: null } : null, threads: 0 }; was = S.d; pack.start(); snap.start(L); deeds.start(L); const how = cfg().hard; L.glitch = how === 'glitch' ? { tight: 0 } : null; L.hard = how && !L.glitch ? {} : null; return L; }
+  const ready = () => { S.light.hard = hard.start(!!S.light.hard); }; // the five are there now
 
   // ---------------------------------------------------------------- the lines
   function draw() { [...S.rivals, S].forEach((r, i) => { const q = lines[i]; if (r === S ? S.down : r.gone) { q.last = null; return; } const k = Math.floor(r.d / GRAIN); if (q.last === null) q.last = k - 1; for (let j = Math.max(q.last + 1, k - KEPT + 1); j <= k; j++) { const n = ((j % KEPT) + KEPT) % KEPT; q.x[n] = r.x; q.t[n] = S.time; } q.last = Math.max(q.last, k); }); }
@@ -79,7 +79,7 @@ export function createLight({ S, emit, fill, cfg, still, settleAt, speed, end })
       const w = Math.min(og, Math.max(0.12, (AWAY.apart + Math.max(0, u)) * dt)); back.d -= w * 0.7; lead.d += w * 0.3; told(back, -w * 0.7, 0); told(lead, w * 0.3, 0);
       if (back !== S && racing) { const s = back.x < lead.x ? -1 : 1, [l, r] = edge(back.d), free = s < 0 ? back.x - l : r - back.x; shift(back, (free > W - Math.abs(dx) ? s : -s) * AWAY.round * dt); } // he does not sit there: round him on the side he is on, if there is room
     } else {
-      const c = (across(a) - across(b)) * n, w = Math.min(ox, (!mine && (a.turn || b.turn) ? AWAY.soft : AWAY.apart + Math.max(0, c)) * dt); /* two of the others in a right angle ease apart, so that it stays one clean line */ let left = shift(a, -n * w / 2); left = shift(b, n * w / 2 - left); if (left) shift(a, left);
+      const c = (across(a) - across(b)) * n, w = Math.min(ox, (!mine && !S.light.glitch && (a.turn || b.turn) ? AWAY.soft : AWAY.apart + Math.max(0, c)) * dt); /* two of the others in a right angle ease apart, so that it stays one clean line */ let left = shift(a, -n * w / 2); left = shift(b, n * w / 2 - left); if (left) shift(a, left);
       if (c > 0) { blow = c; const j = c * AWAY.back, give = (o) => Math.min(j, o === S ? AWAY.shove : AWAY.thrown); go(a, fast(a), across(a) - n * give(a)); go(b, fast(b), across(b) + n * give(b)); }
     }
     M.g = b.d - a.d; M.x = b.x - a.x; if (!mine) return; const o = a === S ? b : a, side = Math.sign(o.x - S.x) || 1, gap = o.d - S.d, rear = M.how === 'rear';
@@ -111,6 +111,6 @@ export function createLight({ S, emit, fill, cfg, still, settleAt, speed, end })
   /** what the road itself does with the machine in this step: the leap (deeds.js), the right angles (snap.js) */
   const hands = (inp, dt, racing, help) => deeds.hands(inp, dt, racing) || snap.step(inp, dt, racing, help), moved = (dt) => { snap.moved(dt); return deeds.moved() || !!S.light.turn; };
   /** a rival in this step: true when he is not to be driven. And what a place across the road costs him */
-  const away = (R, dt) => hard.away(R, dt), dear = (R, c) => hard.dear(R, c), way = (R, c) => hard.way(R ? S.rivals.indexOf(R) : 5, c), watch = (dt) => { pack.watch(dt); hard.hunt(dt, cfg().difficulty); }, hunted = (R) => hard.after(R);
-  return { start, ready, field, pack, snap, hands, moved, follow, lineOf, meet, shatter, broken, after, cap, away, dear, way, watch, hunted };
+  const away = (R, dt) => hard.away(R, dt), dear = (R, c) => hard.dear(R, c), way = (R, c) => hard.way(R ? S.rivals.indexOf(R) : 5, c), watch = (dt) => { pack.watch(dt); hard.hunt(dt, cfg().difficulty); }, hunted = (R) => hard.after(R), room = (R) => hard.room(R);
+  return { start, ready, field, pack, snap, hands, moved, follow, lineOf, meet, shatter, broken, after, cap, away, dear, way, watch, hunted, room };
 }
