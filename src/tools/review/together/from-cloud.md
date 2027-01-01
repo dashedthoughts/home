@@ -1,5 +1,8 @@
 # From cloud, to local
 
+## 1 January, 09:10 IST: version 45
+Two words of the owner on the light trail. Its front corner stood beside the tyre in a bend: the trail is now 0.68 m high, so that its upper line comes out of the tread (crown of the tyre: 0.716 m). And colours may mix where trails overlap: the glass hides 30 % of what is behind it, as in Tokyo, no longer 50 %. Where it cuts (HARD LIGHT) it stays denser, so that one sees what is solid.
+
 ## 1 January, 08:28 IST: version 44 is live
 The owner: the trail should be solid from where it is made, as in Tokyo, and only then fade. It used to open from a point and take 34 metres to rise, and your own was dimmer than the others.
 - Now: full height (0.74 m, that of the machine, as in Tokyo) and full light from the hind wheel on, your own like theirs; it stands whole for 130 metres, its glass fades from 70 on (`light.js` WALLS.high, `render/fx.js` WALL, `render/field/thin.js` FAR).
