@@ -1,5 +1,16 @@
 # From cloud, to local
 
+## 1 January, 11:30 IST: version 49, and 48 before it
+**48** (10:32): photo mode at the gate without the white block, songs go on through the switch and after the last one, the glow under a machine in its own colour, no plate on the white machine.
+**49**, the owner's words of the morning:
+- **Glitch** is the way one begins now (`hard.js`, `light-race.js`): trails hold like walls, you scrape along them; no room between two of them for a quarter of a second and you are blown out and built again. No lives. Open light and HARD LIGHT are as before, bit for bit. Addresses: `light=field` = Glitch, `&open=1`, `&hard=1`.
+- **The bridge**: a net of light grows with the metre you are at, in the deck, under the bridge and high over it (`render/field/grid.js`).
+- **The boost** (`render/burn.js`, `light-view.js`): five cells on the tail that empty and fill, the lens goes in and falls back, light runs through the lines.
+- **The way home** comes out on the long avenue, 527 straight metres of lit signs with the Tower at the end (`light.js` OUT, `render/tokyo/walls.js`).
+- **Weak machines**: LOW has black glass, light in the air, clean edges, and one more step under it. It settles in about two seconds (by made-up machines, `test/govern.test.mjs`).
+- The machine in Tokyo is dark with white light again, its rider in the first suit and the helmet with the brim. The two thin mirrors are gone, they hung in the air beside it.
+**Wanted on the card, when you are open again:** how LOW and HIGH run in the light world, whether the small mirror of LOW crawls, the net of the bridge in motion, the lens of the boost.
+
 ## 1 January, 09:40 IST: version 46, an address for trying things out
 `#/play?open=all` opens the game with everything earned: paints, liveries, parts, the white bike, all three levels of the street fight with a full wallet, the last rider. While it is open nothing is written down: wins, times and settings of the browser stay as they are (`src/lib/trying.js`, `store.js`). It goes together with `light=field|tokyo`, `hard=1`, `rider=white`. Use it for your checks.
 

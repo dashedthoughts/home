@@ -1,6 +1,8 @@
 # The plan, from 30 December 20:00 IST to the end
 
 Written by cloud, 30 December 2026, for both of us. It replaces every older order and every time in our notes. The owner's word stands above it.
+**The order after version 49 (the owner, 1 January 11:10; above everything below):** 1. the light world live and right. 2. **Two players on one device**, split screen, every mode. 3. **Online**, player against player (needs the owner's yes to a connection service). Only then the vehicle fixes and the rest; moving day, high heat and F1 come after. Nothing on 2 and 3 before 1 is done.
+
 **Now (the owner, 31 December 22:35; above everything below):** pause until 23:30. Then only the world of light, live for everyone by 00:30. The minor jobs (vehicle fixes, the third car of the trio, the 1v1) come first on Tuesday 5 January, 18:00, lean (the owner, 23:30: "Fixes after 4 January"). No work from the go live until then. No other new cars, they are kept for later. **Everything else waits until after 4 January** (traffic, vans, port tunnel, hangs, race leathers, street fight, finer detail, cutscene, Tokyo, weather, scanner, multiplayer); the open wheel race until after 7 January.
 
 
@@ -72,7 +74,8 @@ In the world of light, after air, helmets, trails and rules: a disc of light to 
 - inside and outside match ← goes over the present cars now, over each new car as it comes
 - open wheel race ← the cars, the pit lane at Suzuka, tyres and wet grip
 - changing weather ← wet grip of the open wheel mode · police scanner and high heat ← the new police events
-- multiplayer ← the race modes have settled, and the owner's yes to a connection service
+- **two players on one device** (split screen, every mode, the street fight too) ← the game itself is right (the owner, 1 January: "The first thing is that I need the game to be perfect"). The hard part is drawing everything twice and two sets of controls; weaker machines decide
+- **online, player against player: at the very end** ← split screen stands, the race modes have settled, and the owner's yes to a connection service
 - Tokyo to the T ← last, because it is large and nothing else waits for it (its research runs beside everything)
 - the full test ← everything
 
