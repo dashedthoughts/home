@@ -370,7 +370,7 @@ export function createRedline(canvas, opts = {}) {
     const way = sim.S.light?.out; outro.t += dt; if (way?.white >= 1) outro.white = (outro.white || 0) + Math.max(dt, wall) /* counted from full white, not from the flag: whoever is slow, or has a slow machine, still has to get there. And the white lasts no longer there than anywhere else */;
     const t = way ? outro.white || 0 : outro.t, cut = way ? OUT.most /* Tokyo is not there after all: then it is written in the white */ : outro.cut; if (flag >= 0) flag += dt;
     post.lens.uFade.value = sim.S.light ? 0 : t < cut ? Math.max(0, 1 - (cut - t) / 0.28) : Math.max(0, 1 - (t - cut) / 0.45);
-    if (!outro.done && t >= cut && sim.S.light?.won && !way && !lite) { stays(); return; }
+    if (!outro.done && t >= cut && sim.S.light?.won && !way && !lite) { wayOut.homeward(); return; }
     if (!outro.done && t >= cut) { outro.done = true; if (fx.scene) noTake(); if (!sim.S.light) world.setOutro(outro.kind); /* the race of light has no other place to go to: the card comes up over the ride itself */ audio?.quiet(); radio?.quiet(); onEvent({ type: 'outro', kind: outro.kind, free: outro.free }); }
     if (outro.done && outro.kind === 'busted') { // the arrest: cut on sound (busted.js says when), and black between the pictures if nothing may move
       const s = world.outroTime(); post.lens.uFade.value = Math.max(post.lens.uFade.value, world.outroBlack());
@@ -566,16 +566,11 @@ export function createRedline(canvas, opts = {}) {
   function start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
   // reduced motion on the home page and in the garage: no loop, one settled frame
   // ---- home first in the other world: on into the real Tokyo, in one ride (way-out.js)
-  /** the race in Tokyo: he is out in the lit city already. No card and no end: the same street, the same speed, and the hands are his */
-  function stays() {
-    const S = sim.S, B = S.B, was = { s: wrap(S.d), x: S.x, V: B.V, rpm: B.rpm, gear: B.gear, lean: B.lean, phi: B.phi }; came = { ...cfg }; through = 1; const over = wayOut.over();
-    api.configure({ ...arrivesOn(S.light.me.id), start: { map: mapOf(cfg.map), s: was.s } }); outro = null; pace.clear(); sim.reset(); const N = sim.S; N.x = was.x; Object.assign(N.B, { V: was.V, wf: was.V, wr: was.V, rpm: was.rpm, gear: was.gear, lean: was.lean, phi: was.phi }); N.cars = []; N.nextT = N.d + 190; fx.after = over; onEvent({ type: 'through', word: true });
-  }
   let through = 0, came = null; const unlay = () => { laying?.place.free(); laying = null; };
   const wayOut = lite ? null : createWayOut({ scene: world.scene, get camera() { return world.camera; }, player: () => world.player(),
     lay(next) { if (laying || through || outro?.done) return; const fit = hasOther(next.map) && other.fit, work = hasOther(next.map) ? other.work : null; laying = { id: mapOf(next.map), next, place: takeOther(next.map) || createPlace(mapOf(next.map), lite, lean ? 'low' : cfg.quality), waits: true, work, there: fit }; if (!fit) lay(laying); }, ready: () => !!laying?.there && !outro?.done, drop() { if (laying?.waits) unlay(); },
-    cross(next) { came = { ...cfg }; laying.waits = false; through = 1; api.configure(next); const B = sim.S.B; B.V = B.wf = B.wr = OUT.to.V; onEvent({ type: 'through', word: false }); }, there: () => !held && world.place.made && warm.have(), hold() { held = performance.now() + 3000; },
-    lens(f) { if (fx.photo === f) return; fx.photo = f; world.recut(); }, said: () => onEvent({ type: 'through', word: true }) });
+    cross(next) { came = { ...cfg }; if (laying) laying.waits = false; through = 1; const same = mapOf(cfg.map) === mapOf(next.map); api.configure(next); if (same) { outro = null; pace.clear(); sim.reset(); world.snap(true); } /* the race in Tokyo: the city stands already */ const B = sim.S.B; B.V = B.wf = B.wr = OUT.to.V; onEvent({ type: 'through', word: false }); }, there: () => !held && world.place.made && warm.have(), hold() { held = performance.now() + 3000; },
+    lens(f) { if (fx.photo === f) return; fx.photo = f; world.recut(); }, after(f) { fx.after = f; }, said: () => onEvent({ type: 'through', word: true }) });
 
   const stillNow = () => reduced && sim.mode === 'attract';
   /** the lobby of the race of light without a loop: what stands far back under its cloth is made in small pieces after the settled frame, and then that frame is drawn once more */

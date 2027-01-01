@@ -117,5 +117,12 @@ await ok('the word at the gate: from 2.2 seconds before it, in two laps, without
   assert.ok(seen[1] > 1.9 && seen[2] > 1.9 && !seen[3], JSON.stringify(seen)); assert.deepEqual(known, ['gate']); assert.equal(createHints({}, () => {}).step({ lap: 1, B: { V: 80 }, light: { fire: null } }, {}, 0.1), null);
   { const S = { lap: 1, raceT: 9, boost: 1, d: 100, end: 9000, B: { V: 80 }, light: { fire: { side: 1, ahead: 900 } } }, k = createHints({}, () => {}); assert.equal(k.step(S, {}, 0.1).id, 'burn'); S.light.fire.ahead = 100; assert.equal(k.step(S, {}, 0.1).id, 'gate'); S.light.fire.ahead = 6500; assert.equal(k.step(S, {}, 0.1).id, 'burn'); } // it goes before the word at the tank, and behind the gate it is gone
 });
+await ok('he comes out on a long straight of lit signs, and the Tower stands at its end', async () => {
+  const T = await import('../src/game/track/circuit.js'), was = T.mapId, { s, V } = WHITE.to, o = {}; T.useMap('tokyo'); T.openLinks(true); const L = T.LAP_LENGTH, end = T.map.at.scramble.s0; let far = 0;
+  while (Math.abs(T.curvature(T.main, T.wrap(s + far))) < 0.0012) far++; assert.ok(far / V >= 8, `${(far / V).toFixed(1)} s`); assert.ok(far > RIDE_OUT.clear);
+  for (let q = -RIDE_OUT.behind; q < far; q += 2) { const p = T.wrap(s + q); assert.ok(!T.inTunnel(0, p), `roof at ${q}`); T.sample(T.main, p, o); assert.ok(Math.min(o.wl, o.wr) > 8); if (q > 60) assert.ok(['shibuya', 'scramble'].includes(T.districtAt(T.main, p))); }
+  for (const w of T.allWays) for (const e of [w.s0, w.s1]) if (e === e) assert.ok(T.wrap(e - s) > far, `${w.id} opens into it`);
+  T.sample(T.main, s, o); const X = T.SCENE.tower, off = Math.atan2(X.x - o.x, -(X.z - o.z)) - o.h; assert.ok(Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.02, `the Tower is ${off} off`); assert.ok(L + end - s > 500); T.openLinks(false); T.useMap(was);
+});
 await ok('its words: no long dashes, nothing smaller than it may be', () => { const s = ['Line.jsx', 'LineRace.jsx', 'line.js', 'useLine.js'].map((f) => readFileSync(new URL(`../src/game/${f}`, import.meta.url), 'utf8')).join(''); assert.ok(!/[\u2013\u2014]/.test(s)); assert.ok(ARTISTS.length); });
 console.log(`${n} checks passed`);
