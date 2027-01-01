@@ -1,6 +1,6 @@
 // THE LAST RIDER (src/game/last.js): shut before, open after, kept for good, and a race that can be won and lost.   node test/last.test.mjs
 import assert from 'node:assert/strict';
-import { LAST, ROAD, createLast, isLast, lastPatch, lastTold, foesOf } from '../src/game/last.js';
+import { LAST, ROAD, createLast, isLast, lastPatch, lastTold, skyTold, foesOf } from '../src/game/last.js';
 import { createSeason, fresh, KEY } from '../src/game/season.js';
 import { BRAWLERS, STREETS, LIVERIES, CARS } from '../src/game/config.js';
 import { raced } from '../src/game/track/routes.js';
@@ -14,6 +14,7 @@ const shop = (o = {}) => { const m = new Map(Object.entries(o)); return { get: (
 const through = (n) => { const places = {}; for (let l = 0; l < 3; l++) for (const r of STREETS) if (Object.keys(places).length < n) places[`${r.id}-${l}`] = 2; return { ...fresh(), places }; };
 const both = (book, o = {}) => { const s = shop({ ...(book ? { [KEY]: book } : {}), ...o }), Z = createSeason(s); return { s, Z, L: createLast(s, () => Z) }; };
 
+check('a sky you picked stands over the one a road brings, and only then', () => { const on = (c) => ({ ...c, ...lastTold(c, {}), ...skyTold(c) }), c = { mode: 'brawl', ...lastPatch(), time: 'outrun', weather: 'rain' }; assert.equal(on(c).time, ROAD.sky); assert.equal(on({ ...c, ownSky: true }).time, 'outrun'); assert.equal(on({ ...c, ownSky: true }).weather, 'rain'); assert.ok(on(c).fight); });
 check('shut until all fifteen roads are through, then open', () => { assert.equal(both().L.open, false); assert.equal(both(through(14)).L.open, false); assert.equal(both(through(15)).L.open, true); });
 check('whoever finished a season before this finds him at once, and a new season does not send him away', () => {
   assert.equal(both({ ...fresh(), seasons: 1 }).L.open, true); const q = both({ ...through(15), seasons: 1 }); q.Z.anew(); assert.equal(q.L.open, true); assert.equal(q.L.beaten, false);

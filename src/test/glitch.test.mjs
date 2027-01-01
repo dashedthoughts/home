@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { race, grid, STEP, T } from './light-ride.mjs';
 import { HARD, GLITCH, airTo } from '../src/game/hard.js';
 import { settingsFor } from '../src/game/light.js';
-import { askedFor } from '../src/game/engine.js';
+import { askedFor, askedOut } from '../src/game/engine.js';
 
 assert.deepEqual([settingsFor('light-field').hard, settingsFor('light-field', null, 'glitch').hard, settingsFor('light-field', null, true).hard, settingsFor('light-field', null, 1).hard], [false, 'glitch', true, true]);
-for (const [q, how] of [['', 'glitch'], ['&hard=1', true], ['&open=1', false], ['&open=all', 'glitch'], ['&hard=1&open=1', true]]) assert.equal(askedFor(`#/play?light=field${q}`).hard, how, q); console.log('ok  the address: Glitch, unless it asks for one of the others');
+for (const [q, how] of [['', 'glitch'], ['&hard=1', true], ['&open=1', false], ['&open=all', 'glitch'], ['&hard=1&open=1', true]]) assert.equal(askedFor(`#/play?light=field${q}`).hard, how, q); for (const [a, b] of [['#/play', '#/play'], ['#/play?light=tokyo', '#/play'], ['#/play?light=field&hard=1&rider=red&open=1', '#/play'], ['#/play?open=all&light=field', '#/play?open=all']]) { assert.equal(askedOut(a), b); assert.equal(askedFor(askedOut(a)), null); } // once: in the garage afterwards nothing of it is left
+console.log('ok  the address: Glitch, unless it asks for one of the others');
 
 const inside = (a, b) => Math.min((a.l + b.l) / 2 - Math.abs(a.d - b.d), (a.w + b.w) / 2 - Math.abs(a.x - b.x)), count = (L, f) => L.filter(f).length;
 for (const [map, seed] of [['tokyo', 1], ['tokyo', 2], ['tokyo', 3], ['field', 1], ['field', 2], ['field', 3]]) {

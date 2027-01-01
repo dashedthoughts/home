@@ -14,6 +14,8 @@ export const HOW = { level: 2, difficulty: 'redline', armour: 2.1, weapon: 'bat'
 export const isLast = (c) => c.mode === 'brawl' && c.street === null && c.route === ROAD.id && c.map === ROAD.map;
 /** the settings for it */
 export const lastPatch = () => ({ street: null, map: ROAD.map, route: ROAD.id, start: null });
+/** a sky or weather you picked yourself stands over the one a road of the street fight brings; picking another road takes that road's again (Season.jsx, streetPatch) */
+export const skyTold = (c) => (c.ownSky ? { time: c.time, weather: c.weather } : null);
 /** what the engine is told on top of them. kit = what is bolted on your bike */
 export const lastTold = (c, kit) => (isLast(c) ? { difficulty: HOW.difficulty, time: ROAD.sky, weather: 'clear', police: false, fight: { road: ROAD.id, level: HOW.level, last: true, kit, grudges: { [LAST.id]: -0.4 } } } : null);
 const ALONE = [LAST];

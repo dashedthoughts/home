@@ -27,7 +27,7 @@ import { nextWrap } from './Livery.jsx';
 import Customise from './Customise.jsx';
 import { garageOf, isReal } from './real.js';
 import { TRIO, inTrio, open } from './field.js';
-import { isLast, lastTold } from './last.js';
+import { isLast, lastTold, skyTold } from './last.js';
 import { lastEnd, lastLine } from './LastRider.jsx';
 import Dials, { why } from './Dials.jsx';
 import Wait from './Wait.jsx';
@@ -78,7 +78,7 @@ const delta = (d) => `${d < 0 ? '-' : '+'}${Math.abs(d).toFixed(2)}`;
 
 // ---------------------------------------------------------------- the radio: real songs on YouTube's player (songs.js), our own three tracks (music.js), or a link of yours
 /** what the engine is told: the race you picked, whether its own tracks play, and the name of the song for the screen in the car */
-const told = (c, touch, yt, song) => ({ ...dressed(c, touch), ...(c.mode === 'brawl' ? { gears: 'auto', bike: getBestBy('rl:bike') || '', ...streetTold(c), ...lastTold(c, season().kit()) } : {}), raced: getBestBy('rl:raced') || 0, form: getBestBy('rl:form') || 0, radio: yt ? 'songs' : 'synth', song: yt ? song : null }); // song = { name, state } of YouTube's player, for the screen in the car
+const told = (c, touch, yt, song) => ({ ...dressed(c, touch), ...(c.mode === 'brawl' ? { gears: 'auto', bike: getBestBy('rl:bike') || '', ...streetTold(c), ...lastTold(c, season().kit()), ...skyTold(c) } : {}), raced: getBestBy('rl:raced') || 0, form: getBestBy('rl:form') || 0, radio: yt ? 'songs' : 'synth', song: yt ? song : null }); // song = { name, state } of YouTube's player, for the screen in the car
 /** what a tab of Customise is about, and where the lens stands for it: az = how far round the car, 0 = its nose */
 const LOOK_AT = { paint: {}, livery: { az: 0.95 }, wheels: { az: 1.15 }, rear: { az: 2.6 }, plate: { az: 2.85 }, helmet: { az: 0.7 }, seat: { az: 0.9 }, glow: { az: 0.8 }, place: {}, stats: {} };
 function Seg({ label, value, options, onChange, wide }) {
@@ -535,7 +535,7 @@ export default function Shell({ front }) {
     <>
       {phase === 'garage' && <Seg label="Stats" value={isReal(cfg) ? 'real' : 'balanced'} options={[['balanced', 'BALANCED'], ['real', 'REAL']]} onChange={(v) => update({ stats: v })} />}
       <Seg label="Rivals" value={cfg.difficulty} options={Object.entries(DIFFICULTY).map(([k, d]) => [k, d.name])} onChange={(v) => update({ difficulty: v })} />
-      <Seg label="Sky" value={cfg.time} options={Object.entries(TIMES).map(([k, d]) => [k, d.name])} onChange={(v) => update({ time: v, ownSky: true })} />
+      <Seg label="Sky" value={engineCfg.time} options={Object.entries(TIMES).map(([k, d]) => [k, d.name])} onChange={(v) => update({ time: v, ownSky: true })} />
       <Seg label="Weather" value={engineCfg.weather} options={Object.entries(WEATHER).map(([k, d]) => [k, d.name])} onChange={(v) => update({ weather: v, ownSky: true })} />
       <Seg label="Graphics" value={cfg.quality} options={Object.entries(QUALITY).map(([k, d]) => [k, d.name])} onChange={(v) => update({ quality: v })} />{plainName(eng()?.card || '') && <p className="rl-note">Drawn by {plainName(eng().card)}.{advice(eng().card, navigator.userAgent) === 'small' ? ` ${SAYS.small[1]} ${WAY.join('. ')}.` : ''}</p>}
       {hasGears && <Seg label="Gears" value={cfg.gears || 'auto'} options={[['auto', 'AUTOMATIC'], ['manual', 'MANUAL']]} onChange={(v) => update({ gears: v })} />}
@@ -682,7 +682,7 @@ export default function Shell({ front }) {
         </section>
       )}
 
-      {coat && (phase === 'garage' || panel === 'garage') && <Customise cfg={{ ...cfg, weather: engineCfg.weather }} unlocks={unlocks} metric={metric} eng={eng} update={update} onTab={setSide1} onClose={() => setCoat(false)} driving={phase === 'race'} sound={() => eng()?.uiSound('ui')} circuit={(k) => <CircuitMap id={k} />} />}
+      {coat && (phase === 'garage' || panel === 'garage') && <Customise cfg={{ ...cfg, weather: engineCfg.weather, time: engineCfg.time }} unlocks={unlocks} metric={metric} eng={eng} update={update} onTab={setSide1} onClose={() => setCoat(false)} driving={phase === 'race'} sound={() => eng()?.uiSound('ui')} circuit={(k) => <CircuitMap id={k} />} />}
 
       {nab && <BustedCard b={nab} touch={touch} pad={pads} main={nab.over ? { text: NAB.again, do: () => begin() } : { text: NAB.drive, do: letGo }}
         others={nab.over ? [{ text: NAB.free, do: letGo }, { text: NAB.garage, do: garage }, { text: NAB.more, do: () => { setNab(null); live.current.nab = null; setShown(true); } }] : [{ text: NAB.garage, do: garage }]} />}

@@ -51,6 +51,8 @@ import { createWayOut, arrivesOn } from './way-out.js';
 
 /** #/play?light=tokyo (and &rider=red, one of the six): the page goes straight into that race of light. For trying it out: nothing on the page leads there, and nothing of it is kept */
 export function askedFor(address = globalThis.location?.hash || '') { const q = new URLSearchParams(address.split('?')[1] || ''), id = q.get('light'), r = LIGHTS.find((l) => l.map === id); return r ? { id: r.id, map: r.map, rider: q.get('rider') === FIRST.id || RIDERS.some((c) => c.id === q.get('rider')) ? q.get('rider') : null, hard: q.get('hard') === '1' || (q.get('open') === '1' ? false : 'glitch') } : null; }
+/** the same address once that race is over: what asked for it is gone, what opens everything stays */
+export function askedOut(address) { const [at, rest = ''] = address.split('?'), q = new URLSearchParams(rest); if (!q.has('light')) return address; for (const k of ['light', 'rider', 'hard']) q.delete(k); if (q.get('open') === '1') q.delete('open'); return at + (`${q}` ? `?${q}` : ''); }
 
 /** the ride home of a race of light looks like a free drive and is none: the gates, garages, zones and cameras of the city have nothing to say on it, and nothing of it is written down */
 export const DUMB = new Set(['race-found', 'zone', 'camera', 'out', 'gate', 'garage', 'casefile', 'arrive', 'duel-offer', 'duel-on', 'duel-off', 'duel-home', 'duel-end']);
@@ -133,9 +135,9 @@ function settlePlaces(o, moved = false) {
 export function createRedline(canvas, opts = {}) {
   const onTick = opts.onTick || (() => {}), onEvent = opts.onEvent || (() => {});
   const lite = !!opts.lite, reduced = !!opts.reducedMotion;
-  const goes = lite ? null : askedFor(); let wished = null; // goes: the race of light the address asks for. wished: the map the page thinks it is on
+  let goes = lite ? null : askedFor(), ours = null, wished = null; // goes: the race of light the address asks for. Once: back in the garage it is over, and the page has its own settings again (ours, as it gave them last). wished: the map the page thinks it is on
   /** a race of light has a machine, a sky and a road of its own, whatever else is picked. The settings themselves know nothing of it */
-  const settled = (c) => { if (goes) { wished = c.map; c = { ...c, ...settingsFor(goes.id, goes.rider, goes.hard) }; } return lightOf(c) ? { ...c, ...settingsFor(c.route, c.light, c.hard) } : c; };
+  const settled = (c) => { if (goes) { ours = c; wished = c.map; c = { ...c, ...settingsFor(goes.id, goes.rider, goes.hard) }; } return lightOf(c) ? { ...c, ...settingsFor(c.route, c.light, c.hard) } : c; };
   let cfg = settled({ ...DEFAULT_CONFIG, ...(opts.config || {}) });
   if (reduced) cfg.effects = 'reduced';
 
@@ -637,7 +639,7 @@ export function createRedline(canvas, opts = {}) {
     get booth() { return gone || lost ? null : { renderer, v: world.player(), full: !lite }; },
     /** what the photo mode works with */
     get darkroom() { return { renderer, canvas, fx, sim, world, warm, bloom: post.bloom, sight: post.sight, small: post.small, rungs: post.rungs, on: ladder.on, cfg: () => cfg, still(dt) { move(dt); if (fx.photo && world.outro()) { const c = world.camera; fx.photo(c); c.clearViewOffset(); c.updateProjectionMatrix(); c.updateMatrixWorld(); } /* the closing shot has a lens of its own */ settlePlaces(world.scene); }, fetch, pixelRatio, samples: q().samples, bus: () => audio?.bus() }; },
-    setView(v) { if (v === 'showroom') { if (laying?.waits) unlay(); if (through) api.configure(came); } wayOut?.stop(); hush(); if (takes.on) noTake(); if (v === 'showroom') { climb(); audio?.quiet(); radio?.quiet(); } fx.view = v; world.snap(v !== 'showroom'); if (stillNow() && !running) still(); },
+    setView(v) { if (v === 'showroom') { if (laying?.waits) unlay(); if (through) api.configure(came); if (goes?.gone && fx.view !== v) { const own = ours, far = mapOf(own.map) !== mapOf(cfg.map); goes = null; globalThis.history?.replaceState?.(globalThis.history.state, '', askedOut(globalThis.location.hash)); api.configure(far ? { ...own, map: cfg.map, mode: 'roam', route: null, start: null } : own); if (far) api.configure(own, true); } } wayOut?.stop(); hush(); if (takes.on) noTake(); if (v === 'showroom') { climb(); audio?.quiet(); radio?.quiet(); } fx.view = v; world.snap(v !== 'showroom'); if (stillNow() && !running) still(); },
     setMode(m) {
       sim.setMode(m); hurried = 0; if (m === 'play' && !(SCENE?.field && lightOf(cfg))) letOther(); if (m === 'play') climb(); if (m === 'play' && self() && card === 'strong') { const s = G.scale; G.reset({ scale: Math.max(s, 1) }); if (ladder.level < ladder.top) ladder.reset(); if (G.scale !== s) resize(); } /* what the card said while it dozed in the garage does not hold for the road */ if (m === 'play') { world.sharpen(Infinity); warm.standIn(true); if (stocked !== 'all') held = performance.now() + 8000; } // nobody drives off in the far form of his car, or into a street of which only the lamps are there: see frame()
       if (m === 'play' && audio) { audio.unlock(); audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (music()) audio.musicStart(); }

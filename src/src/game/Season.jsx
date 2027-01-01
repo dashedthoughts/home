@@ -23,7 +23,7 @@ export function streetOf(c) {
   const all = Z.roads.map((r) => Z.road(r.id, level)); return all.find((r) => r.map === mapOf(c.map) && !r.through) || all.find((r) => !r.through) || all[0];
 }
 /** what changes in the settings when you pick a road, or a single race (null) */
-export function streetPatch(c, to = streetOf(c)) { if (!to) return { street: null, route: null }; return { street: { road: to.id, level: to.level }, map: to.map, route: to.route.id, ...(mapOf(c.map) === to.map ? {} : { start: null }) }; }
+export function streetPatch(c, to = streetOf(c)) { if (!to) return { street: null, route: null }; return { street: { road: to.id, level: to.level }, map: to.map, route: to.route.id, ...(mapOf(c.map) === to.map ? {} : { start: null }), ...(c.street && c.street.road !== to.id ? { ownSky: false } : {}) }; }
 /** what the engine is told on top of the settings: the sky, the riders and the kit of this road. Only while settings and road agree, so that it never lays one map and waits for another */
 export function streetTold(c) { const r = c.mode === 'brawl' ? streetOf(c) : null; if (!r || r.map !== mapOf(c.map) || r.route.id !== c.route) return { fight: null }; const { difficulty, time, weather, fight } = season().start(r.id, r.level); return { difficulty, time, weather, fight }; }
 /** the road in a line: how far, when, how busy */

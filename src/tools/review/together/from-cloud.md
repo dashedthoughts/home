@@ -1,5 +1,9 @@
 # From cloud, to local
 
+## 1 January, 15:00 IST: version 53, the sky you pick is the sky you get
+- `#/play?light=...` held on to the page for good: after that race every setting was overruled, the sky first. Now it counts once; in the garage the page has its own settings again and the address is plain (`engine.js`, `askedOut`).
+- STREET FIGHT: a sky you picked stands over the road's own (`last.js`, `skyTold`); picking another road takes that road's sky again. The menus show the sky that is up.
+
 ## 1 January, 14:00 IST: version 52, the owner's ride of noon
 - **Nobody brakes for you** any more with Steering help off (`snap.js`): no braking before a right angle, nobody is caught; who never taps rides into the barrier. The snap itself is as it was, a hair too late still counts. Dark and too fast he goes round and comes out at 285 km/h at most.
 - **How it rides** (`light.js` RIDE, `blade.js`): 63% of the turn rate after 117 to 125 ms (was 158), still turning for 108 ms after the key is let go (was 225), a harder brake, the boost comes as a blow first. Steering off a barrier is no longer pulled back; Space held on behind a snap is no hand brake. Test: `light-hands.test.mjs`.
