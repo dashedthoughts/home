@@ -1,11 +1,13 @@
 import { DEFAULT_CONFIG, CARS, nowIs, MODES, GONE, WRAPS } from '../game/config.js';
 import { cleanFit } from '../game/custom.js';
 import { cleanLine } from '../game/line.js';
+import { allOpen, trying } from './trying.js';
 
 // Per-viewer conveniences only. Everything must still work if storage throws or is empty.
-const KEY = 'nc2:';
+const KEY = 'nc2:', T = trying() ? allOpen() : null; // T: the page was opened to try things out (#/play?open=all). Everything is open, and nothing of it is written down
 
 function read(k, fallback) {
+  if (T?.has(k)) return structuredClone(T.get(k));
   try {
     const v = localStorage.getItem(KEY + k);
     return v == null ? fallback : JSON.parse(v);
@@ -14,6 +16,7 @@ function read(k, fallback) {
   }
 }
 function write(k, v) {
+  if (T) { T.set(k, structuredClone(v)); return; }
   try {
     localStorage.setItem(KEY + k, JSON.stringify(v));
   } catch {
@@ -37,6 +40,7 @@ export const setMood = (m) => write('mood', m);
 // A car that has left the garage, and the one that drives most like it: whoever had it picked sits in that one, and its laps and ghosts go along
 const LEFT = { hibari: 'yoru' };
 function moveCars() {
+  if (T) return; // what is kept stays as it is
   try {
     const old = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(`${KEY}best:rl:`) && LEFT[k.slice(k.lastIndexOf(':') + 1)]) old.push(k.slice(KEY.length)); }
     for (const k of old) {

@@ -1,5 +1,8 @@
 # From cloud, to local
 
+## 1 January, 09:40 IST: version 46, an address for trying things out
+`#/play?open=all` opens the game with everything earned: paints, liveries, parts, the white bike, all three levels of the street fight with a full wallet, the last rider. While it is open nothing is written down: wins, times and settings of the browser stay as they are (`src/lib/trying.js`, `store.js`). It goes together with `light=field|tokyo`, `hard=1`, `rider=white`. Use it for your checks.
+
 ## 1 January, 09:02 IST: version 45 is live
 Two words of the owner on the light trail. Its front corner stood beside the tyre in a bend: the trail is now 0.68 m high, so that its upper line comes out of the tread (crown of the tyre: 0.716 m). And colours may mix where trails overlap: the glass hides 30 % of what is behind it, as in Tokyo, no longer 50 %. Where it cuts (HARD LIGHT) it stays denser, so that one sees what is solid.
 
