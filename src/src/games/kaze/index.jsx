@@ -213,8 +213,8 @@ function Menu({ children, label, className = '' }) {
 function Rings({ E }) {
   const ref = useRef(null);
   useEffect(() => { let raf = 0; const tick = () => { raf = requestAnimationFrame(tick); const el = ref.current, r = E.r, s = E.titleSim; if (!el || !r || !r.v || !s) return; const d = r.dpr || 1, x = r.worldToScreenX(s.p.x) / d, y = r.worldToScreenY(-groundH(s.ch, s.p.x)) / d, k = (r.v.k || 1) * (r.v.zoom || 1) / d;
-    el.style.left = `${x - 90 * k}px`; el.style.top = `${y - 18 * k}px`; el.style.width = `${180 * k}px`; el.style.height = `${36 * k}px`; }; tick(); return () => cancelAnimationFrame(raf); }, [E]);
-  return <svg className="kz-rings" ref={ref} style={{ width: 0, height: 0 }} /* nothing of it before its first place is known: it lay across the whole top of the page */ viewBox="0 0 180 36" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="90" cy="18" rx="42" ry="7" strokeWidth="2" opacity="0.62" strokeDasharray="70 9 30 6 120 14" /><ellipse cx="90" cy="18" rx="64" ry="11" strokeWidth="1.4" opacity="0.42" strokeDasharray="110 16 60 10 140 20" /><ellipse cx="90" cy="18" rx="86" ry="16" strokeWidth="1" opacity="0.26" strokeDasharray="90 30 150 24 80 40" /></svg>;
+    el.style.left = `${x - 90 * k}px`; el.style.top = `${y - 18 * k}px`; el.style.width = `${180 * k}px`; el.style.height = `${36 * k}px`; el.style.visibility = ''; }; tick(); return () => cancelAnimationFrame(raf); }, [E]);
+  return <svg className="kz-rings" ref={ref} style={{ visibility: 'hidden' }} /* nothing of it before its first place is known: it lay across the whole top of the page */ viewBox="0 0 180 36" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="90" cy="18" rx="42" ry="7" strokeWidth="2" opacity="0.62" strokeDasharray="70 9 30 6 120 14" /><ellipse cx="90" cy="18" rx="64" ry="11" strokeWidth="1.4" opacity="0.42" strokeDasharray="110 16 60 10 140 20" /><ellipse cx="90" cy="18" rx="86" ry="16" strokeWidth="1" opacity="0.26" strokeDasharray="90 30 150 24 80 40" /></svg>;
 }
 function Title({ E, act, onExit }) {
   const P = E.progress, cont = P.chapter > 0 || P.checkpoint > 0;
