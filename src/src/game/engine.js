@@ -636,8 +636,8 @@ export function createRedline(canvas, opts = {}) {
     frame(f) { fx.frame = f; if (!running || paused) draw(0); },
     /** photo mode: everything stands still as it is and d.draw() makes the pictures, until null gives back the drive to the very frame. The music plays on */
     develop(d) {
-      if (d && dark) api.develop(null); if (d) { world.sharpen(Infinity); /* a photograph is of the near form */ api.pause(); audio?.feel(0.35, false, false); clearInput(); if (world.leave()) { move(1e-7); entrances(); } /* it was on its way in: it stands on its mark, and the lens is set up from there */ world.hold(true); dark = d; return; } if (!dark) return;
-      const was = dark; dark = null; was.close(); fx.photo = null; world.hold(false); for (let i = 0; i < 17; i++) padWas[i] = true; resize(); draw(1e-7); // a button still down is not a new press
+      if (d && dark) api.develop(null); if (d) { world.sharpen(Infinity); /* a photograph is of the near form */ api.pause(); audio?.feel(0.35, false, false); clearInput(); if (world.leave()) { move(1e-7); entrances(); } /* it was on its way in: it stands on its mark, and the lens is set up from there */ world.hold(true); wayOut?.shot(true); dark = d; return; } if (!dark) return;
+      const was = dark; dark = null; was.close(); fx.photo = null; world.hold(false); wayOut?.shot(false); for (let i = 0; i < 17; i++) padWas[i] = true; resize(); draw(1e-7); // a button still down is not a new press
     },
     /** for the pictures on the livery buttons (render/portrait.js): your car as it stands there. null while the renderer is gone */
     get booth() { return gone || lost ? null : { renderer, v: world.player(), full: !lite }; },

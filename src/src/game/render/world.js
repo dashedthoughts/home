@@ -566,7 +566,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     light(me, path, s, S.x, S); if (S.house) houses.light(me.mat.uniforms, S); me.brake(S.brakeLight ? 1 : 0); const lit = S.house ? houses.lamps(S) : 1; if (lit < 1 || out) douse(lit); if (comes && enter.step(dt, me, !fine, -me.root.rotation.y)); /* it is on its way in, and shows its own lamps */ else if (!me.root.visible) me.root.updateMatrixWorld(); else if (lit > 0.5) tails(me, S.brakeLight ? 1 : 0.12, true); else plant(me);
     // its headlights
     const R = me.root; beamAir.wide = headOf(me, U.uHeadP.value, U.uHeadD.value); U.uHeadI.value = (1 - U.uDay.value * 0.7) * lit * (comes ? enter.lamp : 1);
-    const gl = GLOWS[cfg.glow]; if (gl && gl.color && !(comes && enter.lamp < 1)) pools.add(R.position.x, R.position.y + 0.008, R.position.z, me.W * 4.4, tc.set(gl.color), 0.5, me.L * 1.5, -R.rotation.y, R.rotation.x, R.userData.roll || 0);
+    const gl = GLOWS[cfg.glow]; if (gl && gl.color && !(comes && enter.lamp < 1)) pools.add(R.position.x, R.position.y + 0.008, R.position.z, me.W * 4.4, tc.set((me.trail && paintOf().line) || gl.color) /* a machine with lines of light throws their colour on the road and no other */, 0.5, me.L * 1.5, -R.rotation.y, R.rotation.x, R.userData.roll || 0);
     if (me.root.visible && (B.boosting || B.kick > 0.02)) flame(me, B.boosting ? 1 + (fx.full ? 0.8 * Math.max(0, 1 - (clock - cam.kickT) / 0.55) : 0) : 0.6, fx.full, !me.trail && !(ink?.on && B.boosting), B.boosting ? 1 : 0.15);
     fade(dt); if (me.trail && (fx.full || S.light) && me.root.visible && !S.foot && !(comes && enter.lamp < 1)) trail(me, B.V, dt, B.boosting || (enter?.rush > 0 && B.V > 1.5)); // no band behind a machine that is not there yet
     // tyres: marks, smoke, spray
@@ -722,7 +722,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
         kick.vx += N3.x * n; kick.vz += N3.z * n; kick.vy += q * 0.16 - 2.4 * huge * on; kick.vr += clamp(-(ev.dvx || 0) * 0.02, -0.28, 0.28) * (1 + 2.4 * huge); kick.vp += clamp((ev.dvs || 0) * Math.cos(cam.yaw - o.h) * 0.03, -1, 1) * huge * on; } }
   }
   /** the blow in the metal: where on the car, which way, how hard. Your own car, and the rival or the patrol car it ran into */
-  const pressIn = (v, cs, cx, ns, nx, h, dv) => { if (!v.damage) return; const c = Math.cos(h), n = Math.sin(h); DP.x = clamp(cx * c - cs * n, -v.W, v.W); DP.y = 0.52; DP.z = clamp(-(cs * c + cx * n), -v.L / 2, v.L / 2); DA.x = -(nx * c - ns * n); DA.z = ns * c + nx * n; v.damage.plain(!full()); v.damage.hit(DP, DA, dv); };
+  const pressIn = (v, cs, cx, ns, nx, h, dv) => { if (!v.damage) return; const c = Math.cos(h), n = Math.sin(h); DP.x = clamp(cx * c - cs * n, -v.W, v.W); DP.y = 0.52; DP.z = clamp(-(cs * c + cx * n), -v.L / 2, v.L / 2); DA.x = -(nx * c - ns * n); DA.z = ns * c + nx * n; v.damage.plain(!full() || v.trail === 'ribbon' /* glass and light, not tin: its lines lie a hair over the skin and would break up in every fold */); v.damage.hit(DP, DA, dv); };
   function fold(ev, dv, S) {
     if (ev.h == null) return; { const c = Math.cos(ev.h), n = Math.sin(ev.h); steamX = clamp((ev.cx * c - ev.cs * n) * 0.6, -0.5, 0.5); } if (dv < 4) return;
     if (me.damage) { me.damage.colour(paintedAs(ev, S)); me.damage.vel.set(0, 0, -S.B.V).applyQuaternion(me.root.quaternion); pressIn(me, ev.cs, ev.cx, ev.ns, ev.nx, ev.h, dv); }

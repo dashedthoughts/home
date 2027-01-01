@@ -3,8 +3,8 @@
 import { tag, GL } from './marques/tools.js';
 
 /** where the plate of each car sits: its middle over the road, how wide, how high. How far back is read off the body, unless it stands here, and then how far it leans */
-const AT = { wedge: [0.478, 0.46, 0.11], yoru: [0.603, 0.335, 0.138], vespera: [0.41, 0.37, 0.165], tenrai: [0.489, 0.44, 0.092], ryusei: [0.405, 0.31, 0.15], skadi: [0.597, 0.3, 0.15, 2.009, -0.193], aliseo: [0.427, 0.46, 0.108], sturm: [0.51, 0.42, 0.112, 2.3], colosse: [0.556, 0.46, 0.112], white: [0.85, 0.2, 0.088, 0.955, 0.12] };
-const OWN = { wedge: 'RL 077', yoru: 'YOR-90', vespera: 'DASH', tenrai: 'TNR-01', ryusei: 'RYU-026', skadi: 'SKA-08', aliseo: 'ALI-06', sturm: 'STU-08', colosse: 'COL-16', white: 'DASH' };
+const AT = { wedge: [0.478, 0.46, 0.11], yoru: [0.603, 0.335, 0.138], vespera: [0.41, 0.37, 0.165], tenrai: [0.489, 0.44, 0.092], ryusei: [0.405, 0.31, 0.15], skadi: [0.597, 0.3, 0.15, 2.009, -0.193], aliseo: [0.427, 0.46, 0.108], sturm: [0.51, 0.42, 0.112, 2.3], colosse: [0.556, 0.46, 0.112] };
+const OWN = { wedge: 'RL 077', yoru: 'YOR-90', vespera: 'DASH', tenrai: 'TNR-01', ryusei: 'RYU-026', skadi: 'SKA-08', aliseo: 'ALI-06', sturm: 'STU-08', colosse: 'COL-16' };
 export const plateFor = (kind) => OWN[kind] || '';
 export const letters = Object.keys(GL);
 

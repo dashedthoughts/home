@@ -40,7 +40,6 @@ export function fitted(f, car, bike) {
   if (!f) return null; const o = {}, get = (k) => (f[k] && fits(k, car, bike) ? LISTS[k].find((q) => q.id === f[k]) : null), rim = get('rim'), brake = get('brake'), rear = get('rear'), lamps = get('lamps'), by = get('plateBy'), seat = get('seat');
   if (rim) o.rim = rim.color; if (brake) o.caliper = brake.color; if (rear && (!rear.for || rear.for.includes(car))) o.rear = rear.id; if (lamps) o.lamps = lamps.tail; if (seat) o.seat = seat.color;
   if ((f.plate || by) && fits('plate', car, bike)) o.plate = { text: plateOf(f.plate), color: (by || PLATES[1]).color, ink: (by || PLATES[1]).ink };
-  if (car === 'white') o.plate = { text: plateOf(f.plate), color: PLATES[3].color, ink: PLATES[3].ink }; // the first machine always wears one in the street, black, with its own word on it (render/fit.js)
   return Object.keys(o).length ? o : null;
 }
 /** the helmet the rider wears, '' = the one that comes with the machine */

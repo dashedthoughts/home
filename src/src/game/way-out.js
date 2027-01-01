@@ -55,10 +55,12 @@ export function createWayOut(h) {
   const same = (c) => { const p = h.player().root.position; c.position.copy(rel.p).applyQuaternion(face(1)).add(p); c.quaternion.copy(turn).multiply(rel.q); c.fov = rel.fov; c.updateProjectionMatrix(); }; // in the white over there: he may not jump in the picture
   const still = (c) => { const L = late1(c); sample(main, wrap(c0), at); const n = Math.sin(at.h), q = Math.cos(at.h); c.position.set(at.x, at.y + L.low, at.z); c.up.set(0, 1, 0); c.lookAt(at.x + n * 330, at.y + L.up, at.z - q * 330); c.fov = L.fov; c.updateProjectionMatrix(); }; let c0 = 0;
   const beside = (c) => { const p = h.player().root.position, n = Math.sin(at.h), q = Math.cos(at.h), L = late1(c); c.position.set(p.x - n * L.back + q * L.side, p.y + L.low, p.z + q * L.back + n * L.side); c.up.set(0, 1, 0); c.lookAt(p.x + n * 5 - q * L.left, p.y + L.over, p.z - q * 5 - n * L.left); c.fov = L.near; c.updateProjectionMatrix(); };
-  let lit = 0; // seconds of full white
+  let lit = 0, hid = false; // seconds of full white; put away for a photograph
   return {
     stop, /** in the white the lens opens a little more, slowly, so that it is white and not grey. Brighter paint would do the same and glow over him until he is only a shadow */ get open() { const k = Math.min(1, lit / 0.6); return 1 + 1.35 * k * k * (3 - 2 * k); }, /** home first in Tokyo: the race is a free drive from one picture to the next, and its lens stands nearer. So for so many seconds it comes over from where the last one stood. Returns what is to be done with the lens once a picture (world.js), true = it is there */
     over(time = 1.8) { keep(); const p = new THREE.Vector3(), q = new THREE.Quaternion(); let u = 0; return (c, dt) => { u += Math.min(dt, 0.05); const k = Math.min(1, u / time), e = k * k * (3 - 2 * k); if (k >= 1) return true; p.copy(rel.p).applyQuaternion(face(1)).add(h.player().root.position); q.copy(turn).multiply(rel.q); c.position.lerp(p, 1 - e); c.quaternion.slerp(q, 1 - e); c.fov += (rel.fov - c.fov) * (1 - e); return false; }; },
+    /** photo mode is open (true) or shut: the white that still grows is cut to the door as his own lens saw it, and any other lens would find it standing there as a blank block */
+    shot(on) { if (!room || room.material.uniforms.uK.value >= 1) return; if (on) { hid = room.visible; room.visible = false; } else if (hid) { hid = false; room.visible = true; } },
     get t() { return t; }, /** seconds since he came out into the city, -1 = still in the white over there, null = neither */ get city() { return waits >= 0 ? -1 : t >= 0 ? t : null; },
     /** once a picture */
     step(S, dt, small, calm, wall = 0) { // wall: seconds since the last picture, whatever the game made of them

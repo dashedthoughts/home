@@ -187,8 +187,8 @@ const loadApi = () => (api ||= new Promise((ok, no) => {
  * One player for one garage. state: idle | loading | playing | paused. onGone() is told when no song can be played here, so the game can put
  * its own tracks on. load = how to get the API (the test brings its own)
  */
-export function createSongs({ onGone = () => {}, onRefused = () => {}, onRoll = () => {}, load = loadApi, start = 0, wait = 15000, every = 500, settle = 600, random = Math.random, ear = createEar() } = {}) {
-  let id = 'all', base = SONGS, list = SONGS, mix = false, i = Math.max(0, Math.min(SONGS.length - 1, start | 0)), state = 'idle', player = null, up = null, box = null, bad = 0, vol = 70, wanted = false, hush = false, dead = false, guard = 0, own = '', stays = false, loaded = null, said = '', saidT = 0, aim = null, fresh = true, beat = 0, held = '', asked = false, spy = 0;
+export function createSongs({ onGone = () => {}, onRefused = () => {}, onRoll = () => {}, load = loadApi, start = 0, wait = 15000, every = 500, settle = 600, nudge = [2500, 6500], stuck = 12000, rest = 20000, random = Math.random, ear = createEar() } = {}) {
+  let id = 'all', base = SONGS, list = SONGS, mix = false, i = Math.max(0, Math.min(SONGS.length - 1, start | 0)), state = 'idle', player = null, up = null, box = null, bad = 0, vol = 70, wanted = false, hush = false, dead = false, guard = 0, own = '', stays = false, loaded = null, said = '', saidT = 0, aim = null, fresh = true, beat = 0, held = '', asked = false, spy = 0, putT = 0, pushed = 0, rests = 0;
   const subs = new Set(), clocks = new Set(), tell = () => { subs.forEach((f) => f()); wind(); watchful(); }, set = (s) => { if (s !== state) { state = s; if (s === 'loading') { held = ''; ear.reset(performance.now()); } tell(); } };
   // how far the song is. YouTube answers from its own notes, so asking once a second costs nothing; nobody is asked while no clock hangs on the wall
   const time = () => { const d = player?.getDuration?.() || 0, now = player?.getCurrentTime?.() || 0; if (aim && (performance.now() - aim.at > 1500 || Math.abs(now - aim.t) < 1.5)) aim = null; return fresh || loaded !== (list[i] || list[0]) ? { t: 0, d: 0 } : { t: aim ? aim.t : now, d }; }; // fresh: put on, but not heard yet, and YouTube still speaks of the one before
@@ -198,7 +198,9 @@ export function createSongs({ onGone = () => {}, onRefused = () => {}, onRoll = 
   function listen() {
     const p = player, st = p?.getPlayerState?.(); if (typeof st !== 'number' || loaded !== now()) return;
     const w = ear.look(st, p.getCurrentTime?.() || 0, custom() ? 0 : p.getDuration?.() || 0, performance.now(), state === 'playing'); if (w === 'advert' && state === 'loading') watch(wait * 5); // somebody else's film is running: that is not a song that never starts
-    if (w !== held) { held = w; tell(); }
+    if (w !== held) { held = w; tell(); } if (state !== 'loading' || w === 'advert') { if (w === 'advert') { putT = performance.now(); pushed = nudge.length; } return; }
+    // no advert, and it does not start: asked again, and again, and then passed over. The next one gets longer, in case it is the line that is slow and not the song. One that is filling up (3) is on its way
+    const age = performance.now() - putT; if (pushed < nudge.length && age > nudge[pushed] && st !== 1) { pushed++; p.playVideo?.(); } else if (age > stuck * (1 + bad) * (st === 3 ? 2 : 1) && st !== 1) skip(true);
   }
   function watchful() { const on = !dead && wanted && (state === 'loading' || state === 'playing'); if (on && !spy) spy = setInterval(listen, every); if (!on && spy) { clearInterval(spy); spy = 0; } if (!on) held = ''; }
   // base = the list as it is written, list = the order it is played in: the same, or, with shuffle, every song of it once in an order of its own. no = refused by YouTube today: not asked for again unless somebody picks it
@@ -222,8 +224,15 @@ export function createSongs({ onGone = () => {}, onRefused = () => {}, onRoll = 
     const last = now(); if (mix && d > 0) { deal(); if (list[0] === last) list.push(list.shift()); } i = d > 0 ? 0 : list.length - 1;
   }
   const step = (d) => { for (let k = 0; k < SONGS.length; k++) { move(d); if (!no.has(now().v)) return; } };
-  function skip(slow = false) { if (dead || !wanted) return; bad += slow ? 1 : id === 'line' ? 0.2 : 1; /* that world has these songs and no others: a refusal comes at once, so nearly all of them are asked */ if (bad >= Math.min(4, list.length)) { gone(); return; } step(1); put(); }
-  function put() { const s = now(); own = ''; if (!player) return; loaded = s; aim = null; fresh = true; state = 'loading'; held = ''; ear.reset(performance.now()); tell(); watch(); if (s.list) player.loadPlaylist({ listType: 'playlist', list: s.list }); else player.loadVideoById(s.v); }
+  function skip(slow = false) {
+    if (dead || !wanted) return; bad += slow ? 1 : id === 'line' ? 0.2 : 1; /* that world has these songs and no others: a refusal comes at once, so nearly all of them are asked */
+    if (bad >= Math.min(4, list.length)) {
+      if (id !== 'line' || !player || rests >= 9 || list.filter((s) => !no.has(s.v)).length < 2 /* not slow, but refused */) { gone(); return; }
+      rests++; bad = 0; state = 'loading'; putT = Infinity; clearTimeout(guard); guard = setTimeout(() => { if (wanted && state === 'loading') { step(1); put(); } }, rest); note('YouTube is slow, trying again'); return; // nothing else plays in that world: a breath, and on with the next one
+    }
+    step(1); put();
+  }
+  function put() { const s = now(); own = ''; if (!player) return; loaded = s; aim = null; fresh = true; putT = performance.now(); pushed = 0; state = 'loading'; held = ''; ear.reset(performance.now()); tell(); watch(); if (s.list) player.loadPlaylist({ listType: 'playlist', list: s.list }); else player.loadVideoById(s.v); }
   function begin() {
     if (up) return up; if (!box) return null; const s = now();
     const home = box, mine = () => !dead && home === box; // the panel can be put away and come back: an old player has no say any more
@@ -233,7 +242,7 @@ export function createSongs({ onGone = () => {}, onRefused = () => {}, onRoll = 
         events: {
           onReady: () => { if (!mine()) return; player = p; loaded = s; { const f = p.getIframe?.(); if (f) f.tabIndex = -1; } p.setVolume?.(vol); if (now() !== s) put(); else if (wanted) p.playVideo(); else p.pauseVideo?.(); ok(); },
           onStateChange: ({ data }) => { if (!mine()) return; if ((data === -1 || data === 3) && state === 'loading') watch(wait * 5); // it is there, but an advert or a slow line comes first
-            if (data === 1) { fresh = false; if (state !== 'playing') { held = ''; ear.reset(performance.now()); } if (hush) { hush = false; p.pauseVideo(); return; } wanted = true; bad = 0; clearTimeout(guard); own = custom() ? p.getVideoData?.()?.title || '' : ''; state = 'playing'; tell(); } else if (data === 2) { if (state === 'loading') { const s = now(); setTimeout(() => { if (mine() && state === 'loading' && now() === s && p.getPlayerState?.() === 2) set('paused'); }, settle); return; /* the song before says goodbye with this one, 30 ms after the new one was asked for: only a player that stays paused is paused */ } if (wanted && state === 'playing') wanted = false; set('paused'); } else if (data === 0) { wanted = true; /* it was heard to the end: YouTube may say paused just before, and nobody pressed that */ if (!now().list) { step(1); put(); } else { const s = now(); clearTimeout(guard); guard = setTimeout(() => { if (mine() && wanted && now() === s && p.getPlayerState?.() === 0) p.playVideoAt?.(0); }, 3000); /* a list of theirs goes on by itself, but stops after its last song: from the top */ } } },
+            if (data === 1) { fresh = false; if (state !== 'playing') { held = ''; ear.reset(performance.now()); } if (hush) { hush = false; p.pauseVideo(); return; } wanted = true; bad = rests = 0; clearTimeout(guard); own = custom() ? p.getVideoData?.()?.title || '' : ''; state = 'playing'; tell(); } else if (data === 2) { if (state === 'loading') { const s = now(); setTimeout(() => { if (!mine() || state !== 'loading' || now() !== s || p.getPlayerState?.() !== 2) return; if (!wanted) set('paused'); else if (pushed < nudge.length) { pushed = nudge.length; p.playVideo?.(); } /* nobody asked for that pause: on with it */ }, settle); return; /* the song before says goodbye with this one, 30 ms after the new one was asked for: only a player that stays paused is paused */ } const { t: at_, d: of_ } = time(), s = now(); if (wanted && state === 'playing') wanted = false; set('paused'); if (of_ > 20 && of_ - at_ < 1.5 && !s.list) setTimeout(() => { if (mine() && !wanted && state === 'paused' && now() === s && p.getPlayerState?.() === 2) { wanted = true; step(1); put(); } }, settle * 3); /* it stopped on its very last second and the word that it is over never came */ } else if (data === 0) { wanted = true; /* it was heard to the end: YouTube may say paused just before, and nobody pressed that */ if (!now().list) { step(1); put(); } else { const s = now(); clearTimeout(guard); guard = setTimeout(() => { if (mine() && wanted && now() === s && p.getPlayerState?.() === 0) p.playVideoAt?.(0); }, 3000); /* a list of theirs goes on by itself, but stops after its last song: from the top */ } } },
           onAutoplayBlocked: () => mine() && gone(), // nobody can press play on a picture that is not there
           onError: ({ data } = {}) => { if (!mine()) return; if (data === 100 || data === 101 || data === 150) no.add(now().v); skip(); }, // taken down, or not allowed on other people's pages
         } });
@@ -243,7 +252,7 @@ export function createSongs({ onGone = () => {}, onRefused = () => {}, onRoll = 
     on(f) { subs.add(f); return () => subs.delete(f); },
     /** the element the picture lives in. Moving it would start the song again, so it is given once. stay: this place outlives every panel that comes later and offers its own */
     mount(el, stay = false) { if (!el || box === el || stays) return; stays = stay; box = el; if (up) { try { player?.destroy?.(); } catch { /* its place is gone already */ } player = null; up = null; } if (wanted) begin(); },
-    play() { wanted = true; hush = false; if (player && loaded !== now()) put(); else if (player) { set('loading'); watch(); player.playVideo(); } else { set('loading'); watch(); begin(); } },
+    play() { wanted = true; hush = false; if (player && loaded !== now()) put(); else if (player) { putT = performance.now(); pushed = 0; set('loading'); watch(); player.playVideo(); } else { set('loading'); watch(); begin(); } },
     pause() { hush = state === 'loading'; wanted = false; clearTimeout(guard); player?.pauseVideo?.(); set(state === 'idle' ? 'idle' : 'paused'); },
     next(d = 1) { wanted = true; hush = false; const s = now(); if (s.list && player) { if (d > 0) player.nextVideo(); else player.previousVideo(); return; } step(d); bad = 0; if (player) put(); else { set('loading'); watch(); begin(); } tell(); },
     /** this one song of the list that is in. False if it is not there */
