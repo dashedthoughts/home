@@ -31,7 +31,7 @@ import { CUES, SKIP, STAMP, report } from './busted.js';
 import { createPoliceAudio, listen } from './police-audio.js';
 import { createHearing } from './motor/hearing.js';
 import { createPassing } from './passing.js';
-import { DEFAULT_CONFIG, QUALITY, MODES, resolveQuality, isPhone } from './config.js';
+import { DEFAULT_CONFIG, QUALITY, LEAST, MODES, resolveQuality, isPhone } from './config.js';
 import * as CONFIG from './config.js';
 import { who, lasts } from './opening.js';
 import { rim, shutter, streak } from './render/lens.js';
@@ -155,15 +155,15 @@ export function createRedline(canvas, opts = {}) {
 
   // ---- resolution: device ratio capped by a pixel budget, then nudged to hold the frame rate
   let lean = !!opts.lean; const graded = () => (lean ? 'low' : resolveQuality(cfg.quality)); // lean: the card has let go of the picture once already. LOW and the plain shaders, until somebody asks for more by hand
-  let effective = graded(); const self = () => lite || cfg.quality === 'auto', first = () => (!self() || isPhone() ? 1 : card === 'strong' ? Math.sqrt(lite ? SHARP_HERO : SHARP) : card === 'small' ? 0.9 : 1), limits = () => ({ top: self() ? Math.sqrt(isPhone() ? 1.6 : lite ? SHARP_HERO : SHARP) : 1, scale: first(), budget: lite ? 10 : 13, keep: !lite && cfg.quality === 'high', strong: card === 'strong', canLow: self() && (lite ? hero !== HERO_LIGHT : effective !== 'low') }); // the home page is a backdrop: it leaves the card time for the page itself
+  let least = false, effective = graded(); const self = () => lite || cfg.quality === 'auto', first = () => (!self() || isPhone() ? 1 : card === 'strong' ? Math.sqrt(lite ? SHARP_HERO : SHARP) : card === 'small' ? 0.9 : 1), limits = () => ({ top: self() ? Math.sqrt(isPhone() ? 1.6 : lite ? SHARP_HERO : SHARP) : 1, scale: first(), budget: lite ? 10 : 13, keep: !lite && cfg.quality === 'high', strong: card === 'strong', canLow: lite ? +(self() && hero !== HERO_LIGHT) : effective !== 'low' ? (self() ? 2 : 0) : +!least }); // the home page is a backdrop: it leaves the card time for the page itself
   let hero = HERO; const ladder = createLadder({ strong: card === 'strong', phone: isPhone(), lite, quality: effective }), G = createGovernor({ ...limits(), ladder }), second = createSecondLook(), fell = () => !lite && self() && effective === 'low' && graded() !== 'low';
   /** AUTO had gone down to LOW and the card has had time to spare ever since: up again */
-  const climb = () => { if (!fell() || !second.take()) return; effective = graded(); G.reset(limits()); ladder.reset({ quality: effective, now: true }); rebuild(); };
-  const q = () => (lite ? hero : QUALITY[effective]);
+  const climb = () => { if (!fell() || !second.take()) return; least = false; effective = graded(); G.reset(limits()); ladder.reset({ quality: effective, now: true }); rebuild(); };
+  const q = () => (lite ? hero : least ? LEAST : QUALITY[effective]);
   const page = { w: 1, h: 1 }, measure = () => { page.w = Math.max(1, canvas.clientWidth); page.h = Math.max(1, canvas.clientHeight); }; measure(); // asked only when it changes: the browser lays the whole page out to answer
   const plain = () => Math.sqrt(q().pixels / (page.w * page.h)), pixelRatio = () => Math.max(0.45, Math.min(window.devicePixelRatio || 1, plain() * G.scale));
   if (!lite && ladder.top) ladder.know(known(cardName(renderer.getContext()), page.w * page.h * pixelRatio() ** 2)); // measured here before, on the speed page
-  const makePost = () => { dockOf(renderer).like(q().samples); return createPost(renderer, world.scene, world.camera, { samples: q().samples, bloom: q().bloom, cabin: () => world.cabin, rungs: ladder.top > 0, makes: !lite, movers: world.movers }); };
+  const makePost = () => { dockOf(renderer).like(q().samples); return createPost(renderer, world.scene, world.camera, { samples: q().samples, bloom: q().bloom, cabin: () => world.cabin, rungs: ladder.top > 0, air: !lite && !isPhone() && !ladder.top, makes: !lite, movers: world.movers }); };
   const behind = () => [...post.effects(), ...(ladder.top ? [...world.sun.materials(), ...world.env.materials()] : [])], passes = (all) => [...post.materials(), ...(all ? behind() : [])]; // what hangs on no object, for warm.js. all: those of the effects too, when they are there already
   renderer.setPixelRatio(pixelRatio());
   world.applyQuality(q());
@@ -512,10 +512,10 @@ export function createRedline(canvas, opts = {}) {
   }
   /** the home page's drive: a fade at the end of its stretch, and off again from the start */
   function turnBack() { if (!HOME.to || cfg.map !== 'tokyo') return; const left = HOME.to - sim.S.d, V = Math.max(10, sim.S.B.V); if (left < 0) { pace.clear(); sim.reset(); world.snap(); post.lens.uFade.value = 1; } else if (left < V * 0.35) post.lens.uFade.value = Math.max(post.lens.uFade.value, 1 - left / (V * 0.35)); }
-  let gaveUp = false, slowFor = 0;
+  let gaveUp = false, slowFor = 0; /** the floor under LOW: nothing is built for it, so nothing stops */ const sink = () => { least = true; world.applyQuality(q()); post.air(false); resize(); };
   function govern(now, raw) {
     if (lite && !gaveUp) { slowFor = raw > 0.09 ? slowFor + raw : 0; if (slowFor > 8) { gaveUp = true; onEvent({ type: 'cannot' }); } } // the still picture serves this machine better
-    let ms = clock.read(); if (ms !== null) ms += ladder.owed; /* the size is chosen for the picture with all of it */ if (ladder.pinned) return; /* held by hand, for a picture: nothing is learned from it */ G.menu = fx.view === 'showroom'; if (fell()) second.hear(ms, raw, G.scale); const r = G.frame(now, lite ? (now - drew) / 2 : now - drew, ms, (window.devicePixelRatio || 1) / plain()); if (!r || (ms === null && !stocked)) return; if (r.rung != null) return; /* an effect more or less: the size stays */ if (r.low) { if (lite) hero = HERO_LIGHT; else { effective = 'low'; ladder.reset({ quality: 'low', now: true }); } rebuild(); if (!lite) onEvent({ type: 'quality-auto', to: 'low' }); } else resize();
+    let ms = clock.read(); if (ms !== null) ms += ladder.owed; /* the size is chosen for the picture with all of it */ if (ladder.pinned) return; /* held by hand, for a picture: nothing is learned from it */ G.menu = fx.view === 'showroom'; if (fell()) second.hear(ms, raw, G.scale); const r = G.frame(now, lite ? (now - drew) / 2 : now - drew, ms, (window.devicePixelRatio || 1) / plain()); if (!r || (ms === null && !stocked)) return; if (r.rung != null) return; /* an effect more or less: the size stays */ if (r.low && !lite && effective === 'low') sink(); else if (r.low) { if (lite) hero = HERO_LIGHT; else { effective = 'low'; ladder.reset({ quality: 'low', now: true }); } rebuild(); if (!lite) onEvent({ type: 'quality-auto', to: 'low' }); } else resize();
   }
 
   /** What each rung costs this card at the size it draws now: { base, fog, coat ... , all }, milliseconds, each beside the picture without it; base is the plain picture, all everything together.
@@ -654,7 +654,7 @@ export function createRedline(canvas, opts = {}) {
       const pq = cfg.quality, pm = mapOf(cfg.map); cfg = { ...cfg, ...next }; if (reduced) cfg.effects = 'reduced';
       learnt = 0; sim.configure(cfg); if (mapOf(cfg.map) !== pm) changeMap(laid, pm); else world.applyConfig(dark ? dark.dress(cfg) : cfg); if (fx.view === 'showroom' && stocked !== 'all') { const at = `${cfg.map} ${startOf()}`; if (at !== aimed) { aimed = at; ahead = 0; } }
       if (audio) { audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (sim.mode === 'play') (music() ? audio.musicStart() : audio.musicStop()); }
-      if (pq !== cfg.quality) { letOther(); lean = false; effective = graded(); G.reset(limits()); ladder.reset({ quality: effective, now: true }); rebuild(); }
+      if (pq !== cfg.quality) { letOther(); lean = least = false; effective = graded(); G.reset(limits()); ladder.reset({ quality: effective, now: true }); rebuild(); }
       if (next.car && next.car !== was && fx.view === 'showroom' && !paused) { world.leave(); if (!change && !lightOf(cfg)) arrive(); }
       if (stillNow() && !running) still(); else if (!running || paused) draw(0);
     },
@@ -686,7 +686,7 @@ export function createRedline(canvas, opts = {}) {
     /** test hook: something happens on the road, by hand */
     cue: (e) => handle(e), takes,
     state: () => sim.S, get sound() { return audio; }, get sim() { return sim; }, get scene() { return world.scene; }, get camera() { return world.camera; }, get world() { return world; }, fx,
-    quality: () => effective,
+    quality: () => effective, sink,
     /** how much of each effect stands now, 0..1. By hand, for pictures and tests: fx.pin = 'all', 'none', 'shadow+ao', a number of rungs, or null (render/ladder.js) */
     effects: () => ladder.all(), ladder, costs,
     stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length, card, clock: !clock.off, scale: +G.scale.toFixed(2), warm: warm.counts(), pixelRatio: +renderer.getPixelRatio().toFixed(2), size: [canvas.width, canvas.height] }),

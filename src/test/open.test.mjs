@@ -20,7 +20,7 @@ assert.ok(heavy('void main(){ float a = sunSeen(p, n); }') && heavy('void main()
 { const L = createLadder({ strong: true, quality: 'high' }); assert.equal(L.on('shadow'), 1); L.hold(['shadow', 'relief']); L.step(9); assert.deepEqual([L.on('shadow'), L.on('relief'), L.on('ao')], [0, 0, 1]); assert.ok(L.owed > 0); L.pin('all'); assert.equal(L.on('shadow'), 1); L.pin(null); assert.equal(L.on('shadow'), 0); L.hold(null); L.step(0.1); assert.ok(L.on('shadow') > 0 && L.on('shadow') < 0.5); L.step(1); assert.equal(L.on('shadow'), 1); assert.equal(L.owed, 0); say('an effect is held until its shaders are there, and fades in'); }
 
 // ---- the card. What is handed to it is read as the card would read it: without what the switches cut out
-const cut = (text, D) => { const on = new Set(D), out = [], st = []; for (const l of text.split('\n')) { const m = l.match(/^\s*#(ifdef|ifndef|if)\b(.*)/), names = m && m[2].match(/\b(LEAN|EARLY|VERTEX|BARE|CALM|STILL)\b/g);
+const cut = (text, D) => { const on = new Set(D), out = [], st = []; for (const l of text.split('\n')) { const m = l.match(/^\s*#(ifdef|ifndef|if)\b(.*)/), names = m && m[2].match(/\b(LEAN|EARLY|VERTEX|BARE|CALM|STILL|AIR|EDGE)\b/g);
   if (m) { st.push(!names || (m[1] === 'ifndef' ? !on.has(names[0]) : names.some((n) => on.has(n)))); continue; } if (/^\s*#else/.test(l)) { st.push(!st.pop()); continue; } if (/^\s*#endif/.test(l)) { st.pop(); continue; } if (st.every(Boolean)) { const d = l.match(/^\s*#define (\w+)/); if (d) on.add(d[1]); out.push(l); } } return out.join('\n'); };
 function card() {
   const props = new WeakMap(), progs = new Map(), never = new Set(), log = { list: [], forced: 0, ready: () => true }; let bound = 0;
