@@ -20,8 +20,8 @@ function colours() {
 
 /** the same for the clothes that come as a file (suit/patrol.js): the cloth has its colours in a map, here is what has none. Helmet, collar and straps, dark parts, black leather, steel, the visor, the lamp, the scarf, the soles */
 function wornColours() {
-  const mat = dress(vehicleMaterial({ worn: true }), { body: '#c9cfd9', stripe: '#3b4560', trim: '#101218', flake: 0 }), c = mat.uniforms.uCol.value, m = mat.uniforms.uMt.value, set = (k, col, f0, rough, more = 1) => { c[k].set(col).multiplyScalar(more); m[k].set(f0, rough, 0, 0); };
-  set(CLOTH, '#ffffff', 0.055, 0.5); set(STRIPE, '#3b4560', 0.055, 0.42); set(TRIM, '#14161c', 0.05, 0.42); set(RUBBER, '#20222a', 0.07, 0.3); set(METAL, '#9aa2b0', 0.5, 0.3); set(DRL, '#c3cad6', 0.04, 0.8); set(TAIL, '#0d0e11', 0.03, 0.8); set(LENS, '#05070b', 0.11, 0.05); set(RED, '#a01818', 0.05, 0.4); m[PAINT].set(0.055, 0.14, 0, 0); m[HEAD].w = 7; mat.uniforms.uHigh = { value: 1.2 }; return mat;
+  const mat = dress(vehicleMaterial({ worn: true }), { body: '#dcdddd', stripe: '#2b3241', trim: '#101218', flake: 0 }), c = mat.uniforms.uCol.value, m = mat.uniforms.uMt.value, set = (k, col, f0, rough, more = 1) => { c[k].set(col).multiplyScalar(more); m[k].set(f0, rough, 0, 0); };
+  set(CLOTH, '#ffffff', 0.055, 0.5); set(STRIPE, '#2b3241', 0.06, 0.36); set(TRIM, '#14161c', 0.05, 0.42); set(RUBBER, '#24262c', 0.07, 0.3); set(METAL, '#9aa2b0', 0.5, 0.3); set(DRL, '#c3cad6', 0.04, 0.8); set(TAIL, '#0d0e11', 0.03, 0.8); set(LENS, '#05070b', 0.06, 0.13); set(RED, '#a01818', 0.05, 0.4); m[PAINT].set(0.055, 0.14, 0, 0); m[HEAD].w = 7; mat.uniforms.uHigh = { value: 1.2 }; return mat;
 }
 
 /** His own shade, laid into the points once (a slot and a fraction is a shade of it, vehicles.js): the hollow of a fold is darker and its ridge lighter, and it is dark where no light gets, under the arms, between the legs, under the helmet. Night light is even and would show none of it */

@@ -42,6 +42,15 @@ if (!only) check('the officers are grown men on two feet: seven to eight heads t
     assert.equal(P.array, was, 'the same points, only moved'); C.wait(0, 0); C.step(0, 0, 0, 0, 0); ends(B); let far = 0; for (let i = 0; i < P.array.length; i++) far = Math.max(far, Math.abs(P.array[i] - B.attributes.position.array[i])); assert.ok(far > 0.3, 'two of the same'); say(`${low ? 'low' : 'high'}: ${I.count / 3} triangles`);
   }
 });
+if (!only) for (const low of [false, true]) {
+  const C = createOfficers({ low }), plain = C.man.geo.index.count; C.step(0, 0, 0, 0, 0); C.root.visible = true; const ok = await C.finer(); // the clothes that come as a file
+  check(`${low ? 'low' : 'high'}: the two put on the finer clothes when they have come, never in front of the lens, and stand, walk and shine as before`, () => {
+    assert.equal(ok, false, 'he is in the picture: he does not change there'); assert.equal(C.man.geo.index.count, plain); C.root.visible = false; assert.ok(C.change()); assert.ok(!C.change(), 'once'); const I = C.man.geo.index, geo = C.root.children[0].geometry, B = C.mate.children[0].geometry, P = geo.attributes.position, was = P.array, V = new THREE.Vector3(), D = new THREE.Vector3();
+    assert.ok(I.count !== plain && I.count / 3 < (low ? 6200 : 16000), `${I.count / 3} triangles`); assert.equal(C.root.children.length + C.mate.children.length, 2, 'one draw call each'); assert.equal(C.geo, geo); assert.ok(B.drawRange.count < I.count, 'the other one has no lamp in his hand'); C.root.updateMatrixWorld();
+    for (let i = 0; i <= 40; i++) { const go = i < 32 ? 1 : (40 - i) / 8; C.step(i * 0.05, go, 0.5, Math.sin(i), i % 2); let lo = 9, hi = -9; for (let j = 1; j < P.array.length; j += 3) { assert.ok(Number.isFinite(P.array[j])); lo = Math.min(lo, P.array[j]); hi = Math.max(hi, P.array[j]); } assert.ok(lo > -0.035 && lo < 0.03, `his lowest point at ${lo.toFixed(3)}, step ${i}`); assert.ok(hi > 1.7 && hi < 1.86, `${hi.toFixed(2)} m tall`); C.beam(V, D); assert.ok(V.y > 1.2 && V.y < 1.6 && V.z < -0.2 && V.x > 0.1 && D.z < -0.8, 'the torch'); }
+    assert.equal(P.array, was, 'the same points, only moved'); for (const i of [0, 1]) { C.foot(i, V); assert.ok(V.y > 0.04 && V.y < 0.3 && V.x * (i ? 1 : -1) > 0, 'his ankles'); } say(`${low ? 'low' : 'high'}: ${I.count / 3} triangles`);
+  });
+}
 if (!only) check('caught in a street fight: you stand on your feet beside the bike that lies there, he and his machine stand clear of both, all of it on the road, and four pictures can be made of it', () => {
   let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, bad = [];
   for (const map of ['kite', 'pass']) for (let i = 0; i < 24; i++) {

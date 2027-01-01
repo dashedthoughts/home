@@ -328,7 +328,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
         c += (alb + .02) * vT * .055 * step(uEnv.w, .5) * (1. - uDay);
         if (uEnv.w > .5 && uEnv.w < .9) c += vec3(.6, .82, 1.) * mix(.35, 1., under) * (.3 + .7 * up) * (.13 * spow(1. - nv, 4.5)); // OUTLINE: in the world of light the pale air behind draws every form, black on black it would be gone
         c = coat(c, base, refl, nc, V, F, rough, lacquer);           // COAT
-        ${ink ? PALE : ''}gOut = vec4(c${suit ? ' + lit' : ''}${worn ? ' + edged(n, V, beacons(vP, n), mt)' : ''}, 1.);`}
+        ${ink ? PALE : ''}gOut = vec4(c${suit ? ' + lit' : ''}${worn ? ' + edged(n, V, alb, mt, beacons(vP, n), mix(uRc, vec3(1.), .45) * (1. - uDay))' : ''}, 1.);`}
       }
       void main(){ shade(); gl_FragColor = vec4(fogged(gOut.rgb, vP), gOut.a); }`,
   });

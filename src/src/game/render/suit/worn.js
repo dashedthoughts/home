@@ -3,17 +3,22 @@
 import * as THREE from 'three';
 import { meshOf, inflate, greyOf, pictureOf, mapOf } from './read.js';
 
-export const WORN_U = () => ({ tWorn: { value: null }, tDye: { value: null }, uWornK: { value: new THREE.Vector4(1, 1.3, 0.1, 1.5) } }); // how deep the relief, the brightest shade in the map, how much of their own blue and red light the leather throws back: face on, and at its edges
+export const WORN_U = () => ({ tWorn: { value: null }, tDye: { value: null }, uWornK: { value: new THREE.Vector4(1.25, 1.3, 0.1, 1.5) }, uWornL: { value: 0.55 } }); // how deep the relief, the brightest shade in the map, how much of their own blue and red light the leather throws back: face on, and at its edges. uWornL: how strong the two lights over the street are on them
 export const WORN_VERT = ' attribute vec4 aU; varying vec4 vU; varying vec3 vQ;';
 export const WORN_SET = 'vU = aU; vQ = mat3(m) * pos; ';
 export const WORN_FRAG = /* glsl */ `
-      uniform sampler2D tWorn, tDye; uniform vec4 uWornK; varying vec4 vU; varying vec3 vQ; float gWorn = 1.;
+      uniform sampler2D tWorn, tDye; uniform vec4 uWornK; uniform float uWornL; varying vec4 vU; varying vec3 vQ; float gWorn = 1.;
       void worn(inout vec3 n, inout vec3 alb, inout vec4 mt){
         vec4 t = texture2D(tWorn, vU.xy); vec3 d = texture2D(tDye, vU.xy).rgb; vec3 px = dFdx(vQ), py = dFdy(vQ); vec2 ux = dFdx(vU.xy), uy = dFdy(vU.xy); gWorn = vU.z; if (vU.w < .5) { alb *= .25 + .75 * vU.z; mt.x *= .3 + .7 * vU.z; return; }
         float det = ux.x * uy.y - uy.x * ux.y, s = det < 0. ? -1. : 1.; vec3 a = (px * uy.y - py * ux.y) * s, b = (py * ux.x - px * uy.x) * s; float la = dot(a, a), lb = dot(b, b); // which way u and v run on them
         if (la > 0. && lb > 0.) { vec2 h = (t.xy * 255. - 127.5) / 127.5; float z = sqrt(max(.04, 1. - dot(h, h))); vec3 q = n + (a * inversesqrt(la) * h.x + b * inversesqrt(lb) * h.y) * uWornK.x / z; float l = dot(q, q); if (l > .0001) n = q * inversesqrt(l); }
         gWorn = t.z * uWornK.y; alb = d * d * (d * .3 + .7) * (.12 + .88 * gWorn); mt = vec4(.055 * min(1., .15 + gWorn), t.w, 0., 0.); }
-      vec3 edged(vec3 n, vec3 V, vec3 lamps, vec4 mt){ float e = 1. - clamp(dot(n, V), 0., 1.); return lamps * (uWornK.z + uWornK.w * e * e * e) * (1.05 - mt.y) * min(1., gWorn) * .22; } // the lamps of their own machines along everything that turns away
+      // a lamp high up on one side of the road and the cold air on the other: without them cloth is one dark patch at night and no fold is seen. Each has a narrow highlight on leather and a broad one on cloth. And the lamps of their own machines along everything that turns away
+      vec3 edged(vec3 n, vec3 V, vec3 alb, vec4 mt, vec3 lamps, vec3 warm){
+        float e = 1. - clamp(dot(n, V), 0., 1.), g = min(1.2, gWorn), q = 1. - mt.y, tight = 6. + 130. * q * q; vec2 w = vec2(-uRd.y, uRd.x); vec3 a = normalize(vec3(w.x * .8 + uRd.x * .25, .75, w.y * .8 + uRd.y * .25)), b = normalize(vec3(-w.x * .9, .35, -w.y * .9)), c = vec3(0.);
+        float da = clamp(dot(n, a), 0., 1.), db = clamp(dot(n, b), 0., 1.), sa = spow(clamp(dot(n, normalize(a + V)), .001, 1.), tight), sb = spow(clamp(dot(n, normalize(b + V)), .001, 1.), tight), k = q * (.35 + 1.6 * q);
+        c += warm * (alb * da * .85 + k * sa * da * .55) + vec3(.46, .60, .92) * (alb * db * .55 + k * sb * .30 * step(.0, db));
+        return (c * uWornL + lamps * (uWornK.z + uWornK.w * e * e * e) * (1.05 - mt.y) * .22) * g; }
 `;
 
 let got = null, asked = null;
