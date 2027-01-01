@@ -3,7 +3,7 @@
 //   nobody in the seat: in the last pass (post.js, Final).   in the seat: in the pass that puts the world behind the cabin (seats.js, CockpitPass), so the cabin stays clean.
 //   photo mode: in the three shaders there that look at the raw picture (photo.js), without the smear.
 //   c = screen(uv, c);     uv: 0..1, c: what the picture shows there. Whoever includes SCREEN has first said #define WORLD <the sampler with the picture>
-// uFxAo, uFxRays, uFxBlur 0..1: the rungs. 0 = skip it. #define BARE: this machine never has any of them (a phone, LOW), and its shader does not carry them. #define STILL: nothing ever moves in this picture (photo mode), so it is spared the smear. What burns (brighter than about 1) is not darkened. The car you drive and what stands still are never smeared.
+// uFxAo, uFxRays, uFxBlur 0..1: the rungs. 0 = skip it. #define BARE: this machine never has any of them (a phone, LOW), and its shader does not carry them; with AIR (LOW on a computer) it has the light in the air of the light world, which is only arithmetic. #define STILL: nothing ever moves in this picture (photo mode), so it is spared the smear. What burns (brighter than about 1) is not darkened. The car you drive and what stands still are never smeared.
 import * as THREE from 'three';
 import { RAYS } from './air.js';
 import { BEAM } from './beam.js';
@@ -45,8 +45,13 @@ const AO_R = '1.1', AO_FAR = '70.'; // metres: how far a corner reaches, and whe
 export const SCREEN = /* glsl */ `
 #ifdef BARE
 #define uFxBlur 0.
+#ifdef AIR
+${DEPTH}${GAS}
+uniform float uLaid; vec3 screen(vec2 uv, vec3 c){ return gas(uv, c); }
+#else
 #define uLaid 0.
 vec3 screen(vec2 uv, vec3 c){ return c; }
+#endif
 #else
 ${DEPTH}
 uniform float uFxAo, uFxRays, uFxBlur, uFxBeam, uLaid, uCut, uShut; uniform highp sampler2D tAo; uniform sampler2D tRays, tBeam; uniform mat4 uBack;

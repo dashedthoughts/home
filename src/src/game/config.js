@@ -325,10 +325,13 @@ export const rideIn = (mode, was, before) => { const car = nowIs(was), last = no
 // AUTO (default) resolves to BALANCED on desktops and LOW on phones, and steps down to LOW by itself if a machine can't hold the frame rate.
 export const QUALITY = {
   auto: { name: 'AUTO' },
-  low: { name: 'LOW', pixels: 0.72e6, samples: 2, bloom: 0.4, mirror: 0, reach: 520, detail: 0.6 },
+  low: { name: 'LOW', pixels: 0.72e6, samples: 4, bloom: 0.4, mirror: 0, glass: 0.22, reach: 520, detail: 0.6 },
   balanced: { name: 'BALANCED', pixels: 1.25e6, samples: 4, bloom: 0.4, mirror: 0.35, reach: 900, detail: 1 },
   high: { name: 'HIGH', pixels: 3.75e6, samples: 4, bloom: 0.5, mirror: 0.5, reach: 1400, detail: 1 },
 };
+/** The floor under LOW, for graphics on the board and old phones. Nobody picks it: the engine goes there by itself when LOW at its smallest is still too much (govern.js). Half the points, the black glass holds less, the far air is the plain haze.
+ *  glass: how large the mirror in the black floor of the light world is where every other road goes without one (world.js) */
+export const LEAST = { ...QUALITY.low, pixels: 0.46e6, glass: 0.14, least: true };
 export const isPhone = () => typeof window !== 'undefined' && (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 820);
 export const resolveQuality = (q) => (q === 'auto' || !QUALITY[q] ? (isPhone() ? 'low' : 'balanced') : q);
 

@@ -1,6 +1,6 @@
 // How sharp the picture is, so that it holds its frame rate. The clock on the card itself says how long a picture took (engine.js asks it); where a
 // browser does not lend it, the gaps between pictures have to do. Pure numbers, no screen: test/govern.test.mjs runs it against made-up machines.
-//   const G = createGovernor({ top, budget }); each picture: const r = G.frame(now, gap, gpu, most) -> null, { scale } or { low: true }
+//   const G = createGovernor({ top, budget }); each picture: const r = G.frame(now, gap, gpu, most) -> null, { scale } or { low: true }. canLow: how many plainer pictures there are below this one (true = one)
 // strong: a real graphics card. It dozes while it has little to do and its clock then tells of 15 ms for what takes it 3 awake (measured in the garage on an RTX 4070), so it is not cut below 1 while the pictures arrive in time
 // ladder (render/ladder.js): the effects, a rung each. Sharpness comes first: short of time -> rungs go, { rung: how many are left }, and only from the last one down the scale.
 // Time to spare -> first the scale, up to a pixel for every point of the screen, then a rung, if what it cost the last time fits. keep: this quality was picked by hand for its pixels, it never gives any away
@@ -9,7 +9,7 @@ const mid = (a) => { const b = [...a].sort((x, y) => x - y); return b[b.length >
 export const START = 700, FLOOR = 0.7;
 
 export function createGovernor({ top = 1, scale = 1, budget = 11, canLow = false, strong = false, keep = false, ladder = null } = {}) {
-  let gpu = [], gaps = [], last = -1e9, ceil = Infinity, ceilT = 0, wait = 10000, calm = 0, before = 0, was = scale, deaf = 0, stuck = 0, away = 0, born = null;
+  let gpu = [], gaps = [], last = -1e9, ceil = Infinity, ceilT = 0, wait = 10000, calm = 0, before = 0, was = scale, deaf = 0, stuck = 0, away = 0, born = null, held = 0;
   // the rungs: shed = which ones went (or came: was below 0) and what the card needed before, while their worth is not measured yet. bars: until when one that had to go stays away, and how long the next time: a rung must not come and go
   let shed = null, spare = 0, vain = 0, mute = 0; const bars = {}, SETTLE = 520; // ms: a rung fades for half a second, and until then the clock tells of something in between
   // what the card needed at the worst place of the last lap or so, without the effects. A rung that has come back once and had to go again is not asked for on a quiet road any more, only when it would fit there too: otherwise it comes on every quiet stretch and goes in every heavy one
@@ -21,7 +21,7 @@ export function createGovernor({ top = 1, scale = 1, budget = 11, canLow = false
     /** in the garage a strong card dozes: there no effect goes on the word of its clock, as long as the pictures arrive in time */
     menu: false,
     /** another quality, or another window: what it learned no longer holds */
-    reset(o = {}) { if (o.top != null) top = o.top; if (o.budget != null) budget = o.budget; if (o.canLow != null) canLow = o.canLow; if (o.strong != null) strong = o.strong; if (o.keep != null) keep = o.keep; scale = o.scale ?? scale; shed = null; worst = [0, 0]; spare = vain = mute = 0; for (const k in bars) delete bars[k]; ceil = Infinity; wait = 10000; gpu = []; gaps = []; last = -1e9; calm = before = deaf = stuck = 0; born = null; },
+    reset(o = {}) { if (o.top != null) top = o.top; if (o.budget != null) budget = o.budget; if (o.canLow != null) canLow = o.canLow; if (o.strong != null) strong = o.strong; if (o.keep != null) keep = o.keep; scale = o.scale ?? scale; shed = null; worst = [0, 0]; spare = vain = mute = 0; for (const k in bars) delete bars[k]; ceil = Infinity; wait = 10000; gpu = []; gaps = []; last = -1e9; calm = before = deaf = stuck = held = 0; born = null; },
     /** now, gap in ms (between frames of the screen); ms: what the card spent on a picture, or null. most: the scale at which every point of the screen has its own pixel */
     frame(now, gap, ms = null, most = Infinity) {
       const is = Math.min(scale, most);
@@ -41,6 +41,7 @@ export function createGovernor({ top = 1, scale = 1, budget = 11, canLow = false
       }
       if (ladder && clocked && now > last) { if (now - turnT > LAP) { turnT = now; worst = [0, worst[0]]; } worst[0] = Math.max(worst[0], load - under(ladder.level)); }
       const over = doubt ? false : clocked ? load > budget * 1.12 : g > 20.5 && now > deaf, much = clocked ? load / budget : g / 16.7;
+      if (!over) held += gap;
       const intime = strong && clocked && g < 17.6; // a card that is nearly out of time is heard, but one that still makes it gets longer to prove it
       if (over && now > mute && ladder?.level && !(intime && this.menu) && now - last > (intime ? 2400 : much > 1.6 ? 120 : 400)) { // the effects first
         if (!clocked && vain > 1) { vain = 0; mute = deaf = now + 30000; while (ladder.level < ladder.top && ladder.up()); return step(now, ladder.level); } // three times fewer and no quicker: it was not the card
@@ -50,8 +51,9 @@ export function createGovernor({ top = 1, scale = 1, budget = 11, canLow = false
       }
       if (over && (keep || (intime && ladder?.level))) return null;
       if (over && now - last > (much > 1.6 ? 250 : 600)) {
+        if (canLow && clocked && !strong && much > 2.2 && held < 4000) { canLow -= 1; ceil = Infinity; before = 0; changed(now, 1); return { low: true, scale: 1 }; } // more than twice too slow, and this card has never held it for long: the plainer one at once, not after three tries. One that could before is only busy with something else, and goes down by size
         if (!clocked && before && g > before * 0.92 && (++stuck > 1 || is <= FLOOR + 0.01)) { deaf = now + 30000; stuck = 0; before = 0; return changed(now, Math.min(top, was)); } // smaller and no quicker: it is not the pixels, so they come back
-        if (is <= FLOOR + 0.01) { if (canLow && now - last > 1200) { canLow = false; ceil = Infinity; before = 0; changed(now, 1); return { low: true, scale: 1 }; } return null; }
+        if (is <= FLOOR + 0.01) { if (canLow && now - last > (much > 1.6 ? 400 : 1200)) { canLow -= 1; ceil = Infinity; before = 0; changed(now, 1); return { low: true, scale: 1 }; } return null; }
         const next = Math.max(strong && clocked && g < 17.6 ? Math.min(is, 1) : FLOOR, is * Math.max(0.55, Math.sqrt((clocked ? 0.86 : 0.94) / much)));
         if (!clocked) { if (!before) was = is; before = g; }
         ceil = clocked ? is * 0.97 : (is + next) / 2; ceilT = now; wait = Math.min(240000, wait * 1.6); return changed(now, next);
