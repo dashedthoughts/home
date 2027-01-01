@@ -27,7 +27,6 @@ import { createGone } from './field/gone.js';
 import { createChop, burnt } from './field/chop.js';
 import { createGraze } from './field/graze.js';
 import { createSurge } from './field/surge.js'; // the boost in the road and in the air
-import { createTwin } from './field/twin.js'; // who rides towards you on the black floor
 import { createEnds } from './field/ends.js';
 import { createSlabs } from './field/slab.js';
 import { createDeck } from './field/leap.js';
@@ -52,7 +51,7 @@ export function createLightView(ctx) {
     if (!S.down) { if (blow) blow.now = false; return; } if (blow?.now) return;
     const again = blow && blow.S === S && blow.lap === S.lap && S.raceT >= blow.t; blow = { S, lap: S.lap, t: S.raceT, now: true, seen: full && !again, side: S.x > 0 ? -1 : 1, yaw: -me.root.rotation.y, at: { x: me.root.position.x, y: y0, z: me.root.position.z } };
   }
-  const made = () => (parts ||= [createDress(ctx), createNight(ctx), createGone(ctx), (chop = createChop(ctx)), createGraze(ctx), createSurge(ctx), createTwin(ctx), createEnds(ctx), createSlabs(ctx), createDeck(ctx), createAnswers(ctx), air]);
+  const made = () => (parts ||= [createDress(ctx), createNight(ctx), createGone(ctx), (chop = createChop(ctx)), createGraze(ctx), createSurge(ctx), createEnds(ctx), createSlabs(ctx), createDeck(ctx), createAnswers(ctx), air]);
   return {
     /** the colour of the wall behind rider i (-1: yours), into c. How bright it is lies in the colour */
     /** how high over the road he flies: rival r, or you */
