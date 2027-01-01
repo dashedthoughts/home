@@ -222,7 +222,8 @@ function bars(b, { hi, tube, pair, plate, TRIM, RUBBER, METAL, LENS, LINE, RIM }
 }
 
 /** who wears what on these machines (../suit/read.js). name(lid, near) = one name for the same clothes, '' as long as they are not here: then it is the suit drawn in vektor-suit.js. due = they are on their way */
-export const WORN = { name: (lid, near) => (suitHere(lid, near) ? nameOf(look(lid)) : ''), due: suitDue, man: (K, name) => (name ? buildSuit(name, K.hi, K.SLOT) : suitOf(K)) };
+const six = (lid) => !!lid?.startsWith('six-'); // in the ordinary game he wears the suit and the helmet of vektor-suit.js: the owner likes him best like that in Tokyo
+export const WORN = { name: (lid, near) => (six(lid) && suitHere(lid, near) ? nameOf(look(lid)) : ''), due: (lid, near) => six(lid) && suitDue(lid, near), man: (K, name) => (name ? buildSuit(name, K.hi, K.SLOT) : suitOf(K)) };
 
 export default {
   build, six: true, opts: { rim: '#aeb4be', ink: ['#050506', 0.055, 0.4] /* satin black: its colour, how much it mirrors, how softly */, blue: ['#0c0c0f', 0.05, 0.42, 0, 0] /* dull black: the frame of his helmet */, red: ['#b4b9c2', 0.42, 0.26, 0, 0] /* the pale metal let into it */, caliper: '#141418' /* there are no brakes to be seen on it: the armour of his suit */, cloth: ['#141a24', 0.032, 0.5, 0, 0] },

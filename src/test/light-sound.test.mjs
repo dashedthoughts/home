@@ -41,7 +41,7 @@ check('somebody goes by once, on his side, just before he is level, and nothing 
 });
 { // silence before the landing: nothing of the ride before the lip and in the air, and all of it everywhere else
   const { race } = await import('./light-ride.mjs'), holes = [], events = []; let was = 1, at = 0; const cues = createLightCues(), res = race({ map: 'field', max: 260, after: 2, each: (S) => { events.push(...cues(S)); const k = rideOf(S); if (S.down) return; if (k !== was) { if (was < 1) holes.push([S.time - at, was]); was = k; at = S.time; } } });
-  assert.equal(holes.length, res.events.filter((e) => e.type === 'leapt' && !e.slow).length); assert.ok(holes.length >= 2); for (const [sec, k] of holes) assert.ok(k === 0 && sec > 1.1 && sec < 2, `${sec}`); for (const e of [...res.events, ...events]) { const R = recipe(e); if (R) assert.ok(['pass', 'leap', 'leapt', 'shatter'].includes(e.type), e.type); }
+  assert.equal(holes.length, res.events.filter((e) => e.type === 'leapt' && !e.slow).length); assert.ok(holes.length >= 2); for (const [sec, k] of holes) assert.ok(k === 0 && sec > 1.1 && sec < 2, `${sec}`); for (const e of [...res.events, ...events]) { const R = recipe(e); if (R) assert.ok(['pass', 'leap', 'leapt', 'shatter', 'clash' /* solid machines may touch (from version 47) */].includes(e.type), e.type); }
   assert.ok(HITS.has('leap') && HITS.has('leapt') && HITS.has('shatter') && !HITS.has('pass')); assert.equal(rideOf({ light: null }), 1); assert.equal(cityOf(-1), 0); assert.ok(cityOf(1) <= 0.63 && cityOf(20) === 1);
   check('silence before the landing, and the whole ride in between', () => holes.map((h) => `${h[0].toFixed(2)} s`).join(', '));
 }
