@@ -28,6 +28,7 @@ import { reading, createCues, earshot, KNOCK } from './fight-hud.js';
 import { sag, createTakes, solid, TAKE } from './takedown.js';
 import { CAPTAIN } from './radio.js';
 import { CUES, SKIP, STAMP, report } from './busted.js';
+import { kindOf } from './card.js';
 import { createPoliceAudio, listen } from './police-audio.js';
 import { createHearing } from './motor/hearing.js';
 import { createPassing } from './passing.js';
@@ -59,7 +60,7 @@ export const getAudio = () => (audioSingleton ||= createAudio());
 
 export const CAMS = ['chase', 'cockpit', 'bonnet', 'far'];
 export function webglAvailable() {
-  try { return !!(window.WebGL2RenderingContext && document.createElement('canvas').getContext('webgl2')); } catch { return false; }
+  try { return !!(window.WebGL2RenderingContext && document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' })); } catch { return false; }
 }
 // The first thing anybody sees gets a sharp picture: a full pixel for every point on a laptop, and it climbs from there if the machine is quick.
 const HERO = isPhone() ? { ...QUALITY.low, pixels: 0.95e6, samples: 4, bloom: 0.3, reach: 620 } : { ...QUALITY.balanced, pixels: 1.6e6, bloom: 0.35, mirror: 0.35, reach: 800 };
@@ -106,8 +107,6 @@ function createRenderer(canvas) {
 /** and given back at once, not when the browser gets round to it: the next page wants the card for itself */
 const letGo = (renderer) => { renderer.dispose(); renderer.forceContextLoss(); };
 const cardName = (gl) => { try { const x = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch { return ''; } };
-/** what kind of card draws the page. On many laptops the browser runs on the small one, whatever the page asks for */
-function cardOf(gl) { const n = cardName(gl); return /RTX|GTX 1[06-9]|RX [5-9]\d{3}|Arc.*A[57]|Apple M\d/i.test(n) ? 'strong' : /Intel|SwiftShader|llvmpipe|Basic Render|Radeon\(TM\) Graphics|Vega \d/i.test(n) ? 'small' : ''; }
 /** has the card done what it was given? The page can ask that without waiting, so work is handed over no faster than it is taken */
 function createFence(gl) { let f = null; return { set() { if (f) gl.deleteSync(f); f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }, passed() { if (!f) return true; if (gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED) return false; gl.deleteSync(f); f = null; return true; } }; }
 /** how long the card itself works on a picture. Asked a few frames later, so nobody waits for the answer */
@@ -144,7 +143,7 @@ export function createRedline(canvas, opts = {}) {
   let lost = false, gone = false; // if the GPU driver resets, tell the shell so it can rebuild instead of leaving a dead black canvas
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; if (!gone) onEvent({ type: 'context-lost' }); });
   // a real graphics card starts at full sharpness, the small one in a laptop a little under a pixel for every point: both are measured, and find their own level within a second
-  const card = cardOf(renderer.getContext()), clock = createClock(renderer.getContext()), fence = createFence(renderer.getContext());
+  const named = cardName(renderer.getContext()), card = kindOf(named), clock = createClock(renderer.getContext()), fence = createFence(renderer.getContext());
 
   const audio = lite ? null : getAudio(), radio = audio && createPoliceAudio(() => audio.bus());
   useMap(cfg.map); // before anything is measured or built: sim and world both read the map in use
@@ -602,7 +601,7 @@ export function createRedline(canvas, opts = {}) {
 
   let hushed = false;
   const api = {
-    input,
+    input, card: named,
     prepare, open() { shut = false; opened = performance.now(); world.snap(); if (opts.view === 'showroom') extras = world.stock(); if (stillNow()) { still(); (async () => { while (!gone && api.stocking(true)) await pause(30); if (!gone && !running) draw(0); for (let i = 0; i < 900 && !gone && !running && !rise(); i++) { stock(); await pause(30); } if (!gone && !running) draw(0); })(); } else if (opts.view !== 'showroom') warm.standIn(true); },
     /** is something still missing that a drive would want? hurry: somebody has pressed Drive and is waiting. Nobody waits longer than six seconds for a shader, but a street with holes in it is not a street: its walls are waited for, on a slow machine a little longer. Whoever presses again (skip) does not wait at all */
     stocking(hurry, skip) { const now = performance.now(); if (skip && world.place.made) hurried = grown = now - 20000; else if (hurry && !hurried) hurried = now; if (!running || paused) { stock(); tick++; } if (ready()) return false; return !world.place.made || now - Math.max(hurried || opened, grown) < (warm.have(true) ? 6000 : 20000); },

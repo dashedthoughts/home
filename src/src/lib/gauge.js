@@ -99,6 +99,6 @@ export function word(r) {
 /** what this was measured on */
 export function machine() {
   const n = navigator, c = n.connection, l = [`${window.innerWidth} by ${window.innerHeight}, ${+window.devicePixelRatio.toFixed(2)} dots a point`]; let card = '';
-  try { const g = document.createElement('canvas').getContext('webgl2'), x = g.getExtension('WEBGL_debug_renderer_info'); card = g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER); g.getExtension('WEBGL_lose_context')?.loseContext(); } catch { card = 'no graphics card in reach'; }
+  try { const g = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }), x = g.getExtension('WEBGL_debug_renderer_info'); card = g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER); g.getExtension('WEBGL_lose_context')?.loseContext(); } catch { card = 'no graphics card in reach'; }
   l.push(card); if (n.hardwareConcurrency) l.push(`${n.hardwareConcurrency} threads`); if (n.deviceMemory) l.push(`${n.deviceMemory} GB or more`); if (c?.downlink) l.push(`line about ${c.downlink} Mbit`); return l;
 }

@@ -13,7 +13,7 @@ export const PLACES = [{ id: 'field', route: 'light-field', name: 'VEKTOR FIELD'
 export const FIELD = true;
 export const places = (field = FIELD) => PLACES.filter((p) => p.id !== 'field' || field);
 /** the three ways to ride them (hard.js). hard: what is kept, and what the settings say (light.js, settingsFor) */
-export const RULES = [{ hard: false, name: 'Open light', about: 'Ride through the light' }, { hard: 'glitch', name: 'Glitch', about: 'Walls hold. Do not get squeezed' }, { hard: true, name: 'HARD LIGHT', about: 'Walls cut. Three lives' }];
+export const RULES = [{ hard: false, name: 'Open Light', about: 'The trails are only light. Just ride.' }, { hard: 'glitch', name: 'Glitch', about: "The trails are solid. Don't get boxed in." }, { hard: true, name: 'Hard Light', about: "Touch a trail and you're gone. Three lives." }];
 /** what the rider wears. Plain names; the shapes belong to render/bikes. `offer` is how they say which of them there are: a row with nothing to choose from is not shown */
 export const LOOKS = { suit: ['full', 'blade', 'line', 'shadow'], helmet: ['visor', 'blade', 'drop'], rider: ['man', 'woman'] };
 const have = { suit: [], helmet: [], rider: [] }; export const offer = (kind, ids) => { have[kind] = LOOKS[kind].filter((k) => ids.includes(k)); };

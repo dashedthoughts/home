@@ -1,6 +1,6 @@
 // THE OTHER RIDER: the one warm and still place of this world. On both shores of the black floor stand fine brass rods, row behind row, a small bead every hand's breadth. You ride in from one end; your shadow rides towards you from the other.
 // His metre is the mirror of yours: s' = 2 * middle - s. He faces you and leans as a mirror leans. Far off he is a few faint points, where you meet he is tall and bright; there one soft swell of light runs out through the rods, and he goes on to where you came from. Nothing else moves.
-// He is never drawn: he is a loose body of soft shapes, and a bead that stands inside it shines. Dense in the middle, single points at the edge.
+// He himself is drawn in twin.js: your own machine, woven of light. Here are only the beads that catch it: single points loose around him.
 //   const v = selves({ M, low });  v.group · v.update(dt, S, calm) · v.dispose()          SELVES, rods(M, low), mirror(s), swell(s), inside(u, v, w): numbers, for the tests
 // Two draws: the rods (one quad each, with their image in the glass; the dull beads are painted on), and the stars (only the rods around him, copied into one small list). All of it follows from S.d. low: a third of the rods, beads farther apart, no image of the stars.
 import * as THREE from 'three';
@@ -40,6 +40,15 @@ const SHAPE = `float rod(vec3 p, vec3 a, vec3 b, float r){ vec3 d = b - a, e = p
     ${BODY.map(([a, b, c, d, e, g, r, t]) => `m = min(m, rod(q, vec3(${f(a)}, ${f(b)}, ${f(c)}), vec3(${f(d)}, ${f(e)}, ${f(g)}), ${f(r - t)}));`).join(' ')} return m; }`;
 const over = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide };
 
+/** where the two of them stand and how they look, into at[0], at[1] (x, z, and the way they look) and how (lean: sine, cosine; strength). here = how much of you there is */
+const A_ = {}, B_ = {};
+export function stands(M, S, here, at, how) {
+  const q = SELVES, L = M.main.L, d = ((S.d % L) + L) % L, s = mirror(d); how.set(0, 1, d > q.from - 900 && d < q.to + 160 ? here * soft((d - q.from + 60) / 60) * soft((q.to + 20 - d) / 60) : 0); if (how.z <= 0) return d;
+  const t = Math.max(-q.lean, Math.min(q.lean, (S.B?.lean || 0) * 0.6)); how.x = -Math.sin(t); how.y = Math.cos(t); const me = sample(M.main, d, A_), o = sample(M.main, Math.max(q.from, Math.min(q.to, s)), B_), C = Math.cos(o.h), N = Math.sin(o.h);
+  for (let i = 0; i < 2; i++) { const e = i ? 1 : -1, x = e * ((i ? o.wr : o.wl) + q.off + q.in), px = o.x + C * x, pz = o.z + N * x, vx = me.x - px, vz = me.z - pz, seen = Math.atan2(-e * (vx * C + vz * N), -(vx * N - vz * C)), h = o.h + Math.PI - e * Math.max(0, Math.min(q.turn, q.view - seen)); at[i].set(px, pz, Math.sin(h), -Math.cos(h)); } // he looks at you, a little past you, so that one sees him bend
+  return d;
+}
+
 export function selves({ M, low = false }) {
   const group = new THREE.Group(), q = SELVES, { R, col, da, n } = rods(M, low), step = low ? 0.58 : q.step, half = Math.floor((q.high + 1.6) / step), wide = low ? 1.5 : 1, count = R.length / 4; group.name = 'selves';
   const own = { uSelf: { value: [new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0)] }, uHow: { value: new THREE.Vector3(0, 1, 0) }, uSwell: { value: new THREE.Vector4() } }, mine = { ...U, ...own, uDot: DOT };
@@ -58,19 +67,17 @@ export function selves({ M, low = false }) {
   const pg = new THREE.InstancedBufferGeometry(), row = [], near = new THREE.InstancedBufferAttribute(new Float32Array((Math.ceil((2 * q.reach) / da) + 2) * n * 2 * 4), 4).setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < half; i++) { row.push(0, i + 0.5, 0); if (!low) row.push(0, -i - 0.5, 0); } pg.setAttribute('position', new THREE.Float32BufferAttribute(row, 3)); pg.setAttribute('aR', near); pg.instanceCount = 0;
   const pts = new THREE.Points(pg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: mine,
     vertexShader: `${HEAD} ${SHAPE} varying vec3 vC; varying float vS; void main(){ float y = abs(position.y) * ${f(step)}, under = step(position.y, 0.), dice = fract(aR.w * 31. + y * 5.317); vec3 p = vec3(aR.x, ${f(LAKE.y)} + y, aR.y);
-      float m = min(his(p, uSelf[0]), his(p, uSelf[1]))${low ? ' - .035' : ''}, k = 1. - smoothstep(${f(EDGE[1])}, ${f(EDGE[0])}, m), on = step(y, aR.z) * uHow.z * max(smoothstep(dice * .6, dice * .6 + .2, k) * (.35 + .65 * k), .42 * (1. - smoothstep(${f(LOOSE[1])}, ${f(LOOSE[0])}, m)) * smoothstep(.86, .9, dice)); // in the middle every bead, at the edge one here and there
+      float m = min(his(p, uSelf[0]), his(p, uSelf[1]))${low ? ' - .035' : ''}, k = 1. - smoothstep(${f(EDGE[1])}, ${f(EDGE[0])}, m), on = step(y, aR.z) * uHow.z * max(k * .18 * step(.55, dice), .42 * smoothstep(240., 90., distance(p.xz, cameraPosition.xz)) * (1. - smoothstep(${f(LOOSE[1])}, ${f(LOOSE[0])}, m)) * smoothstep(.86, .9, dice)); // at his edge one here and there, and far off none: there he must be a clean shape
       if (under > .5) { p.y = ${f(LAKE.y)} - y; on *= .3 * exp(-y / 4.5); } vec3 V = cameraPosition - p; float D = length(V), px = 2. * D / projectionMatrix[1][1] * uDot, r = ${f(0.088 * wide)} * (.55 + .45 * on) * (.8 + .4 * fract(dice * 13.)), c = max(r / px, .8), w = min(c * 4., 20.); vS = clamp((c - .8) * .9, 0., 1.);
       float lit = min(1., r / px); vC = mix(vec3(1., .62, .24), vec3(1., .88, .66), on) * on * lit * (.05 + .95 * lit) * 2.4 * smoothstep(2., 8., D) * (1. + 2.5 * smoothstep(200., 560., D)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); gl_PointSize = w * 2.; if (on < .01 || (uPass > .5 && under > .5)) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 1.; } }`,
     fragmentShader: `varying vec3 vC; varying float vS; void main(){ vec2 p = gl_PointCoord * 2. - 1.; float r = length(p), b = clamp(1. - r, 0., 1.), s = smoothstep(.36, .1, r) + .05 * b * b + vS * b * b * (exp(-abs(p.x) * 22.) + exp(-abs(p.y) * 22.)) * .5; gl_FragColor = vec4(vC * s, 1.); }` }));
   pts.name = 'points'; pts.frustumCulled = false; pts.renderOrder = 3; pts.onBeforeRender = measure; group.add(pts);
-  const o = {}, me = {}, L = M.main.L, mid = sample(M.main, MID, {}), last = col.length - 1; let here = 1;
+  const L = M.main.L, mid = sample(M.main, MID, {}), last = col.length - 1; let here = 1;
   return {
     group, count, his: own,
     update(dt, S, calm) {
       const d = ((S.d % L) + L) % L; group.visible = d > q.from - 900 && d < q.to + 160; if (!group.visible) return; here += ((S.down ? 0.15 : 1) - here) * (1 - Math.exp(-dt * 6));
-      const s = mirror(d), give = here * soft((d - q.from + 60) / 60) * soft((q.to + 20 - d) / 60); pts.visible = give > 0.001; own.uHow.value.z = give; const w = calm ? 0 : 1, [far, k] = swell(d); own.uSwell.value.set(mid.x, mid.z, far, k * w); if (!pts.visible) return;
-      const t = Math.max(-q.lean, Math.min(q.lean, (S.B?.lean || 0) * 0.6)); own.uHow.value.x = -Math.sin(t); own.uHow.value.y = Math.cos(t); sample(M.main, d, me); sample(M.main, Math.max(q.from, Math.min(q.to, s)), o); const C = Math.cos(o.h), N = Math.sin(o.h);
-      for (let i = 0; i < 2; i++) { const e = i ? 1 : -1, x = e * ((i ? o.wr : o.wl) + q.off + q.in), px = o.x + C * x, pz = o.z + N * x, vx = me.x - px, vz = me.z - pz, seen = Math.atan2(-e * (vx * C + vz * N), -(vx * N - vz * C)), h = o.h + Math.PI - e * Math.max(0, Math.min(q.turn, q.view - seen)); own.uSelf.value[i].set(px, pz, Math.sin(h), -Math.cos(h)); } // he looks at you, a little past you, so that one sees him bend
+      const s = mirror(d); stands(M, S, here, own.uSelf.value, own.uHow.value); pts.visible = own.uHow.value.z > 0.001; const [far, k] = swell(d); own.uSwell.value.set(mid.x, mid.z, far, calm ? 0 : k); if (!pts.visible) return;
       const a = col[Math.max(0, Math.min(last, Math.floor((s - q.reach - q.from) / da)))], b = col[Math.max(0, Math.min(last, Math.ceil((s + q.reach - q.from) / da)))], to = near.array; for (let i = a * 4, j = 0; i < b * 4 && j < to.length; i++, j++) to[j] = R[i]; near.needsUpdate = true; pg.instanceCount = Math.min(b - a, near.count); if (!pg.instanceCount) pts.visible = false;
     },
     dispose() { free(group); },

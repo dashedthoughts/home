@@ -70,17 +70,23 @@ export async function refresh() {
     return true;
   } catch { return false; } // offline, or no storage to count in: leave the page as it is
 }
+/** whoever is asked: now, whatever was tried before */
+export async function takeNewer() { try { const live = await newer(); if (live) sessionStorage.setItem('nc2:fresh', live); } catch { /* then without a note of it */ } window.location.reload(); }
+// The biggest game can stay open for hours without a change of page: it wants to be told (game/News.jsx). f(back): back = somebody has just come back to the tab after a while
+let old = false; const ears = new Set(), found = (back) => { old = true; for (const f of ears) f(back); };
+export function onNewer(f) { ears.add(f); if (old) f(false); return () => { ears.delete(f); }; }
+export const LOOK = 6e5, AWAY = 3e5; // ms: a page in front looks every ten minutes; away for five, and it looks as you come back
 const LOST = /dynamically imported module|Importing a module script failed|did not load/i;
 export function watchReleases() {
   // code asked for outside a page (a card's drawing, the next page fetched early)
   window.addEventListener('unhandledrejection', (e) => { if (LOST.test(e.reason?.message || '')) refresh(); });
-  // a tab somebody comes back to after a while: look once, and take the new release at the next change of page
-  let seen = Date.now(), old = false;
-  document.addEventListener('visibilitychange', () => { if (document.hidden || old || Date.now() - seen < 9e5) return; seen = Date.now(); newer().then((n) => { old = !!n; }, () => {}); });
-  navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data !== 'newer') return; old = true; if (performance.now() < 12000 && !navigator.userActivation?.hasBeenActive) refresh(); }); // the line was slow and this is the page of the last visit (sw.js)
+  let seen = Date.now(), left = 0; const look = (back) => { seen = Date.now(); if (old) { if (back) found(true); return; } newer().then((n) => { if (n) found(back); }, () => {}); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { left = Date.now(); return; } const back = left > 0 && Date.now() - left > AWAY; if (back || Date.now() - seen > LOOK) look(back); });
+  setInterval(() => { if (!document.hidden && !old && Date.now() - seen > LOOK - 1000) look(false); }, LOOK / 5);
+  navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data !== 'newer') return; if (performance.now() < 12000 && !navigator.userActivation?.hasBeenActive) { old = true; refresh().then((r) => { if (!r) found(false); }); } else found(false); }); // the line was slow and this is the page of the last visit (sw.js)
   window.addEventListener('hashchange', () => {
     if (old) { refresh(); return; }
     if (!/^#\/play/.test(window.location.hash)) return; // into the biggest game: its engine is worth a look whether there is a newer one. Quickly, or not until the next change of page
-    const t = performance.now(); newer().then((n) => { if (!n) return; old = true; if (performance.now() - t < 1500) refresh(); }, () => {});
+    const t = performance.now(); newer().then((n) => { if (!n) return; if (performance.now() - t < 1500) { old = true; refresh(); } else found(false); }, () => {});
   });
 }

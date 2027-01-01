@@ -16,6 +16,7 @@ import { addDecrypted, setRaceConfig, getBestBy, oldTimes, setBestBy } from '../
 import { useTitle } from '../lib/title.js';
 import BustedCard from './BustedCard.jsx';
 import { WORDS as NAB } from './busted.js';
+import News from './News.jsx'; import { advice, plainName, SAYS, WAY } from './card.js';
 import { sheet } from '../lib/chunks.js';
 import FightHud from './FightHud.jsx';
 import { WORDS as FIGHT, news as fightNews, credits, metres, yen } from './fight-hud.js';
@@ -536,7 +537,7 @@ export default function Shell({ front }) {
       <Seg label="Rivals" value={cfg.difficulty} options={Object.entries(DIFFICULTY).map(([k, d]) => [k, d.name])} onChange={(v) => update({ difficulty: v })} />
       <Seg label="Sky" value={cfg.time} options={Object.entries(TIMES).map(([k, d]) => [k, d.name])} onChange={(v) => update({ time: v, ownSky: true })} />
       <Seg label="Weather" value={engineCfg.weather} options={Object.entries(WEATHER).map(([k, d]) => [k, d.name])} onChange={(v) => update({ weather: v, ownSky: true })} />
-      <Seg label="Graphics" value={cfg.quality} options={Object.entries(QUALITY).map(([k, d]) => [k, d.name])} onChange={(v) => update({ quality: v })} />
+      <Seg label="Graphics" value={cfg.quality} options={Object.entries(QUALITY).map(([k, d]) => [k, d.name])} onChange={(v) => update({ quality: v })} />{plainName(eng()?.card || '') && <p className="rl-note">Drawn by {plainName(eng().card)}.{advice(eng().card, navigator.userAgent) === 'small' ? ` ${SAYS.small[1]} ${WAY.join('. ')}.` : ''}</p>}
       {hasGears && <Seg label="Gears" value={cfg.gears || 'auto'} options={[['auto', 'AUTOMATIC'], ['manual', 'MANUAL']]} onChange={(v) => update({ gears: v })} />}
       <Seg label="View" value={cfg.cam || 'chase'} options={[['chase', 'CHASE'], ['cockpit', 'SEAT'], ['bonnet', 'BONNET'], ['far', 'FAR']]} onChange={(v) => { update({ cam: v }); eng()?.setCam(v); }} />
       <Seg label="Speed in" value={cfg.units || 'kmh'} options={[['kmh', 'KM/H'], ['mph', 'MPH']]} onChange={(v) => update({ units: v })} />
@@ -613,6 +614,7 @@ export default function Shell({ front }) {
       {phase === 'garage' && (
         <div className="rl-garage in">
           <header className="rl-top"><Link to="/arcade" aria-label="Back to arcade"><span className="rl-long">‹ Back to arcade</span><span className="rl-short">‹ Arcade</span></Link><Link to="/">Portfolio</Link><WorldSwitch on={other.on} fresh={!kept.line?.used} busy={!ready || laying || want} onThrow={other.throwIt} onTouch={() => eng()?.wakeSound()} /></header>
+          <News here={ready && !laying && !want && !side && !panel && !more && !bench && !coat} card={eng()?.card} quiet={() => !/playing|loading/.test(songs?.state() || '')} />
           {world ? <WorldLobby l={kept.line} stage={other.stage} comes={outs} first={!!getBestBy(WON)?.seen} busy={want} all={looksAll} onSet={(p) => { update({ line: { ...kept.line, ...p } }); eng()?.uiSound('pick', p); }} onStart={() => { eng()?.uiSound('start'); if (want && ready) eng()?.stocking(true, true); else begin(); }} /> : <><section className="rl-panel">
             <h1>REDLINE</h1>
             <p className={`rl-story${stale ? ' rl-stale' : ''}`}>{stale ? STORY.stale : roam ? ROAM.title : STORY.title}</p>
