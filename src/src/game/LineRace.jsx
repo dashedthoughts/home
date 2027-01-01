@@ -4,6 +4,7 @@ import { COLOURS, colourOf, runningOrder, togo } from './line.js';
 import { Letters, Frame } from './Line.jsx';
 import { createHints } from './hints.js';
 import { HOME } from './light.js';
+import { CELLS } from './render/burn.js'; // the same cells as on the machine
 import { main, sample, wrap, mapId } from './track/circuit.js';
 
 // The race of light, as it is read: two figures and two lines in the lower corners (upper ones on a phone, where the thumbs have the lower ones), and nothing else. The middle is road.
@@ -43,7 +44,7 @@ export const WorldHud = forwardRef(function WorldHud({ metric, state, touch, pad
     const O = runningOrder(S, mine), key = O.join(); if (w.key !== key) { w.key = key; O.forEach((id, i) => { const n = six.current[i]; if (!n) return; n.style.setProperty('--c', colourOf(id)?.hex || '#8ff2ff'); n.classList.toggle('me', id === mine); }); }
     if (w.mine !== mine) { w.mine = mine; e.box.style.setProperty('--me', colourOf(mine)?.hex); }
     const H = S.light.hard, lives = H ? H.lives : -1; if (w.lives !== lives) { const lost = lives >= 0 && lives < w.lives; w.lives = lives; e.lives.hidden = lives < 0; [...e.lives.children].forEach((q, i) => { q.classList.toggle('gone', i >= lives); q.classList.toggle('now', lost && i === lives); }); }
-    const v = Math.max(0, Math.min(1, t.nos ?? 0)).toFixed(3); if (w.v !== v) { cls('tank', 'more', +v > +(w.v || 0)); w.v = v; e.tank.style.setProperty('--v', v); cls('tank', 'full', +v > 0.985); }
+    const v = Math.max(0, Math.min(1, t.nos ?? 0)).toFixed(3); if (w.v !== v) { cls('tank', 'more', +v > +(w.v || 0)); w.v = v; [...e.tank.children].forEach((q, i) => { const k = Math.max(0, Math.min(1, +v * CELLS - i)).toFixed(2); if (q.dataset.k !== k) { q.dataset.k = k; q.style.setProperty('--k', k); } }); cls('tank', 'full', +v > 0.985); } cls('tank', 'burn', !!t.nosOn); cls('tank', 'dry', +v < 0.02);
     const on = t.count > 0 ? (t.count > 2 ? 1 : t.count > 1 ? 2 : 3) : 0; if (w.on !== on) { cls('lamps', 'go', !on && w.on > 0); w.on = on; [...e.lamps.children].forEach((q, i) => q.classList.toggle('on', on ? i < on : false)); cls('lamps', 'wait', on > 0); }
     cls('box', 'over', !!(t.done || t.over)); cls('box', 'seat', t.cam === 'cockpit'); // the seat has a display of its own, and says how fast
   } }), [metric, state]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -53,7 +54,7 @@ export const WorldHud = forwardRef(function WorldHud({ metric, state, touch, pad
   }
   return <div className="rlv-hud" ref={r('box')} aria-hidden="true">
     <div className="rlv-hud__l"><p><Fig ref={pos} fresh /><b className="rlv-lives" ref={r('lives')} hidden><i /><i /><i /></b><span>of 6</span><em ref={r('left')} /></p><div className="rlv-order">{COLOURS.map((c, i) => <i key={c.id} ref={(n) => { six.current[i] = n; }} />)}</div></div>
-    <div className="rlv-hud__r"><p><Fig ref={speed} n={3} back /><span>{metric ? 'km/h' : 'mph'}</span></p><div className="rlv-tank" ref={r('tank')}><i /></div></div>
+    <div className="rlv-hud__r"><p><Fig ref={speed} n={3} back /><span>{metric ? 'km/h' : 'mph'}</span></p><div className="rlv-tank" ref={r('tank')}>{Array.from({ length: CELLS }, (_, i) => <i key={i} />)}</div></div>
     <div className="rlv-hud__m"><Way ref={way} />{song && <small>{song}</small>}</div>
     <div className="rlv-lamps" ref={r('lamps')}><i /><i /><i /></div>
     <div className="rlv-hint" ref={r('hint')}><b ref={r('word')} /><kbd ref={r('key')} /></div>

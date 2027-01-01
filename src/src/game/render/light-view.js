@@ -17,6 +17,7 @@ import { Vector3 } from 'three';
 import { SCENE } from '../track/circuit.js';
 import { LOW, STRUCK, struck } from './lens.js';
 import { createSeat } from './light-lens.js';
+import { createBurn, BURN } from './burn.js';
 import { lightOf, othersOf, mineOf, shineOf, coatOf, sixOf, leanFor, LIGHT, WALLS } from '../light.js';
 import { LIGHT_WEIGHT } from '../ride.js';
 import { createDress } from './dress.js';
@@ -43,7 +44,7 @@ const LAMP = 14; // the lines of light on a machine (vehicles.js, SLOT.LINE)
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), D = Math.PI / 180;
 
 export function createLightView(ctx) {
-  const air = createLightAir(ctx); let parts = null, chop = null, on = null, change = null, blow = null; const seat = createSeat(), P = new Vector3(), A = new Vector3(), T1 = new Vector3(), see = { full: true, mode: 'chase', clock: 0 }, each = (what, ...a) => { for (const p of parts) p[what]?.(...a); };
+  const burns = createBurn(), cell = burns.out, air = createLightAir(ctx); let parts = null, chop = null, on = null, change = null, blow = null; const seat = createSeat(), P = new Vector3(), A = new Vector3(), T1 = new Vector3(), see = { full: true, mode: 'chase', clock: 0 }, each = (what, ...a) => { for (const p of parts) p[what]?.(...a); };
   /** he has just met a barrier: is it the first time in this lap, and which way did he stand */
   function aside(S, full, me, y0) {
     if (!S.down) { if (blow) blow.now = false; return; } if (blow?.now) return;
@@ -53,7 +54,7 @@ export function createLightView(ctx) {
   return {
     /** the colour of the wall behind rider i (-1: yours), into c. How bright it is lies in the colour */
     /** how high over the road he flies: rival r, or you */
-    lift: (S, r) => lifted(S, r), /** 1 = there is a road under him (i: a rival, -1 = you) */ grounded: (S, i) => (lifted(S, S.rivals[i]) > 0.05 ? 0 : 1), /** 1 = he is on the black floor, his wall stands longer there */ wide: (S, i) => (SCENE?.field ? onFloor((i < 0 ? S.d : S.rivals[i].d) % S.len) : 0), colour(S, i, c) { const L = S.light, r = i < 0 ? L.me : L.others[i]; return c.set(r.line).multiplyScalar(shineOf(r, i < 0)); },
+    lift: (S, r) => lifted(S, r), /** 1 = there is a road under him (i: a rival, -1 = you) */ grounded: (S, i) => (lifted(S, S.rivals[i]) > 0.05 ? 0 : 1), /** 1 = he is on the black floor, his wall stands longer there */ wide: (S, i) => (SCENE?.field ? onFloor((i < 0 ? S.d : S.rivals[i].d) % S.len) : 0), colour(S, i, c) { const L = S.light, r = i < 0 ? L.me : L.others[i]; return c.set(r.line).multiplyScalar(shineOf(r, i < 0) * (i < 0 ? 1 - 0.3 * cell.draw + 0.35 * cell.surge : 1)); },
     /** how far the others lie over, before the weight of a rider comes in (LIGHT_WEIGHT): k = the bend of the road */
     lean: (k, V, vx) => leanFor((k * V * V) / LIGHT.grip + clamp(vx * 0.05, -0.25, 0.25)),
     /** how long and how high the light stands behind a machine. mk = how much this machine can draw: 0 on LOW */
@@ -62,6 +63,7 @@ export function createLightView(ctx) {
     left: (S) => (S.done && S.light.won ? clamp(1 - S.doneT / 0.8, 0, 1) : 1),
     /** once a picture, before anything of it is drawn */
     step(S, dt, fx, mode, clock) {
+      { const u = ctx.me()?.mat?.uniforms; burns.step(S, dt, !!fx.full, !!S.done || !!S.light?.turn || !!S.light?.swing || S.light?.slab?.far < Math.abs(S.B.V) * 1.2 + 20); if (u?.uCell) { u.uCell.value.set(cell.cells, cell.front, cell.pulse, cell.lines); u.uFlare.value = cell.flare; } if (cell.fired && S.light) ctx.ripple(-1); } // the boost: the cells, the light in the lines, the wave in your own wall
       change?.away(); see.full = !!fx.full; see.mode = mode; see.clock = clock; if (on !== S.light) { if (on && !S.light) each('leave'); on = S.light; if (on) { made(); each('enter', S, see); } } if (on) each('step', S, dt, see);
     },
     /** the race of solid light (hard.js). away: there is nothing of this rival, only his wall going out · rival: he is seated, take him apart or build him again (field/chop.js) · blade: his wall for this picture: it cuts, how much of it is out already, and how near he is to coming across your bows */
@@ -82,8 +84,9 @@ export function createLightView(ctx) {
       const p = me.root.position, y0 = p.y - (me.laid?.[2] || 0) - lifted(S) + follows(S, cam), turned = low || !full ? 0 : aroundTower(S.d, camera.aspect), yaw = cam.yaw + turned * AROUND.stand, n = Math.sin(yaw), c = -Math.cos(yaw), slope = Math.tan(cam.pitch);
       const h = go('lh', low ? W.h : L.h, 5), back = go('lb', low ? W.back : L.back, 5), up = go('lu', low ? W.up : L.up, 5), to = go('ls', low ? (S.x > 0 ? 1 : -1) : 0, 3), out = -to * W.side; // to the right of the way you go: -n for the side
       const wide = full && T?.how === 'hit' && B.kt > 0 ? 4 : 0; /* the shove opens it a little */ cam.fov = first ? (low ? W.fov : L.fov) : cam.fov + ((low ? W.fov : L.fov) + wide - cam.fov) * (1 - Math.exp(-dt * 4)); cam.roll += (clamp(T || Q ? -B.lean : -B.lat / LIGHT.grip, -1, 1) * 0.05 - cam.roll) * (1 - Math.exp(-dt * 4)); if (!full) cam.roll = 0;
-      let y = y0 + h - slope * back; if (S.tunnel) y = Math.min(y, y0 + 4.4); camera.position.set(p.x - n * back - c * out, y, p.z - c * back + n * out);
-      const a = cam.yaw + turned + (low ? 0 : cam.look * 0.28), t = Math.tan(Math.atan(slope) + up * D) * 20; camera.up.set(0, 1, 0); camera.lookAt(camera.position.x + Math.sin(a) * 20, y + t, camera.position.z - Math.cos(a) * 20); camera.rotateZ(cam.roll); aside(S, full, me, y0); if (!low && besideLeap(S, me, camera, full, fovFor)) return; /* the eased lens goes on behind him all the while, so that it is where it belongs when the picture cuts back */ const k = blow?.seen ? struck(S.down) : 0; if (!k) { camera.fov = fovFor(cam.fov + AROUND.fov * Math.abs(turned / AROUND.turn)); return; }
+      if (!Number.isFinite(cam.beside) || cell.push < 0.001) cam.beside = S.x > 0 ? -1 : 1; /* to the side where there is more room, and it stays on it */ const near = (low ? 0.4 : 1) * cell.push, pull = full && !low ? cell.wide * (1 - cell.push) : 0, B_ = back * (1 - BURN.near * near - 0.03 * cell.draw) + BURN.away * pull, O_ = out + cam.beside * BURN.side * near; // the boost: to the tail and the flank of the machine, and then further back than before
+      let y = y0 + h - BURN.low * near - slope * B_; if (S.tunnel) y = Math.min(y, y0 + 4.4); camera.position.set(p.x - n * B_ - c * O_, y, p.z - c * B_ + n * O_);
+      const a = cam.yaw + turned + (low ? 0 : cam.look * 0.28), t = Math.tan(Math.atan(slope) + (up - 3 * near) * D) * 20, over = -near * cam.beside * 0.05; camera.up.set(0, 1, 0); camera.lookAt(camera.position.x + Math.sin(a + over) * 20, y + t, camera.position.z - Math.cos(a + over) * 20); camera.rotateZ(cam.roll); aside(S, full, me, y0); if (!low && besideLeap(S, me, camera, full, fovFor)) return; /* the eased lens goes on behind him all the while, so that it is where it belongs when the picture cuts back */ const k = blow?.seen ? struck(S.down) : 0; if (!k) { camera.fov = fovFor(cam.fov + AROUND.fov * Math.abs(turned / AROUND.turn) + (full ? BURN.wide * pull - BURN.tight * cell.draw : 0)); return; }
       P.copy(camera.position); A.set(0, 0, -back - 1).applyQuaternion(camera.quaternion).add(P); const q = blow.at, fx = Math.sin(blow.yaw), fz = -Math.cos(blow.yaw), w = blow.side * STRUCK.out; // where he broke, in the measure of the machine as it stood then
       camera.position.set(q.x + fx * STRUCK.on - fz * w, q.y + STRUCK.h, q.z + fz * STRUCK.on + fx * w).lerp(P, 1 - k); T1.set(q.x + fx * STRUCK.at[0], q.y + STRUCK.at[1], q.z + fz * STRUCK.at[0]).lerp(A, 1 - k); camera.up.set(0, 1, 0); camera.lookAt(T1); // what it looks at goes over, not how it is turned: he never leaves the picture
       camera.fov = fovFor(cam.fov + (STRUCK.fov - cam.fov) * k);

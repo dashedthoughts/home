@@ -21,6 +21,8 @@ export function recipe(e) {
     case 'graze': return [['N', 'bandpass', 2600, 1500, 0, 12, 170, -24, 0.7], ['N', 'lowpass', 700, 260, 0, 10, 150, -18, 0.6]]; // along a wall that holds: a dry hiss with a little weight under it
     case 'squeeze': { const q = -12 * (1 - Math.max(0, Math.min(1, e.k ?? 1))); return [['T', 'sine', 62, 44, 0, 40, 160, -18 + q], ['N', 'bandpass', 1300, 2300, 0, 60, 120, -19 + q, 0.8]]; } // no room left: glass under load, louder the less there is
     case 'shatter': return crush(1);
+    case 'boost': return [['N', 'bandpass', 160, 620, 0, 70, 60, -15, 0.8], ['T', 'sine', 78, 31, 75, 14, 620, -11], ['N', 'lowpass', 420, 70, 75, 10, 560, -6, 0.7], ['N', 'lowpass', 1500, 240, 75, 40, 420, -20, 0.6]]; // the boost: the cell draws in, and lets go. One deep push that sinks as it comes, under the song and not in it. What hums on after it is the machine (motor/growl.js)
+    case 'dry': return [['T', 'sine', 72, 27, 0, 30, 820, -19], ['N', 'lowpass', 520, 60, 0, 20, 760, -12, 0.7], ['N', 'bandpass', 900, 300, 200, 4, 60, -22, 0.8]]; // and the cell is empty: it sinks, catches once more and is gone
     case 'lit': { const by = e.first ? 0.92 : 1.02 + 0.05 * ((e.i ?? 0) % 4); return [['G', '', by, by, 0, 20, 1300, e.first ? -21.5 : -26]]; } // at the start: a machine of the row wakes up
     case 'city': return [...Array.from({ length: 5 }, (_, i) => [['N', 'highpass', 2200, 2200, 800 * i, 700, 1100, -32 - i, 0.7], ['N', 'bandpass', 900, 900, 800 * i, 700, 1100, -26 - i, 0.7]]).flat(), ['N', 'lowpass', 220, 220, 0, 1200, 1200, -16, 0.7]]; // the real one: rain, and far away the city
     default: return null;
