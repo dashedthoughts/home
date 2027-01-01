@@ -573,7 +573,7 @@ export function createSim(opts = {}) {
       }
     }
     if (dt && S.offT > 0) { // thrown off a wall you run along it for a moment, and not straight across the road into the one opposite
-      S.offT -= dt; const n = S.offOf, c = Math.cos(B.phi), away = Math.atan2(Math.sin(B.phi) * n, Math.abs(c)) - AWAY - closing(-n); if (away > 0 && B.V > 8 && !inp.hand) { B.phi = wrapA(B.phi - Math.sign(c || 1) * n * away * Math.min(1, dt * 9)); if (B.r * n > 0) B.r *= 1 - Math.min(1, dt * 7); }
+      S.offT -= dt; const n = S.offOf, c = Math.cos(B.phi), away = Math.atan2(Math.sin(B.phi) * n, Math.abs(c)) - AWAY - closing(-n); if (away > 0 && B.V > 8 && !inp.hand && !(S.light && inp.steer * n > 0.1) /* there, whoever steers off it gets what he steers */) { B.phi = wrapA(B.phi - Math.sign(c || 1) * n * away * Math.min(1, dt * 9)); if (B.r * n > 0) B.r *= 1 - Math.min(1, dt * 7); }
     }
     if (!dt) return; scrape(B, dt, inp.throttle > 0.3); stuckTo(dt); offWall(dt); trying(dt);
     S.kerb = !S.pi && onKerb(lapS(), S.x, P);
@@ -900,7 +900,7 @@ export function createSim(opts = {}) {
     if (S.kerb) env.grip *= 0.98;
     if (S.off) env.grip *= 1 - (S.wide && inp.steer * S.x < 0 ? 0.24 : 0.35) * S.off * (S.again > 0 ? 0 : S.sand ? clamp((B.V - 12) / 25, 0.3, 1) : 1); // slow in the gravel, or just off a barrier, the tyres dig in and turn you back to the road
     env.k = P.k; env.x = S.x; env.cam = P.cam; env.slope = P.g; env.az = B.V * B.V * Math.cos(B.phi) ** 2 * rise(paths[S.pi], S.pi ? S.bs : lapS()); env.wet = S.wet; env.kerb = S.kerb; env.draft = S.draft; env.boost = S.boost; env.canBoost = racing; env.locked = !racing; env.manual = cfg.gears === 'manual' && racing; if (S.light) { env.grip = env.brake = 1; env.wet = false; S.daze = 0; } // glued to the road
-    if (S.light) env.snap = neon.hands(inp, dt, racing, !!input.auto || !!cfg.assist); // a right angle at full speed (snap.js)
+    if (S.light) { env.snap = neon.hands(inp, dt, racing, !!input.auto || !!cfg.assist); S.spentHand = !!input.hand && (S.spentHand || !!S.light.turn); if (S.spentHand) inp.hand = false; } // a right angle at full speed (snap.js). The press that turned it is used up: held on behind the corner it is no hand brake
     // Off is off: with no assist nothing here touches the wheel. On, it is a hand worth less than half the lock that follows the lane and catches slides.
     // Zen, and the roll-out after the flag, get a whole chauffeur.
     // It helps a driver, it is not one: two seconds without a touch of the wheel in the bends and it fades to a third, back the moment you steer.
@@ -922,7 +922,7 @@ export function createSim(opts = {}) {
     }
     if (S.backT > 0) { S.backT -= dt; if (racing && !S.off && inp.throttle > 0.5 && inp.brake < 0.1 && B.V > 1 && Math.abs(B.beta) < 0.5) B.V += clamp(S.backV - B.V, 0, 7 * dt); } // back from the grass (verge)
     S.brakeLight = inp.brake > 0.2; S.hand = inp.hand;
-    if (B.boosting) S.boost = Math.max(0, S.boost - (dt * NITROUS.burn) / S.car.tank);
+    if (B.boosting && !S.light?.turn /* a right angle holds the speed you have: nothing is burned for nothing */) S.boost = Math.max(0, S.boost - (dt * NITROUS.burn) / S.car.tank);
     if (B.drift) { if (clean()) fill(dt * 0.28 * Math.min(1.3, B.slip / 0.45) * (B.V / 42) * S.car.charge); S.driftBest = Math.max(S.driftBest, B.driftT); S.driftTotal += dt; }
     else if (S.car.bike && !S.light && Math.abs(B.lean) > 0.72 && B.V > 20 && clean()) fill(dt * 0.1);   // a bike does not drift: a knee on the road is what fills its tank
     if (ev.shift) {

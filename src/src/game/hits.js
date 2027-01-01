@@ -117,7 +117,7 @@ export { RUBS as RUB };
 export function glance(b, vs, vx, RUB = RUBS) { // RUB: another price for the race of light (light.js, RIDE.rub)
   const { ns, nx } = N, V = Math.hypot(vs, vx), un = vs * ns + vx * nx; if (un <= 0) { b.vs = vs; b.vx = vx; return -1; }
   const ts = vs - un * ns, tx = vx - un * nx, T = Math.hypot(ts, tx), a = Math.asin(Math.min(1, un / Math.max(V, 1e-6))); if (T < 1e-3) { b.vs = b.vx = 0; return a; }
-  const u = clamp((a - RUB.easy) / (RUB.hard - RUB.easy), 0, 1), w = u * u * (3 - 2 * u), light = 1 - RUB.cost[0] - RUB.cost[1] * Math.min(a, RUB.easy), v = un < RUB.least ? T : V * (light + (T / V * 0.92 - light) * w), o = un < RUB.least ? 0 : RUB.away * (1 - w * 0.5), c = Math.cos(o) * v / T, s = Math.sin(o) * v;
+  const u = clamp((a - RUB.easy) / (RUB.hard - RUB.easy), 0, 1), w = u * u * (3 - 2 * u), light = 1 - RUB.cost[0] * (RUB.soft ? Math.min(1, un / RUB.soft) : 1) - RUB.cost[1] * Math.min(a, RUB.easy), v = un < RUB.least ? T : V * (light + (T / V * 0.92 - light) * w), o = un < RUB.least ? 0 : RUB.away * (1 - w * 0.5), c = Math.cos(o) * v / T, s = Math.sin(o) * v;
   b.vs = ts * c - ns * s; b.vx = tx * c - nx * s; return a;
 }
 /** which way somebody else's car is standing on the road: 0 = along it. u.head is a police car's; the others say it in parts */

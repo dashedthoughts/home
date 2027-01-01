@@ -61,7 +61,7 @@ export function createLight({ S, emit, fill, cfg, still, settleAt, speed, end })
   // ---------------------------------------------------------------- two machines are two solid things. Nobody rides through anybody, in either light
   // Met from behind, the one behind is stopped at his tail, gives him most of what he was faster by, and looks for a way round. Met from the side, both are moved apart at once and the blow goes on sideways: you can press
   // somebody to the barrier, and be pressed there. Only a corner clipped is let slide past. It costs nobody a life and nobody breaks: what it costs is speed and the line you were on.
-  const met = Array.from({ length: 36 }, () => ({ g: null, x: 0, how: '', t: -9 })), SIDE = 0.08, AWAY = { clip: 0.3, round: 2.6, apart: 18, back: 0.62, blow: 2.2, again: 0.35, shove: 3, thrown: 7, soft: 5 }, Q = {};
+  const met = Array.from({ length: 36 }, () => ({ g: null, x: 0, how: '', t: -9 })), SIDE = 0.08, AWAY = { clip: 0.3, round: 2.6, apart: 18, back: 0.62, blow: 2.2, again: 0.35, shove: 1.5, thrown: 7, soft: 5, his: 0.3, file: 0.9 }, Q = {};
   const edge = (d) => { sample(main, wrap(d), Q); return [-(Q.bl - 0.62), Q.br - 0.62]; }, fast = (o) => (o === S ? S.B.V * Math.cos(S.B.phi) : o.V), across = (o) => (o === S ? S.B.V * Math.sin(S.B.phi) : o.vx || 0);
   const go = (o, v, x) => { if (o === S) { const V = S.B.V; if (V > 1) setTravel(S.B, Math.max(0.5, v), x); } else { o.V = Math.max(0, v); if (!o.turn) o.vx = x; /* in a right angle his nose belongs to the corner: he is moved aside, not turned */ } };
   /** a rival in a right angle goes by the lines of that corner (snap.js, rival): what moves him has to be told there, or the next step puts him back. f, a = metres along the road and across it */
@@ -70,6 +70,7 @@ export function createLight({ S, emit, fill, cfg, still, settleAt, speed, end })
   const shift = (o, w) => { const [l, r] = edge(o.d), to = clamp(o.x + w, Math.min(l, o.x), Math.max(r, o.x)), by = to - o.x; o.x = to; if (o !== S) { o.tx = clamp(o.tx + by, l, r); told(o, 0, by); } return w - by; };
   function two(a, b, M, dt, racing) { // b is ahead of a or beside him, or the other way round
     const la = a === S ? S.car : a, lb = b === S ? S.car : b, L = (la.l + lb.l) / 2, W = (la.w + lb.w) / 2 + SIDE, g = b.d - a.d, dx = b.x - a.x, og = L - Math.abs(g), ox = W - Math.abs(dx), was = M.g, wasX = M.x; M.g = g; M.x = dx;
+    if (a.turn && b.turn && !S.light.glitch && og > -AWAY.file) { const w = Math.min(og + AWAY.file, AWAY.soft * dt) / 2, s = g < 0 ? -1 : 1; a.d -= s * w; b.d += s * w; told(a, -s * w, 0); told(b, s * w, 0); } // two of the others come to a right angle side by side: they ease into single file before it, for in it their lines cross
     if (og <= 0 || ox <= 0) { M.how = ''; return; }
     if (!M.how) M.how = was !== null && Math.abs(was) >= L - 0.02 && Math.abs(wasX) < W - 0.02 ? 'rear' : was !== null && Math.abs(wasX) >= W - 0.02 ? 'side' : og < ox * 1.5 ? 'rear' : 'side';
     if (M.how === 'rear' && ox < W * AWAY.clip) M.how = 'side';
@@ -79,7 +80,7 @@ export function createLight({ S, emit, fill, cfg, still, settleAt, speed, end })
       const w = Math.min(og, Math.max(0.12, (AWAY.apart + Math.max(0, u)) * dt)); back.d -= w * 0.7; lead.d += w * 0.3; told(back, -w * 0.7, 0); told(lead, w * 0.3, 0);
       if (back !== S && racing) { const s = back.x < lead.x ? -1 : 1, [l, r] = edge(back.d), free = s < 0 ? back.x - l : r - back.x; shift(back, (free > W - Math.abs(dx) ? s : -s) * AWAY.round * dt); } // he does not sit there: round him on the side he is on, if there is room
     } else {
-      const c = (across(a) - across(b)) * n, w = Math.min(ox, (!mine && !S.light.glitch && (a.turn || b.turn) ? AWAY.soft : AWAY.apart + Math.max(0, c)) * dt); /* two of the others in a right angle ease apart, so that it stays one clean line */ let left = shift(a, -n * w / 2); left = shift(b, n * w / 2 - left); if (left) shift(a, left);
+      const c = (across(a) - across(b)) * n, w = Math.min(ox, (!mine && !S.light.glitch && (a.turn || b.turn) ? AWAY.soft : AWAY.apart + Math.max(0, c)) * dt); /* two of the others in a right angle ease apart, so that it stays one clean line */ const his = mine && (a.turn || b.turn) ? AWAY.his : 0.5, k = a === S ? 1 - his : b === S ? his : 0.5; /* one of them in a right angle gives less of it than you: there he keeps to his line */ let left = shift(a, -n * w * k); left = shift(b, n * w * (1 - k) - left); if (left) shift(a, left);
       if (c > 0) { blow = c; const j = c * AWAY.back, give = (o) => Math.min(j, o === S ? AWAY.shove : AWAY.thrown); go(a, fast(a), across(a) - n * give(a)); go(b, fast(b), across(b) + n * give(b)); }
     }
     M.g = b.d - a.d; M.x = b.x - a.x; if (!mine) return; const o = a === S ? b : a, side = Math.sign(o.x - S.x) || 1, gap = o.d - S.d, rear = M.how === 'rear';
