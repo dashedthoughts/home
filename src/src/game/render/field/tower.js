@@ -162,20 +162,50 @@ const LIGHT = {
       else { float w = max(uGate, .001), x = abs(vT.z) / w, a = smoothstep(1.5, .2, x) * smoothstep(1.12, .5, vT.w) * min(1., uGate * 6.); c = white * a * .022; }
       gl_FragColor = vec4(c, 1.); }`,
 };
-// where the shaft ends: one thin level ring, three hundred metres across, sharp and still, and a small round light where the shaft meets its plane
+// Where the shaft ends the sky begins: a canopy of light over the whole world, in three levels one above the other, so that they slide against each other as you ride. Round the shaft the one sharp ring, then rings that
+// get wider and wider, whole ones, broken ones that turn, rows of short marks, and spokes that tie them together. The outermost lie behind you: you ride under it, you do not look at it.
+// Asleep it is only just there. When the shaft arrives it wakes from the middle outwards, and from then on a slow swell of light runs out through it
+const ROOF = [[CLOUD, 420], [CLOUD + 130, 900], [CLOUD + 330, 3000]]; // how high, how far out
+function canopy(low) {
+  const p = [], l = [], ix = []; ROOF.forEach(([y, R], i) => { const n = low ? 24 : 48, o = p.length / 3; p.push(0, y, 0); l.push(i); for (let k = 0; k <= n; k++) { const a = (k / n) * TAU, q = (R * 1.01) / Math.cos(Math.PI / n); p.push(Math.sin(a) * q, y, Math.cos(a) * q); l.push(i); if (k < n) ix.push(o, o + k + 2, o + k + 1); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aL', new THREE.Float32BufferAttribute(l, 1)); g.setIndex(ix); return g;
+}
 const SKY = {
-  vertexShader: 'varying vec2 vU; void main(){ vU = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  vertexShader: 'attribute float aL; varying vec2 vU; varying float vY; varying vec3 vP; void main(){ vU = position.xz; vY = aL; vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
   fragmentShader: /* glsl */ `${COMMON}
-    varying vec2 vU; ${COLOUR}
-    void main(){ float r = length(vU), px = max(fwidth(r), .05), on = smoothstep(.80, 1., uShaft), R = 150. * on; if (on <= 0. || r > 156.) discard; float w = max(1.3, px * .7), rim = smoothstep(w + px, w, abs(r - R)) * min(1., 2.2 / w), in_ = step(r, R);
-      gl_FragColor = vec4(mix(uNow, vec3(1.), .55) * rim * 1.5 + mix(uNow, vec3(1.), .8) * smoothstep(5. + px, 5. - px, r) * 2.2 + uNow * in_ * (.16 * exp(-r / 16.) + .010), 1.); }`,
+    varying vec2 vU; varying float vY; varying vec3 vP; ${COLOUR}
+    float r, px, ang;
+    // a line w metres to either side: never thinner than a point of the picture, then it is paler instead
+    float line(float d, float w, float q){ float h = max(w, q * .6); return smoothstep(h + q * .6, h - q * .6, d) * w / h; }
+    float ring(float R, float w){ return line(abs(r - R), w, px); }
+    // n pieces of it, each so much of its share long, turning k times in an hour
+    float arcs(float n, float part, float k){ float f = abs(fract(ang * n + uTide * k * n / 3600.) - .5) * 2.; return smoothstep(part + .012, part - .012, f); }
+    float marks(float R, float len, float n, float w){ float s = abs(fract(ang * n) - .5) / n * ${TAU.toFixed(5)} * r, q = max(fwidth(s), .05); return line(s, w, q) * smoothstep(len + px, len - px, abs(r - R)) * smoothstep(R * 3.1416 / n, R * .8 / n, q); }
+    // light that hangs round a ring, and a floor of panes between two of them: n in the round, in so many rows, each lit as it likes, with a dark joint round every one
+    float halo(float R, float w){ return exp(-abs(r - R) / w); }
+    float panes(float R0, float R1, float n, float rows, float seed){
+      float u = ang * n, v = (r - R0) / (R1 - R0) * rows; vec2 id = vec2(mod(floor(u), n), floor(v)); float in_ = smoothstep(R0 - px, R0 + px, r) * smoothstep(R1 + px, R1 - px, r);
+      float ju = (.5 - abs(fract(u) - .5)) / n * 6.2832 * r, jv = (.5 - abs(fract(v) - .5)) * (R1 - R0) / rows, qu = max(fwidth(u) / n * 6.2832 * r, .05), h = h21(id + seed), wake_ = .5 + .5 * sin(uTide * .0349066 * (3. + floor(h * 9.)) + h * 40.);
+      float gap_ = smoothstep(3. - qu, 3. + qu, ju) * smoothstep(3. - px, 3. + px, jv), soft_ = smoothstep(60., 10., max(px, qu)); return in_ * mix(.55, gap_ * (.34 + .5 * h * h * (.4 + .6 * wake_)) * (.45 + 1.1 * fract(v) * fract(v)) * 1.45, soft_); }
+    void main(){
+      r = length(vU); px = max(fwidth(r), .05); ang = atan(vU.x, vU.y) / ${TAU.toFixed(5)} + .5; vec3 c = vec3(0.); float a = 0.;
+      float wide = smoothstep(.80, 1., uShaft), front = wide * 3300., awake = smoothstep(front, front - 500. * wide - 1., r) * step(.001, wide);      // it wakes from the middle outwards
+      if (vY < .5) { a = ring(150., 1.3) * 1.5 + ring(196., .45) * .6 * arcs(3., .78, 24.) + marks(173., 9., 72., .4) * .5 + ring(300., .9) * 1. * arcs(4., .84, -14.) + ring(322., .35) * .5 + marks(375., 30., 24., .5) * .45 + ring(412., .9) * .8 + panes(196., 300., 36., 1., 3.) * .07 + panes(322., 412., 48., 1., 9.) * .09 + .22 * halo(150., 9.) + .12 * halo(300., 14.) + .12 * halo(412., 16.);
+        float in_ = step(r, 150.); c += mix(uNow, vec3(1.), .8) * smoothstep(5. + px, 5. - px, r) * 2.2 * wide + uNow * in_ * (.16 * exp(-r / 16.) + .010) * wide; }
+      else if (vY < 1.5) a = ring(560., 1.6) * 1.1 + ring(584., .5) * .6 * arcs(6., .7, 9.) + marks(660., 62., 36., .55) * .4 + ring(735., 1.) * .8 * arcs(5., .88, -7.) + ring(880., 2.) * .9 + panes(584., 735., 40., 2., 17.) * .10 + panes(735., 880., 60., 1., 23.) * .06 + .16 * halo(560., 22.) + .16 * halo(880., 30.);
+      else a = ring(1180., 2.6) * 1. + ring(1225., .8) * .6 * arcs(8., .66, 5.) + marks(1380., 130., 48., 1.) * .35 + ring(1540., 1.8) * .8 * arcs(3., .9, -4.) + ring(2050., 3.4) * .9 + marks(2130., 46., 120., .9) * .35 + ring(2900., 4.) * .8 * arcs(5., .8, 3.) + panes(1225., 1540., 64., 2., 31.) * .10 + panes(1540., 2050., 48., 3., 41.) * .07 + panes(2200., 2900., 72., 3., 53.) * .07 + .18 * halo(1180., 40.) + .16 * halo(2050., 60.);
+      float from = length(cameraPosition - vP), low_ = smoothstep(.07, .24, abs(cameraPosition.y - vP.y) / from), far = exp(-from / 3400.) * low_;                      // towards the horizon it goes down into the haze
+      float swell = exp(-sq((r - mod(uTide * 260., 3900.)) / 210.)); // one wave in fifteen seconds
+      c += mix(uNow, vec3(1.), .2) * a * far * mix(.42, 1.55 + 1.1 * swell, awake);
+      c += uNow * awake * far * (.030 * exp(-r / 900.) + .020 * swell) * (.45 + .9 * vn(vU * .0042 + uTide * .01)) * step(.5, vY);    // and the haze between the levels takes the light
+      gl_FragColor = vec4(c, 1.); }`,
 };
 
 export function tower({ low = false } = {}) {
   const own = { uNow: { value: new THREE.Color('#bfe6ff') }, uWas: { value: new THREE.Color('#bfe6ff') }, uClimb: { value: 1 }, uGate: { value: 0 }, uShaft: { value: 0 }, uTide: { value: 0 } }, group = new THREE.Group(); group.name = 'tower';
   const make = (geo, src, o = {}) => { const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ ...src, uniforms: { ...U, ...own }, ...o })); group.add(m); return m; }, air = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide };
-  const body = make(build(low), BODY), light = make(lights(low), LIGHT, air), sky = make(new THREE.PlaneGeometry(320, 320).rotateX(Math.PI / 2).translate(0, CLOUD, 0), SKY, air); body.name = 'body'; light.name = 'light'; sky.name = 'cloud'; light.renderOrder = 2; sky.renderOrder = 1;
-  body.geometry.computeBoundingSphere(); body.geometry.boundingSphere.radius += 20; const seen = () => { sky.visible = own.uShaft.value > 0.7; light.visible = own.uShaft.value > 0 || own.uGate.value > 0; }; seen();
+  const body = make(build(low), BODY), light = make(lights(low), LIGHT, air), sky = make(canopy(low), SKY, air); body.name = 'body'; light.name = 'light'; sky.name = 'cloud'; light.renderOrder = 2; sky.renderOrder = 1;
+  body.geometry.computeBoundingSphere(); body.geometry.boundingSphere.radius += 20; const seen = () => { light.visible = own.uShaft.value > 0 || own.uGate.value > 0; }; seen();
   let run = false; const c01 = (k) => Math.min(1, Math.max(0, k)), next = new THREE.Color();
   return {
     group,

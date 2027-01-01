@@ -17,6 +17,7 @@ export function recipe(e) {
     case 'leap': return e.slow ? null : [['N', 'lowpass', 1500, 200, 0, 50, 480, -13, 0.5]]; // off the lip: the air goes out, and then there is nothing
     case 'leapt': return e.slow ? null : [['T', 'sine', 74, 37, 0, 6, 760, -22], ['N', 'lowpass', 420, 60, 0, 5, 560, -5, 0.7], ['N', 'lowpass', 1200, 260, 0, 3, 150, -16, 0.6]];
     case 'touch': return crush(0.75 * (e.k ?? 1));
+    case 'clash': { const q = -12 * (1 - Math.max(0, Math.min(1, e.k ?? 1))); return [['T', 'sine', 118, 52, 0, 2, 190, -16 + q], ['N', 'lowpass', 2600, 300, 0, 2, 130, -12 + q, 0.7], ['N', 'bandpass', 3400, 2100, 12, 2, 210, -25 + q, 5]]; } // machine against machine: a hard short knock with a ring of glass on it, and nothing breaks
     case 'shatter': return crush(1);
     case 'lit': { const by = e.first ? 0.92 : 1.02 + 0.05 * ((e.i ?? 0) % 4); return [['G', '', by, by, 0, 20, 1300, e.first ? -21.5 : -26]]; } // at the start: a machine of the row wakes up
     case 'city': return [...Array.from({ length: 5 }, (_, i) => [['N', 'highpass', 2200, 2200, 800 * i, 700, 1100, -32 - i, 0.7], ['N', 'bandpass', 900, 900, 800 * i, 700, 1100, -26 - i, 0.7]]).flat(), ['N', 'lowpass', 220, 220, 0, 1200, 1200, -16, 0.7]]; // the real one: rain, and far away the city

@@ -278,7 +278,7 @@ export function createRedline(canvas, opts = {}) {
 
   // ---- what happens on the road: sound and sparks first, then the page hears about it
   function handle(e, now = false) { // now = it has waited for the end of the step (falls)
-    const S = sim?.S; if (S?.brawl && !now && comesOff(e)) return; audio?.clean(!!S?.light); if (S?.light) { audio?.light(e); if (e.type === 'snap') rumble(e.how === 'caught' ? 0.8 : 0.45, e.how === 'caught' ? 220 : 80); }
+    const S = sim?.S; if (S?.brawl && !now && comesOff(e)) return; audio?.clean(!!S?.light); if (S?.light) { audio?.light(e); if (e.type === 'snap') rumble(e.how === 'caught' ? 0.8 : 0.45, e.how === 'caught' ? 220 : 80); else if (e.type === 'clash') { rumble(0.35 + 0.6 * e.k, 90 + 130 * e.k); if (cfg.effects !== 'reduced') S.shake = Math.max(S.shake || 0, 0.12 + 0.4 * e.k); } }
     switch (e.type) {
       case 'heading': radio?.cue('heat'); break;
       case 'casefile': world.burst('file', 0, { S }); audio?.sfx('file'); rumble(0.3, 120); break;

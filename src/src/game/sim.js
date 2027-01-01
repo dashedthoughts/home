@@ -490,7 +490,7 @@ export function createSim(opts = {}) {
   }
   /** you and somebody else. dt = the step to look back over, 0 = only as they stand */
   function contact(o, dt = 0) {
-    if (S.light) return 0; // they lean past each other (light-race.js, meet)
+    if (S.light) return 0; // it has a contact of its own (light-race.js, apart)
     if (S.ghost > 0 && !S.down) return 0; // a takedown is being shown
     if (o.brawl && o.near) { // a police rider turning round beside you: nobody is knocked over at foot pace, and riding off from him you only lean past. Come at him from afar and it is a crash like any other
       const g = Math.abs((S.pi ? S.bs : S.d) - o.d), dx = o.x - S.x; if (S.down || S.safe > 0 || Math.abs(S.B.V) < 16) o.by0 = S.time;
@@ -525,7 +525,7 @@ export function createSim(opts = {}) {
   }
   /** any two others (police.js looks after its own) */
   function between(a, b, dt = 0) {
-    if (S.light) { neon.between(a, b, dt); return; }
+    if (S.light) return; // light-race.js, apart
     const g = at(a) - at(b), far = (a.l + b.l) / 2 + 2.5; if (g > far || g < -far) return;
     if ((a.brawl && a.near) || (b.brawl && b.near)) return; // a police rider turning round at walking pace looks out for himself (patrol.js)
     if (a.brawl && b.brawl) { const dx = a.x - b.x, ov = (a.w + b.w) / 2 + 0.1 - Math.abs(dx); if (dt && ov > 0 && Math.abs(g) < (a.l + b.l) / 2) { const m = Math.min(ov / 2, 2.2 * dt) * (dx < 0 ? -1 : 1); a.x += m; b.x -= m; } return; } // in a street fight they lean past each other: a heap of six is nobody's fun

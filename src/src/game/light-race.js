@@ -1,4 +1,4 @@
-// THE RULES OF THE RACE OF LIGHT inside the simulation: whose light you ride in, what a close pass is worth, how riders lean past each other, breaking up and being built again, and what happens after the flag.
+// THE RULES OF THE RACE OF LIGHT inside the simulation: whose light you ride in, what a close pass is worth, how riders meet (nobody rides through anybody), breaking up and being built again, and what happens after the flag.
 // sim.js asks for them only while S.light is set, and nobody else reads this file. The machine is light.js, how it rides is blade.js. No drawing in here.
 // A wall of light never touches, stops or turns anybody, except in the race of solid light (hard.js), where it cuts. What is kept here is the line each rider has drawn, your own is the last.
 //
@@ -13,7 +13,8 @@ import { createSnap } from './snap.js';
 import { createPack } from './pack.js';
 import { createDeeds } from './deeds.js';
 import { createHard, PILLAR } from './hard.js';
-import { SCENE, LAP_LENGTH, wrap } from './track/circuit.js';
+import { SCENE, LAP_LENGTH, wrap, sample, main } from './track/circuit.js';
+import { setTravel } from './physics.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), GRAIN = 2, KEPT = 512; // a line is kept as one place every GRAIN metres, the last KEPT of them
 export function createLight({ S, emit, fill, cfg, still, settleAt, speed, end }) {
@@ -21,7 +22,7 @@ export function createLight({ S, emit, fill, cfg, still, settleAt, speed, end })
   const hard = createHard({ S, emit, lineOf: (i, d) => lineOf(i, d), wipe: (i) => lines[i]?.t.fill(-99), shatter: (side) => shatter(side) });
   /** the six for this start: where the five others stand, in the shape sim.js makes its drivers from */
   const field = () => othersOf(cfg()).map((r, i) => ({ ...r, kind: 'rival', ...gridOf(i), tx: gridOf(i).x, spec: LIGHT, w: LIGHT.w, l: LIGHT.l, mass: LIGHT.mass }));
-  function start(race) { lines = [...othersOf(cfg()), null].map(() => ({ x: new Float32Array(KEPT), t: new Float32Array(KEPT).fill(-99), last: null, side: 0 })); const L = { id: race.id, me: mineOf(cfg()), others: othersOf(cfg()), follow: -1, flow: 0, burn: 0, won: false, v0: 0, fire: SCENE?.fire ? { side: 1, t: 0, ahead: null } : null, threads: 0 }; was = S.d; pack.start(); snap.start(L); deeds.start(L); L.hard = cfg().hard ? {} : null; return L; }
+  function start(race) { for (const M of met) { M.g = null; M.how = ''; M.t = -9; } lines = [...othersOf(cfg()), null].map(() => ({ x: new Float32Array(KEPT), t: new Float32Array(KEPT).fill(-99), last: null, side: 0 })); const L = { id: race.id, me: mineOf(cfg()), others: othersOf(cfg()), follow: -1, flow: 0, burn: 0, won: false, v0: 0, fire: SCENE?.fire ? { side: 1, t: 0, ahead: null } : null, threads: 0 }; was = S.d; pack.start(); snap.start(L); deeds.start(L); L.hard = cfg().hard ? {} : null; return L; }
   const ready = () => { S.light.hard = hard.start(!!cfg().hard); }; // the five are there now
 
   // ---------------------------------------------------------------- the lines
@@ -41,7 +42,7 @@ export function createLight({ S, emit, fill, cfg, still, settleAt, speed, end })
   }
   /** once a step, after everybody has moved. Returns the wake you are in, 0..1: less drag, and a tank that fills */
   function follow(dt, racing) {
-    draw(); hard.cut(dt, racing); aside(dt); fire(dt, racing); threads(racing); deeds.after(dt, racing); if (racing && SCENE?.bank && !S.down) { const [a, b, side] = SCENE.bank, s = wrap(S.d); if (s > a && s < b && S.x * side > BANK.from) fill(BANK.pays * dt); } const L = S.light, V = S.B.V; let wake = 0, who = -1;
+    apart(dt, racing); draw(); hard.cut(dt, racing); aside(dt); fire(dt, racing); threads(racing); deeds.after(dt, racing); if (racing && SCENE?.bank && !S.down) { const [a, b, side] = SCENE.bank, s = wrap(S.d); if (s > a && s < b && S.x * side > BANK.from) fill(BANK.pays * dt); } const L = S.light, V = S.B.V; let wake = 0, who = -1;
     S.rivals.forEach((r, i) => {
       const x = lineOf(i, S.d), q = lines[i]; if (x === null || S.down || r.gone) { q.side = 0; return; }
       const off = S.x - x, side = Math.sign(off); if (side && q.side && side !== q.side && V > 5) emit({ type: 'cross', idx: i, side, V }); if (side) q.side = side; // through his wall: a ripple and a tone, no more
@@ -51,21 +52,43 @@ export function createLight({ S, emit, fill, cfg, still, settleAt, speed, end })
   }
 
   // ---------------------------------------------------------------- the others
-  /** somebody g metres ahead of you: you lean past each other, and a close pass pays. Whoever is passed that closely gets half of it */
+  /** somebody g metres ahead of you: a close pass pays. Whoever is passed that closely gets half of it */
   function meet(o, g, dt, racing) {
-    if (o.gone) return; lean(o, g, dt); if (Math.abs(g) > PASS.again) o.passed = false; if (!racing || S.down || o.passed || Math.abs(g) > 6) return;
+    if (o.gone) return; if (Math.abs(g) > PASS.again) o.passed = false; if (!racing || S.down || o.passed || Math.abs(g) > 6) return;
     const faster = S.B.V - o.V, gone = g < 0 && faster > PASS.over, came = g > 0 && -faster > PASS.over; if (!gone && !came) return; o.passed = true;
     if (Math.abs(o.x - S.x) - (o.w + S.car.w) / 2 < PASS.gap) { fill(gone ? PASS.pays : PASS.paid); if (gone) S.nearMisses++; emit({ type: 'nearmiss', side: Math.sign(o.x - S.x), by: gone ? 'YOU' : o.name, idx: S.rivals.indexOf(o) }); }
   }
-  const push = (ov, dt) => Math.min(ov, 2.6 * dt), HELD = 0.5, BY = 2; // one right behind the other: he goes no faster than the one in front, and BY m/s
-  function lean(o, g, dt) {
-    const dx = o.x - S.x, n = dx < 0 ? -1 : 1, ov = (o.w + S.car.w) / 2 + 0.06 - Math.abs(dx); if (!dt || S.down || ov <= 0 || Math.abs(g) > (o.l + S.car.l) / 2 + 0.3) return;
-    const m = push(ov, dt); o.x += n * m * 0.5; S.x -= n * m * 0.5; if (Math.abs(dx) > HELD) return; const v = S.B.V * Math.cos(S.B.phi); if (g > 0) { if (v > o.V + BY) S.B.V *= (o.V + BY) / v; } else o.V = Math.max(Math.min(o.V, Math.max(0, v) + BY), o.V - 60 * dt);
+  // ---------------------------------------------------------------- two machines are two solid things. Nobody rides through anybody, in either light
+  // Met from behind, the one behind is stopped at his tail, gives him most of what he was faster by, and looks for a way round. Met from the side, both are moved apart at once and the blow goes on sideways: you can press
+  // somebody to the barrier, and be pressed there. Only a corner clipped is let slide past. It costs nobody a life and nobody breaks: what it costs is speed and the line you were on.
+  const met = Array.from({ length: 36 }, () => ({ g: null, x: 0, how: '', t: -9 })), SIDE = 0.08, AWAY = { clip: 0.3, round: 2.6, apart: 18, back: 0.62, blow: 2.2, again: 0.35, shove: 3, thrown: 7, soft: 5 }, Q = {};
+  const edge = (d) => { sample(main, wrap(d), Q); return [-(Q.bl - 0.62), Q.br - 0.62]; }, fast = (o) => (o === S ? S.B.V * Math.cos(S.B.phi) : o.V), across = (o) => (o === S ? S.B.V * Math.sin(S.B.phi) : o.vx || 0);
+  const go = (o, v, x) => { if (o === S) { const V = S.B.V; if (V > 1) setTravel(S.B, Math.max(0.5, v), x); } else { o.V = Math.max(0, v); if (!o.turn) o.vx = x; /* in a right angle his nose belongs to the corner: he is moved aside, not turned */ } };
+  /** a rival in a right angle goes by the lines of that corner (snap.js, rival): what moves him has to be told there, or the next step puts him back. f, a = metres along the road and across it */
+  const told = (o, f, a) => { const T = o.turn; if (!T) return; const h = sample(main, wrap(o.d), Q).h, X = Math.sin(h) * f + Math.cos(h) * a, Z = -Math.cos(h) * f + Math.sin(h) * a; T.t += X * T.c.fa[0] + Z * T.c.fa[1]; T.e += X * T.c.out[0] + Z * T.c.out[1]; };
+  /** o goes w metres aside, as far as there is road. Returns what he could not go */
+  const shift = (o, w) => { const [l, r] = edge(o.d), to = clamp(o.x + w, Math.min(l, o.x), Math.max(r, o.x)), by = to - o.x; o.x = to; if (o !== S) { o.tx = clamp(o.tx + by, l, r); told(o, 0, by); } return w - by; };
+  function two(a, b, M, dt, racing) { // b is ahead of a or beside him, or the other way round
+    const la = a === S ? S.car : a, lb = b === S ? S.car : b, L = (la.l + lb.l) / 2, W = (la.w + lb.w) / 2 + SIDE, g = b.d - a.d, dx = b.x - a.x, og = L - Math.abs(g), ox = W - Math.abs(dx), was = M.g, wasX = M.x; M.g = g; M.x = dx;
+    if (og <= 0 || ox <= 0) { M.how = ''; return; }
+    if (!M.how) M.how = was !== null && Math.abs(was) >= L - 0.02 && Math.abs(wasX) < W - 0.02 ? 'rear' : was !== null && Math.abs(wasX) >= W - 0.02 ? 'side' : og < ox * 1.5 ? 'rear' : 'side';
+    if (M.how === 'rear' && ox < W * AWAY.clip) M.how = 'side';
+    const n = dx < 0 ? -1 : 1, mine = a === S || b === S; let blow = 0;
+    if (M.how === 'rear') {
+      const [back, lead] = g > 0 ? [a, b] : [b, a], u = fast(back) - fast(lead); if (u > 0) { blow = u; const j = u * AWAY.back; go(back, fast(back) - j, across(back)); go(lead, fast(lead) + j, across(lead)); }
+      const w = Math.min(og, Math.max(0.12, (AWAY.apart + Math.max(0, u)) * dt)); back.d -= w * 0.7; lead.d += w * 0.3; told(back, -w * 0.7, 0); told(lead, w * 0.3, 0);
+      if (back !== S && racing) { const s = back.x < lead.x ? -1 : 1, [l, r] = edge(back.d), free = s < 0 ? back.x - l : r - back.x; shift(back, (free > W - Math.abs(dx) ? s : -s) * AWAY.round * dt); } // he does not sit there: round him on the side he is on, if there is room
+    } else {
+      const c = (across(a) - across(b)) * n, w = Math.min(ox, (!mine && (a.turn || b.turn) ? AWAY.soft : AWAY.apart + Math.max(0, c)) * dt); /* two of the others in a right angle ease apart, so that it stays one clean line */ let left = shift(a, -n * w / 2); left = shift(b, n * w / 2 - left); if (left) shift(a, left);
+      if (c > 0) { blow = c; const j = c * AWAY.back, give = (o) => Math.min(j, o === S ? AWAY.shove : AWAY.thrown); go(a, fast(a), across(a) - n * give(a)); go(b, fast(b), across(b) + n * give(b)); }
+    }
+    M.g = b.d - a.d; M.x = b.x - a.x; if (!mine) return; const o = a === S ? b : a, side = Math.sign(o.x - S.x) || 1, gap = o.d - S.d, rear = M.how === 'rear';
+    S.rubs = { t: S.time, ds: rear ? Math.sign(gap) * S.car.l / 2 : clamp(gap / 2, -1, 1), x: rear ? (o.x - S.x) / 2 : side * S.car.w / 2, v: Math.min(28, 6 + 1.5 * blow + 0.4 * Math.abs(S.B.V - o.V)), mat: 'car' };
+    if (blow > AWAY.blow && S.time - M.t > AWAY.again) { M.t = S.time; emit({ type: 'clash', idx: S.rivals.indexOf(o), side, rear, ahead: gap > 0, k: clamp(blow / 14, 0.15, 1), u: blow }); }
   }
-  function between(a, b, dt) {
-    if (a.gone || b.gone) return;
-    const g = a.d - b.d, dx = a.x - b.x, ov = (a.w + b.w) / 2 + 0.06 - Math.abs(dx); if (!dt || ov <= 0 || Math.abs(g) > (a.l + b.l) / 2 + 0.3) return;
-    const m = push(ov, dt) * (dx < 0 ? -1 : 1); a.x += m / 2; b.x -= m / 2; if (Math.abs(dx) > HELD) return; const [rear, lead] = g > 0 ? [b, a] : [a, b]; rear.V = Math.max(Math.min(rear.V, lead.V + BY), rear.V - 60 * dt); // he eases off, he does not stop dead
+  /** once a step, before the lines are drawn: nobody is left standing in anybody. Twice, for whoever is pushed from one into the next */
+  function apart(dt, racing) {
+    if (!dt || S.count > 0) return; const R = S.rivals, all = R.length; for (let k = 0; k < 2; k++) for (let i = 0; i <= all; i++) { const b = i === all ? S : R[i], off = i === all ? !!S.down : !!b.gone; for (let j = 0; j < i; j++) { const M = met[i * 6 + j]; if (off || R[j].gone) { M.g = null; M.how = ''; continue; } two(R[j], b, M, k ? 0.5 * dt : dt, racing); } }
   }
 
   // ---------------------------------------------------------------- met a barrier square on: he breaks into points of light, and is built again where he was. S.down = seconds since. To 0.15 s they burst, to 0.6 they fall, to 1.2 the lines come back, to RIDE.build the body
@@ -89,5 +112,5 @@ export function createLight({ S, emit, fill, cfg, still, settleAt, speed, end })
   const hands = (inp, dt, racing, help) => deeds.hands(inp, dt, racing) || snap.step(inp, dt, racing, help), moved = (dt) => { snap.moved(dt); return deeds.moved() || !!S.light.turn; };
   /** a rival in this step: true when he is not to be driven. And what a place across the road costs him */
   const away = (R, dt) => hard.away(R, dt), dear = (R, c) => hard.dear(R, c), way = (R, c) => hard.way(R ? S.rivals.indexOf(R) : 5, c), watch = (dt) => { pack.watch(dt); hard.hunt(dt, cfg().difficulty); }, hunted = (R) => hard.after(R);
-  return { start, ready, field, pack, snap, hands, moved, follow, lineOf, meet, between, shatter, broken, after, cap, away, dear, way, watch, hunted };
+  return { start, ready, field, pack, snap, hands, moved, follow, lineOf, meet, shatter, broken, after, cap, away, dear, way, watch, hunted };
 }
