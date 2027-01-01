@@ -2,7 +2,7 @@
 // Glued to the road: no wet, no cold tyre, no crest takes anything from it. It falls into a bend at once and comes up at once, a bend costs no speed and braking takes nothing from the bend.
 // The hand brake throws it broadside, low and slow. Let go, it bites and shoots off the way it points. New on the body, and only here: h = how far the hands have it over, -1..1, sw, swT = which way it is swung round and for how long,
 // low = how low it lies in that, lose = how much of its speed the bite
-// still has to take (a logarithm), kt = seconds of shove left
+// still has to take (a logarithm), kt = seconds of shove left, bp = how much of the blow is in the bottle, 0..1
 import { stopAt } from './physics.js';
 import { leanFor } from './light.js';
 
@@ -12,10 +12,10 @@ const LOW = 0.62; // radians: how low it lies in the swing
 /** env.snap: somebody else says where it points for this step (snap.js), and only brakes and power are left to do here */
 export function blade(B, inp, env, dt, want, drive, air, coast, shove) {
   const car = B.car, R = car.ride, V = Math.abs(B.V), rev = B.V < 0 ? -1 : 1, g = car.grip + car.aero * V * V, snap = env.snap;
-  if (B.h === undefined) { B.h = B.sw = B.swT = B.low = B.lose = B.kt = 0; }
+  if (B.h === undefined) { B.h = B.sw = B.swT = B.low = B.lose = B.kt = 0; B.bp = 1; }
 
-  // ---- the hands. A key winds it over, slowly at first so that a tap is a small correction, and quicker across the middle. A stick says how far, and it follows
-  const h = B.h, rate = inp.analog ? R.stick : want * h < 0 ? R.flip : Math.abs(want) >= Math.abs(h) ? R.on * (R.soft + 0.9 * Math.min(1, 2.5 * Math.abs(h))) : R.off;
+  // ---- the hands. A key winds it over at once and evenly, so that what you get is as long as you press, and quicker across the middle. A stick says how far, and it follows
+  const h = B.h, rate = inp.analog ? R.stick : want * h < 0 ? R.flip : Math.abs(want) >= Math.abs(h) ? R.on * (R.soft + R.more * Math.min(1, 2.5 * Math.abs(h))) : R.off;
   B.h = h + clamp(want - h, -rate * dt, rate * dt);
 
   // ---- the hand brake: round it goes, to the side you steer, or the side it leans
@@ -28,12 +28,13 @@ export function blade(B, inp, env, dt, want, drive, air, coast, shove) {
 
   // ---- across the road
   B.lat += ((snap ? 0 : B.h) * Math.min(g, (V * V) / 6) * over - B.lat) * (1 - Math.exp(-dt * R.bite));
-  const u = clamp(B.lat / g, -1, 1), was = B.lean; B.low += ((swung ? B.sw * LOW : 0) - B.low) * (1 - Math.exp(-dt * 11)); B.lean = snap ? snap.lean : leanFor(u) * (1 - Math.abs(B.low) / LOW) + B.low; // broadside it lies low, away from the way it goes
+  const u = clamp(B.lat / g, -1, 1), was = B.lean; B.low += ((swung ? B.sw * LOW : 0) - B.low) * (1 - Math.exp(-dt * 11)); B.lean = snap ? snap.lean : was + clamp(leanFor(u) * (1 - Math.abs(B.low) / LOW) + B.low - was, -R.roll * dt, R.roll * dt); // the road answers the hands at once, the body comes over no faster than R.roll radians a second. Broadside it lies low, away from the way it goes
   B.leanR = clamp((B.lean - was) / dt, -12, 12);
 
   // ---- along it
   B.dive += ((V > 0.5 ? B.brake : 0) - B.dive) * (1 - Math.exp(-dt / R.sink));
   let stop = stopAt(car, V) * B.brake * Math.max(R.share, Math.sqrt(1 - u * u)) * (1 - R.late * (1 - Math.min(1, B.dive / Math.max(0.05, B.brake))));
+  if (B.boosting) { shove *= 1 + R.punch * B.bp; B.bp *= Math.exp(-dt / R.fade); } else B.bp = Math.min(1, B.bp + dt / R.refill); // the bottle: a blow in the back first, then the long push. Dabbing at it gives no second blow
   if (swung) { stop = Math.max(stop, R.back); drive = shove = 0; }
   const go = drive * over + shove + (B.kt > 0 && B.throttle > 0.3 ? R.kick : 0); B.kt = Math.max(0, B.kt - dt);
   const ax = go - air - coast - stop - G * (env.slope || 0) * 0.6;
