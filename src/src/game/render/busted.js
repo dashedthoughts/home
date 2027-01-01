@@ -35,13 +35,15 @@ function solids(root, c, R = 15, H = 16) {
 export function createBusted(h) {
   /** a patch of light that lies as the road does under it, uphill and across: a level one would be cut off where it goes under the asphalt */
   const lay = (x, z, up, s, c, a, len, t) => { const f = [Math.sin(t), -Math.cos(t)], y = under(P.st, x, z).y, pitch = Math.atan(under(P.st, x + f[0], z + f[1]).y - y), roll = Math.atan((under(P.st, x - f[1], z + f[0]).y - y) * Math.cos(pitch)); h.pools.add(x, y + up, z, s, c, a, len, t, pitch, roll); };
-  const { add, camera, glows, shades } = h, cop = createOfficers({ low: !!h.low }), V = new THREE.Vector3(), R0 = new THREE.Vector3(), D = new THREE.Vector3(), A = {}, L = {}; add(cop.root); const mate = cop.mate; add(mate); let P = null, lamp = null, C = null;
+  const { add, camera, glows, shades } = h, cop = createOfficers({ low: !!h.low }), V = new THREE.Vector3(), R0 = new THREE.Vector3(), D = new THREE.Vector3(), A = {}, L = {}; add(cop.root); const mate = cop.mate; add(mate); let P = null, lamp = null, C = null, fine = 0;
+  /** the clothes of the two come as a file (officer.js, finer), when somebody is after you and not before: fetched once, and the card gets their shader at once, long before they step into the picture. On a bad line it is tried again in the next chase */
+  const chased = () => { if (fine) return; fine = 1; cop.finer().then((ok) => { if (ok) h.early?.(cop.root); else setTimeout(() => { fine = 0; }, 20000); }); };
   /** the street on him: its lamps and its signs, and never less than a lamp's edge, or he is a black shape in the place where you look for a man */
   const lit = (path, s, S) => { h.light(cop, path, s, S.x, S); const u = cop.uniforms; u.uSt.value = 0; u.uLamp.value = Math.max(0.8, u.uLamp.value); };
   /** how far he has to turn his head to look at you, who sit in your car or stand beside your bike: + = left */
   const toYou = (x, z, a) => { const m = (C?.man && P.st.boxes.find((b) => b.who === 'man')) || P.st.me, e = a - Math.atan2(m.x - x, z - m.z); return Math.max(-0.95, Math.min(0.95, Math.atan2(Math.sin(e), Math.cos(e)))); };
   /** put your car back as it was */
-  function end() { if (C) { h.offFoot(h.me()); if (C.unit) { prop(C.unit, false); C.unit.rider.visible = true; C.unit.root.visible = false; } C = null; } P = null; cop.root.visible = mate.visible = false; if (lamp) { lamp.m[HEAD].w = lamp.head; lamp.m[DRL].w = lamp.drl; lamp = null; } }
+  function end() { if (C) { h.offFoot(h.me()); if (C.unit) { prop(C.unit, false); C.unit.rider.visible = true; C.unit.root.visible = false; } C = null; } P = null; cop.root.visible = mate.visible = false; if (cop.change()) h.early?.(cop.root); if (lamp) { lamp.m[HEAD].w = lamp.head; lamp.m[DRL].w = lamp.drl; lamp = null; } }
   /** off the bike: it lies there, you stand beside it, and the one who caught you sits on his behind the lamp until he comes over with the torch */
   function people(S, path, off, t, dt, still) {
     const me = h.me(), { foot: F, man, his, unit: v } = C;
@@ -53,7 +55,7 @@ export function createBusted(h) {
   const LEAN = 0.16; let leg = null; const prop = (v, on) => { if (on && !leg) { const m = new Mesh(); m.tube([[-0.1, 0.3, 0.1, 0.014, 0.014], [-0.19, 0.16, 0.135, 0.012, 0.012], [-0.27, 0.06, 0.16, 0.012, 0.012]], SLOT.METAL, 5, 8); m.ball(-0.275, 0.05, 0.165, 0.034, 0.008, 0.026, SLOT.RUBBER, 10, 6); leg = new THREE.Mesh(m.build(), v.mat); } if (leg) { if (on && leg.parent !== v.rider.parent) v.rider.parent.add(leg); leg.visible = on; } };
   const STAND = { phase: 'run', V: 0, side: 1, t: 0 };
   return {
-    get plan() { return P; }, get cast() { return C; }, end, cop,
+    get plan() { return P; }, get cast() { return C; }, end, cop, chased,
     /** t = seconds into the scene, dt = since the last picture. still = no movement and no quick lights */
     draw(S, t, dt, still, frame) {
       const me = h.me(), path = paths[S.pi], s = S.pi ? S.bs : S.d, B = S.B; if (!P) { h.seat(me.root, path, s, S.x, B.phi + B.beta, 0); me.root.updateMatrixWorld(); const size = [me.W + 0.02, me.L / 2, me.bike ? 1.2 : 1.25]; C = me.bike && S.brawl ? cast(S, size) : null; P = plan(C ? C.S : S, C ? C.size : size, solids(h.root(), R0.copy(me.root.position))); if (C) C.unit = C.by ? h.unit(S.patrol.indexOf(C.by)) : null; }
@@ -70,7 +72,7 @@ export function createBusted(h) {
         cop.root.position.set(x, g, z); cop.root.rotation.y = -O.h; cop.step(w * far, go, to * (A.i === 2 ? 0.25 + 0.35 * w : 1), still ? 0 : Math.sin(t * 1.3) * 0.8, still ? 0 : 0.5 + 0.5 * Math.sin(t * 1.7));
         lit(path, s, S); cop.root.updateMatrixWorld(); cop.beam(V, D);
         U.uHeadP.value.copy(V); U.uHeadD.value.copy(D); U.uHeadI.value = 0.42; const cx = camera.position.x - V.x, cy = camera.position.y - V.y, cz = camera.position.z - V.z, d = Math.hypot(cx, cy, cz) || 1, k = Math.max(0, (cx * D.x + cy * D.y + cz * D.z) / d);
-        glows.add(V.x, V.y, V.z, 0.3 + 1.15 * k ** 14, WHITE, 0.5 + 0.5 * k ** 8); lay(V.x + D.x * 2.6, V.z + D.z * 2.6, 0.05, 1.7, WHITE, 0.34, 3.4, Math.atan2(D.x, -D.z));
+        glows.add(V.x, V.y, V.z, 0.13 + 0.4 * k ** 14, WHITE, 0.45 + 0.4 * k ** 8); /* small: behind it one wants to see his chest */ for (let i = 0; i < 2; i++) { cop.foot(i, R0); shades.add(R0.x, g + 0.016, R0.z, 0.15, BLACK, 0.85 * Math.max(0, 1 - (R0.y - g - 0.085) * 7), 0.24, O.h); } // and a dark spot under each sole that is down lay(V.x + D.x * 2.6, V.z + D.z * 2.6, 0.05, 1.7, WHITE, 0.34, 3.4, Math.atan2(D.x, -D.z));
         { const bx = x - Math.sin(O.h) * 3.4, bz = z + Math.cos(O.h) * 3.4, by = under(P.st, bx, bz).y; glows.add(bx, by + 1.15, bz, 5.4, HAZE, 0.3); glows.add(bx, by + 0.7, bz, 2.6, BEAM, 0.24); lay(bx, bz, 0.04, 4.6, BEAM, 0.2, 7, O.h); } // the light of the cars behind him, hanging in the wet air: he stands out against it
         shades.add(x, g + 0.014, z, 0.75, BLACK, 0.75, 0.75, O.h); if (O.back) shades.add(x + Math.sin(O.h) * 1.25, g + 0.013, z - Math.cos(O.h) * 1.25, 0.62, BLACK, 0.5, 2.7, O.h); // and the long shadow their headlamps give them
       }

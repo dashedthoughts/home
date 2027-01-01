@@ -4,7 +4,7 @@
 import { BURN } from './burn.js';
 import { fight, fighter, ware, WARES, createRope, linked, lowWay, markOf, jointsOf } from './fight.js';
 import { REST, buildMan, createBody, dressed, liftFor, lieOn, patrolWord, plain, shellPoints } from './afoot.js';
-import { hullOf } from './suit/press.js'; import { createLife } from './suit/life.js'; import { SUIT_U, SUIT_VERT, SUIT_SET, SUIT_FRAG, SUIT_LID, clothed } from './suit/cloth.js';
+import { hullOf } from './suit/press.js'; import { createLife } from './suit/life.js'; import { SUIT_U, SUIT_VERT, SUIT_SET, SUIT_FRAG, SUIT_LID, clothed } from './suit/cloth.js'; import { WORN_U, WORN_VERT, WORN_SET, WORN_FRAG } from './suit/worn.js';
 import { ownOf, sitDown, laidDown, hangOn, wear as wearRide, CALM, twoHelmets, limbs } from './saddle.js';
 import { createRide, alive } from '../ride.js';
 import * as THREE from 'three';
@@ -123,7 +123,7 @@ const fl = (v) => v.toFixed(3), FILM = /* glsl */ `
         if (w.x < 1. && w.y > 0.) c += (1. - w.x) * w.y * lay(vec2((${fl(ATLAS.HL)} - s * p.z) * K, (s > 0. ? ${fl(ATLAS.right)} : ${fl(ATLAS.left)}) + (${fl(ATLAS.HS)} - clamp(p.y, .01, ${fl(ATLAS.HS - 0.01)})) * K), vec2(-s * dx.z, -dx.y) * K, vec2(-s * dy.z, -dy.y) * K);
         if (w.x < 1. && w.y < 1.) { float y = ${fl(ATLAS.HF)} - clamp(p.y, .01, ${fl(ATLAS.HF - 0.01)}), x = clamp(p.x, -${fl(ATLAS.HW - 0.01)}, ${fl(ATLAS.HW - 0.01)}); c += (1. - w.x) * (1. - w.y) * (p.z < 0. ? lay(vec2((${fl(ATLAS.HW)} - x) * F, ${fl(ATLAS.face)} + y * F), -dx.xy * F, -dy.xy * F) : lay(vec2(${fl(ATLAS.rear)} + (${fl(ATLAS.HW)} + x) * B, ${fl(ATLAS.face)} + y * B), vec2(dx.x, -dx.y) * B, vec2(dy.x, -dy.y) * B)); }
         return c; }`;
-export function vehicleMaterial({ glass = false, instanced = false, suit = false } = {}) { // suit: the rider of a finished body, with maps (suit/cloth.js)
+export function vehicleMaterial({ glass = false, instanced = false, suit = false, worn = false } = {}) { // suit: the rider of a finished body, with maps (suit/cloth.js)
   const ink = !glass && !instanced; // satin black paint (satin.js): only on a machine of its own
   const u = {
     ...U,
@@ -142,7 +142,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
   if (instanced) u.uEnd = { value: 2.3 }; else Object.assign(u, damageUniforms(), { uSee: { value: 1 } }); // uSee: how much of it is there. A car between the lens and yours steps out of the picture (world.js, aside). // traffic: from its middle to its ends. Everybody else: what a crash has done to it (damage.js)
   if (!glass && !instanced) { u.tWrap = { value: BLANK }; u.uWrap = { value: new THREE.Vector4(0, 0.06, 0, -9) }; u.uNose = { value: [0, 0, 0, 0, 0, 0] }; }
   if (!instanced) Object.assign(u, { uCell: { value: new THREE.Vector4(5, 9, 0, 1) }, uFlare: { value: 1 } }); // a machine of light: its cells that glow, where the light is that runs through its lines, how strong, how bright the lines are; how hot the cells are (burn.js)
-  if (suit) Object.assign(u, SUIT_U());
+  if (suit) Object.assign(u, SUIT_U()); if (worn) Object.assign(u, WORN_U());
   return new THREE.ShaderMaterial({
     uniforms: u, side: THREE.DoubleSide, transparent: glass, depthWrite: !glass, defines: instanced ? { FLEET: 1 } : {},
     vertexShader: /* glsl */ `
@@ -153,7 +153,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
         uniform vec4 uCell; uniform float uFlare; uniform vec4 uWrap; varying vec4 vW; varying vec3 vE; // vE = where the eye is, in the car's own metres. vW = the way the panel looks, and whether a film sticks to it: 1 = paint, 0.5 = a dark part
         ${instanced ? '' : DAMAGE_DECL + DAMAGE_VERT}
       #endif
-      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL, vT; varying float vK; uniform float uHigh;${suit ? SUIT_VERT : ''}
+      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL, vT; varying float vK; uniform float uHigh;${suit ? SUIT_VERT : ''}${worn ? WORN_VERT : ''}
       void main(){
         float slot = aS, piece = floor((aS + .5) / 16.); slot -= piece * 16.; int k = int(slot + .5); // the cut form of a body says which piece a point belongs to, in sixteens (damage.js)
         #ifndef FLEET
@@ -182,14 +182,14 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
         #ifndef FLEET
           vT = uHigh * uCol[${TAIL}] * min(uMt[${TAIL}].w, 2.4) * smoothstep(.1, .7, normal.z) * smoothstep(1.2, 1.9, position.z) * exp(-(position.y - .62) * (position.y - .62) * 14.);
         #endif
-        ${suit ? SUIT_SET(CLOTH, LINE, RIM) : ''}gl_Position = projectionMatrix * viewMatrix * w; }`,
+        ${suit ? SUIT_SET(CLOTH, LINE, RIM) : ''}${worn ? WORN_SET : ''}gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
       #define STEADY
       ${COMMON}
       ${ENV}
       ${THIN}
       uniform vec3 uRp, uRc; uniform vec2 uRd; uniform vec4 uRs, uEnv, uSg[4]; uniform vec3 uSgC[4]; uniform float uLamp, uSt, uFuzz, uBend; float gBend = 0., gSeen = 1.; // gSeen: does the sun reach this point
-      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL, vT; varying float vK;${suit ? SUIT_FRAG : ''}${glass || instanced || suit ? '' : FILM}${instanced ? '' : DAMAGE_DECL + DAMAGE_FRAG}
+      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL, vT; varying float vK;${suit ? SUIT_FRAG : ''}${worn ? WORN_FRAG : ''}${glass || instanced || suit || worn ? '' : FILM}${instanced ? '' : DAMAGE_DECL + DAMAGE_FRAG}
       float soft(float a, float w, float b){ return smoothstep(w + b, max(0., w - b), abs(a)); }
       float hill(float q){ q = max(0., 1. - q * .27); q *= q; return q * q; } // a soft round light, q = how far from its middle, squared
       // what a polished panel sees: the lamps overhead, the lit walls going by, the sky, the road
@@ -273,8 +273,8 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
       ${instanced ? 'varying float vSee;' : 'uniform float uSee;'}
       vec4 gOut; void shade(){ // the haze is laid over it at one place, in main(): Windows writes it out again for every way that leads there
         ${`if (${instanced ? 'vSee' : 'uSee'} < .98 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= ${instanced ? 'vSee' : 'uSee'}) discard;`}
-        vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n; vec4 mt = vM; vec3 alb = vC;${ink ? ' float pale = step(vM.z, -1.5), ink = step(vM.z, -.5) - pale; mt.z = max(mt.z, 0.);' : ''}${suit ? ' vec3 lit = vec3(0.); wearing(n, alb, mt, lit);' : ''}
-        ${glass || instanced || suit ? '' : /* glsl */ `vec3 ab = abs(vW.xyz), dx = dFdx(vL), dy = dFdy(vL); vec2 fw = fwidth(vec2(ab.y - max(ab.x, ab.z), ab.x - ab.z));
+        vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n; vec4 mt = vM; vec3 alb = vC;${ink ? ' float pale = step(vM.z, -1.5), ink = step(vM.z, -.5) - pale; mt.z = max(mt.z, 0.);' : ''}${suit ? ' vec3 lit = vec3(0.); wearing(n, alb, mt, lit);' : ''}${worn ? ' worn(n, alb, mt);' : ''}
+        ${glass || instanced || suit || worn ? '' : /* glsl */ `vec3 ab = abs(vW.xyz), dx = dFdx(vL), dy = dFdy(vL); vec2 fw = fwidth(vec2(ab.y - max(ab.x, ab.z), ab.x - ab.z));
         vec3 fp = vL; float hole = 0.; if (uWrap.z > 0. && vW.w < .9) { vec2 g; vec3 d = normalize(vL - vE); hole = smoothstep(-.05, -.02, shell(vL, g)) * step(vL.z, uWrap.w) * step(uNose[5], vL.y); for (int i = 0; i < 4; i++) { float f = shell(fp, g); fp -= d * clamp(f / max(d.z - g.x * d.x - g.y * d.y, .22), -.5, .5); } ab = vec3(step(1., abs(g.x)), 0., 1. - step(1., abs(g.x))); fw = vec2(1e-4); dx = dFdx(fp); dy = dFdy(fp); }
         if (uWrap.x > 0. && vW.w > .4) { // the livery: its colour, and gloss or matt from the same picture. Where it is cut away the paint is the paint
           float up; vec4 q = film(fp, ab, dx, dy, fw, up); vec3 e = q.rgb / max(q.a, .004);
@@ -328,7 +328,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
         c += (alb + .02) * vT * .055 * step(uEnv.w, .5) * (1. - uDay);
         if (uEnv.w > .5 && uEnv.w < .9) c += vec3(.6, .82, 1.) * mix(.35, 1., under) * (.3 + .7 * up) * (.13 * spow(1. - nv, 4.5)); // OUTLINE: in the world of light the pale air behind draws every form, black on black it would be gone
         c = coat(c, base, refl, nc, V, F, rough, lacquer);           // COAT
-        ${ink ? PALE : ''}gOut = vec4(c${suit ? ' + lit' : ''}, 1.);`}
+        ${ink ? PALE : ''}gOut = vec4(c${suit ? ' + lit' : ''}${worn ? ' + edged(n, V, alb, mt, beacons(vP, n), mix(uRc, vec3(1.), .45) * (1. - uDay))' : ''}, 1.);`}
       }
       void main(){ shade(); gl_FragColor = vec4(fogged(gOut.rgb, vP), gOut.a); }`,
   });

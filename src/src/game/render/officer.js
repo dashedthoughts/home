@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { REST, createBody, solve, dressed, hung } from './afoot.js';
 import { kitOf } from './bikes/kit.js';
 import { Mesh, SLOT, lin, curve, vehicleMaterial, dress } from './vehicles.js';
+import { fetchPatrol, patrolHere, buildPatrol, patrolMaps } from './suit/worn.js';
 
 const { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, CLOTH, DRL, LENS, CALIPER, RED, BLUE, RIM, TAIL } = SLOT, PI = Math.PI, TAU = PI * 2, FRONT = -PI / 2, BACK = PI / 2;
 /** what each slot is on him */
@@ -15,6 +16,12 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (
 function colours() {
   const mat = dress(vehicleMaterial(), { body: '#e9edf2', stripe: '#414a60', trim: '#14161c', flake: 0 }), c = mat.uniforms.uCol.value, m = mat.uniforms.uMt.value, set = (k, col, f0, rough, more = 1) => { c[k].set(col).multiplyScalar(more); m[k].set(f0, rough, 0, 0); };
   set(NAVY, '#363e53', 0.06, 0.58); set(PATCH, '#414a60', 0.06, 0.58); set(TROUSERS, '#2f3543', 0.055, 0.62); set(LEATHER, '#1d2028', 0.07, 0.36, 1.3); set(GEAR, '#14161c', 0.06, 0.4); set(WHITE, '#e8eef6', 0.05, 0.6, 1.5); set(SCARF, '#dfe5ee', 0.04, 0.8, 1.15); set(SOLE, '#0d0e11', 0.02, 0.95); set(SKIN, '#b98a6c', 0.04, 0.6); set(LIP, '#93614c', 0.04, 0.55); set(VISOR, '#06080d', 0.1, 0.1); set(METAL, '#9aa2b0', 0.5, 0.35); m[PAINT].set(0.06, 0.16, 0, 0); m[HEAD].w = 7; mat.uniforms.uHigh = { value: 1.2 }; return mat; // uHigh: the cold edge of the night sky along whatever turns away, as on the mountain, for him wherever he stands (at most 1.3: the lacquer counts it off its mirror)
+}
+
+/** the same for the clothes that come as a file (suit/patrol.js): the cloth has its colours in a map, here is what has none. Helmet, collar and straps, dark parts, black leather, steel, the visor, the lamp, the scarf, the soles */
+function wornColours() {
+  const mat = dress(vehicleMaterial({ worn: true }), { body: '#dcdddd', stripe: '#2b3241', trim: '#101218', flake: 0 }), c = mat.uniforms.uCol.value, m = mat.uniforms.uMt.value, set = (k, col, f0, rough, more = 1) => { c[k].set(col).multiplyScalar(more); m[k].set(f0, rough, 0, 0); };
+  set(CLOTH, '#ffffff', 0.055, 0.5); set(STRIPE, '#2b3241', 0.06, 0.36); set(TRIM, '#14161c', 0.05, 0.42); set(RUBBER, '#24262c', 0.07, 0.3); set(METAL, '#9aa2b0', 0.5, 0.3); set(DRL, '#c3cad6', 0.04, 0.8); set(TAIL, '#0d0e11', 0.03, 0.8); set(LENS, '#05070b', 0.06, 0.13); set(RED, '#a01818', 0.05, 0.4); m[PAINT].set(0.055, 0.14, 0, 0); m[HEAD].w = 7; mat.uniforms.uHigh = { value: 1.2 }; return mat;
 }
 
 /** His own shade, laid into the points once (a slot and a fraction is a shade of it, vehicles.js): the hollow of a fold is darker and its ridge lighter, and it is dark where no light gets, under the arms, between the legs, under the helmet. Night light is even and would show none of it */
@@ -93,9 +100,7 @@ function build(hi, hold) {
   const torch = m.i.length; part('arm', () => { const P = J.fist, y = P[1] + 0.005, x = 0.299; m.cyl(x, y, 0.025, 0.0165, 0.0165, 0.17, GEAR, 'z', hi ? 14 : 8); m.cyl(x, y, 0.125, 0.029, 0.0175, 0.04, GEAR, 'z', hi ? 16 : 9); m.cyl(x, y, 0.156, 0.029, 0.029, 0.022, METAL, 'z', hi ? 16 : 9); m.cyl(x, y, 0.1675, 0.0245, 0.0245, 0.004, LAMP, 'z', hi ? 16 : 9); }); // it lies across his fist and shines out below the little finger: with the forearm up that is forwards
   for (const [a, b, x, z, t] of spin) { const c = Math.cos(t), n = Math.sin(t), { p: P, n: M } = m; for (let i = a * 3; i < b * 3; i += 3) { const u = P[i], v = P[i + 2], k = M[i], l = M[i + 2]; P[i] = x + u * c + v * n; P[i + 2] = z - u * n + v * c; M[i] = k * c + l * n; M[i + 2] = l * c - k * n; } }
   shaded(m, parts);
-  const geo = m.build(), tip = [0.299, J.fist[1] + 0.005, 0.175], way = [0, 0, 1]; // the hand that holds it is turned at the wrist until it points where he looks
-  { const P = geo.attributes.position, N = geo.attributes.normal, q = hold, v = new THREE.Vector3(), W0 = new THREE.Vector3(...J.wrist), turn = (i) => { v.fromBufferAttribute(P, i); const k = ss(0.02, -0.015, v.y - W0.y); if (k <= 0) return; const r = new THREE.Quaternion().slerp(q, k); v.sub(W0).applyQuaternion(r).add(W0); P.setXYZ(i, v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyQuaternion(r); N.setXYZ(i, v.x, v.y, v.z); };
-    for (const [name, a, b] of parts.slice(-2)) if (name === 'arm') for (let i = a; i < b; i++) if (P.getX(i) > 0) turn(i); for (const [o, d] of [[tip, 0], [way, 1]]) { v.set(...o); if (!d) v.sub(W0); v.applyQuaternion(q); if (!d) v.add(W0); v.toArray(o); } }
+  const geo = m.build(), tip = [0.299, J.fist[1] + 0.005, 0.175], way = [0, 0, 1], mine = parts.slice(-2).filter((q) => q[0] === 'arm'); held(geo, hold, tip, way, (i) => mine.some(([, a, b]) => i >= a && i < b));
   const o = hung(geo, parts), P = geo.attributes.position; { const [, a, b] = parts[0]; for (let i = a; i < b; i++) { const y = P.getY(i), x = P.getX(i); if (y > 0.97 || P.getZ(i) * P.getZ(i) + x * x < 0.004) continue; o.bones[i * 2] = 0; o.bones[i * 2 + 1] = x < 0 ? 5 : 14; o.share[i] = 0.62 * ss(0.97, 0.84, y) * ss(0, 0.07, Math.abs(x)); } } // the skirt of the jacket goes along with his thighs
   return { ...o, torch, tip, way, parts };
 }
@@ -109,29 +114,45 @@ const aims = (T, d = 0, u = 0) => { T.w[1] = [0.268 + d, 1.392 + u, -0.215]; T.e
 export const STRIDE = 0.75 + 0.5 * PACE;
 function poses() {
   const M = new THREE.Matrix4(), run = { phase: 'run', V: PACE, side: 1, t: 0 }, who = createBody({ easy: true }), dt = STRIDE / PACE / STEPS, walk = []; let z = 0; const go = () => { z -= PACE * dt; M.makeTranslation(0, 0, z); return who.step(run, dt, M); };
-  who.step(run, 0, M); for (let i = 0; i < STEPS * 2; i++) go(); for (let i = 0; i < STEPS; i++) { go(); const T = who.pose; aims(T, T.p[0] * 0.6, T.p[1] - 0.92); walk.push(row(solve(T))); }
-  const stand = (f) => { const b = createBody({ easy: true }); b.step({ phase: 'run', V: 0, side: 1, t: 0 }, 0, new THREE.Matrix4()); const T = b.pose; f(T); return row(solve(T)); }, still = (T) => { aims(T); T.w[0] = [-0.222, 1.075, -0.128]; T.e[0] = [-1, 0.05, 0.75]; };
+  who.step(run, 0, M); for (let i = 0; i < STEPS * 2; i++) go(); for (let i = 0; i < STEPS; i++) { go(); const T = who.pose; aims(T, T.p[0] * 0.6, T.p[1] - 0.92); const d = T.a[1][2] - T.a[0][2]; T.c.premultiply(Q(0, d * 0.24, 0)); T.q.premultiply(Q(0, -d * 0.12, 0)); /* his shoulders go against his hips */ walk.push(row(solve(T))); }
+  const stand = (f) => { const b = createBody({ easy: true }); b.step({ phase: 'run', V: 0, side: 1, t: 0 }, 0, new THREE.Matrix4()); const T = b.pose; f(T); return row(solve(T)); }, still = (T) => { aims(T); T.p = [0.03, 0.928, 0.004]; T.q = Q(0.01, 0.07, 0.055); T.c = Q(0.03, -0.1, -0.035); T.a[1] = [0.108, 0.085, 0.03]; T.f[1] = Q(0, -0.16, 0); T.k[1] = [0.12, 0.05, -1]; T.a[0] = [-0.185, 0.085, -0.075]; T.f[0] = Q(0, 0.34, 0); T.k[0] = [-0.38, 0.1, -1]; T.w[0] = [-0.222, 1.065, -0.115]; T.e[0] = [-1, 0.05, 0.75]; }; // his weight on the right leg, the left one out in front and easy, his shoulders against his hips, one hand at the belt
   // at ease, both hands behind his back, feet apart: the one who waits
   const wait = (b) => stand((T) => { T.p = [0, 0.932, 0.004]; T.q = Q(0.01); T.c = Q(0.045 + b * 0.02, 0, 0); T.h = Q(-0.01, 0, 0); for (const i of [0, 1]) { const s = i * 2 - 1; T.a[i] = [s * 0.2, 0.085, 0.014]; T.f[i] = Q(0, -s * 0.2, 0); T.k[i] = [s * 0.25, 0.1, -1]; T.w[i] = [s * 0.062, 0.985 + i * 0.03, 0.2 + i * 0.03]; T.e[i] = [s, 0.12, 0.35]; } });
   return { walk, stand: stand(still), sway: stand((T) => { still(T); T.w[1][0] -= 0.028; T.w[1][2] -= 0.004; T.c.multiply(Q(0, 0.04, 0)); T.p[0] += 0.006; }), breath: stand((T) => { still(T); T.c.multiply(Q(0.022, 0, 0)); T.w[1][1] += 0.007; T.w[0][1] += 0.004; }), wait: wait(0), wait1: wait(1) };
 }
 const FROM = (() => { const J = REST, on = (p, s) => [p[0] * s, p[1], p[2]], o = [J.root, J.waist, J.waist, J.neck, J.neck]; for (const s of [-1, 1]) for (const k of ['hip', 'knee', 'knee', 'ankle', 'ankle', 'ball', 'shoulder', 'elbow', 'elbow']) o.push(on(J[k], s)); return o; })(), NECK = 3, SKULL = 4, FORE = 22;
 
+/** the hand with the torch is turned at the wrist until it points where he looks. hold = how far, tip = where the light comes out, way = where to, of = which points may belong to that hand */
+function held(geo, hold, tip, way, of) {
+  const P = geo.attributes.position, N = geo.attributes.normal, v = new THREE.Vector3(), r = new THREE.Quaternion(), W = new THREE.Vector3(...REST.wrist);
+  for (let i = 0; i < P.count; i++) { if (P.getX(i) <= 0.2 || !of(i)) continue; v.fromBufferAttribute(P, i); const k = ss(0.02, -0.015, v.y - W.y); if (k <= 0) continue; r.identity().slerp(hold, k); v.sub(W).applyQuaternion(r).add(W); P.setXYZ(i, v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyQuaternion(r); N.setXYZ(i, v.x, v.y, v.z); }
+  v.set(...tip).sub(W).applyQuaternion(hold).add(W).toArray(tip); v.set(...way).applyQuaternion(hold).toArray(way);
+}
+/** the one whose clothes come as a file */
+function worn(low, hold) { const o = buildPatrol(low), tip = [...o.grip], way = [...o.way]; tip[2] += 0.14; held(o.geo, hold, tip, way, (i) => o.bones[i * 2] >= 22 || o.bones[i * 2 + 1] >= 22); return { ...o, tip, way, parts: [] }; }
+
 /** two of them, for the scene of an arrest: the one who walks up with the torch, and one who waits. low = the plain cut */
 export function createOfficers({ low = false } = {}) {
-  const T = poses(), K = () => ({ bones: FROM.map((from) => ({ q: new THREE.Quaternion(), from, at: [0, 0, 0] })) }), ska = K(), skb = K(), mat = colours(), turn = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
-  const fore = new THREE.Quaternion(...T.stand.slice(FORE * 7, FORE * 7 + 4)), want = new THREE.Vector3(-0.05, -0.1, -1).normalize().applyQuaternion(fore.invert()), hold = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), want), man = build(!low, hold);
+  const T = poses(), K = () => ({ bones: FROM.map((from) => ({ q: new THREE.Quaternion(), from, at: [0, 0, 0] })) }), ska = K(), skb = K(), turn = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
+  const fore = new THREE.Quaternion(...T.stand.slice(FORE * 7, FORE * 7 + 4)), want = new THREE.Vector3(-0.05, -0.1, -1).normalize().applyQuaternion(fore.invert()), hold = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), want);
+  let mat = colours(), man = build(!low, hold), due = null;
   const made = (name, n) => { const geo = man.geo.clone(); if (n) geo.setDrawRange(0, n); for (const k of ['position', 'normal']) geo.attributes[k].setUsage(THREE.DynamicDrawUsage); const o = new THREE.Mesh(geo, mat), root = new THREE.Group(); o.frustumCulled = false; root.add(o); root.name = name; root.visible = false; root.rotation.order = 'YXZ'; return { root, geo }; };
   /** one row, and some of others on top of it: a + (b - a) * t + (y - x) * s + (z - x) * r, and his head turned. Loops and no lists: it runs in every picture */
   const W = new Float32Array(7), mixed = (S, a, b, t, x, y, s, z, r, head) => {
     for (let i = 0, j = 0; i < N; i++, j += 7) { const g = a[j] * b[j] + a[j + 1] * b[j + 1] + a[j + 2] * b[j + 2] + a[j + 3] * b[j + 3] < 0 ? -1 : 1, o = S.bones[i]; for (let k = 0; k < 7; k++) W[k] = a[j + k] + (b[j + k] * (k < 4 ? g : 1) - a[j + k]) * t + (y[j + k] - x[j + k]) * s + (z[j + k] - x[j + k]) * r; o.q.set(W[0], W[1], W[2], W[3]).normalize(); o.at[0] = W[4]; o.at[1] = W[5]; o.at[2] = W[6]; }
     turn.setFromAxisAngle(Y, head * 0.42); S.bones[NECK].q.premultiply(turn); turn.setFromAxisAngle(Y, head); S.bones[SKULL].q.premultiply(turn); return S; };
-  const A = made('officer', 0), B = made('officer who waits', man.torch), row_ = new Float32Array(ROW);
+  const A = made('officer', 0), B = made('officer who waits', man.torch), row_ = new Float32Array(ROW); let asked = null;
+  /** they put on what has come, when nobody sees them */
+  const change = () => { if (!due || A.root.visible || B.root.visible) return false; const d = due; due = null; man = d.man; for (const [o, n, name] of [[A, 0, 'officer'], [B, man.torch, 'officer who waits']]) { const m = o.root.children[0]; o.geo.dispose(); o.root.remove(m); mat = d.mat; const f = made(name, n); o.geo = f.geo; o.root.add(f.root.children[0]); } old.dispose(); return true; }, old = mat;
   return {
-    ...A, mate: B.root, mat, uniforms: mat.uniforms, man,
+    root: A.root, mate: B.root, get geo() { return A.geo; }, get mat() { return mat; }, get uniforms() { return mat.uniforms; }, get man() { return man; }, change,
+    /** a chase can begin: fetch the finer two. Until they are here, and if they never come, it is these. Resolves to true when they wear it */
+    finer: () => (asked ||= fetchPatrol().then(async (ok) => { if (!ok || !patrolHere()) { asked = null; return false; } const m = wornColours(); await patrolMaps(m.uniforms, low); for (const k in mat.uniforms) if (k.startsWith('uSg') || k === 'uEnv') m.uniforms[k].value = mat.uniforms[k].value; due = { man: worn(low, hold), mat: m }; return change(); })),
     /** gone = metres he has walked, go = how much of a walk it is (1 .. 0 = he stands), look = where his head is turned (+ left), sway -1 .. 1 = the torch goes over you, breath 0 .. 1 */
     step(gone, go, look, sway, breath) { const p = ((gone / STRIDE) % 1) * STEPS, i = Math.floor(p), a = T.walk[i % STEPS], b = T.walk[(i + 1) % STEPS], f = p - i; for (let k = 0; k < ROW; k += 7) { const g = a[k] * b[k] + a[k + 1] * b[k + 1] + a[k + 2] * b[k + 2] + a[k + 3] * b[k + 3] < 0 ? -1 : 1; for (let c = 0; c < 7; c++) row_[k + c] = a[k + c] + (b[k + c] * (c < 4 ? g : 1) - a[k + c]) * f; } dressed(man, mixed(ska, T.stand, row_, go, T.stand, T.sway, sway, T.breath, breath, look), A.geo); },
     wait(look, breath) { dressed(man, mixed(skb, T.wait, T.wait, 0, T.wait, T.wait, 0, T.wait1, breath, look), B.geo); },
+    /** where his left (0) and right (1) ankle is, in the world */
+    foot(i, P) { const b = ska.bones[i ? 18 : 9]; P.set(b.at[0], b.at[1], b.at[2]).applyMatrix4(A.root.matrixWorld); },
     /** where the torch shines from and which way, in the world: after step() and with root.matrixWorld up to date */
     beam(P, D) { const b = ska.bones[FORE]; P.set(man.tip[0] - b.from[0], man.tip[1] - b.from[1], man.tip[2] - b.from[2]).applyQuaternion(b.q); P.x += b.at[0]; P.y += b.at[1]; P.z += b.at[2]; P.applyMatrix4(A.root.matrixWorld); v.set(man.way[0], man.way[1], man.way[2]).applyQuaternion(b.q); D.copy(v).transformDirection(A.root.matrixWorld); },
   };
