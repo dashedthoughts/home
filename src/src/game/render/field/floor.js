@@ -1,10 +1,11 @@
-// The black floor: a lake of glass under one dark sky, a lit rim, round lamps along it all the same distance apart, and a low ring of white light that wanders over it. Nothing else: the riders are the picture.
+// The black floor: a lake of glass under one dark sky, a lit rim, round lamps along it all the same distance apart, and a low ring of white light that wanders over it. On its two shores the brass rods of selves.js. Nothing else: the riders are the picture.
 //   const f = floor({ part, M, low });  f.group · f.ring = { x, z, r } where the ring stands now (whoever rides through it fills his tank) · f.take() somebody was in it: it flares and sinks for a moment · f.update(dt) · f.dispose()
 // Reads: stuff.js. The net in the glass belongs to the road (road.js).
 import * as THREE from 'three';
 import { COMMON, U } from '../lib.js';
 import { bodies, solidStuff, lineMesh, free, KIND } from './stuff.js';
 import { LAKE } from './plan.js';
+import { selves } from './selves.js'; // the brass rods on both shores, and who rides in them
 import { sample } from '../../track/circuit.js';
 
 const RING = 7, HIGH = 12;
@@ -28,6 +29,6 @@ export function floor({ part, M, low = false }) {
   const ringMesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { ...U, ...own }, vertexShader: `uniform vec2 uAt; uniform float uLow; varying vec3 vP, vL; void main(){ vL = position; vec4 w = modelMatrix * vec4(position.x + uAt.x, position.y * (1. - uLow) + ${Y.toFixed(3)} + .02, position.z + uAt.y, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `${COMMON} varying vec3 vP, vL; uniform float uTide, uFlare, uLow; void main(){ float y = vL.y / ${HIGH.toFixed(1)}, r = length(vL.xz), wall_ = step(${(RING * 0.985).toFixed(3)}, r) , px = max(fwidth(vL.y), .004), a = atan(vL.x, vL.z), D = length(cameraPosition - vP);
       float ray = .55 + .45 * vn(vec2(a * 14., y * 1.6 - uTide * .8)), k = ((.42 * exp(-vL.y / .75) + .055 * sq(1. - y)) * ray + 1.6 * exp(-vL.y / max(.06, px)) * min(1., .16 / px)) * wall_ + (1. - wall_) * (.035 + .10 * spow(r / ${RING.toFixed(1)}, 6.)); gl_FragColor = vec4(vec3(.93, .97, 1.) * k * (1. + 1.6 * uFlare) * (1. - .85 * uLow) * smoothstep(1100., 600., D) * mix(.25, 1., smoothstep(1., 7., D)), 1.); }` })); ringMesh.name = 'ring'; ringMesh.renderOrder = 2; group.add(ringMesh);
-  const ring = { x: LAKE.x, z: LAKE.z, r: RING }; let t = 0, since = 9;
-  return { group, ring, take() { since = 0; }, update(dt, S) { t += dt; since += dt; own.uTide.value = t % 3600; const at = here && S?.light?.ring; if (at) { ring.x = here.x + Math.cos(here.h) * at.x; ring.z = here.z + Math.sin(here.h) * at.x; } else { ring.x = LAKE.x + 300 * Math.sin(t * 0.021 + 0.4); ring.z = LAKE.z + 215 * Math.sin(t * 0.029 + 1.1); } own.uAt.value.set(ring.x, ring.z); own.uFlare.value = Math.exp(-since * 7); own.uLow.value = since < 0.15 ? 0 : Math.max(0, 1 - Math.max(0, since - 1.4) / 0.8) * Math.min(1, (since - 0.15) / 0.3); }, dispose() { free(group); } };
+  const ring = { x: LAKE.x, z: LAKE.z, r: RING }; let t = 0, since = 9; const grove = M?.main ? selves({ M, low }) : null; if (grove) group.add(grove.group);
+  return { group, ring, take() { since = 0; }, update(dt, S, calm) { if (S) grove?.update(dt, S, calm); t += dt; since += dt; own.uTide.value = t % 3600; const at = here && S?.light?.ring; if (at) { ring.x = here.x + Math.cos(here.h) * at.x; ring.z = here.z + Math.sin(here.h) * at.x; } else { ring.x = LAKE.x + 300 * Math.sin(t * 0.021 + 0.4); ring.z = LAKE.z + 215 * Math.sin(t * 0.029 + 1.1); } own.uAt.value.set(ring.x, ring.z); own.uFlare.value = Math.exp(-since * 7); own.uLow.value = since < 0.15 ? 0 : Math.max(0, 1 - Math.max(0, since - 1.4) / 0.8) * Math.min(1, (since - 0.15) / 0.3); }, dispose() { grove?.dispose(); free(group); } };
 }
