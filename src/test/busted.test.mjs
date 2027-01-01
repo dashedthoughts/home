@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { createSim, STEP } from '../src/game/sim.js';
 import { plan, cast, shotAt, blackAt, lampsAt, walkAt, under, clearOf, report, WORDS, CUES, CUTS, LAMPS, STAMP, END, SKIP, LAMP_PACE } from '../src/game/busted.js';
 import * as T from '../src/game/track/circuit.js';
+import * as THREE from 'three';
+import { createOfficers } from '../src/game/render/officer.js';
 
 const only = process.argv[2], check = (name, f) => { f(); console.log(`ok ${name}`); }, say = (...a) => process.env.VERBOSE && console.log('   ', ...a);
 const SIZE = [0.99, 2.3, 1.25], AT = 40;
@@ -32,6 +34,14 @@ if (!only) {
     for (let p = 0; p < 1; p += 0.05) for (const h of [1, 3, 5]) for (const t of [10, 90]) for (const k of [0, 3]) { const r = report({ lost: 10, time: t, heat: h, takedowns: k }, null, 0, p); assert.ok(r.line && r.officer && !/[{}]/.test(r.line + r.officer + r.note)); }
   });
 }
+if (!only) check('the officers are grown men on two feet: seven to eight heads tall, cheap, on the road in every step, the torch at the height of his shoulder and forwards, and the one who waits stands otherwise', () => {
+  for (const low of [false, true]) {
+    const C = createOfficers({ low }), I = C.man.geo.index, geo = C.root.children[0].geometry, B = C.mate.children[0].geometry, P = geo.attributes.position, was = P.array; C.root.updateMatrixWorld(); assert.ok(I.count / 3 < (low ? 7000 : 12000), `${I.count / 3} triangles`); assert.equal(C.root.children.length + C.mate.children.length, 2, 'one draw call each');
+    const ends = (g) => { let lo = 9, hi = -9; for (let i = 1; i < g.attributes.position.array.length; i += 3) { const y = g.attributes.position.array[i]; assert.ok(Number.isFinite(y)); lo = Math.min(lo, y); hi = Math.max(hi, y); } return [lo, hi]; }, V = new THREE.Vector3(), D = new THREE.Vector3();
+    for (let i = 0; i <= 40; i++) { const go = i < 32 ? 1 : (40 - i) / 8; C.step(i * 0.05, go, 0.5, Math.sin(i), i % 2); const [lo, hi] = ends(geo); assert.ok(lo > -0.03 && lo < 0.03, `his lowest point at ${lo.toFixed(3)}, step ${i}`); assert.ok(hi > 1.72 && hi < 1.86, `${hi.toFixed(2)} m tall`); C.beam(V, D); assert.ok(V.y > 1.2 && V.y < 1.6 && V.z < -0.2 && V.x > 0.1, `the torch at ${V.toArray().map((v) => v.toFixed(2))}`); assert.ok(D.z < -0.9 && D.y < 0.1 && D.y > -0.45, `it shines ${D.toArray().map((v) => v.toFixed(2))}`); }
+    assert.equal(P.array, was, 'the same points, only moved'); C.wait(0, 0); C.step(0, 0, 0, 0, 0); ends(B); let far = 0; for (let i = 0; i < P.array.length; i++) far = Math.max(far, Math.abs(P.array[i] - B.attributes.position.array[i])); assert.ok(far > 0.3, 'two of the same'); say(`${low ? 'low' : 'high'}: ${I.count / 3} triangles`);
+  }
+});
 if (!only) check('caught in a street fight: you stand on your feet beside the bike that lies there, he and his machine stand clear of both, all of it on the road, and four pictures can be made of it', () => {
   let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, bad = [];
   for (const map of ['kite', 'pass']) for (let i = 0; i < 24; i++) {
