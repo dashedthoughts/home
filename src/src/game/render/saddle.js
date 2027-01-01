@@ -163,16 +163,23 @@ export function limbs(F, s, lean, up, out = new Float32Array(LIMBS * 16)) {
   return out;
 }
 const LM = new Float32Array(LIMBS * 16);
-/** the points of a finished body on its 25 bones, straight from how he stands: M as limbs() writes it. n = how many of them, all if it is left out */
+/** which two bones a point hangs on and how much on each: thousands of points, a few hundred answers. Each is there once, numbered as they are met: [first bone, second bone, share ...], the number of each point, and how many the first n points need */
+function blendsOf(man) {
+  const on_ = man.bones, share = man.share, N = share.length, of = new (N > 65535 ? Uint32Array : Uint16Array)(N), list = [], seen = new Map();
+  for (let i = 0; i < N; i++) { const a = on_[i * 2], b = on_[i * 2 + 1], key = (a * 64 + b) * 2 + share[i] / 2; let k = seen.get(key); if (k === undefined) { k = list.length / 3; seen.set(key, k); list.push(a * 16, b * 16, share[i]); } of[i] = k; }
+  return { of, list: Float64Array.from(list), some: new Map() };
+}
+const needs = (B, n) => { let k = B.some.get(n); if (k === undefined) { k = 0; for (let i = 0; i < n; i++) if (B.of[i] >= k) k = B.of[i] + 1; B.some.set(n, k); } return k; };
+let MIX = new Float64Array(12 * 2048);
+/** the points of a finished body on its 25 bones, straight from how he stands: M as limbs() writes it. n = how many of them, all if it is left out. First every blend of two bones, once, then the points */
 export function hung(man, M, geo, n = man.share.length) {
-  const PA = geo.attributes.position, NA = geo.attributes.normal, P = PA.array, N = NA.array, P0 = man.geo.attributes.position.array, N0 = man.geo.attributes.normal.array, on_ = man.bones, share = man.share;
-  let m0 = 0, m1 = 0, m2 = 0, m4 = 0, m5 = 0, m6 = 0, m8 = 0, m9 = 0, mA = 0, mC = 0, mD = 0, mE = 0, wasA = -1, wasB = -1, wasW = -1;
+  const PA = geo.attributes.position, NA = geo.attributes.normal, P = PA.array, N = NA.array, P0 = man.geo.attributes.position.array, N0 = man.geo.attributes.normal.array, B = (man.blends ||= blendsOf(man)), of = B.of, L = B.list, many = needs(B, n); if (MIX.length < many * 12) MIX = new Float64Array(many * 12); const X = MIX;
+  for (let j = 0, l = 0, o = 0; j < many; j++, l += 3, o += 12) { const a = L[l], b = L[l + 1], w = L[l + 2], k = 1 - w; X[o] = M[a] * k + M[b] * w; X[o + 1] = M[a + 1] * k + M[b + 1] * w; X[o + 2] = M[a + 2] * k + M[b + 2] * w; X[o + 3] = M[a + 4] * k + M[b + 4] * w; X[o + 4] = M[a + 5] * k + M[b + 5] * w; X[o + 5] = M[a + 6] * k + M[b + 6] * w; X[o + 6] = M[a + 8] * k + M[b + 8] * w; X[o + 7] = M[a + 9] * k + M[b + 9] * w; X[o + 8] = M[a + 10] * k + M[b + 10] * w; X[o + 9] = M[a + 12] * k + M[b + 12] * w; X[o + 10] = M[a + 13] * k + M[b + 13] * w; X[o + 11] = M[a + 14] * k + M[b + 14] * w; }
   for (let i = 0, q = 0; i < n; i++, q += 3) {
-    const a = on_[i * 2] * 16, b = on_[i * 2 + 1] * 16, w = share[i], x = P0[q], y = P0[q + 1], z = P0[q + 2], u = N0[q], s = N0[q + 1], t = N0[q + 2];
-    if (a !== wasA || b !== wasB || w !== wasW) { wasA = a; wasB = b; wasW = w; const k = 1 - w; m0 = M[a] * k + M[b] * w; m1 = M[a + 1] * k + M[b + 1] * w; m2 = M[a + 2] * k + M[b + 2] * w; m4 = M[a + 4] * k + M[b + 4] * w; m5 = M[a + 5] * k + M[b + 5] * w; m6 = M[a + 6] * k + M[b + 6] * w; m8 = M[a + 8] * k + M[b + 8] * w; m9 = M[a + 9] * k + M[b + 9] * w; mA = M[a + 10] * k + M[b + 10] * w; mC = M[a + 12] * k + M[b + 12] * w; mD = M[a + 13] * k + M[b + 13] * w; mE = M[a + 14] * k + M[b + 14] * w; }
-    P[q] = m0 * x + m4 * y + m8 * z + mC; P[q + 1] = m1 * x + m5 * y + m9 * z + mD; P[q + 2] = m2 * x + m6 * y + mA * z + mE; N[q] = m0 * u + m4 * s + m8 * t; N[q + 1] = m1 * u + m5 * s + m9 * t; N[q + 2] = m2 * u + m6 * s + mA * t;
+    const o = of[i] * 12, x = P0[q], y = P0[q + 1], z = P0[q + 2], u = N0[q], s = N0[q + 1], t = N0[q + 2], m0 = X[o], m1 = X[o + 1], m2 = X[o + 2], m4 = X[o + 3], m5 = X[o + 4], m6 = X[o + 5], m8 = X[o + 6], m9 = X[o + 7], mA = X[o + 8];
+    P[q] = m0 * x + m4 * y + m8 * z + X[o + 9]; P[q + 1] = m1 * x + m5 * y + m9 * z + X[o + 10]; P[q + 2] = m2 * x + m6 * y + mA * z + X[o + 11]; N[q] = m0 * u + m4 * s + m8 * t; N[q + 1] = m1 * u + m5 * s + m9 * t; N[q + 2] = m2 * u + m6 * s + mA * t;
   }
-  PA.clearUpdateRanges(); NA.clearUpdateRanges(); if (n < share.length) { PA.addUpdateRange(0, n * 3); NA.addUpdateRange(0, n * 3); } PA.needsUpdate = NA.needsUpdate = true;
+  PA.clearUpdateRanges(); NA.clearUpdateRanges(); if (n < man.share.length) { PA.addUpdateRange(0, n * 3); NA.addUpdateRange(0, n * 3); } PA.needsUpdate = NA.needsUpdate = true;
 }
 /** how much of what gives way under him does so just now: k 1 lying, 0 sitting up. D = [lying, sitting up]: point -> how far (suit/press.js) */
 const NONE = [0, 0, 0];

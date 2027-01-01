@@ -95,7 +95,9 @@ export class Renderer {
   }
 
   // ---------------- world ----------------
-  setWorld(world) {
+  setWorld(world) { for (const _ of this.settingWorld(world)); }
+  /** the same in pieces: while the game opens, the page may draw between them */
+  *settingWorld(world) {
     this.world = world;
     for (const c of this.chunks) this._dropChunk(c);
     this.chunks = new Array(world.nChunks).fill(null).map(() => ({ op: null, tr: null }));
@@ -104,10 +106,10 @@ export class Renderer {
     const R = Math.hypot(world.W, world.D) / 2;
     this.U.uFade.value.set(R + 6, R + 86);
     this._buildSkirt();
-    this._buildEntities();
+    this._buildEntities(); yield;
     this.clearPeople();
     this.wiresVersion = -1;
-    this._buildSigns();
+    this._buildSigns(); yield;
     this._buildPools();
     this.pools2 = null;
     // the reflection plane sits on the most common water surface

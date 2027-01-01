@@ -79,16 +79,16 @@ export class Game {
     if (auto) { try { w = decodeWorld(auto); this.ui.template = auto.template || 'tokyo'; } catch { w = null; } }
     if (!w) { w = sleepingBlock().world; this.req.done = []; fresh = true; }
     this.woken = new Set(); if (!fresh) this._catchUp(w, auto.woken);
-    this.world = w; this.life = new Life(w); this.audio.warmth = this._warmth();
+    yield; this.world = w; this.life = new Life(w); this.audio.warmth = this._warmth();
     if (this.storyOn && this.req.done.length) this.ui.hour = this._storyHour();
     else if (!this.storyOn) this.ui.hour = 18.9;
     this.editor = new Editor(w); this.editor.onChange = () => this._edited();
     this.walker = new Walker(w);
-    yield; this.renderer.setWorld(w); yield;
+    yield; yield* this.renderer.settingWorld(w); yield;
     this.orbit = this._opening(); this.orbitGoal = this._opening();
     this.sim = { t: 0, trainT: 22, cat: null, petals: new Float32Array(700 * 3), petalV: new Float32Array(600 * 4), nPetals: 0, wet: 0, snow: 0, stepT: 0, sparks: [], shows: [] };
     this.sparkP = new Float32Array(900 * 3); this.sparkC = new Float32Array(900 * 4); this.wakeQ = [];
-    this._initCat(); this._initPetals(); this._populate();
+    this._initCat(); this._initPetals(); this._populate(); yield;
     this.keys = new Set();
     this.pointer = { x: -1, y: -1, inside: false };
     this.drag = null; this.touches = new Map();
