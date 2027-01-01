@@ -14,7 +14,7 @@ for (const [map, seed] of [['tokyo', 1], ['tokyo', 2], ['tokyo', 3], ['field', 1
   const { S, events } = race({ map, hard: 'glitch', keys: false, seed, each: (S) => {
     if (S.count > 0) return; if (!S.done) { const D = [S.d, ...S.rivals.map((r) => r.d)]; spread = Math.max(...D) - Math.min(...D); } assert.equal(S.light.hard, null); tight = Math.max(tight, S.light.glitch.tight); if (S.down || S.done) return; if (S.raceT > 5 && S.B.V < 8) stuck += STEP;
     const A = [{ d: S.d, x: S.x, w: S.car.w, l: S.car.l }, ...S.rivals.filter((r) => !r.gone)]; A.forEach((a, i) => A.slice(i + 1).forEach((b) => { const o = inside(a, b); if (i) deep2 = Math.max(deep2, o); else deep = Math.max(deep, o); }));
-    if (S.raceT > HARD.peace && !(S.safe > 0) && !S.light.turn && !S.light.leap && S.light.glitch.tight < 1 /* where two walls run into each other you are between them until you break */) beside.set(S.time, S.rivals.map((r) => r.d - S.d));
+    if (S.raceT > HARD.peace && !(S.safe > 0) && !S.light.turn && !(S.light.swing?.on < 0) && !S.light.leap && S.light.glitch.tight < 1 /* where two walls run into each other you are between them until you break */) beside.set(S.time, S.rivals.map((r) => r.d - S.d));
   } });
   const through = count(events, (e) => { const g = e.type === 'cross' && beside.get(e.at)?.[e.idx]; return g > HARD.from + 1 && g < HARD.to - 1; });
   const blown = count(events, (e) => e.type === 'cut' && e.why === 'squeeze'), chops = events.filter((e) => e.type === 'chop'), scrapes = count(events, (e) => e.type === 'graze');

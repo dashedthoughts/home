@@ -47,7 +47,7 @@ export function createHard({ S, emit, lineOf, wipe, shatter, edge, grain }) {
   const line = (b, d) => { const x = lineOf(b, d); if (x === null) return null; const to = lineOf(b, d + grain); return to === null ? x : x + (to - x) * (d / grain - Math.floor(d / grain)); };
   /** number a stays on his side of every wall that stands beside him. Once a step */
   function hold(a, dt) {
-    const me = a === ME, o = me ? S : S.rivals[a], mine = side[a]; if (me ? S.down || S.safe > 0 || S.light.turn || S.light.leap || S.done : o.gone || o.home || o.turn || (o.whole = Math.max(0, o.whole - dt)) > 0) { mine.fill(0); tight[a] = 0; return; }
+    const me = a === ME, o = me ? S : S.rivals[a], mine = side[a]; if (me ? S.down || S.safe > 0 || S.light.turn || S.light.swing?.on < 0 /* he goes down for it already: the right angle has him */ || S.light.leap || S.done : o.gone || o.home || o.turn || (o.whole = Math.max(0, o.whole - dt)) > 0) { mine.fill(0); tight[a] = 0; return; }
     const half = (me ? S.car.w : o.w) / 2, [l, r] = edge(o.d); let lo = l, hi = r, left = -1, right = -1; // lo, hi: between these his middle can be. left, right: whose walls they are, -1 = the barrier
     for (let b = 0; b < 6; b++) {
       if (b === a) continue; const q = b === ME ? S : S.rivals[b], x = (b === ME ? S.down : q.gone) || !solid(q.d - o.d) ? null : line(b, o.d); if (x === null) { mine[b] = 0; continue; } const s = (mine[b] ||= o.x < x ? -1 : 1);
