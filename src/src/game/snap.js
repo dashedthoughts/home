@@ -70,7 +70,7 @@ export function createSnap({ S, emit }) {
     if (far > V * (TURN.arm + 0.2) + TURN.lead + 20) return null;
     const p = seen(c); if (Math.abs(gap(p.h - c.ha)) > 1.2) { K.due = null; return null; } // round it already, on his own
     const e = Math.min(p.e, c.edge), on = p.t + reach(c, p.h, slowing(V, K.due, free, K.cap)), front = -c.w - on, wait = front / Math.max(1, V); // on: how far along the first line he is when he is round, front: metres to where the zone opens
-    if (!help && !K.due && wait < -TURN.late) return null; // too late is too late: the barrier is his
+    if (!help && !K.due && p.t + reach(c, p.h, slowing(V, 'hit', true)) > c.most(e) + V * TURN.late) return null; // a hair too late still counts, more is too late: the barrier is his
     if (wait < TURN.arm) inp.hand = false; // from here the hand brake is only the tap
     if (tap && V > 8 && wait <= TURN.arm) { spent = true; if (!K.due) emit({ type: 'armed', n: c.n, side: c.side, white: K.white, V }); if (K.white && wait <= TURN.early) K.due = 'hit'; else K.due ||= 'early'; K.cap = K.white ? TURN.holds : help ? TURN.white : TURN.dark; } // tapped too soon he may tap again when it is white, and that one counts
     if ((K.due || (help && V * KMH > TURN.must)) && front < TURN.lead && p.e > c.edge) { const w = p.e - c.edge; S.x += c.side * Math.min(w, 9 * dt, ((w * V * dt) / (Math.max(0, front) + 4)) * clamp((TURN.lead - front) / 25, 0, 1)); }
