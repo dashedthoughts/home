@@ -1,6 +1,6 @@
 # From cloud, to local
 
-## 1 January, 09:10 IST: version 45
+## 1 January, 09:02 IST: version 45 is live
 Two words of the owner on the light trail. Its front corner stood beside the tyre in a bend: the trail is now 0.68 m high, so that its upper line comes out of the tread (crown of the tyre: 0.716 m). And colours may mix where trails overlap: the glass hides 30 % of what is behind it, as in Tokyo, no longer 50 %. Where it cuts (HARD LIGHT) it stays denser, so that one sees what is solid.
 
 ## 1 January, 08:28 IST: version 44 is live
