@@ -78,6 +78,7 @@ function* signs({ hang, q }) {
   const post = (s, side, sign, off = 1.7, turn = 0) => { sample(main, s, o); const x = side * ((side < 0 ? o.wl : o.wr) + off), y = o.y - Math.sin(o.cam) * x, X = o.x + Math.cos(o.h) * x, Z = o.z + Math.sin(o.h) * x; if (!aside(X, y, Z, 0.4)) lists[on(s)].push({ type: 'post', at: [X, y, Z], ry: -o.h - side * turn, sign }); }; // never in the mouth of a side road
   const shiba = { jp: '芝公園', en: 'Shiba-koen' }, blue = true;
   over(60, [{ to: 'shibuya', arrow: 'up', blue }, { to: 'shinjuku', arrow: 'up', dist: '1.2', blue }]);
+  over(at.scramble.s0 - 100, [{ jp: '表参道', en: 'Omotesando', arrow: 'left', blue }, { to: 'shinjuku', arrow: 'left', blue }]); // the avenue points at the Tower, and the road does not go there
   over(at.trees.s0 + 70, [{ to: 'shinjuku', arrow: 'up', blue }]);
   over(at.ramp.s0 + 46, [{ rows: [{ to: 'loop', route: 'C1' }, { ...shiba }], arrow: 'up' }]);
   over(at.offices.s0 + 40, [{ ...shiba, route: 'C1', arrow: 'up' }, { kind: 'message', lines: ['C1 内回り 順調', '芝公園まで 3分'] }]);

@@ -1,5 +1,13 @@
 # From cloud, to local
 
+## 1 January, 12:20 IST: version 50, the turn at Shibuya crossing
+The owner missed it "many times, cause I can't see". Nothing in the square came late. Nothing in the street said that it bends: the avenue points at the Tower, and a square was the one kind of bend that got no arrows.
+- **Nine tall lit arrows** on the far kerb (`render/track3d.js`), an overhead sign with arrows left 100 m before (`tokyo/highroad.js`), arrows in the lanes and a dashed way through the square (`tokyo/streets.js`). In the race of light every lamp of the town is out; the arrows at all bends of Tokyo burn on there, in white (`lib.js` signMaterial, a gain below nothing).
+- **The sign on the screen** comes a second earlier, and in free drive a side road behind a bend no longer pushes the bend out of it (`sim.js` signs, `Shell.jsx`). Test: `turns.test.mjs`.
+- **Lighter streets**: the blade signs of the whole city were one piece of 125,000 triangles, drawn from everywhere; they are parted now (`kit/signbase.js`). Parked cars behind the lens or 150 m off are not drawn.
+- L and Enter in the same instant no longer start a race between two worlds.
+**Wanted on the card, when you are open again:** frames through Shibuya against version 49; whether a parked car is seen to come up at 150 m.
+
 ## 1 January, 11:30 IST: version 49, and 48 before it
 **48** (10:32): photo mode at the gate without the white block, songs go on through the switch and after the last one, the glow under a machine in its own colour, no plate on the white machine.
 **49**, the owner's words of the morning:

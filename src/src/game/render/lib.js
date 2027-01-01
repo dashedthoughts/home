@@ -472,7 +472,7 @@ export function signMaterial(tex) {
     fragmentShader: /* glsl */ `
       ${COMMON}
       uniform sampler2D map; varying float vG; varying vec2 vUv; varying vec3 vWp;
-      void main(){ vec4 t = texture2D(map, vUv); if (t.a < .4) discard; if (!gl_FrontFacing) t.rgb = vec3(.012, .013, .018) / max(vG, .1); gl_FragColor = vec4(fogged(t.rgb * vG * lampOn(vWp), vWp), 1.); }`,
+      void main(){ vec4 t = texture2D(map, vUv); if (t.a < .4) discard; float g = abs(vG), on = lampOn(vWp); vec3 c = t.rgb * on; if (vG < 0.) c = mix(vec3(.9, 1.2, 1.3) * dot(t.rgb, vec3(.4)), t.rgb, on); /* an arrow at a bend: in the race of light every lamp of the town is out, and this one burns on, in white */ if (!gl_FrontFacing) c = vec3(.012, .013, .018) * on / max(g, .1); gl_FragColor = vec4(fogged(c * g, vWp), 1.); }`,
   });
 }
 

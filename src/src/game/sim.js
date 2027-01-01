@@ -1069,7 +1069,7 @@ export function createSim(opts = {}) {
     const s = lapS(), V = S.B.V;
     S.corner = null; S.fork = null;
     if (S.pi) return;
-    const reach = Math.max(70, V * 1.6 + (V * V) / (2 * stopAt(S.car))); // real brakes need real warning
+    const reach = Math.max(90, V * 2.6 + (V * V) / (2 * stopAt(S.car))); // real brakes need real warning, and a driver a second more than that to look up
     for (const c of corners) {
       let g = c.s - s; if (g < -L / 2) g += L;
       if (g < reach && s < c.mid && g > -40) {

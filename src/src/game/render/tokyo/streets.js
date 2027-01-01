@@ -5,7 +5,7 @@
 //   houses.js   the buildings the kit does not have.   signs.js  gate, arches, boards, banners.   floor.js  paving and paint
 //   kit/        fronts, signs, screens, people, clutter, parked cars, and the other signs (cards.js)
 // Places come from SCENE (track/tokyo.js). Nothing here stands on the road, and the avenue keeps its view of the Tower.
-import { main, map, KEEP, HOUSES, SCENE, DISTRICTS, sample, branches, inWater } from '../../track/circuit.js';
+import { main, map, KEEP, HOUSES, SCENE, DISTRICTS, sample, branches, inWater, lineAt } from '../../track/circuit.js';
 import { mergeSteps, Kit, lin } from './kit/signbase.js';
 import { makeFront } from './kit/fronts.js';
 import { addBlade, addSign, findSign, signAtlas } from './kit/signs.js';
@@ -134,6 +134,10 @@ export function* buildStreets(ctx) {
   for (const z of C.zebras) for (let t = -z.len / 2; t < z.len / 2; t += C.bar * 2) floor.rect(GROUND.ZEBRA, z.x + sin(z.h) * (t + C.bar / 2), z.y + 0.028, z.z - cos(z.h) * (t + C.bar / 2), z.h, z.wide, C.bar);
   yield;
   for (const s of [at.scramble.s0 - 4, at.scramble.s1 + 4]) { lap.at(s, o); floor.rect(GROUND.ZEBRA, o.x, o.y + 0.028, o.z, o.h, o.wl + o.wr - 1.2, 0.45); }
+  // which way the road goes, said on the road: an arrow in every lane three times before the square, and two dashed lines that lead through it. An open square shows a driver nothing else to follow
+  { const w0 = {}, turn = Math.sign(at.scramble.deg || 1), flat = (s, x0, L) => { lap.at(s, w0); const P = ([u, f]) => { const x = x0 + u * turn; return [w0.x + cos(w0.h) * x + sin(w0.h) * f, w0.y + 0.03, w0.z + sin(w0.h) * x - cos(w0.h) * f]; }; floor.poly(GROUND.ZEBRA, L.map(P), L); };
+    for (const back of [112, 74, 36]) for (const x of [-7, -3.9, 3.9, 7]) for (const L of [[[-0.5, -3], [-0.08, -3], [-0.08, 1.9], [-0.5, 1]], [[-0.5, 1], [-0.08, 1.9], [0.5, 1.9], [0.5, 1]], [[0.5, -0.4], [1.35, 1.45], [0.5, 3.3]]]) flat(at.scramble.s0 - back, x, L);
+    for (const k of [-3.7, 3.7]) for (let s = at.scramble.s0 - 8; s < at.scramble.s1 + 8; s += 5) { const P = (q) => { lap.at(q, w0); const x = lineAt(q) + k; return [w0.x + cos(w0.h) * x, w0.y + 0.03, w0.z + sin(w0.h) * x]; }, a = P(s), b = P(s + 2.6), dx = b[0] - a[0], dz = b[2] - a[2], m = Math.hypot(dx, dz), nx = (-dz / m) * 0.13, nz = (dx / m) * 0.13; floor.poly(GROUND.ZEBRA, [[a[0] - nx, a[1], a[2] - nz], [a[0] + nx, a[1], a[2] + nz], [b[0] + nx, b[1], b[2] + nz], [b[0] - nx, b[1], b[2] - nz]], [[0, 0], [0.26, 0], [0.26, m], [0, m]]); } }
   yield;
   { const b = makeFlood({ w: 76, d: 76, gain: 0.3, ...(lite && { quality: HI }) }); put(b, C.x, C.y, C.z, 0); }
 

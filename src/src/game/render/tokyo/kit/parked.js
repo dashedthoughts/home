@@ -167,6 +167,7 @@ export const askCars = (opt) => { for (const [k, level, open, id] of forms(opt))
 function forms({ quality = 'high', kinds = ['gt', 'box', 'long', 'coupe', 'hatch'] } = {}) { const l = []; for (const k of kinds) for (const level of [quality === 'high' ? 2 : 1, 0]) for (const open of k === 'gt' || ON[k] ? [false] : [false, true]) l.push([k, level, open, `${k}${level}${open ? 'o' : ''}`]); return l; }
 export const KINDS = ['gt', 'box', 'long', 'coupe', 'hatch', 'cab', 'kei', 'van', 'truck', 'bus', 'scooter', 'bike'];
 
+const SIGHT = 150; // metres. Past this a parked car is a few points of the picture high, and a long row of them would still be drawn to its last wheel nut
 export function makeParked({ rows = [], cars = [], quality = 'high', owners = 0, seed = 1, near, lamp = '#ffd9ae', lampLight = 0.75, walls = 0.9, dry = null } = {}) {
   const r = dice(seed * 17 + 5), list = [], people = [], NEAR = near ?? (quality === 'high' ? 26 : quality === 'mid' ? 16 : 9), top = quality === 'high' ? 2 : 1, low = 0, col = new THREE.Color();
   const lin3 = (h) => { col.set(h); return [col.r, col.g, col.b]; };
@@ -202,16 +203,17 @@ export function makeParked({ rows = [], cars = [], quality = 'high', owners = 0,
 
   const eye = new THREE.Vector3(1e6, 0, 0), last = new THREE.Vector3(1e9, 0, 0), un = new THREE.Matrix4(); let given = false;
   for (const m of meshes.values()) m.im.onBeforeRender = (_a, _b, cam) => { if (!given && cam.isPerspectiveCamera) eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(un.copy(group.matrixWorld).invert()); };
+  const way = { on: false, x: 0, z: 0 }; // where the lens looks: what stands behind it is not drawn either
   function sort() {
-    last.copy(eye); let other = false; for (const p of list) { const x = p.x - eye.x, z = p.z - eye.z, near = x * x + z * z < NEAR * NEAR; if (near !== p.near) { p.near = near; other = true; } } if (!other) return; // nobody has come near or gone away: the card has it all
+    last.copy(eye); let other = false; for (const p of list) { const x = p.x - eye.x, z = p.z - eye.z, q = x * x + z * z, near = q < NEAR * NEAR, gone = given && (q > SIGHT * SIGHT || (way.on && x * way.x + z * way.z < -6)); if (near !== p.near || gone !== p.gone) { p.near = near; p.gone = gone; other = true; } } if (!other) return; // nobody has come near or gone away: the card has it all
     for (const m of meshes.values()) m.n = 0;
-    for (const p of list) { const level = p.near ? top : low, m = meshes.get(`${p.kind}${level}${p.open ? 'o' : ''}`), i = m.n++; M.makeRotationY(p.h + Math.PI).setPosition(p.x, p.y, p.z); m.im.setMatrixAt(i, M); m.aI.setXYZW(i, ...p.paint, p.tail); m.aU.setXYZW(i, ...p.g, p.hue + p.on * 0.49); }
+    for (const p of list) { if (p.gone) continue; const level = p.near ? top : low, m = meshes.get(`${p.kind}${level}${p.open ? 'o' : ''}`), i = m.n++; M.makeRotationY(p.h + Math.PI).setPosition(p.x, p.y, p.z); m.im.setMatrixAt(i, M); m.aI.setXYZW(i, ...p.paint, p.tail); m.aU.setXYZW(i, ...p.g, p.hue + p.on * 0.49); }
     for (const m of meshes.values()) { m.im.count = m.n; m.im.visible = m.n > 0; m.im.instanceMatrix.needsUpdate = m.aI.needsUpdate = m.aU.needsUpdate = true; }
   }
   sort();
   return {
     group, cars: list, crowd,
-    update(t, dt = 0, cam = null) { if (cam) { given = true; eye.copy(cam.isCamera ? cam.position : cam).applyMatrix4(un.copy(group.matrixWorld).invert()); } if (last.distanceToSquared(eye) > 4) sort(); crowd?.update(t, dt, cam); },
+    update(t, dt = 0, cam = null) { if (cam) { given = true; eye.copy(cam.isCamera ? cam.position : cam).applyMatrix4(un.copy(group.matrixWorld).invert()); } const turned = cam?.fx !== undefined && (!way.on || cam.fx * way.x + cam.fz * way.z < 0.985); if (turned) { way.on = true; way.x = cam.fx; way.z = cam.fz; } if (turned || last.distanceToSquared(eye) > 4) sort(); crowd?.update(t, dt, cam); },
     dispose() { for (const m of meshes.values()) { m.im.geometry.dispose(); m.im.dispose(); } soft?.geometry.dispose(); crowd?.dispose(); mat.dispose(); group.removeFromParent(); },
     folk: people, get stats() { const o = {}; for (const [k, m] of meshes) o[k] = Math.round(m.im.geometry.index.count / 3); return { cars: list.length, owners: people.length, ...count(group), each: o }; },
   };

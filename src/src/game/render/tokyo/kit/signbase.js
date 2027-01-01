@@ -344,7 +344,7 @@ export function* mergeSteps(parts, { cell = 120 } = {}) {
     for (const q of it.pools || []) { p.set(q.x, q.y, q.z).applyMatrix4(g.matrixWorld); pools.push({ ...q, x: p.x, y: p.y, z: p.z }); }
     g.traverse((m) => {
       if (!m.isMesh) return; if (!m.userData.kit) { rest.push(m); return; }
-      p.setFromMatrixPosition(m.matrixWorld); const key = `${m.userData.kit}|${Math.floor(p.x / cell)},${Math.floor(p.z / cell)}`; if (!tiles.has(key)) tiles.set(key, []); tiles.get(key).push(m);
+      p.setFromMatrixPosition(m.matrixWorld); if (!p.x && !p.z) { const q = m.geometry; if (!q.boundingSphere) q.computeBoundingSphere(); if (q.boundingSphere.center.length() > cell) p.copy(q.boundingSphere.center); } /* drawn in the city's own metres: it stands where its points are, not at the corner of the map. All of those were one piece a kilometre wide, drawn from everywhere */ const key = `${m.userData.kit}|${Math.floor(p.x / cell)},${Math.floor(p.z / cell)}`; if (!tiles.has(key)) tiles.set(key, []); tiles.get(key).push(m);
     });
   }
   const meshes = []; yield;

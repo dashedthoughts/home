@@ -72,7 +72,7 @@ export function createYard(add, { near = 35, far = 400, puddle = 150, joined = f
   function sort(gl, cam) {
     const wet = roadUniforms.uMirror.value > 0.5, rt = gl.getRenderTarget(), pud = wet && !!rt && rt.texture === roadUniforms.tMirror.value;
     const back = pass.rear && !pud, N = pud || back ? 0 : wet ? near : near * 0.45, R = pud ? puddle : back ? 200 : wet ? far : far * 0.62;
-    eye.setFromMatrixPosition(cam.matrixWorld); if (!pud) main.copy(eye); F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    eye.setFromMatrixPosition(cam.matrixWorld); if (!pud) main.copy(eye); if (!pud && !back) { const E = cam.matrixWorld.elements, l = Math.hypot(E[8], E[10]) || 1; main.fx = -E[8] / l; main.fz = -E[10] / l; } F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     if (Math.hypot(eye.x - mid.x, eye.z - mid.z) > STEP) roundUp();
     for (const t of close) { const q = flat(t.x - eye.x, t.z - eye.z) - t.r; t.o.visible = pud ? t.mfar > 0 && q < t.mfar : back ? (t.mfar >= 100 || t.floor) && q < Math.min(200, t.far * 0.62) : q < (wet ? t.far : t.far * 0.62); }
     for (const s of far_) s.begin();

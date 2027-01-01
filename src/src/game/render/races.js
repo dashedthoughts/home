@@ -139,9 +139,9 @@ export function createRaces(scene) {
   function bends(Q, T, uv, p, r) {
     const own = r.loop ? getMap(r.map).branches.find((q) => q.id === r.loop) : null, s0 = own ? own.s0 - r.from : 0;
     for (const c of corners) {
-      if (c.R > 160 || (own ? c.s < s0 || c.s > s0 + own.path.L : c.mid < p.from || c.mid > p.from + p.len)) continue; const D = DISTRICTS[districtAt(main, c.mid)]; if (D.open) continue;
+      if (c.R > 160 || (own ? c.s < s0 || c.s > s0 + own.path.L : c.mid < p.from || c.mid > p.from + p.len)) continue; const D = DISTRICTS[districtAt(main, c.mid)]; if (D.open && !flipped) continue; // the great square has tall ones of its own, for whoever comes down the avenue (track3d.js)
       const side = -c.dir, len = Math.min(c.end - c.s, 130), step = c.R < 50 ? 8 : 13;
-      for (let s = c.s + 3; s < c.s + len; s += step) { const f = frame(main, s), x = side * ((side < 0 ? f.wl : f.wr) + (D.wall === 'street' ? 1.5 : 0.9)); if ((side < 0 ? f.wl - f.bl : f.wr - f.br) > 0.4) continue; const q = f.at(x, 1.75); panel(T.at(q[0], q[2]), uv[c.dir > 0 ? 'right' : 'left'], ...q, 2.1, 1.1, f.h + c.dir * 0.45, 1.2); beam(Q.at(q[0], q[2]), q[0], q[1] - 1.8, q[2], q[0], q[1] - 0.5, q[2], 0.1, DARK); }
+      for (let s = c.s + 3; s < c.s + len; s += step) { const f = frame(main, s), x = side * ((side < 0 ? f.wl : f.wr) + (D.wall === 'street' ? 1.5 : 0.9)); if ((side < 0 ? f.wl - f.bl : f.wr - f.br) > 0.4) continue; const q = f.at(x, 1.75); panel(T.at(q[0], q[2]), uv[c.dir > 0 ? 'right' : 'left'], ...q, 2.1, 1.1, f.h + c.dir * 0.45, -1.2); beam(Q.at(q[0], q[2]), q[0], q[1] - 1.8, q[2], q[0], q[1] - 0.5, q[2], 0.1, DARK); }
     }
   }
   return {

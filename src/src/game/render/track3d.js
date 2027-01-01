@@ -278,7 +278,10 @@ function* buildFurniture(S, G, atlas, add) {
   // chevrons on the outside of every corner that needs a brake
   const aside = onSideRoad(), RS = structBatch(), RG = signBatch(); // the town's: its own drawing, put out for a race and taken in afterwards
   for (const c of corners) {
-    if (DISTRICTS[districtAt(main, c.mid)].open) continue; // a square is read from its paint and its crowd
+    if (DISTRICTS[districtAt(main, c.mid)].open) { // a square has no wall to read the bend from: tall lit arrows on the far kerb, over the heads of the crowd, turned to whoever comes down the street. They stand there every night
+      const eye = {}, side = -c.dir, B = []; sample(main, c.s - 70, eye); for (let s = c.s + 7; s < c.end - 12; s += 9.5) { sample(main, s, o); const e = side < 0 ? o.wl : o.wr, at = (q) => [o.x + Math.cos(o.h) * side * (e + q), o.z + Math.sin(o.h) * side * (e + q)], [ax, az] = at(2), [px, pz] = at(1.25 + 1.8 * Math.abs(Math.sin(Math.atan2(ax - eye.x, -(az - eye.z)) - o.h))); /* however it is turned, no corner of it hangs over the road */ if ((side < 0 ? o.wl - o.bl : o.wr - o.br) > 0.4 || aside(px, o.y, pz, 0.8)) continue; B.push([px, pz, o.y]); }
+      for (const [px, pz, y] of B) { const face = Math.atan2(px - eye.x, -(pz - eye.z)), cx = Math.cos(face), cz = Math.sin(face), b = S.at(px, pz); for (const k of [-0.9, 0.9]) beam(b, px + cx * k, y, pz + cz * k, px + cx * k, y + 4.8, pz + cz * k, 0.12, DARK); box(b, mat(px, y + 3.8, pz, 3.5, 2.4, 0.14, face), DARK); panel(G.at(px, pz), c.dir > 0 ? atlas.uv.chevR : atlas.uv.chevL, px - Math.sin(face) * 0.1, y + 3.8, pz + Math.cos(face) * 0.1, 3.3, 2.2, face, -2); }
+      continue; }
     const p = main.pieces.find((q) => q.s0 <= c.mid && q.s1 >= c.mid), lot = inLot(districtAt(main, c.mid)), step = lot ? 13 : c.R < 50 ? 7 : 11, town = inTown(districtAt(main, c.mid)); if (town && c.R > 60) continue; // a street bend you can take flat needs no board
     for (let s = p.s0 + (town ? 8 : 2); s < Math.min(p.s1, p.s0 + (town ? 62 : lot ? 40 : 180)); s += town ? 9 : step) {
       const side = -c.dir, wall = !town && !lot && mapId === 'tokyo', tun = wall && TUNNELS.find((t) => s > t[0] && s < t[1]);
@@ -293,9 +296,9 @@ function* buildFurniture(S, G, atlas, add) {
       if (town) { // a street event's barrier: a white and orange block of water with a lit arrow on it
         const b = RS.at(px, pz), g = yy - 1.6, w = [0.5, 0.5, 0.48], q = [0.62, 0.16, 0.02]; for (const [dy, hh, t, c1] of [[0.14, 0.28, 0.62, w], [0.46, 0.36, 0.46, q], [0.8, 0.32, 0.34, w]]) box(b, mat(px, g + dy, pz, 2.2, hh, t, face), c1); { const cx = Math.cos(face) * 1.1, cz = Math.sin(face) * 1.1; edge([px - cx, g + 0.99, pz - cz], [px + cx, g + 0.99, pz + cz]); }
         for (const k of [-0.8, 0.8]) beam(b, px + Math.cos(face) * k, g + 0.9, pz + Math.sin(face) * k, px + Math.cos(face) * k, g + 1.2, pz + Math.sin(face) * k, 0.06, DARK);
-        box(b, mat(px, g + 1.5, pz, 1.42, 0.86, 0.1, face), DARK); panel(RG.at(px, pz), c.dir > 0 ? atlas.uv.chevR : atlas.uv.chevL, px - Math.sin(face) * 0.07, g + 1.5, pz + Math.cos(face) * 0.07, 1.3, 0.76, face, 1.2); continue;
+        box(b, mat(px, g + 1.5, pz, 1.42, 0.86, 0.1, face), DARK); panel(RG.at(px, pz), c.dir > 0 ? atlas.uv.chevR : atlas.uv.chevL, px - Math.sin(face) * 0.07, g + 1.5, pz + Math.cos(face) * 0.07, 1.3, 0.76, face, -1.2); continue;
       }
-      panel(G.at(px, pz), c.dir > 0 ? atlas.uv.chevR : atlas.uv.chevL, px, yy, pz, 1.9, 1.5, face, 1.5);
+      panel(G.at(px, pz), c.dir > 0 ? atlas.uv.chevR : atlas.uv.chevL, px, yy, pz, 1.9, 1.5, face, -1.5); // less than nothing: a lamp that never goes out (signMaterial)
       if (wall) { const X = x + side * (tun ? 0.4 : 0.42), bx = o.x + Math.cos(o.h) * X, bz = o.z + Math.sin(o.h) * X; beam(S.at(px, pz), bx, yy - 0.9, bz, bx, yy - 0.2, bz, 0.08, DARK); beam(S.at(px, pz), bx, yy - 0.25, bz, px + (bx - px) * 0.1, yy - 0.25, pz + (bz - pz) * 0.1, 0.08, DARK); continue; } // a foot on the parapet and an arm to the board
       beam(S.at(px, pz), px, yy - 1.6, pz, px, yy - 0.7, pz, 0.1, DARK);
     }
