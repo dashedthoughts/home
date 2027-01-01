@@ -228,7 +228,11 @@ export function buildMan(K, patrol = false, word = null, spare = 1) { // spare =
     tube(patrol ? [[0.252, 1.355, 0.02, 0.006, 0.02], [0.288, 1.195, 0.026, 0.006, 0.016]] : [[0.248, 1.36, 0.018, 0.015, 0.036], [0.262, 1.295, 0.02, 0.015, 0.038], [0.284, 1.205, 0.026, 0.012, 0.026]], patrol ? SLOT.CALIPER : SEAM, 6, 8, 0.8); if (!patrol) tube([[0.314, 1.105, 0.024, 0.012, 0.024], [0.32, 1.045, 0.014, 0.014, 0.034], [0.325, 0.97, 0.002, 0.012, 0.027]], HIDE, 6, 8, 0.8);
     tube([[...along(J.elbow, J.wrist, 0.7), 0.036, 0.036], [...along(J.elbow, J.wrist, 0.73), 0.041, 0.039], [...J.wrist, 0.034, 0.034]], R, 5, 9); tube([[J.wrist[0], 0.9, -0.01, 0.03, 0.034], [0.317, 0.86, -0.013, 0.03, 0.042], [0.322, 0.815, -0.016, 0.033, 0.046], [0.319, 0.777, -0.018, 0.031, 0.044], [0.31, 0.763, -0.018, 0.018, 0.034], [0.302, 0.76, -0.018, 0.006, 0.012]], R, hi ? 12 : 8, hi ? 12 : 8, 0.8); tube([[0.3, 0.855, -0.045, 0.014, 0.015], [0.289, 0.815, -0.056, 0.015, 0.015], [0.287, 0.785, -0.046, 0.012, 0.012], [0.288, 0.775, -0.04, 0.004, 0.004]], R, 6, 7); if (hi) for (let i = 0; i < 4; i++) m.ball(0.343, 0.793, -0.05 + i * 0.022, 0.012, 0.014, 0.0105, D, 7, 5); // glove with a gauntlet, a loose fist, the thumb in front, knuckles
   }));
-  const geo = m.build(), A = geo.attributes.position.array, n = A.length / 3, bones = new Uint8Array(n * 2), share = new Float32Array(n);
+  return hung(m.build(), parts);
+}
+/** a figure that stands as REST says, hung on the bones: parts = [[name, from, to], ...], the points of each ('torso', 'head', 'leg', 'foot', 'arm') */
+export function hung(geo, parts) {
+  const J = REST, A = geo.attributes.position.array, n = A.length / 3, bones = new Uint8Array(n * 2), share = new Float32Array(n);
   /** which two bones a point hangs on, and how much of it on the second. Knee, elbow, waist: a bone of their own turned half as far, so nothing is pinched */
   const chain = (i, v, a, mid, b, r) => { const t = clamp(v / r, -1, 1); if (t < 0) { bones[i * 2] = a; bones[i * 2 + 1] = mid; share[i] = 1 + t; } else { bones[i * 2] = mid; bones[i * 2 + 1] = b; share[i] = t; } };
   for (const [name, from, end] of parts) for (let i = from; i < end; i++) { const x = A[i * 3], y = A[i * 3 + 1], b = SIDE(x < 0 ? -1 : 1);

@@ -718,7 +718,7 @@ export const manOf = (q, police = false, lid = '', her = false) => once(`man${q 
 const wareOf = (name) => once(`ware-${name}`, () => { const m = new Mesh(), long = ware(m, name, SLOT, lin); return { geo: m.build(), long }; });
 /** the paint of the patrol: white and midnight blue */
 export const PATROL = { name: 'PATROL', body: '#dfe4ea', stripe: '#0d1830', trim: '#111', line: '#9fb0c4', flake: 0 };
-const patrolled = (m) => { const c = m.uniforms.uCol.value, t = m.uniforms.uMt.value; c[CLOTH].set('#0c111d'); t[CLOTH].set(0.035, 0.62, 0, 0); c[CALIPER].set('#c4d0de'); t[CALIPER].set(0.05, 0.5, 0, 0.16); /* pale cloth that throws a little light back */ for (const k of [RED, BLUE]) { c[k].set('#1450ff'); t[k].set(0.04, 0.12, 0, 0.2); } t[LINE].w = 0.25; return m; };
+const patrolled = (m) => { const c = m.uniforms.uCol.value, t = m.uniforms.uMt.value; c[CLOTH].set('#0c111d'); t[CLOTH].set(0.035, 0.62, 0, 0); c[CALIPER].set('#c4d0de'); t[CALIPER].set(0.05, 0.5, 0, 0.16); /* pale cloth that throws a little light back */ c[RUBBER].set('#2a2c31'); /* his tyres are a grey black: on a black road seen from above there were only thin rims */ for (const k of [RED, BLUE]) { c[k].set('#1450ff'); t[k].set(0.04, 0.12, 0, 0.2); } t[LINE].w = 0.25; return m; };
 
 /** lift-up lamps: k = 0 shut, 1 standing. A few hundred points turn about the back edge of each lid, only while they move, and the light goes with them */
 function lift(G, k) {
