@@ -1,5 +1,13 @@
 # From cloud, to local
 
+## 1 January, version 55: the trail is the colour of the bike
+
+- Seen from right behind, on a straight, your own trail is only its edge, and that edge burned white for every colour. Now it is of your colour (`render/fx.js`, `white`, only your own; the rivals keep their white rim).
+- The pane was turned up to 12 degrees cooler than the bike: blue went sky blue. Now 3 at the most (`WALL.turn`). Behind the white machine the glass is no longer bluish.
+- AMBER had two oranges, one for the machine and one for the trail. Now one (`light.js`, RIDERS; `lit` is gone).
+- New test `trail-colour`: bike, suit and trail of one colour for all seven in the race of light, out in the real city, and in the ordinary race in every paint and livery.
+- Please look at on the graphics card: your own trail on a long straight in red and in blue.
+
 ## 1 January, version 54: close races, and a VEKTOR that answers
 
 - Ordinary races and duels (`racers.js`: STORY, HOLD): share of the race with a rival within 0.6 s, NORMAL, good hands 39 to 68 %, average 76 to 93 %, beginner 22 to 81 %; HARD, average 48 to 83 %. Wins with good hands 15 of 16 before, 11 of 16 now.

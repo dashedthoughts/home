@@ -20,7 +20,7 @@ export const leanFor = (u) => LEAN * Math.sin((Math.PI / 2) * clamp(u, -1, 1));
 
 /** the six, by the colour of their light. ICE is the one you are until you pick another. gain = how much brighter its lines are drawn (blue is dark to the eye), half = 1: only half as bright beside the two strongest */
 export const RIDERS = [
-  { id: 'ice', name: 'ICE', line: '#8ff2ff' }, { id: 'red', name: 'RED', line: '#ff1c22' }, { id: 'amber', name: 'AMBER', line: '#ffae00', lit: '#ff8a00' /* burning it goes yellow: so it is made of a deeper one */ },
+  { id: 'ice', name: 'ICE', line: '#8ff2ff' }, { id: 'red', name: 'RED', line: '#ff1c22' }, { id: 'amber', name: 'AMBER', line: '#ff8a00' /* burning it goes yellow: so it is made of a deeper one than its sign in the lobby (line.js). The machine, its rider and the wall behind them are of this one colour */ },
   { id: 'rose', name: 'ROSE', line: '#ff3dc8', half: 1 }, { id: 'green', name: 'GREEN', line: '#1aff1a', half: 1 }, { id: 'blue', name: 'BLUE', line: '#2250ff', half: 1, gain: 1.3 },
 ];
 /** the seventh, in no list: whoever has won the white machine rides it here too (settings: light: 'white'). All five others stay as they are, nobody has to make room */
@@ -35,7 +35,7 @@ const FIVE = {}; // the same five every time they are asked for: the picture kno
 export const othersOf = (c) => { const me = mineOf(c); return (FIVE[me.id] ||= PLACES.map(([id, manner], idx) => Object.freeze({ ...RIDERS.find((r) => r.id === (id === me.id ? 'ice' : id)), car: 'vektor', body: BODY, stripe: BODY, manner, idx }))); };
 const COATS = {};
 /** what one of the six wears, in the shape of a paint (config.js, paintFor). rider = which of them it is: his suit and his helmet go by it (render/helmet.js, render/bikes/vektor.js) */
-export const coatOf = (r) => (COATS[r.id] ||= { name: r.name, body: BODY, stripe: BODY, trim: '#111', flake: 0.3, line: r.line, lit: r.lit, lamps: [r.lit || r.line, 1], seen: BODY, ...(r === FIRST ? { ...CARS.white.works, seen: CARS.white.works.body } : null), rider: r.id, key: `light ${r.id}` });
+export const coatOf = (r) => (COATS[r.id] ||= { name: r.name, body: BODY, stripe: BODY, trim: '#111', flake: 0.3, line: r.line, lamps: [r.line, 1], seen: BODY, ...(r === FIRST ? { ...CARS.white.works, seen: CARS.white.works.body } : null), rider: r.id, key: `light ${r.id}` });
 /** the name his suit and his helmet are asked for by (render/vehicles.js, ofSix) */
 export const sixOf = (r) => `six-${r.id}`;
 /** how strongly a rider's light burns. The two strongest and your own fully, the other three at half, so that never two strange colours shout at once */
