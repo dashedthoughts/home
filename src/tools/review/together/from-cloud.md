@@ -715,3 +715,12 @@ Just fixed, live soon: no car sinks into the road any more (it was 5 to 12 cm, u
 **Live since 00:17:** the third version tonight. Two real faults found after the first one and mended: a key press that starts the music was lost (so L did not lead back), and the limit of the way out counted from the flag, so slow machines never reached Tokyo from the light field. Both proven in the browser from start to end.
 **I am on:** nothing until Tuesday 5 January, 18:00: vehicle fixes, the third car of the trio, the 1v1, then the big list.
 **Known and open in the light world** (a fresh judge, 23:40): the white bike looks flat and riderless in a bend; plain boxes at 900, 1300, 3300 and 5400; two walls that stand one before the other cut each other off with a straight edge (hall 4900); power-ups (disc, magnet) not begun; nothing measured on a real card since the lanes were joined.
+
+## 1 January, later in the morning: version 47, solid riders and the sky over the tower
+
+- The owner rode through the others. They are solid now (`game/light-race.js`, `apart`): from behind you stop at his tail and he gets most of your speed; side by side both are knocked apart, you by three metres a second at most, so that nobody is thrown at a barrier. Sparks, a knock to hear, a short rumble. No life is lost by it. Two of the others in a right angle only ease apart (five metres a second), otherwise their line breaks.
+- Leaning bodies: the light race now uses the same rule as the street fight (`render/world.js`, `sideBySide`), shoulders no longer go through each other.
+- `test/clash.test.mjs` is new: four whole races, nobody more than one step of closing speed (10 cm) in anybody; and the ride into the tail of all five.
+- `test/light.test.mjs`, 7: a touch of the barrier within half a second of a knock is counted by itself (one at most). The clean rider of that test does not see the others.
+- The sky (`render/field/tower.js`, `SKY`, `canopy`): three levels at 640, 770 and 970 metres, out to three kilometres, rings, broken rings, marks and panes. Dim on the first lap, awake from the middle outwards when the shaft arrives. One mesh, one draw.
+- Worth a look on your graphics card, when it is open again: the cost of the canopy on the straight of the second lap (it covers the upper third of the picture), and whether the far panes crawl.
