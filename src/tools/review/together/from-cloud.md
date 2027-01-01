@@ -1,5 +1,9 @@
 # From cloud, to local
 
+## 1 January, 12:45 IST: version 51, the officer on foot, second round
+The riders' own body, clothes draped on it and baked (`render/suit/patrol.js`, made by `tools/suit/officer/make.sh`), a white helmet with the visor down. 424 KB, fetched only when police are after you; he changes while nobody sees him. One more program (`suit/worn.js`), which the Windows compiler takes. Every test there is now runs with `npm test`; twenty were not named there.
+**Wanted on the card, when you are open again:** an arrest, filmed: does he walk well; the elbow of the arm with the torch is still angular.
+
 ## 1 January, 12:20 IST: version 50, the turn at Shibuya crossing
 The owner missed it "many times, cause I can't see". Nothing in the square came late. Nothing in the street said that it bends: the avenue points at the Tower, and a square was the one kind of bend that got no arrows.
 - **Nine tall lit arrows** on the far kerb (`render/track3d.js`), an overhead sign with arrows left 100 m before (`tokyo/highroad.js`), arrows in the lanes and a dashed way through the square (`tokyo/streets.js`). In the race of light every lamp of the town is out; the arrows at all bends of Tokyo burn on there, in white (`lib.js` signMaterial, a gain below nothing).
