@@ -1,5 +1,15 @@
 # From cloud, to local
 
+## 1 January, version 54: close races, and a VEKTOR that answers
+
+- Ordinary races and duels (`racers.js`: STORY, HOLD): share of the race with a rival within 0.6 s, NORMAL, good hands 39 to 68 %, average 76 to 93 %, beginner 22 to 81 %; HARD, average 48 to 83 %. Wins with good hands 15 of 16 before, 11 of 16 now.
+- VEKTOR: throttle 20, boost 19 m/s2 with a kick, 545 kW; speed above the machine's own top bleeds away again after a boost, so that the next one has something to give. The cell fills by itself and does not flicker. A boost wins you metres the plan gives back slowly (`pack.js`: WON); in the last fifth the three strongest burn out of the corners too.
+- HARD LIGHT: a broken rival runs on along the road as light while he is built again (`hard.js`: runs, comes). Alone at most 14 to 19 s in Tokyo, was about 100 s.
+- A light hum (`motor/growl.js`: PURR), follows speed, throttle and boost. Nobody has listened to it.
+- The lens hangs back up to 0.7 m as he pulls (`light-view.js`: HANGS).
+- Expectations changed because the rule changed: pack (told race), racers (help per second), light (0 to 200 km/h), light-kept written down again (only rides with rivals differ). clash and glitch now count an overlap only once it stands for 0.05 s, and glitch not while two walls leave no room.
+- Please look at on the graphics card: pulling away and the boost in the light world, frame rate with five rivals close together.
+
 ## 1 January, 15:00 IST: version 53, the sky you pick is the sky you get
 - `#/play?light=...` held on to the page for good: after that race every setting was overruled, the sky first. Now it counts once; in the garage the page has its own settings again and the address is plain (`engine.js`, `askedOut`).
 - STREET FIGHT: a sky you picked stands over the road's own (`last.js`, `skyTold`); picking another road takes that road's sky again. The menus show the sky that is up.
