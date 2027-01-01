@@ -59,8 +59,8 @@ export const REST = { at: 300, x: 3, stop: 38, left: -2.4 };
 export const HOME = { win: 'First home, by {gap}.', alone: 'First home by a long way.', lose: '{who} was {gap} ahead.', out: 'No lives left.' };
 /** the race these settings mean, if it is one of these (track/routes.js says the same, this one is for the picture) */
 export const lightOf = (c) => (c?.mode === 'race' && LIGHTS.find((q) => q.id === c.route && q.map === (c.map || 'tokyo'))) || null;
-/** the settings of a race of light, on top of whatever you have picked: nothing of them is kept (engine.js, light()) */
-export const settingsFor = (id = 'light-tokyo', rider = null, hard = false) => { const r = LIGHTS.find((q) => q.id === id) || LIGHTS[0]; return { mode: 'race', map: r.map, route: r.id, car: rider === FIRST.id ? 'white' : 'vektor', bike: 'vektor', time: 'lines', weather: 'slick', foe: 0, hard: !!hard, ...(rider ? { light: rider } : null) }; };
+/** the settings of a race of light, on top of whatever you have picked: nothing of them is kept (engine.js, light()). hard: false = open light, 'glitch' = its walls hold, true = they cut (hard.js) */
+export const settingsFor = (id = 'light-tokyo', rider = null, hard = false) => { const r = LIGHTS.find((q) => q.id === id) || LIGHTS[0]; return { mode: 'race', map: r.map, route: r.id, car: rider === FIRST.id ? 'white' : 'vektor', bike: 'vektor', time: 'lines', weather: 'slick', foe: 0, hard: hard === 'glitch' ? hard : !!hard, ...(rider ? { light: rider } : null) }; };
 /** the wall of fire in the field: its gate has two halves, one bright and open, the other shut by fire. They change over every so many seconds, never when you are less than hold seconds from it. pays = tank for the bright one · post = metres from the middle that belong to neither */
 export const FIRE = { every: 2, hold: 2.2, pays: 0.2, post: 0.35 };
 /** the high bank round the tower: whoever rides at least from metres outside the middle fills his tank, pays a second */

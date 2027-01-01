@@ -12,17 +12,17 @@ export const PLACES = [{ id: 'field', route: 'light-field', name: 'VEKTOR FIELD'
 /** their own world is open. false: only Tokyo */
 export const FIELD = true;
 export const places = (field = FIELD) => PLACES.filter((p) => p.id !== 'field' || field);
-/** the two ways to ride them (hard.js) */
-export const RULES = [{ hard: false, name: 'Open light', about: 'Ride through the light' }, { hard: true, name: 'HARD LIGHT', about: 'Walls cut. Three lives' }];
+/** the three ways to ride them (hard.js). hard: what is kept, and what the settings say (light.js, settingsFor) */
+export const RULES = [{ hard: false, name: 'Open light', about: 'Ride through the light' }, { hard: 'glitch', name: 'Glitch', about: 'Walls hold. Do not get squeezed' }, { hard: true, name: 'HARD LIGHT', about: 'Walls cut. Three lives' }];
 /** what the rider wears. Plain names; the shapes belong to render/bikes. `offer` is how they say which of them there are: a row with nothing to choose from is not shown */
 export const LOOKS = { suit: ['full', 'blade', 'line', 'shadow'], helmet: ['visor', 'blade', 'drop'], rider: ['man', 'woman'] };
 const have = { suit: [], helmet: [], rider: [] }; export const offer = (kind, ids) => { have[kind] = LOOKS[kind].filter((k) => ids.includes(k)); };
 export const offered = (kind, all = false) => (all ? LOOKS[kind] : have[kind].length > 1 ? have[kind] : []);
 
-export const FRESH = { on: false, colour: 0, place: 'field', music: true, v: 3, white: false, hard: false, suit: 'full', helmet: 'visor', rider: 'man', used: false }; // music: throwing the switch is asking for its songs, whatever the radio of the ordinary garage does; only a press on pause in there makes it quiet, and stays. v: before 2 a silence could have come from the garage, so it does not count; before 3 the helmet is one of the two that are gone. used: the switch has been thrown once
+export const FRESH = { on: false, colour: 0, place: 'field', music: true, v: 4, white: false, hard: 'glitch', suit: 'full', helmet: 'visor', rider: 'man', used: false }; // music: throwing the switch is asking for its songs, whatever the radio of the ordinary garage does; only a press on pause in there makes it quiet, and stays. v: before 2 a silence could have come from the garage, so it does not count; before 3 the helmet is one of the two that are gone; before 4 there was no Glitch, and nobody can have chosen against it. used: the switch has been thrown once
 const one = (v, l) => (l.includes(v) ? v : l[0]);
 /** whatever storage says, made whole again */
-export const cleanLine = (l) => { const q = { ...FRESH, ...(l && typeof l === 'object' ? l : null) }; return { on: q.on === true, colour: Number.isInteger(q.colour) && COLOURS[q.colour] ? q.colour : 0, place: places().some((p) => p.id === q.place) ? q.place : places()[0].id, music: !(l?.v >= 2 && q.music === false), v: 3, white: q.white === true, hard: q.hard === true, suit: one(q.suit, LOOKS.suit), helmet: l?.v >= 3 ? one(q.helmet, LOOKS.helmet) : FRESH.helmet, rider: one(q.rider, LOOKS.rider), used: q.used === true }; };
+export const cleanLine = (l) => { const q = { ...FRESH, ...(l && typeof l === 'object' ? l : null) }; return { on: q.on === true, colour: Number.isInteger(q.colour) && COLOURS[q.colour] ? q.colour : 0, place: places().some((p) => p.id === q.place) ? q.place : places()[0].id, music: !(l?.v >= 2 && q.music === false), v: 4, white: q.white === true, hard: q.hard === true || (l?.v >= 4 && q.hard === false ? false : 'glitch'), suit: one(q.suit, LOOKS.suit), helmet: l?.v >= 3 ? one(q.helmet, LOOKS.helmet) : FRESH.helmet, rider: one(q.rider, LOOKS.rider), used: q.used === true }; };
 
 const laid = (l) => ({ ...settingsFor(PLACES.find((p) => p.id === l.place).route, l.white ? WHITE.id : COLOURS[l.colour].id, l.hard), start: null, livery: 0, painted: false, wrap: '', stats: 'balanced', police: false, three: false, radio: 'songs', artist: 'line', shuffle: false, music: l.music !== false, look: { suit: l.suit, helmet: l.helmet, rider: l.rider } });
 /** the settings the game drives with. Off: the very same object, untouched */

@@ -66,7 +66,7 @@ export function createLightView(ctx) {
     },
     /** the race of solid light (hard.js). away: there is nothing of this rival, only his wall going out · rival: he is seated, take him apart or build him again (field/chop.js) · blade: his wall for this picture: it cuts, how much of it is out already, and how near he is to coming across your bows */
     away: (v, r) => !!chop?.away(v, r), rival(i, v, r, S, dt) { chop?.rival(i, v, r, S, dt); },
-    blade(S, i, wall, v, dt) { const hard = !!S.light?.hard, r = S.rivals[i], to = hard && r && !r.gone && S.light.hunter === i ? 1 : 0; v.bold = clamp((v.bold || 0) + (to ? dt / 0.12 : -dt / 0.3), 0, 1); wall.cuts(hard, v.bold, r?.gone ? burnt(r.gone) : 0); const m = v.mat?.uniforms.uMt.value[LAMP]; if (m) { v.lampWas ??= m.w; m.w = v.lampWas * (1 + 0.9 * v.bold); } },
+    blade(S, i, wall, v, dt) { const hard = !!(S.light?.hard || S.light?.glitch), r = S.rivals[i], to = hard && r && !r.gone && S.light.hunter === i ? 1 : 0; v.bold = clamp((v.bold || 0) + (to ? dt / 0.12 : -dt / 0.3), 0, 1); wall.cuts(hard, v.bold, r?.gone ? burnt(r.gone) : 0); const m = v.mat?.uniforms.uMt.value[LAMP]; if (m) { v.lampWas ??= m.w; m.w = v.lampWas * (1 + 0.9 * v.bold); } },
     /** the race is gone, whatever the rules say: another map, or the garage */
     stop() { if (on) each('leave'); on = null; air.leave(); },
     on(e, S) { if (!on) return; if (e.type === 'cross' && see.full) ctx.ripple(e.idx); each('on', e, S); },
