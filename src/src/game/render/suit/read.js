@@ -19,7 +19,7 @@ const got = { body: { man: {}, woman: {} }, light: { man: {}, woman: {} }, maps:
 /** a small machine: maps of half the size, and nobody up close */
 export const spare = (on) => { set.half = on; set.near = !on; };
 const bytes = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < u.length; i++) u[i] = b.charCodeAt(i); return u; };
-const inflate = async (s) => new Uint8Array(await new Response(new Blob([bytes(s)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+export const inflate = async (s) => new Uint8Array(await new Response(new Blob([bytes(s)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
 const fetchFile = (name) => (asked[name] ||= files[name]().then(async ({ default: d }) => {
   const jobs = [], open = (from, to, k) => jobs.push(inflate(from[k]).then((u) => { to[k] = u; }));
   for (const b in d.body) for (const k in d.body[b]) open(d.body[b], got.body[b], k);
@@ -40,7 +40,7 @@ export const suitDue = (name, near = false) => { const w = wants(look(name), nea
 // ---------------------------------------------------------------- the shapes
 const read = new Map();
 /** a mesh of pack.py: { n, P, N, slot, bones, share, uv, I } */
-function meshOf(u) {
+export function meshOf(u) {
   if (read.has(u)) return read.get(u); const D = new DataView(u.buffer, u.byteOffset), n = D.getUint16(0, true), t = D.getUint16(2, true) * 3, has = u[4]; let at = 5;
   const raw = (c) => { const o = new Uint16Array(c); for (let i = 0; i < c; i++) o[i] = u[at + i] | (u[at + c + i] << 8); at += 2 * c; return o; }, sums = (w) => { const r = raw(n * w), o = new Float32Array(n * w); for (let c = 0; c < w; c++) for (let i = 0, v = 0; i < n; i++) { const z = r[c * n + i]; v += z & 1 ? -((z + 1) >> 1) : z >> 1; o[i * w + c] = v; } return o; };
   const P = sums(3).map((v) => v / 8000), O = sums(2), N = new Float32Array(n * 3); for (let i = 0; i < n; i++) { let x = O[i * 2] / 127, y = O[i * 2 + 1] / 127; const z = 1 - Math.abs(x) - Math.abs(y), k = Math.max(0, -z); x += x < 0 ? k : -k; y += y < 0 ? k : -k; const l = Math.hypot(x, y, z) || 1; N[i * 3] = x / l; N[i * 3 + 1] = y / l; N[i * 3 + 2] = z / l; }
@@ -68,8 +68,11 @@ export function buildSuit(name, near, SLOT) {
 
 // ---------------------------------------------------------------- the maps
 const blank = (...v) => { const t = new THREE.DataTexture(new Uint8Array(v), 1, 1); t.needsUpdate = true; return t; }, PLAIN = blank(128, 128, 255, 128), DARK = blank(255, 255, 255, 255), held = {};
-/** the grey of a picture, w x h */
-async function greyOf(s, w, h) { const im = await createImageBitmap(new Blob([bytes(s)], { type: 'image/webp' })), c = typeof OffscreenCanvas === 'undefined' ? Object.assign(document.createElement('canvas'), { width: w, height: h }) : new OffscreenCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h); im.close?.(); return g.getImageData(0, 0, w, h).data; }
+/** a picture as its points, w x h. Of a grey one only the first of four numbers counts */
+export const pictureOf = (s, w, h) => greyOf(s, w, h);
+/** points as a map */
+export const mapOf = (o, w, h, sharp = 1) => { const t = new THREE.DataTexture(o, w, h); if (w > 1) { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = sharp; } t.needsUpdate = true; return t; };
+export async function greyOf(s, w, h) { const im = await createImageBitmap(new Blob([bytes(s)], { type: 'image/webp' })), c = typeof OffscreenCanvas === 'undefined' ? Object.assign(document.createElement('canvas'), { width: w, height: h }) : new OffscreenCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h); im.close?.(); return g.getImageData(0, 0, w, h).data; }
 async function join(list, w, h, u) { if (typeof createImageBitmap === 'undefined') return; const o = new Uint8Array(w * h * 4).fill(255); for (let c = 0; c < list.length; c++) { const d = await greyOf(list[c], w, h), low = list.least && c < 2 ? list.least : 0; for (let i = 0; i < d.length; i += 4) o[i + c] = Math.max(low, d[i]); }
   const t = new THREE.DataTexture(o, w, h); t.wrapS = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = set.half ? 1 : 4; t.needsUpdate = true; u.value = t; }
 const once = (k, first, f) => { if (!held[k]) { held[k] = { value: first }; f(held[k]).catch(() => { held[k] = null; }); } return held[k]; };
