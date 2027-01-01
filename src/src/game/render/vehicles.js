@@ -1,6 +1,7 @@
 // Every vehicle, modelled in code from curves: lofted side panels that follow the wheel arches, a crowned deck, a glass
 // canopy you can see into, and details laid ON the surfaces so they follow the shape. Forward is -z, right is +x, metres.
 // One shader paints everything: a vertex carries a slot number, a slot is a colour plus how it shines (or glows).
+import { BURN } from './burn.js';
 import { fight, fighter, ware, WARES, createRope, linked, lowWay, markOf, jointsOf } from './fight.js';
 import { REST, buildMan, createBody, dressed, liftFor, lieOn, patrolWord, plain, shellPoints } from './afoot.js';
 import { hullOf } from './suit/press.js'; import { createLife } from './suit/life.js'; import { SUIT_U, SUIT_VERT, SUIT_SET, SUIT_FRAG, SUIT_LID, clothed } from './suit/cloth.js';
@@ -140,6 +141,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
   };
   if (instanced) u.uEnd = { value: 2.3 }; else Object.assign(u, damageUniforms(), { uSee: { value: 1 } }); // uSee: how much of it is there. A car between the lens and yours steps out of the picture (world.js, aside). // traffic: from its middle to its ends. Everybody else: what a crash has done to it (damage.js)
   if (!glass && !instanced) { u.tWrap = { value: BLANK }; u.uWrap = { value: new THREE.Vector4(0, 0.06, 0, -9) }; u.uNose = { value: [0, 0, 0, 0, 0, 0] }; }
+  if (!instanced) Object.assign(u, { uCell: { value: new THREE.Vector4(5, 9, 0, 1) }, uFlare: { value: 1 } }); // a machine of light: its cells that glow, where the light is that runs through its lines, how strong, how bright the lines are; how hot the cells are (burn.js)
   if (suit) Object.assign(u, SUIT_U());
   return new THREE.ShaderMaterial({
     uniforms: u, side: THREE.DoubleSide, transparent: glass, depthWrite: !glass, defines: instanced ? { FLEET: 1 } : {},
@@ -148,7 +150,7 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
       #ifdef FLEET
         attribute vec4 aI; uniform float uEnd; varying float vSee; // paint, brake (0..1) + 2 x how far an end of it is folded in: 1..8 the tail, 9..16 the nose, + 64 x how much of it is out of the picture, in fifteenths (world.js, aside)
       #else
-        uniform vec4 uWrap; varying vec4 vW; varying vec3 vE; // vE = where the eye is, in the car's own metres. vW = the way the panel looks, and whether a film sticks to it: 1 = paint, 0.5 = a dark part
+        uniform vec4 uCell; uniform float uFlare; uniform vec4 uWrap; varying vec4 vW; varying vec3 vE; // vE = where the eye is, in the car's own metres. vW = the way the panel looks, and whether a film sticks to it: 1 = paint, 0.5 = a dark part
         ${instanced ? '' : DAMAGE_DECL + DAMAGE_VERT}
       #endif
       varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL, vT; varying float vK; uniform float uHigh;${suit ? SUIT_VERT : ''}
@@ -157,7 +159,13 @@ export function vehicleMaterial({ glass = false, instanced = false, suit = false
         #ifndef FLEET
           bool panel = uWrap.w < -9.5 && abs(slot - ${SKIN}) < .0006; if (uWrap.x > 0. && (k <= ${STRIPE} || panel)) { if (panel || (k == ${STRIPE} && uWrap.w < -9.5)) slot = 0.; bool cab = uWrap.w > -9.5 && abs(position.x) < .62 && abs(position.z - .22) < .58 && abs(slot - .0012) > .0002; k = cab && k == ${STRIPE} && position.y < 1.02 ? ${STRIPE} : cab && position.y < .92 || (slot > .0002 && slot < .0009) ? ${TRIM} : ${PAINT}; } // under a livery the car's own stripe is painted over, but not the seats, and what is painted under the back window goes dark: no second number in there (but for the skin over an engine that lies as far in as the seats: it says so with .0012). Nor on the doors: the car's own (a hair over PAINT) goes
         #endif
-        vC = uCol[k]; vM = uMt[k]; vL = position; vK = k == 0 ? 1. : 0.; vec3 pos = position; float sh = slot - float(k); vec3 nrm = normal; if (k <= ${STRIPE} && abs(sh - .12) < .004) { vM = vec4(.045, .46, 0., 0.); vK = 0.; sh = .04; vec3 big = uCol[0], thin = uCol[1]; if (max(big.r, max(big.g, big.b)) < .06) { big = thin; thin = vec3(.42, .43, .45); } /* on a dark machine he wears its second colour, or nobody would see him */ if (max(big.r, max(big.g, big.b)) < .06) big = vec3(.2, .21, .23); vC = k == 0 ? big : thin; } /* the leather of a rider in the colours of his machine: satin, no lacquer and no flake */ if (sh > .001) { sh = sh < .32 ? 1. - 2.6 * sh : 1. + 50. * (sh - .32); vC *= sh; vM.w *= sh; } // a slot and a fraction is a shade of it: up to .3 darker, from .35 lighter
+        vC = uCol[k]; vM = uMt[k]; vL = position; vK = k == 0 ? 1. : 0.; vec3 pos = position; float sh = slot - float(k); vec3 nrm = normal;
+        #ifndef FLEET
+          if (k == ${LINE}) { // lines of light: a pulse runs through them from the heart of the machine. From .40 on they are its cells, .01 for each and .004 more for the white in the middle of it; .46 is the edge of the drive, dark but for the boost (bikes/vektor.js)
+            if (sh < .395) { float d = (abs(position.z - (${BURN.heart.toFixed(2)})) - uCell.y) / .17; vM.w *= uCell.w * (1. + uCell.z * exp(-d * d)); }
+            else { float q = (sh - .395) * 100., i = floor(q), lit = i > 5.5 ? clamp((uFlare - 1.) * 1.4, 0., 1.) : smoothstep(.04, .3, uCell.x - i); sh = 0.; if (fract(q) > .7) { vC = mix(vC, vec3(1.), .6); vM.w *= 1.15; } else vM.w *= .36; vC *= .07 + .93 * lit; vM.w *= (.1 + .9 * lit) * uFlare; } }
+        #endif
+        if (k <= ${STRIPE} && abs(sh - .12) < .004) { vM = vec4(.045, .46, 0., 0.); vK = 0.; sh = .04; vec3 big = uCol[0], thin = uCol[1]; if (max(big.r, max(big.g, big.b)) < .06) { big = thin; thin = vec3(.42, .43, .45); } /* on a dark machine he wears its second colour, or nobody would see him */ if (max(big.r, max(big.g, big.b)) < .06) big = vec3(.2, .21, .23); vC = k == 0 ? big : thin; } /* the leather of a rider in the colours of his machine: satin, no lacquer and no flake */ if (sh > .001) { sh = sh < .32 ? 1. - 2.6 * sh : 1. + 50. * (sh - .32); vC *= sh; vM.w *= sh; } // a slot and a fraction is a shade of it: up to .3 darker, from .35 lighter
         #ifndef FLEET
         ${instanced ? '' : DAMAGE_MOVE}
         #endif

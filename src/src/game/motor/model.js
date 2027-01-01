@@ -153,7 +153,7 @@ export function createMotor(rate, opts = {}) {
     for (let i = 0; i < N; i++) {
       if (left <= 0) { // its pitch is the speed of the wheel; only at a standstill does the foot move it a little
         const x = clamp(Math.max((0.45 * Math.exp(-V / 3) * (r2 - m.idle)) / (m.red - m.idle), V / m.top), 0, 1.08); shown = m.idle + (m.red - m.idle) * x;
-        ask.x = x; ask.load = load; ask.V = V; ask.brake = want.brake ? 1 : 0; ask.boost = want.boost ? 1 : 0; ask.deep = want.deep; hum.block(m.hum, ask, LONG); left = LONG;
+        ask.x = x; ask.load = load; ask.V = V; ask.brake = want.brake ? 1 : 0; ask.boost = want.boost ? 1 : 0; ask.tank = want.boost || undefined; ask.deep = want.deep; hum.block(m.hum, ask, LONG); left = LONG;
       }
       const j = LONG - left--; gate += step; const a = A[j] * g0 * gate, b = B[j] * g1 * gate; back[at0 + i] = a > 0.8 ? 0.8 + 0.2 * Math.tanh((a - 0.8) * 5) : a < -0.8 ? -0.8 + 0.2 * Math.tanh((a + 0.8) * 5) : a; seat[at0 + i] = b > 0.8 ? 0.8 + 0.2 * Math.tanh((b - 0.8) * 5) : b < -0.8 ? -0.8 + 0.2 * Math.tanh((b + 0.8) * 5) : b;
     }
